@@ -52,3 +52,30 @@ All architectural, code, schema, and configuration updates are systematically re
   - Filesystem inspection verified all 15 core deliverables exist with valid content.
   - Git status verified commits `83b04a1` and `76b7ff9`.
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261021-003] Directory Reorganization, Data Privacy Enforcement & Phase 1 Backend Persistence
+* **Date / Time:** 2026-10-21 12:25:00 +08:00
+* **Category:** Architecture / Refactoring / Backend Implementation / Security
+* **Related Requirements:** PLT-FR-009 to PLT-FR-015, PLT-SEC-001, PLT-OPS-001, PLT-OPS-002
+* **Changed Files:**
+  - `legacy_archive/*` (Safely isolated all historical prototypes, raw customer spreadsheets, and Outlook PDFs)
+  - `.gitignore` (Strictly excluded `legacy_archive/`, `*.xlsx`, `*.xls`, `*.pdf`, `*.zip`, `database/seeds/`)
+  - `README.md` (Created comprehensive repository documentation)
+  - `package.json` (Configured Node.js 24 engine constraints, express, cors, and test scripts)
+  - `src/client/*` (Clean standalone frontend web portal with dual-mode API synchronization)
+  - `src/server/services/financialService.js` (Precise decimal calculations with zero-division protection)
+  - `tests/unit/financialService.test.js` (Automated test suite, 6 tests passing)
+  - `src/server/config/db.js` (Persistence layer with pre-seeding of 1,664 pipeline deals & 10 opportunities)
+  - `src/server/index.js` (Express REST API serving deals, updates, promotions, and static frontend)
+  - `database/migrations/001_initial_schema.sql` (Azure SQL / SQLite normalized relational schema)
+* **Description & Rationale:**
+  - Reorganized workspace into clean production layout (`src/client`, `src/server`, `database`, `infra`, `docs`, `tests`).
+  - Purged raw customer files from Git history to guarantee 100% data privacy before remote GitHub push.
+  - Completed Phase 1 Backend: REST endpoints (`GET /api/pipeline/deals`, `PUT /api/pipeline/deals/:id`, `GET /api/opportunities`, `POST /api/opportunities/:id/promote`).
+  - Frontend now operates in dual-mode: automatically hydrates and persists with the live backend database when hosted, while gracefully supporting offline static usage.
+* **Testing Evidence:**
+  - `npm test` passed 6/6 test cases in 233ms.
+  - In-process HTTP integration tests verified `GET /api/health`, `GET /api/pipeline/deals` (1,664 deals), `PUT /api/pipeline/deals/:id` (financial precedence test: $200k @ 30% margin = $60k profit), and `POST /api/opportunities/:id/promote` (atomic deal promotion).
+* **Status:** ✅ Completed & Verified.
