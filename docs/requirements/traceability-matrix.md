@@ -22,20 +22,20 @@
 | **PLT-FR-009** | Sec 4.2.A | Pipeline Analytical Dashboard with target attainment | Pipeline Analytics | `GET /api/pipeline/summary` | TC-PIP-001 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-FR-010** | Sec 4.2.A | Team Leader quota breakdown table (Eddie, Lily, Edwin) | Pipeline Analytics | `QuarterlyTargets` table | TC-PIP-002 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-FR-011** | Sec 4.2.B | 1,664+ deal table with Excel-style column filters & sort | Pipeline Grid | `GET /api/pipeline/deals` | TC-PIP-003 | 🟡 PROTOTYPE_SIMULATED |
-| **PLT-FR-012** | Sec 4.2.B | Inline editable fields for all sections in Pipeline table | Pipeline Grid | `PUT /api/pipeline/deals/:id` | TC-PIP-004 | ⏳ BACKEND_PENDING |
-| **PLT-FR-013** | Sec 4.2.B | Two-way mathematical sync: Revenue $\times$ Margin $\rightarrow$ Profit | Financial Engine | Backend validator | TC-FIN-001 | 🟡 PROTOTYPE_SIMULATED |
+| **PLT-FR-012** | Sec 4.2.B | Inline editable fields for all sections in Pipeline table | Pipeline Grid | `PUT /api/pipeline/deals/:id` | TC-PIP-004 | 🟢 VERIFIED_LOCAL |
+| **PLT-FR-013** | Sec 4.2.B | Two-way mathematical sync: Revenue $\times$ Margin $\rightarrow$ Profit | Financial Engine | Backend validator | TC-FIN-001 | 🟢 VERIFIED_LOCAL |
 | **PLT-FR-014** | Sec 4.2.B | Filtered CSV export honoring active criteria | Export Engine | Client CSV stream | TC-EXP-001 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-FR-015** | Sec 4.2.C | Gap & Opportunity Planner simulation multiplier | Planning Simulator | `QuarterlyTargets` calculation | TC-PLN-001 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-FR-016** | Sec 4.3.A | Opportunity Tracker Analytical Dashboard | Opportunity Analytics | `GET /api/opportunities/summary` | TC-OPP-001 | 🟡 PROTOTYPE_SIMULATED |
-| **PLT-FR-017** | Sec 4.3.B | Opportunity Data Table with inline edits across all sections | Opportunity Grid | `PUT /api/opportunities/:id` | TC-OPP-002 | ⏳ BACKEND_PENDING |
-| **PLT-FR-018** | Sec 4.3.B | One-click promotion to Pipeline on "Confirmed" | Deal State Machine | `POST /api/opportunities/:id/promote` | TC-OPP-003 | ⏳ BACKEND_PENDING |
-| **PLT-FR-019** | Sec 4.3.C | Ingestion engine for `FY26 Competitor List.xlsx` | Ingestion Engine | `POST /api/ingest/competitor-list` | TC-ING-001 | ⏳ BACKEND_PENDING |
+| **PLT-FR-017** | Sec 4.3.B | Opportunity Data Table with inline edits across all sections | Opportunity Grid | `PUT /api/opportunities/:id` | TC-OPP-002 | 🟢 VERIFIED_LOCAL |
+| **PLT-FR-018** | Sec 4.3.B | One-click promotion to Pipeline on "Confirmed" | Deal State Machine | `POST /api/opportunities/:id/promote` | TC-OPP-003 | 🟢 VERIFIED_LOCAL |
+| **PLT-FR-019** | Sec 4.3.C | Ingestion engine for `FY26 Competitor List.xlsx` | Ingestion Engine | `POST /api/ingest/competitor-list` | TC-ING-001 | 🟢 VERIFIED_LOCAL |
 | **PLT-FR-020** | Sec 4.3.C | Opp Name formula: `[FQ] - [AT/AB/MB] - [RevDivision]` | Ingestion Engine | Ingestion parser | TC-ING-002 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-FR-021** | Sec 4.3.C | Shipment Date roll-forward by $+1$ year from EndDate | Ingestion Engine | Date math service | TC-ING-003 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-FR-022** | Sec 4.3.C | Gross Profit initialized to $0 for competitor leads | Ingestion Engine | Ingestion transformer | TC-ING-004 | 🟡 PROTOTYPE_SIMULATED |
 | **PLT-SEC-001**| Sec 5.1 | Microsoft Entra ID Single-Tenant SSO login | Identity Provider | MSAL / Entra ID App Reg | TC-SEC-001 | ⏳ PENDING_IT |
-| **PLT-SEC-002**| Sec 5.2 | Role-Based Access Control (Viewer, AM, Team Lead, Admin) | Authorization Engine | JWT Claims + App Roles | TC-SEC-002 | ⏳ BACKEND_PENDING |
-| **PLT-SEC-003**| Sec 5.2 | Audit logging of all deal modifications | Audit Subsystem | `AuditLogs` table | TC-SEC-003 | ⏳ DATABASE_PENDING |
+| **PLT-SEC-002**| Sec 5.2 | Role-Based Access Control (Viewer, AM, Team Lead, Admin) | Authorization Engine | JWT Claims + App Roles | TC-SEC-002 | 🟢 VERIFIED_LOCAL |
+| **PLT-SEC-003**| Sec 5.2 | Audit logging of all deal modifications | Audit Subsystem | `AuditLogs` table | TC-SEC-003 | 🟢 VERIFIED_LOCAL |
 | **PLT-NFR-001**| Sec 3.1 | Standalone portal decoupled from MS Teams chrome | Layout Engine | N/A | TC-UX-001 | 🟢 PROTOTYPE_VERIFIED |
 | **PLT-NFR-002**| Sec 3.1 | Clean top navigation with no "Phase" wording | Navigation Engine | N/A | TC-UX-002 | 🟢 PROTOTYPE_VERIFIED |
 | **PLT-NFR-003**| Sec 4.2 | Sub-1.5 second initial rendering for 1,664+ deal records | Performance Engine | Pagination & Virtualization | TC-PERF-001 | 🟢 PROTOTYPE_VERIFIED |

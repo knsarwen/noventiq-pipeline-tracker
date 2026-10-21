@@ -78,3 +78,19 @@
   The initial project documentation targeted a calendar date (October 30, 2026). Artificial date-driven delivery risks compromising testing, security reviews, and corporate governance.
 * **Decision:**
   Adopt a **milestone-based, quality-driven software development lifecycle** governed by 7 sequential readiness gates (Gates 1 through 7). No gate may be advanced until all acceptance and verification criteria are satisfied with concrete evidence.
+
+---
+
+### ADR-008: Role-Based Access Control (RBAC) & Row-Level Security (RLS) Data Scoping
+* **Date:** 2026-10-21
+* **Status:** **APPROVED & IMPLEMENTED**
+* **Context:**
+  The portal manages commercial pipeline data across multiple sales teams in the Malaysia region. Misalignment in viewing/editing rights risks data leakage between competing sales teams or unauthorized manipulation of quota figures.
+* **Decision:**
+  Establish a strict 6-tier Role Permission Matrix with Row-Level Security (RLS):
+  1. **Super Admin (`SuperAdmin` / `Admin`):** Global visibility; edits all deals across all teams; exclusive access to User Management; ingests competitor Excel sheets and promotes deals.
+  2. **Co-Admin (`CoAdmin`):** Global visibility; edits all deals across all teams; ingests competitor Excel sheets and promotes deals; User Management is strictly hidden and blocked.
+  3. **GM / Management (`Management`):** Global visibility; edits all deals across all teams; User Management and file uploads are disabled.
+  4. **Team Leaders (`TeamLeader` - Eddie, Lily, Edwin):** Strict Row-Level Security: can ONLY see, edit, and add remarks for deals within their assigned team. All other deals are invisible or locked (`🔒`). This rule applies across both the Analytical Dashboard and Master Data tables. User Management is hidden & blocked.
+  5. **Account Managers (`AccountManager`):** Strict Row-Level Security: can ONLY see, edit, and add remarks for deals assigned directly to them. All other deals are invisible or locked (`🔒`). This rule applies across both the Analytical Dashboard and Master Data tables. User Management is hidden & blocked.
+  6. **Executive Viewer (`Viewer`):** Global visibility in strict Read-Only mode; all table inputs and remarks fields across all sections are locked (`🔒`). User Management and file uploads are disabled.

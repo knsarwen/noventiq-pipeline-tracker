@@ -1,84 +1,66 @@
 # Noventiq Malaysia Pipeline Tracker App
 
-[![Quality Gate](https://github.com/knsarwen/noventiq-pipeline-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/knsarwen/noventiq-pipeline-tracker/actions/workflows/ci.yml)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D24.0.0-brightgreen.svg)](https://nodejs.org/)
-[![License: Proprietary](https://img.shields.io/badge/License-Proprietary%20Noventiq-blue.svg)](#)
-
-Enterprise commercial revenue management and pipeline tracking portal for **Noventiq Malaysia Commercial Operations**.
+Enterprise commercial operations and pipeline tracking portal for Noventiq Malaysia sales leadership, team leaders, and account managers.
 
 ---
 
-## 1. Overview
-The **Pipeline Tracker App** replaces manual, fragmented sales spreadsheets with a unified, real-time commercial portal.
-
-* **Pipeline Tracker:** Tracks 1,664+ active enterprise deals, quarterly gross profit targets, attainment progress across sales team leaders (**Eddie**, **Lily**, **Edwin**), and gap coverage.
-* **Opportunity Tracker:** Captures prospective leads and renewal schedules (`FY26 Competitor List.xlsx`), featuring automated opportunity naming, shipment date roll-forward, and one-click promotion into active pipeline stages.
-* **Universal High-Level Filters:** Multi-criteria real-time filtering across Account Managers, Solution Sales specialists, Quarters, Teams, Commit Levels, and Solution Families.
-
----
-
-## 2. Architecture & Tech Stack
-* **Frontend:** Standalone HTML5 / Vanilla CSS Design System / Chart.js / Lucide Icons / SheetJS.
-* **Backend:** Node.js 24 LTS / Express.js REST API.
-* **Persistence:** Azure SQL Database (Serverless General Purpose) with ACID transaction guarantees.
-* **Identity:** Microsoft Entra ID (Single-Tenant Noventiq Corporate SSO).
-* **Private Networking:** Azure App Service VNet Integration with dedicated Private Endpoints (zero public SQL exposure).
-* **Cloud & CI/CD:** Azure App Service Linux, Azure Blob Storage, Azure Bicep IaC, and GitHub Actions.
+## 1. Overview & Core Features
+* **Phase 1: Active Pipeline Tracking:** High-density interactive data grid managing 1,664+ pipeline deals with Excel-style multi-column filtering, inline editing, and live two-way financial sync (Revenue $\times$ Margin % = Gross Profit).
+* **Phase 2: Opportunity Tracker & Ingestion:** Competitor list parser (`FY26 Competitor List.xlsx`) with automatic $+1\text{ year}$ date roll-forward, formula-based Opportunity naming, Gross Profit initialized to $\$0.00$, and one-click promotion into active Pipeline.
+* **Analytical Dashboards:** Real-time quota attainment scorecards, quarterly target vs forecast charts, and team leader performance matrices for **Eddie**, **Lily**, and **Edwin**.
+* **Role-Based Access Control (RBAC):** 6-tier role matrix with strict Row-Level Security (RLS) data scoping.
+* **Super Admin User Management:** Built-in portal for managing users and roles directly in the application database.
 
 ---
 
-## 3. Project Structure
-```
-noventiq-pipeline-tracker/
-├── .github/workflows/          # Automated CI/CD pipelines (Dev & Prod)
-├── database/
-│   ├── migrations/             # SQL schema migrations (001_initial_schema.sql)
-│   └── seeds/                  # Seed datasets
-├── docs/
-│   ├── architecture/           # Azure reference architecture & networking
-│   ├── development/            # Backlog, milestones, known issues
-│   ├── guides/                 # Human setup guides & action checklists
-│   └── requirements/           # Traceability matrix & BRD/TRD specifications
-├── infra/                      # Azure Bicep Infrastructure as Code templates
-├── src/
-│   ├── client/                 # Standalone web portal frontend & assets
-│   └── server/                 # Node.js 24 Express REST API & services
-├── tests/                      # Automated unit tests for financial calculations
-├── AGENTS.md                   # Operational protocols & DevSecOps standards
-├── CHANGELOG.md                # Release versioning
-├── DECISION_LOG.md             # Architecture Decision Records (ADR-001 to 007)
-├── PATCH_LOG.md                # Detailed audit history of patches
-├── PROJECT_STATUS.md           # Live readiness gates & project health
-└── package.json                # Node.js 24 dependencies & scripts
-```
+## 2. Role Permissions Matrix
+
+| Role | Dashboard & Table Visibility | Deal Fields Edit | Remarks Field Edit | Competitor Ingestion & Promotion | User Management |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Super Admin** | All Teams (Global) | ✅ All Deals | ✅ All Deals | ✅ Allowed | ✅ **Full Control** |
+| **Co-Admin** | All Teams (Global) | ✅ All Deals | ✅ All Deals | ✅ Allowed | ❌ **Hidden & Blocked** |
+| **GM / Management** | All Teams (Global) | ✅ All Deals | ✅ All Deals | ❌ Blocked | ❌ **Hidden & Blocked** |
+| **Team Leaders** *(Eddie, Lily, Edwin)* | **Own Team Deals Only** | ✅ **Own Team Only** | ✅ **Own Team Only** | ❌ Blocked | ❌ **Hidden & Blocked** |
+| **Account Manager** *(AM)* | **Assigned Deals Only** | ✅ **Assigned Only** | ✅ **Assigned Only** | ❌ Blocked | ❌ **Hidden & Blocked** |
+| **Executive Viewer** | All Teams (Read-Only) | ❌ Locked (`🔒`) | ❌ Locked (`🔒`) | ❌ Blocked | ❌ **Hidden & Blocked** |
 
 ---
 
-## 4. Getting Started Locally
+## 3. Quick Start & Local Development
 
 ### Prerequisites
-* **Node.js:** `>= 24.0.0` (tested on v24.18.0)
-* **npm:** `>= 10.0.0`
+* **Node.js 24 LTS** (tested on Node v24.18.0)
+* **npm**
 
 ### Installation & Run
 ```bash
+# Clone the repository
+git clone https://github.com/knsarwen/noventiq-pipeline-tracker.git
+cd noventiq-pipeline-tracker
+
 # Install dependencies
 npm install
 
-# Start development server
-npm run dev
-
-# Open browser at http://localhost:3000
+# Start the application server
+npm start
 ```
+
+Open your browser to: **`http://localhost:3000`**
 
 ### Running Automated Tests
 ```bash
 npm test
 ```
+13 unit tests verify financial calculations, role permissions, and Phase 2 competitor ingestion rules.
 
 ---
 
-## 5. Security & Data Governance
-* **Zero Hardcoded Secrets:** Application uses Azure Managed Identities for database access and GitHub OIDC Federated Credentials for CI/CD.
-* **Financial Calculations:** All monetary figures enforce `DECIMAL(18,2)` precision with server-side mathematical validation.
-* **Corporate SSO:** Access restricted strictly to `Noventiq Holdings PLC` Entra ID accounts.
+## 4. Governance & Architecture Documents
+* [`PROJECT_STATUS.md`](./PROJECT_STATUS.md): Current engineering health check and readiness gates.
+* [`CHANGELOG.md`](./CHANGELOG.md): Historical record of application releases.
+* [`PATCH_LOG.md`](./PATCH_LOG.md): Granular technical log of all applied patches.
+* [`DECISION_LOG.md`](./DECISION_LOG.md): Architecture Decision Records (ADR-001 through ADR-008).
+* [`AGENTS.md`](./AGENTS.md): Operational instructions and engineering protocols.
+* [`docs/requirements/traceability-matrix.md`](./docs/requirements/traceability-matrix.md): End-to-end requirements traceability matrix.
+* [`docs/requirements/pipeline_tracker_requirements.md`](./docs/requirements/pipeline_tracker_requirements.md): Business & technical requirements specification.
+* [`docs/guides/HUMAN_SETUP_GUIDE.md`](./docs/guides/HUMAN_SETUP_GUIDE.md): Step-by-step setup guide for Azure resources and GitHub CI/CD.
