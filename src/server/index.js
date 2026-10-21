@@ -14,8 +14,16 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Middleware to attach current user
+// Middleware to attach current user (Supports session switch and x-user-email header for RBAC testing)
 app.use((req, res, next) => {
+  const headerEmail = req.headers['x-user-email'];
+  if (headerEmail) {
+    const userFromHeader = db.getUserByEmail(headerEmail);
+    if (userFromHeader) {
+      req.currentUser = userFromHeader;
+      return next();
+    }
+  }
   req.currentUser = db.getCurrentUser();
   next();
 });
@@ -118,9 +126,9 @@ app.post('/api/opportunities/:id/promote', (req, res) => {
 });
 
 // 6. Competitor Ingestion API (Phase 2 - Super Admin & Co-Admin Only)
-app.post('/api/ingest/competitor', (req, res) => {
+app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {
-    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest competitor files.' });
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest opportunity renewal files.' });
   }
 
   const { records } = req.body;

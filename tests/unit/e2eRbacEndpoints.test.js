@@ -1,0 +1,244 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const app = require('../../src/server/index');
+const db = require('../../src/server/config/db');
+
+let server;
+let baseUrl;
+
+test.before(async () => {
+  await new Promise((resolve) => {
+    server = http.createServer(app);
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port;
+      baseUrl = `http://127.0.0.1:${port}`;
+      resolve();
+    });
+  });
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+// Helper for HTTP requests
+async function apiRequest(method, endpoint, userEmail, body = null) {
+  const url = `${baseUrl}${endpoint}`;
+  const headers = { 'Content-Type': 'application/json' };
+  if (userEmail) headers['x-user-email'] = userEmail;
+
+  const options = {
+    method,
+    headers
+  };
+  if (body) options.body = JSON.stringify(body);
+
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => null);
+  return { status: res.status, data };
+}
+
+// -------------------------------------------------------------
+// 1. SUPER ADMIN END-TO-END RBAC TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - Super Admin (admin@noventiq.com) has Full Control', async () => {
+  const email = 'admin@noventiq.com';
+
+  // 1. Can access User Management
+  const usersRes = await apiRequest('GET', '/api/users', email);
+  assert.equal(usersRes.status, 200);
+  assert.ok(Array.isArray(usersRes.data.users));
+
+  // 2. Can view all pipeline deals
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', email);
+  assert.equal(dealsRes.status, 200);
+  const deals = dealsRes.data.data || dealsRes.data.deals;
+  assert.ok(deals.length > 50);
+
+  // 3. Can ingest opportunity records
+  const ingestRes = await apiRequest('POST', '/api/ingest/opportunity', email, {
+    records: [{
+      'Customer Name': 'E2E SuperAdmin Customer',
+      'Fiscal Quarter': 'FY27_Q1',
+      'Contract Term': '3 Year',
+      'Rev Sum Division': 'Modern Work',
+      'Renewal Value': 120000,
+      'AM': 'Super Admin',
+      'Team': 'Eddie'
+    }]
+  });
+  assert.equal(ingestRes.status, 200);
+  assert.equal(ingestRes.data.success, true);
+});
+
+// -------------------------------------------------------------
+// 2. CO-ADMIN END-TO-END RBAC TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - Co-Admin (coadmin@noventiq.com) can ingest & edit all, but CANNOT manage users', async () => {
+  const email = 'coadmin@noventiq.com';
+
+  // 1. CANNOT access User Management (403 Forbidden)
+  const usersRes = await apiRequest('GET', '/api/users', email);
+  assert.equal(usersRes.status, 403);
+  assert.match(usersRes.data.error, /Access Denied/i);
+
+  // 2. Can view all deals
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', email);
+  assert.equal(dealsRes.status, 200);
+
+  // 3. CAN ingest opportunity renewal files
+  const ingestRes = await apiRequest('POST', '/api/ingest/opportunity', email, {
+    records: [{
+      'Customer Name': 'E2E CoAdmin Renewal',
+      'Fiscal Quarter': 'FY27_Q2',
+      'Contract Term': '1 Year',
+      'Rev Sum Division': 'Azure Infra',
+      'Renewal Value': 95000,
+      'AM': 'Co-Admin',
+      'Team': 'Lily'
+    }]
+  });
+  assert.equal(ingestRes.status, 200);
+  assert.equal(ingestRes.data.success, true);
+});
+
+// -------------------------------------------------------------
+// 3. GM / MANAGEMENT END-TO-END RBAC TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - GM / Management (gm@noventiq.com) can edit all deals, but CANNOT manage users or ingest', async () => {
+  const email = 'gm@noventiq.com';
+
+  // 1. CANNOT access User Management (403 Forbidden)
+  const usersRes = await apiRequest('GET', '/api/users', email);
+  assert.equal(usersRes.status, 403);
+
+  // 2. CANNOT ingest files (403 Forbidden)
+  const ingestRes = await apiRequest('POST', '/api/ingest/opportunity', email, {
+    records: [{
+      'Customer Name': 'Illegal GM Ingest',
+      'Fiscal Quarter': 'FY27_Q1',
+      'Renewal Value': 100000
+    }]
+  });
+  assert.equal(ingestRes.status, 403);
+  assert.match(ingestRes.data.error, /Access Denied/i);
+
+  // 3. Can view all pipeline deals
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', email);
+  assert.equal(dealsRes.status, 200);
+  const deals = dealsRes.data.data || dealsRes.data.deals;
+  assert.ok(deals.length > 50);
+
+  // 4. Can edit any deal across all teams
+  const sampleDeal = deals[0];
+  const updateRes = await apiRequest('PUT', `/api/pipeline/deals/${sampleDeal.id}`, email, {
+    remarks: 'GM executive remark for strategic review'
+  });
+  assert.equal(updateRes.status, 200);
+});
+
+// -------------------------------------------------------------
+// 4. TEAM LEADER END-TO-END RBAC TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - Team Leader Eddie (eddie@noventiq.com) only sees/edits own team deals; CANNOT ingest', async () => {
+  const email = 'eddie@noventiq.com';
+
+  // 1. CANNOT access User Management
+  const usersRes = await apiRequest('GET', '/api/users', email);
+  assert.equal(usersRes.status, 403);
+
+  // 2. CANNOT ingest files
+  const ingestRes = await apiRequest('POST', '/api/ingest/opportunity', email, { records: [{ a: 1 }] });
+  assert.equal(ingestRes.status, 403);
+
+  // 3. Deal Scoping: GET /api/pipeline/deals returns ONLY deals for team Eddie
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', email);
+  assert.equal(dealsRes.status, 200);
+  const deals = dealsRes.data.data || dealsRes.data.deals;
+  assert.ok(deals.length > 0);
+  const foreignDeals = deals.filter(d => (d.team || '').toLowerCase() !== 'eddie');
+  assert.equal(foreignDeals.length, 0, 'Team Leader must NOT see deals from other teams');
+
+  // 4. Can edit and add remarks to own team deal
+  const ownDeal = deals[0];
+  const editOwnRes = await apiRequest('PUT', `/api/pipeline/deals/${ownDeal.id}`, email, {
+    remarks: 'Eddie Team Lead internal remark'
+  });
+  assert.equal(editOwnRes.status, 200);
+
+  // 5. CANNOT edit or add remarks to a deal belonging to another team
+  const allDeals = db.getAllPipelineDeals();
+  const lilyDeal = allDeals.find(d => (d.team || '').toLowerCase() === 'lily');
+  assert.ok(lilyDeal, 'Should find a deal in team Lily');
+
+  const editOtherRes = await apiRequest('PUT', `/api/pipeline/deals/${lilyDeal.id}`, email, {
+    remarks: 'Attempted unauthorized remark from Eddie'
+  });
+  assert.equal(editOtherRes.status, 403);
+});
+
+// -------------------------------------------------------------
+// 5. ACCOUNT MANAGER END-TO-END RBAC TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - Account Manager Syafiq (syafiq@noventiq.com) only sees/edits assigned deals; CANNOT ingest', async () => {
+  const email = 'syafiq@noventiq.com';
+
+  // 1. CANNOT access User Management or Ingestion
+  assert.equal((await apiRequest('GET', '/api/users', email)).status, 403);
+  assert.equal((await apiRequest('POST', '/api/ingest/opportunity', email, { records: [{ a: 1 }] })).status, 403);
+
+  // 2. Deal Scoping: GET /api/pipeline/deals returns ONLY deals assigned to Syafiq
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', email);
+  assert.equal(dealsRes.status, 200);
+  const deals = dealsRes.data.data || dealsRes.data.deals;
+  assert.ok(deals.length > 0);
+  const otherAMDeals = deals.filter(d => (d.am || '').toLowerCase() !== 'muhammad syafiq mahadzir');
+  assert.equal(otherAMDeals.length, 0, 'AM must NOT see deals assigned to other AMs');
+
+  // 3. Can edit assigned deal
+  const assignedDeal = deals[0];
+  const editRes = await apiRequest('PUT', `/api/pipeline/deals/${assignedDeal.id}`, email, {
+    remarks: 'Syafiq update: Customer confirmed PO schedule.'
+  });
+  assert.equal(editRes.status, 200);
+
+  // 4. CANNOT edit or remark on another AM deal
+  const allDeals = db.getAllPipelineDeals();
+  const otherDeal = allDeals.find(d => (d.am || '').toLowerCase() !== 'muhammad syafiq mahadzir');
+  assert.ok(otherDeal);
+
+  const editOtherRes = await apiRequest('PUT', `/api/pipeline/deals/${otherDeal.id}`, email, {
+    remarks: 'Unauthorized edit'
+  });
+  assert.equal(editOtherRes.status, 403);
+});
+
+// -------------------------------------------------------------
+// 6. EXECUTIVE VIEWER END-TO-END RBAC TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - Executive Viewer (viewer@noventiq.com) is Strictly Read-Only (locked 🔒)', async () => {
+  const email = 'viewer@noventiq.com';
+
+  // 1. CANNOT access User Management or Ingest
+  assert.equal((await apiRequest('GET', '/api/users', email)).status, 403);
+  assert.equal((await apiRequest('POST', '/api/ingest/opportunity', email, { records: [{ a: 1 }] })).status, 403);
+
+  // 2. Can view deals for reporting/analytics
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', email);
+  assert.equal(dealsRes.status, 200);
+  const deals = dealsRes.data.data || dealsRes.data.deals;
+  assert.ok(deals.length > 50);
+
+  // 3. CANNOT edit deals or add remarks (Strictly locked 🔒)
+  const sampleDeal = deals[0];
+  const editDealRes = await apiRequest('PUT', `/api/pipeline/deals/${sampleDeal.id}`, email, {
+    revenue: 999999
+  });
+  assert.equal(editDealRes.status, 403);
+
+  const editRemarkRes = await apiRequest('PUT', `/api/pipeline/deals/${sampleDeal.id}`, email, {
+    remarks: 'Attempted remark from viewer'
+  });
+  assert.equal(editRemarkRes.status, 403);
+});

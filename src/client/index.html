@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Noventiq Commercial Operations Portal</title>
+  <title>Noventiq Pipeline & Opportunity Dashboard</title>
   
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -63,6 +63,43 @@
       return false;
     }
 
+    
+    function syncRoleUI() {
+      if (!currentUser) return;
+
+      const canIngest = typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser);
+      const canManage = typeof canUserManageUsers === 'function' && canUserManageUsers(currentUser);
+
+      // 1. Ingestion upload zones: ONLY Super Admin and Co-Admin
+      const pipeZone = document.getElementById('pipeline-upload-zone');
+      if (pipeZone) pipeZone.style.setProperty('display', canIngest ? 'block' : 'none', 'important');
+
+      const oppZone = document.getElementById('opportunity-upload-zone');
+      if (oppZone) oppZone.style.setProperty('display', canIngest ? 'block' : 'none', 'important');
+
+      document.querySelectorAll('.upload-zone').forEach(el => {
+        el.style.setProperty('display', canIngest ? 'block' : 'none', 'important');
+      });
+
+      // 2. User Management Button: ONLY Super Admin
+      const btnMgmt = document.getElementById('btn-user-mgmt-trigger');
+      if (btnMgmt) btnMgmt.style.setProperty('display', canManage ? 'flex' : 'none', 'important');
+
+      // 3. User Avatar
+      const avatar = document.getElementById('current-user-avatar');
+      if (avatar && currentUser.fullName) {
+        const initials = currentUser.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+        avatar.innerText = initials;
+        avatar.title = 'Logged in as: ' + currentUser.fullName + ' (' + currentUser.role + ')';
+      }
+
+      // 4. Role selector value
+      const select = document.getElementById('persona-select');
+      if (select && currentUser.email) {
+        select.value = currentUser.email;
+      }
+    }
+
     async function handlePersonaSwitch(email) {
       try {
         if (window.location.protocol.startsWith('http')) {
@@ -94,11 +131,14 @@
           btnMgmt.style.display = canUserManageUsers(currentUser) ? 'flex' : 'none';
         }
 
-        // 2. Competitor File Upload UI (Super Admin & Co-Admin Only)
-        const compUploadArea = document.getElementById('competitor-upload-container');
-        if (compUploadArea) {
-          compUploadArea.style.display = canUserIngestAndPromote(currentUser) ? 'block' : 'none';
-        }
+        // 2. Ingestion Dropzones (Super Admin & Co-Admin Only)
+        // Hidden for GM/Management, Team Leaders, Account Managers, and Viewers
+        const canIngest = typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser);
+        const pipeUpload = document.getElementById('pipeline-upload-zone');
+        if (pipeUpload) pipeUpload.style.display = canIngest ? 'block' : 'none';
+
+        const oppUpload = document.getElementById('opportunity-upload-zone');
+        if (oppUpload) oppUpload.style.display = canIngest ? 'block' : 'none';
 
         // 3. User Avatar
         const avatar = document.getElementById('current-user-avatar');
@@ -108,32 +148,34 @@
           avatar.title = `Logged in as: ${currentUser.fullName} (${currentUser.role})`;
         }
 
-        // 4. Scoped Visibility for Dashboard & Master Data:
-        // Team Leaders can only see their team deals; AMs can only see assigned deals.
+        // 4. Scoped Filter Bar Checkboxes
         if (currentUser.role === 'TeamLeader') {
-          // Check only this team
-          const teamBoxes = document.querySelectorAll('#menu-team input[type="checkbox"]');
-          teamBoxes.forEach(cb => {
+          document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => {
             cb.checked = (cb.value || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
           });
-          // Check all AMs
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+          const lblTeam = document.getElementById('lbl-team');
+          if (lblTeam) lblTeam.innerText = currentUser.assignedTeam;
         } else if (currentUser.role === 'AccountManager') {
-          // Check only this AM
-          const amBoxes = document.querySelectorAll('#menu-am input[type="checkbox"]');
-          amBoxes.forEach(cb => {
+          document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => {
             cb.checked = (cb.value || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
           });
-          // Check all Teams
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
+          const lblAm = document.getElementById('lbl-am');
+          if (lblAm) lblAm.innerText = currentUser.fullName;
         } else {
-          // Super Admin, Co-Admin, GM, Viewer: Check all Teams and all AMs
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+          const lblTeam = document.getElementById('lbl-team');
+          if (lblTeam) lblTeam.innerText = 'All Teams';
+          const lblAm = document.getElementById('lbl-am');
+          if (lblAm) lblAm.innerText = 'All AMs';
         }
 
         // Apply filters to scope Dashboard & Tables immediately
         applyGlobalFilters();
+        recalculatePlannerTotals();
+        syncRoleUI();
 
         showToast(`Switched persona to <strong>${currentUser.fullName}</strong> (${currentUser.role}). Scoped access active!`);
       } catch (err) {
@@ -548,8 +590,8 @@
     <div class="app-brand">
       <img src="nvoentiq_logo-removebg-preview.png" alt="Noventiq" class="app-logo" onerror="this.src='https://noventiq.com/favicon.ico'">
       <div class="app-title-group">
-        <span class="app-title">Commercial Revenue & Deal Management Portal</span>
-        <span class="app-title-subtitle">Noventiq Malaysia Commercial Operations</span>
+        <span class="app-title">Pipeline & Opportunity Dashboard</span>
+        <span class="app-title-subtitle">Noventiq Malaysia Pipeline & Opportunity Operations</span>
       </div>
     </div>
     <div class="header-user" style="display:flex; align-items:center; gap:12px;">
@@ -815,7 +857,7 @@
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
       <div id="pipeline-sub-table" class="view-section">
         <!-- Upload Zone -->
-        <div class="upload-zone" onclick="document.getElementById('file-upload-pipeline').click()">
+        <div id="pipeline-upload-zone" class="upload-zone" onclick="document.getElementById('file-upload-pipeline').click()">
           <i data-lucide="upload-cloud" style="width:28px; height:28px; color:var(--nv-blue-dark); margin-bottom:2px;"></i>
           <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy);">Upload Pipeline Excel Dataset (.xlsx or .csv)</h4>
           <p style="font-size:11px; color:var(--text-muted);">Drag & drop your Excel file here to update pipeline records.</p>
@@ -895,29 +937,11 @@
                 </tr>
               </thead>
               <tbody id="planner-table-body">
-                <tr class="highlight-row">
-                  <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
-                  <td><strong>Rebates</strong> (Vendor incentive recovery)</td>
-                  <td>Rebates</td>
-                  <td>$60,000</td>
-                  <td>$60,000</td>
-                  <td><span class="status-badge badge-committed">+1.1% GP Target</span></td>
-                </tr>
-                <tr class="highlight-row">
-                  <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
-                  <td><strong>CIMB - SQL ESU</strong> (Enterprise Support deal)</td>
-                  <td>Special Deal</td>
-                  <td>$340,000</td>
-                  <td>$23,000</td>
-                  <td><span class="status-badge badge-committed">+0.4% GP Target</span></td>
-                </tr>
-                <tr class="highlight-row">
-                  <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
-                  <td><strong>At Risk Pipeline Conversion</strong> (High probability at-risk items)</td>
-                  <td>At Risk Deal</td>
-                  <td>$4,121,764</td>
-                  <td>$495,772</td>
-                  <td><span class="status-badge badge-upside">+9.0% GP Target</span></td>
+                <tr id="planner-empty-row">
+                  <td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">
+                    <i data-lucide="layers" style="width:24px; height:24px; margin-bottom:6px; color:#94a3b8; display:block; margin-inline:auto;"></i>
+                    No additional recovery opportunities modeled yet.<br>Click <strong>+ Add Additional Opportunity</strong> above to simulate target gap recovery deals.
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -927,17 +951,17 @@
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Original Target Gap</div>
-            <div class="kpi-val" style="color:var(--nv-red);">($3.94M)</div>
+            <div class="kpi-val" id="planner-orig-gap" style="color:var(--nv-red);">$0.00</div>
             <div class="kpi-detail">Remaining Gross Profit Gap</div>
           </div>
           <div class="kpi-card cyan">
             <div class="kpi-label">Additional Deals Value</div>
-            <div class="kpi-val" id="planner-add-gp">$578,772</div>
+            <div class="kpi-val" id="planner-add-gp">$0.00</div>
             <div class="kpi-detail">From Modeled Recovery Opportunities</div>
           </div>
           <div class="kpi-card orange">
             <div class="kpi-label">Net Adjusted Gap</div>
-            <div class="kpi-val" id="planner-net-gap">($3.36M)</div>
+            <div class="kpi-val" id="planner-net-gap">$0.00</div>
             <div class="kpi-detail">New Remaining Gap after Cover</div>
           </div>
         </div>
@@ -1038,12 +1062,12 @@
 
       <!-- Opportunity Sub-View 2: Data Table & Filters (Editable) -->
       <div id="opportunity-sub-table" class="view-section">
-        <!-- Competitor List Upload Zone -->
-        <div class="upload-zone" onclick="document.getElementById('file-upload-competitor').click()">
+        <!-- Opportunity Renewal Upload Zone -->
+        <div id="opportunity-upload-zone" class="upload-zone" onclick="document.getElementById('file-upload-opportunity').click()">
           <i data-lucide="file-up" style="width:28px; height:28px; color:var(--nv-blue-cyan); margin-bottom:2px;"></i>
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy);">Upload Competitor / Renewal List (.xlsx or .csv)</h4>
-          <p style="font-size:11px; color:var(--text-muted);">Supports <code>FY26 Competitor List.xlsx</code> schema with auto-formatted Opportunity Names, +1 year shipment dates, and GP=$0.</p>
-          <input type="file" id="file-upload-competitor" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleCompetitorFileUpload(event)">
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy);">Upload Opportunity Renewal List (.xlsx or .csv)</h4>
+          <p style="font-size:11px; color:var(--text-muted);">Supports Opportunity Renewal spreadsheet with auto-formatted Opportunity Names, +1 year shipment dates, and GP=$0.00.</p>
+          <input type="file" id="file-upload-opportunity" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleOpportunityFileUpload(event)">
         </div>
 
         <div class="panel-card">
@@ -1399,6 +1423,7 @@
     let activePopover = { tracker: null, colKey: null, values: [] };
 
     document.addEventListener('DOMContentLoaded', () => {
+      syncRoleUI();
       populateDynamicFilterDropdowns();
       lucide.createIcons();
       applyGlobalFilters();
@@ -1422,6 +1447,7 @@
 
     /* TOP TRACKER SWITCHER (PIPELINE TRACKER vs OPPORTUNITY TRACKER) */
     function switchTracker(tracker) {
+      syncRoleUI();
       activeTracker = tracker;
       document.querySelectorAll('.nav-tab-item').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.module-container').forEach(m => m.classList.remove('active'));
@@ -1436,6 +1462,7 @@
 
     /* SUB-TAB SWITCHER (DASHBOARD vs DATA TABLE) */
     function switchSubTab(tracker, subView, clickedBtn) {
+      syncRoleUI();
       subTabs[tracker] = subView;
       const parent = document.getElementById('module-' + tracker);
       parent.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
@@ -1523,6 +1550,16 @@
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
+          // Authoritative Row-Level Security (RLS) Scoping
+          if (currentUser) {
+            if (currentUser.role === 'TeamLeader') {
+              const uTeam = (currentUser.assignedTeam || '').toLowerCase();
+              if ((item.team || '').toLowerCase() !== uTeam) return false;
+            } else if (currentUser.role === 'AccountManager') {
+              const uAM = (currentUser.fullName || '').toLowerCase();
+              if ((item.am || '').toLowerCase() !== uAM) return false;
+            }
+          }
           if (ams.length > 0 && !ams.includes(item.am)) return false;
           if (sss.length > 0 && !sss.includes(item.ss)) return false;
           if (quarters.length > 0 && !quarters.includes(item.quarter)) return false;
@@ -2212,7 +2249,7 @@
       reader.readAsArrayBuffer(file);
     }
 
-    function handleCompetitorFileUpload(evt) {
+    function handleOpportunityFileUpload(evt) {
       const file = evt.target.files[0];
       if (!file) return;
 
@@ -2274,7 +2311,7 @@
             added++;
           });
 
-          showToast(`Processed Competitor List: Ingested ${added} opportunities with +1 yr date and GP=$0.`);
+          showToast(`Processed Opportunity List: Ingested ${added} opportunities with +1 yr date and GP=$0.`);
           applyGlobalFilters();
         } catch (err) {
           alert('Error processing file: ' + err.message);
@@ -2611,14 +2648,65 @@
     }
 
     function recalculatePlanner() {
-      const chks = document.querySelectorAll('#planner-table-body input[type="checkbox"]');
+      recalculatePlannerTotals();
+    }
+
+    function recalculatePlannerTotals() {
+      const rows = document.querySelectorAll('#planner-table-body tr.planner-deal-row');
       let addGP = 0;
-      if (chks[0] && chks[0].checked) addGP += 60000;
-      if (chks[1] && chks[1].checked) addGP += 23000;
-      if (chks[2] && chks[2].checked) addGP += 495772;
-      document.getElementById('planner-add-gp').innerText = '$' + addGP.toLocaleString();
-      const net = -3940000 + addGP;
-      document.getElementById('planner-net-gap').innerText = '($' + (Math.abs(net) / 1000000).toFixed(2) + 'M)';
+      rows.forEach(r => {
+        const chk = r.querySelector('input[type="checkbox"]');
+        if (chk && chk.checked) {
+          addGP += parseFloat(r.getAttribute('data-gp')) || 0;
+        }
+      });
+
+      const totalTargetGP = 15500000;
+      const activePipelineGP = (typeof filteredPipeline !== 'undefined' ? filteredPipeline : []).reduce((acc, d) => acc + (parseFloat(d.profit) || 0), 0);
+      const origGap = Math.max(0, totalTargetGP - activePipelineGP);
+
+      const origEl = document.getElementById('planner-orig-gap');
+      if (origEl) origEl.innerText = origGap > 0 ? '($' + (origGap / 1000000).toFixed(2) + 'M)' : '$0.00';
+
+      const addEl = document.getElementById('planner-add-gp');
+      if (addEl) addEl.innerText = '$' + addGP.toLocaleString();
+
+      const netGap = Math.max(0, origGap - addGP);
+      const netEl = document.getElementById('planner-net-gap');
+      if (netEl) netEl.innerText = netGap > 0 ? '($' + (netGap / 1000000).toFixed(2) + 'M)' : '$0.00';
+    }
+
+    /* SAVE NEW DEAL IN PLANNER */
+    function openAddDealModal() { document.getElementById('add-deal-modal').classList.add('active'); }
+    function closeAddDealModal() { document.getElementById('add-deal-modal').classList.remove('active'); }
+    function saveNewDeal() {
+      const name = document.getElementById('new-deal-name').value.trim();
+      const cat = document.getElementById('new-deal-category').value;
+      const rev = parseFloat(document.getElementById('new-deal-rev').value) || 0;
+      const gp = parseFloat(document.getElementById('new-deal-gp').value) || 0;
+      const notes = document.getElementById('new-deal-notes').value.trim() || '+Impact';
+
+      if (!name) return alert('Enter opportunity title');
+
+      const emptyRow = document.getElementById('planner-empty-row');
+      if (emptyRow) emptyRow.remove();
+
+      const tr = document.createElement('tr');
+      tr.className = 'highlight-row planner-deal-row';
+      tr.setAttribute('data-gp', gp);
+      tr.setAttribute('data-rev', rev);
+      tr.innerHTML = `
+        <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
+        <td><strong>${name}</strong> (${notes})</td>
+        <td>${cat}</td>
+        <td>$${rev.toLocaleString()}</td>
+        <td>$${gp.toLocaleString()}</td>
+        <td><span class="status-badge badge-committed">${notes}</span></td>
+      `;
+      document.getElementById('planner-table-body').appendChild(tr);
+      closeAddDealModal();
+      recalculatePlanner();
+      showToast(`Added recovery opportunity: <strong>${name}</strong> ($${gp.toLocaleString()} GP).`);
     }
 
     /* ADD OPPORTUNITY MODAL */

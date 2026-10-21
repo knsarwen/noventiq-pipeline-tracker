@@ -5,6 +5,24 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261021-005] Dynamic Zero-State Planner, Terminology Standardization & End-to-End Backend RBAC Verification
+* **Date / Time:** 2026-10-21 14:00:00 +08:00
+* **Category:** Security / RBAC / Frontend Refinement / End-to-End Testing
+* **Related Requirements:** PLT-FR-007, PLT-FR-008, PLT-SEC-001, PLT-SEC-002, PLT-FR-015
+* **Changed Files:**
+  - `src/client/index.html` (Eliminated hardcoded planner data, standardized vocabulary to "Pipeline" & "Opportunity", injected `syncRoleUI` and authoritative RLS)
+  - `src/server/index.js` (Added `/api/ingest/opportunity` route and `x-user-email` auth header for deterministic testing)
+  - `src/server/config/db.js` (Added alias `ingestOpportunityRecords`)
+  - `tests/unit/e2eRbacEndpoints.test.js` (Added comprehensive end-to-end HTTP integration tests for all 6 roles)
+* **Description:**
+  1. Eliminated all hardcoded mock data in Gap & Opportunity Planner; defaulted all gap/modeled metrics to dynamic calculation and initial $0.00.
+  2. Standardized vocabulary to "Pipeline" and "Opportunity", removing all "Commercial Revenue" and "Competitor" terminology.
+  3. Ensured upload dropzone is dynamically hidden for GM, Team Leaders, Account Managers, and Executive Viewers.
+  4. Injected authoritative RLS directly into client filter engine to scope dashboard and data tables.
+  5. Implemented full end-to-end backend integration test suite verifying all 6 roles with 19/19 tests passing.
+
+---
+
 ### [PATCH-20261020-001] Baseline Prototype Refinement & Project Foundation
 * **Date / Time:** 2026-10-20 15:35:00 +08:00
 * **Category:** Architecture / Governance / Prototype Refinement

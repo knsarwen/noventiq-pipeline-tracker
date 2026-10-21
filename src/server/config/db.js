@@ -347,6 +347,9 @@ module.exports = {
   },
 
   // --- PHASE 2: COMPETITOR INGESTION ENGINE ---
+  ingestOpportunityRecords: (records, actor) => {
+    return module.exports.ingestCompetitorRecords(records, actor);
+  },
   ingestCompetitorRecords: (records, actor) => {
     if (!canUserIngestAndPromote(actor)) {
       throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest competitor files.');
