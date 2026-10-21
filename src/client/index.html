@@ -45,20 +45,21 @@
       if (!currentUser || currentUser.isActive === 0) return false;
       if (currentUser.role === 'Viewer') return false; // Executive Viewer is Read-Only across all sections
 
-      const isRemarkField = field === 'remarks' || field === 'comment' || field === 'notes';
-      if (isRemarkField) {
-        return ['SuperAdmin', 'Admin', 'CoAdmin', 'Management', 'TeamLeader', 'AccountManager'].includes(currentUser.role);
-      }
-
+      // Super Admin, Co-Admin, GM/Management can edit all deals and remarks across all teams
       if (['SuperAdmin', 'Admin', 'CoAdmin', 'Management'].includes(currentUser.role)) {
         return true;
       }
+
+      // Team Leaders: Can ONLY see, edit, and add remarks for their own team deals
       if (currentUser.role === 'TeamLeader') {
         return (item.team || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
       }
+
+      // Account Managers: Can ONLY see, edit, and add remarks for deals assigned to them
       if (currentUser.role === 'AccountManager') {
         return (item.am || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
       }
+
       return false;
     }
 

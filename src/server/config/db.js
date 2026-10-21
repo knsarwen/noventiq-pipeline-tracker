@@ -135,24 +135,23 @@ function canUserIngestAndPromote(user) {
  */
 function canUserEditDeal(user, deal, field) {
   if (!user || user.isActive === 0) return false;
-  if (user.role === 'Viewer') return false;
+  if (user.role === 'Viewer') return false; // Executive Viewer is strictly Read-Only
 
-  // Remarks field rule: Team Leaders & Account Managers can add remarks for any deal
-  const isRemarkField = field === 'remarks' || field === 'comment' || field === 'notes';
-  if (isRemarkField) {
-    return ['SuperAdmin', 'Admin', 'CoAdmin', 'Management', 'TeamLeader', 'AccountManager'].includes(user.role);
-  }
-
-  // Non-remarks fields
+  // SuperAdmin, CoAdmin, Management can edit all deals and remarks across all teams
   if (user.role === 'SuperAdmin' || user.role === 'Admin' || user.role === 'CoAdmin' || user.role === 'Management') {
     return true;
   }
+
+  // Team Leader: Can ONLY edit and add remarks for their own team deals
   if (user.role === 'TeamLeader') {
     return (deal.team || '').toLowerCase() === (user.assignedTeam || '').toLowerCase();
   }
+
+  // Account Manager: Can ONLY edit and add remarks for deals assigned to them
   if (user.role === 'AccountManager') {
     return (deal.am || '').toLowerCase() === (user.fullName || '').toLowerCase();
   }
+
   return false;
 }
 

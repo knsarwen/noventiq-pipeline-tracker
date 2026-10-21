@@ -15,70 +15,76 @@ const viewer = db.getUserByEmail('viewer@noventiq.com');
 const eddieSyafiqDeal = { id: 'D-EDDIE-1', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', revenue: 50000, profit: 10000, remarks: '' };
 const lilyDeals = { id: 'D-LILY-1', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000, remarks: '' };
 
-test('RBAC - Super Admin has Full Control', () => {
+test('RBAC - Super Admin has Full Control across all deals and remarks', () => {
   assert.ok(superAdmin);
   assert.equal(db.canUserManageUsers(superAdmin), true);
   assert.equal(db.canUserIngestAndPromote(superAdmin), true);
   assert.equal(db.canUserEditDeal(superAdmin, eddieSyafiqDeal), true);
   assert.equal(db.canUserEditDeal(superAdmin, lilyDeals), true);
   assert.equal(db.canUserEditDeal(superAdmin, eddieSyafiqDeal, 'remarks'), true);
+  assert.equal(db.canUserEditDeal(superAdmin, lilyDeals, 'remarks'), true);
 });
 
-test('RBAC - Co-Admin can edit all deals, ingest and promote, but CANNOT manage users', () => {
+test('RBAC - Co-Admin can edit all deals and remarks across all teams, but CANNOT manage users', () => {
   assert.ok(coAdmin);
   assert.equal(db.canUserManageUsers(coAdmin), false); // User Management is hidden & blocked
   assert.equal(db.canUserIngestAndPromote(coAdmin), true); // Can ingest competitor files and promote
   assert.equal(db.canUserEditDeal(coAdmin, eddieSyafiqDeal), true); // Can edit all deals across all teams
   assert.equal(db.canUserEditDeal(coAdmin, lilyDeals), true);
   assert.equal(db.canUserEditDeal(coAdmin, eddieSyafiqDeal, 'remarks'), true);
+  assert.equal(db.canUserEditDeal(coAdmin, lilyDeals, 'remarks'), true);
 });
 
-test('RBAC - GM / Management can edit all deals across all teams, but CANNOT manage users or ingest', () => {
+test('RBAC - GM / Management can edit all deals and remarks across all teams, but CANNOT manage users or ingest', () => {
   assert.ok(gm);
   assert.equal(db.canUserManageUsers(gm), false);
   assert.equal(db.canUserIngestAndPromote(gm), false);
   assert.equal(db.canUserEditDeal(gm, eddieSyafiqDeal), true); // Can edit all deals
   assert.equal(db.canUserEditDeal(gm, lilyDeals), true);
   assert.equal(db.canUserEditDeal(gm, eddieSyafiqDeal, 'remarks'), true);
+  assert.equal(db.canUserEditDeal(gm, lilyDeals, 'remarks'), true);
 });
 
-test('RBAC - Team Leaders can only see & edit their own team deals (Other deals locked), but CAN add remarks for ANY deal', () => {
+test('RBAC - Team Leaders can only see, edit, and add remarks for their own team deals (Other team deals locked)', () => {
   assert.ok(eddieLead);
   assert.ok(lilyLead);
   assert.equal(db.canUserManageUsers(eddieLead), false);
   assert.equal(db.canUserIngestAndPromote(eddieLead), false);
 
-  // Eddie Lead editing deal fields
-  assert.equal(db.canUserEditDeal(eddieLead, eddieSyafiqDeal), true); // Own team
-  assert.equal(db.canUserEditDeal(eddieLead, lilyDeals), false); // Other team deals are locked (🔒)
+  // Eddie Lead: Can edit own team deals and add remarks to own team deals
+  assert.equal(db.canUserEditDeal(eddieLead, eddieSyafiqDeal), true);
+  assert.equal(db.canUserEditDeal(eddieLead, eddieSyafiqDeal, 'remarks'), true);
 
-  // Lily Lead editing deal fields
-  assert.equal(db.canUserEditDeal(lilyLead, lilyDeals), true); // Own team
-  assert.equal(db.canUserEditDeal(lilyLead, eddieSyafiqDeal), false); // Other team deals are locked (🔒)
+  // Eddie Lead: Cannot edit other team deals, and CANNOT add remarks to other team deals
+  assert.equal(db.canUserEditDeal(eddieLead, lilyDeals), false);
+  assert.equal(db.canUserEditDeal(eddieLead, lilyDeals, 'remarks'), false);
 
-  // Special permission: Can add remarks for ANY deal!
-  assert.equal(db.canUserEditDeal(eddieLead, lilyDeals, 'remarks'), true);
-  assert.equal(db.canUserEditDeal(lilyLead, eddieSyafiqDeal, 'remarks'), true);
+  // Lily Lead: Can edit Lily team deals, but cannot edit Eddie team deals
+  assert.equal(db.canUserEditDeal(lilyLead, lilyDeals), true);
+  assert.equal(db.canUserEditDeal(lilyLead, lilyDeals, 'remarks'), true);
+  assert.equal(db.canUserEditDeal(lilyLead, eddieSyafiqDeal), false);
+  assert.equal(db.canUserEditDeal(lilyLead, eddieSyafiqDeal, 'remarks'), false);
 
-  // Data isolation / Scoped Visibility: Team Leader only sees their team deals
+  // Scoped Data Visibility: Team Leader only sees their team deals
   const eddieScopedDeals = db.getPipelineDeals(eddieLead);
   assert.ok(eddieScopedDeals.length > 0);
   assert.ok(eddieScopedDeals.every(d => (d.team || '').toLowerCase() === 'eddie'));
 });
 
-test('RBAC - Account Manager can only see & edit assigned deals (Other deals locked), but CAN add remarks for ANY deal', () => {
+test('RBAC - Account Manager can only see, edit, and add remarks for assigned deals (Other deals locked)', () => {
   assert.ok(syafiqAM);
   assert.equal(db.canUserManageUsers(syafiqAM), false);
   assert.equal(db.canUserIngestAndPromote(syafiqAM), false);
 
-  // Deal fields editing
-  assert.equal(db.canUserEditDeal(syafiqAM, eddieSyafiqDeal), true); // Assigned to Syafiq
-  assert.equal(db.canUserEditDeal(syafiqAM, lilyDeals), false); // Other deals locked (🔒)
+  // Syafiq AM: Can edit assigned deals and add remarks to assigned deals
+  assert.equal(db.canUserEditDeal(syafiqAM, eddieSyafiqDeal), true);
+  assert.equal(db.canUserEditDeal(syafiqAM, eddieSyafiqDeal, 'remarks'), true);
 
-  // Special permission: Can add remarks for ANY deal!
-  assert.equal(db.canUserEditDeal(syafiqAM, lilyDeals, 'remarks'), true);
+  // Syafiq AM: Cannot edit other deals, and CANNOT add remarks to other deals
+  assert.equal(db.canUserEditDeal(syafiqAM, lilyDeals), false);
+  assert.equal(db.canUserEditDeal(syafiqAM, lilyDeals, 'remarks'), false);
 
-  // Data isolation / Scoped Visibility: AM only sees deals assigned to them
+  // Scoped Data Visibility: AM only sees deals assigned to them
   const syafiqScopedDeals = db.getPipelineDeals(syafiqAM);
   assert.ok(syafiqScopedDeals.length > 0);
   assert.ok(syafiqScopedDeals.every(d => (d.am || '').toLowerCase() === syafiqAM.fullName.toLowerCase()));
@@ -90,7 +96,8 @@ test('RBAC - Executive Viewer is strictly Read-Only across all sections (inputs 
   assert.equal(db.canUserIngestAndPromote(viewer), false);
   assert.equal(db.canUserEditDeal(viewer, eddieSyafiqDeal), false);
   assert.equal(db.canUserEditDeal(viewer, lilyDeals), false);
-  assert.equal(db.canUserEditDeal(viewer, eddieSyafiqDeal, 'remarks'), false); // Remarks also locked
+  assert.equal(db.canUserEditDeal(viewer, eddieSyafiqDeal, 'remarks'), false);
+  assert.equal(db.canUserEditDeal(viewer, lilyDeals, 'remarks'), false);
 });
 
 test('Phase 2 Competitor Ingestion & Promotion by Authorized Roles', () => {

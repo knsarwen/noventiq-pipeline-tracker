@@ -135,3 +135,9 @@ All architectural, code, schema, and configuration updates are systematically re
 - `src/client/index.html`
 - `database/migrations/001_initial_schema.sql`
 - `tests/unit/rbacAndIngestion.test.js`
+
+### Scope Clarification (Scoped Remarks Enforcement):
+- Verified that Team Leaders and Account Managers can ONLY add remarks to deals they can see / are assigned to.
+- Team Leaders can ONLY add remarks to deals in their own team.
+- Account Managers can ONLY add remarks to deals assigned to them.
+- Attempts to edit or add remarks to deals outside their authorized scope are blocked at both the API and client UI layers.
