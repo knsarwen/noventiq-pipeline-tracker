@@ -1,0 +1,28 @@
+{
+  "name": "noventiq-pipeline-tracker",
+  "version": "1.0.0",
+  "description": "Enterprise commercial revenue and pipeline tracking portal for Noventiq Malaysia",
+  "main": "src/server/index.js",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/server/index.js",
+    "dev": "node src/server/index.js",
+    "test": "node --test tests/unit/*.test.js"
+  },
+  "keywords": [
+    "noventiq",
+    "commercial-operations",
+    "pipeline-tracker",
+    "azure-app-service",
+    "azure-sql"
+  ],
+  "author": "Noventiq Commercial Operations",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

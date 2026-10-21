@@ -1,0 +1,34 @@
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local Database & SQLite files
+*.db
+*.sqlite
+*.sqlite3
+database/pipeline_store.json
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Data Privacy: Raw customer spreadsheets, emails and legacy archives
+legacy_archive/
+*.xlsx
+*.xls
+*.pdf
+*.zip
+*.tar.gz
+database/seeds/
+
+# OS and IDE files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

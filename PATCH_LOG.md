@@ -1,0 +1,54 @@
+# PATCH LOG & AUDIT HISTORY
+## Noventiq Malaysia Pipeline Tracker App
+
+All architectural, code, schema, and configuration updates are systematically recorded here.
+
+---
+
+### [PATCH-20261020-001] Baseline Prototype Refinement & Project Foundation
+* **Date / Time:** 2026-10-20 15:35:00 +08:00
+* **Category:** Architecture / Governance / Prototype Refinement
+* **Related Requirements:** PLT-FR-001 through PLT-FR-018, PLT-SEC-001, PLT-OPS-001
+* **Changed Files:**
+  - `Revenue Portal (Phase 1 & 2)/index.html` (Refined standalone prototype without Teams frame)
+  - `Revenue Portal (Phase 1 & 2)/data_bundle.js` (Preloaded 1,664 deals + 10 opportunity deals)
+  - `Revenue Portal (Phase 1 & 2)/archive_previous_prototypes/*` (Archived prior baseline iterations)
+  - `pipeline_tracker_requirements.md` (Complete BRD/TRD specification)
+  - `.gitignore`, `AGENTS.md`, `PROJECT_STATUS.md`, `PATCH_LOG.md`
+* **Description & Rationale:**
+  - Removed MS Teams outer window chrome and sidebar to support standalone enterprise web portal.
+  - Removed the word "Phase" from top navigation tabs (strictly labeled *Pipeline Tracker* and *Opportunity Tracker*).
+  - Mirrored the Opportunity Tracker to have its own Analytical Dashboard and fully editable Data Table across all fields (Status, Ship Date, AM, Team, SS, Customer, Opp Name, Stage, Solution Family, Quarter, Revenue, Profit, Margin %).
+  - Eliminated Kanban view.
+  - Implemented top universal filter bar matching user screenshot (AM, SS, Quarter, Team Leader [Eddie, Lily, Edwin], Commit Level, Solution Family, Search, Reset).
+  - Initialized Git baseline repository and established architecture/governance documentation.
+* **Security Implications:** Zero hardcoded secrets; established least-privilege Entra ID SSO model.
+* **Testing Evidence:** Script validation passed syntax verification, 0 forbidden word occurrences, and verified two-way numeric recalculation for Revenue/Profit/Margin.
+* **Rollback Guidance:** Revert to Git commit `83b04a1` or restore from `archive_previous_prototypes/`.
+* **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261020-002] Engineering Verification, Private Networking & Node 24 Correction
+* **Date / Time:** 2026-10-20 16:15:00 +08:00
+* **Category:** DevSecOps / Architecture Refinement / Governance
+* **Related Requirements:** PLT-SEC-001, PLT-SEC-002, PLT-OPS-001, PLT-OPS-002, PLT-NFR-001 to 003
+* **Changed Files:**
+  - `AGENTS.md` (Restored and enhanced with quality-gated SDLC rules and Node 24 standard)
+  - `DECISION_LOG.md` (Added ADR-005 Private Networking, ADR-006 Node 24 LTS, ADR-007 Quality Gates)
+  - `docs/architecture/azure_reference_architecture.md` (Enterprise private networking, VNet, Private Endpoints)
+  - `infra/main.bicep` (Updated to Node 24 LTS, added VNet, subnets, SQL Private Endpoint, removed 0.0.0.0 rule)
+  - `.github/workflows/ci.yml`, `.github/workflows/deploy-dev.yml`, `.github/workflows/deploy-prod.yml` (Created actual GitHub Actions CI/CD workflows)
+  - `docs/requirements/traceability-matrix.md` (Corrected status reporting: PROTOTYPE_SIMULATED vs BACKEND_PENDING)
+  - `docs/development/milestones.md` (Established 7 sequential readiness gates)
+  - `PROJECT_STATUS.md` (Reflected Gate 1 & 2 passed, Gate 3 ready to start)
+  - `docs/guides/HUMAN_SETUP_GUIDE.md` & `docs/guides/HUMAN_ACTION_CHECKLIST.md` (Enhanced beginner walkthrough)
+* **Description & Rationale:**
+  - Remediated SQL Server firewall security by removing broad `0.0.0.0` rule and implementing App Service VNet integration with Private Endpoints.
+  - Standardized on Node.js 24 LTS across Bicep, workflows, package engines, and documentation.
+  - Corrected implementation status reporting to clearly distinguish in-memory prototype simulation from backend database persistence.
+  - Established 7 Quality Readiness Gates to govern production deployment.
+* **Testing Evidence:**
+  - Filesystem inspection verified all 15 core deliverables exist with valid content.
+  - Git status verified commits `83b04a1` and `76b7ff9`.
+* **Status:** ✅ Completed & Verified.

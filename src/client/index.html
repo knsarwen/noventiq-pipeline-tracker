@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Noventiq Commercial Operations Portal</title>
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js Datalabels Plugin for Percentages -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <!-- SheetJS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Google Fonts & Lucide Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Preloaded Data Bundle -->
+  <script src="data_bundle.js"></script>
+
+  <style>
+    :root {
+      /* Noventiq Corporate Palette */
+      --nv-navy: #0c2345;
+      --nv-blue-dark: #0b408b;
+      --nv-blue-cyan: #25aadd;
+      --nv-blue-soft: #30517f;
+      --nv-cyan-soft: #7ac3df;
+      --nv-red: #e31d22;
+      --nv-orange: #FF8809;
+      --nv-olive: #94AE0A;
+      --nv-lime: #10b981;
+
+      /* Neutral UI Tokens */
+      --bg-canvas: #f8fafc;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --border-dark: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --radius: 8px;
+      --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 12px 28px rgba(0,0,0,0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background-color: var(--bg-canvas); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 13px; }
+
+    /* --- TOP APP HEADER --- */
+    .app-header {
+      background: #ffffff; border-bottom: 1px solid var(--border-color);
+      height: 58px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      box-shadow: var(--shadow-xs); flex-shrink: 0; z-index: 50;
+    }
+    .app-brand { display: flex; align-items: center; gap: 14px; }
+    .app-logo { height: 38px; width: auto; object-fit: contain; }
+    .app-title-group { display: flex; flex-direction: column; }
+    .app-title { font-size: 16px; font-weight: 800; color: var(--nv-navy); letter-spacing: -0.3px; }
+    .app-subtitle { font-size: 11px; font-weight: 600; color: var(--nv-blue-dark); text-transform: uppercase; letter-spacing: 0.3px; }
+
+    .header-user { display: flex; align-items: center; gap: 12px; }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--nv-navy); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;
+    }
+
+    /* --- PRIMARY NAVIGATION TABS (PIPELINE TRACKER & OPPORTUNITY TRACKER) --- */
+    .main-nav {
+      background: #ffffff; border-bottom: 1px solid var(--border-color);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .main-nav-tabs { display: flex; gap: 4px; }
+    .nav-tab-item {
+      padding: 12px 22px; font-weight: 700; font-size: 13px; color: var(--text-muted); cursor: pointer;
+      border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 8px; transition: all 0.2s ease;
+    }
+    .nav-tab-item:hover { color: var(--nv-blue-dark); background: #f8fafc; }
+    .nav-tab-item.active { color: var(--nv-blue-dark); border-bottom-color: var(--nv-blue-dark); background: #f0f7ff; }
+
+    /* --- SUB-NAVIGATION TABS (DASHBOARD & DATA TABLE) --- */
+    .sub-nav {
+      background: #ffffff; border-bottom: 1px solid var(--border-color);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .sub-tabs-group { display: flex; gap: 6px; }
+    .sub-tab-btn {
+      padding: 9px 16px; font-weight: 600; font-size: 12px; color: var(--text-muted); cursor: pointer;
+      border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 6px; transition: all 0.15s ease;
+    }
+    .sub-tab-btn:hover { color: var(--nv-blue-dark); }
+    .sub-tab-btn.active { color: var(--nv-blue-dark); border-bottom-color: var(--nv-blue-cyan); font-weight: 700; }
+
+    /* --- HIGH-LEVEL TOP FILTER BAR --- */
+    .filter-bar {
+      background: #ffffff; border-bottom: 1px solid var(--border-color);
+      padding: 8px 24px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-shrink: 0;
+    }
+    .filter-dropdown { position: relative; display: inline-block; }
+    .filter-btn {
+      background: #ffffff; border: 1px solid var(--border-color); padding: 5px 12px;
+      border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--nv-navy); cursor: pointer;
+      display: flex; align-items: center; gap: 6px; box-shadow: var(--shadow-xs); transition: all 0.15s ease;
+    }
+    .filter-btn:hover { border-color: var(--nv-blue-cyan); background: #f8fafc; }
+    .filter-menu {
+      position: absolute; top: 100%; left: 0; margin-top: 4px; background: #ffffff;
+      border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--shadow-md);
+      padding: 8px; min-width: 220px; max-height: 250px; overflow-y: auto; z-index: 500; display: none;
+    }
+    .filter-menu.show { display: block; }
+    .filter-option { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: 12px; font-weight: 500; color: var(--text-main); cursor: pointer; border-radius: 4px; }
+    .filter-option:hover { background: #f1f5f9; }
+    .filter-option input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--nv-blue-cyan); cursor: pointer; }
+
+    .search-input-box {
+      display: flex; align-items: center; background: #ffffff; border: 1px solid var(--border-color);
+      border-radius: 6px; padding: 5px 10px; gap: 6px; box-shadow: var(--shadow-xs);
+    }
+    .search-input-box input { border: none; outline: none; font-size: 12px; width: 220px; color: var(--text-main); }
+
+    /* Button Styles */
+    .btn {
+      padding: 5px 12px; border-radius: 6px; font-weight: 600; font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease; border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--nv-blue-dark); color: #fff; }
+    .btn-primary:hover { background: var(--nv-navy); }
+    .btn-cyan { background: var(--nv-blue-cyan); color: #fff; }
+    .btn-red { background: var(--nv-red); color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border-color); color: var(--nv-navy); box-shadow: var(--shadow-xs); }
+    .btn-outline:hover { background: #f8fafc; border-color: var(--nv-blue-cyan); }
+
+    /* Inputs */
+    .select-input, .text-input {
+      background: #ffffff; border: 1px solid var(--border-color); color: var(--text-main);
+      padding: 4px 8px; border-radius: 4px; font-size: 11px; outline: none;
+    }
+    .select-input:focus, .text-input:focus { border-color: var(--nv-blue-cyan); }
+
+    .inline-edit-input {
+      border: 1px dashed var(--nv-blue-cyan); border-radius: 4px; padding: 3px 6px;
+      font-size: 11px; background: #ffffff; outline: none; color: var(--text-main); width: 100%; transition: all 0.15s ease;
+    }
+    .inline-edit-input:focus { border: 1px solid var(--nv-blue-dark); background: #f0f9ff; box-shadow: 0 0 0 2px rgba(37, 170, 221, 0.2); }
+
+    /* --- MAIN CONTENT CANVAS --- */
+    .app-canvas { flex: 1; overflow-y: auto; padding: 20px 24px; position: relative; }
+    .module-container { display: none; flex-direction: column; }
+    .module-container.active { display: flex; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card {
+      background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow-xs); border-top: 3px solid var(--nv-blue-dark); position: relative;
+    }
+    .kpi-card.cyan { border-top-color: var(--nv-blue-cyan); }
+    .kpi-card.orange { border-top-color: var(--nv-orange); }
+    .kpi-card.green { border-top-color: var(--nv-lime); }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-val { font-size: 24px; font-weight: 800; color: var(--nv-navy); margin: 4px 0; }
+    .kpi-detail { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+
+    /* Attainment Banner */
+    .attainment-banner {
+      background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius);
+      padding: 16px 20px; margin-bottom: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; box-shadow: var(--shadow-xs);
+    }
+    .attain-col { display: flex; flex-direction: column; gap: 3px; }
+    .attain-lbl { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .attain-val { font-size: 17px; font-weight: 800; color: var(--nv-navy); }
+    .bar-bg { background: #e2e8f0; height: 7px; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--nv-blue-dark), var(--nv-blue-cyan)); border-radius: 4px; width: 0%; transition: width 0.8s ease; }
+
+    /* Grid Layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel-card {
+      background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius);
+      padding: 16px 18px; box-shadow: var(--shadow-xs); min-width: 0;
+    }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .panel-title { font-size: 13px; font-weight: 700; color: var(--nv-navy); display: flex; align-items: center; gap: 6px; }
+    .chart-box { position: relative; height: 230px; width: 100%; }
+
+    /* --- EXCEL DATA TABLE STYLING --- */
+    .table-container {
+      overflow-x: auto; max-height: 560px; overflow-y: auto; border: 1px solid var(--border-color);
+      border-radius: var(--radius); background: #ffffff; width: 100%;
+    }
+    .grid-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; }
+    .grid-table th {
+      background: #f8fafc; color: var(--nv-navy); font-weight: 700; padding: 7px 8px;
+      position: sticky; top: 0; z-index: 20; border-bottom: 2px solid var(--border-color);
+      white-space: nowrap; user-select: none;
+    }
+    .th-flex { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .th-btn {
+      background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 2px 4px;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #64748b;
+      transition: all 0.15s ease;
+    }
+    .th-btn:hover { background: #e2e8f0; color: var(--nv-navy); }
+    .th-btn.active-filter { background: rgba(11, 64, 139, 0.12); color: var(--nv-blue-dark); border-color: var(--nv-blue-cyan); font-weight: 800; }
+
+    .grid-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); color: var(--text-main); white-space: nowrap; }
+    .grid-table tr:hover { background: #f8fafc; }
+    .grid-table tr.highlight-row { background: rgba(227, 29, 34, 0.06); border-left: 3px solid var(--nv-red); }
+
+    /* Badges */
+    .status-badge { padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; display: inline-block; }
+    .badge-committed { background: rgba(37, 170, 221, 0.15); color: var(--nv-blue-dark); border: 1px solid var(--nv-blue-cyan); }
+    .badge-risk { background: rgba(255, 136, 9, 0.15); color: var(--nv-orange); border: 1px solid var(--nv-orange); }
+    .badge-upside { background: rgba(148, 174, 10, 0.15); color: var(--nv-olive); border: 1px solid var(--nv-olive); }
+    .badge-uncommitted { background: #f1f5f9; color: var(--text-muted); border: 1px solid var(--border-color); }
+    .badge-confirmed { background: rgba(16, 185, 129, 0.15); color: #059669; border: 1px solid #10b981; }
+
+    /* Excel Popover Filter */
+    .excel-popover {
+      position: fixed; background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15); width: 230px; z-index: 1500; display: none; flex-direction: column; overflow: hidden;
+    }
+    .excel-popover.show { display: flex; }
+    .popover-header {
+      background: #f8fafc; border-bottom: 1px solid var(--border-color); padding: 8px 10px;
+      font-size: 11px; font-weight: 700; color: var(--nv-navy); display: flex; justify-content: space-between; align-items: center;
+    }
+    .sort-list { padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .sort-item-btn {
+      display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px;
+      font-size: 11px; font-weight: 600; color: var(--text-main); background: transparent; border: none; cursor: pointer; text-align: left;
+    }
+    .sort-item-btn:hover { background: #f0f7ff; color: var(--nv-blue-dark); }
+    .search-box-pop { padding: 6px 8px; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); background: #fafafa; }
+    .search-box-pop input { width: 100%; border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 6px; font-size: 11px; outline: none; }
+    .val-checkbox-list { max-height: 150px; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; }
+    .val-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-main); cursor: pointer; }
+    .popover-footer { padding: 6px 8px; background: #f8fafc; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; }
+
+    /* Upload Drop Zone */
+    .upload-zone {
+      border: 2px dashed var(--nv-blue-cyan); background: rgba(37, 170, 221, 0.03);
+      border-radius: var(--radius); padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s ease; margin-bottom: 14px;
+    }
+    .upload-zone:hover { background: rgba(37, 170, 221, 0.08); border-color: var(--nv-blue-dark); }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(12, 35, 69, 0.5); backdrop-filter: blur(2px); z-index: 1000; display: none; align-items: center; justify-content: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box {
+      background: #ffffff; border-radius: var(--radius); width: 90%; max-width: 900px; max-height: 85vh;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+    }
+    .modal-head { padding: 12px 18px; background: #f8fafc; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 18px; overflow-y: auto; flex: 1; }
+
+    /* Toast Notification */
+    .toast-msg {
+      position: fixed; bottom: 20px; right: 20px; background: #0c2345; color: #fff;
+      padding: 12px 18px; border-radius: 6px; box-shadow: var(--shadow-lg); border-left: 4px solid var(--nv-blue-cyan);
+      display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; z-index: 2000;
+      transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast-msg.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- ======================================================================
+       TOP APPLICATION HEADER (STANDALONE ENTERPRISE PORTAL)
+       ====================================================================== -->
+  <header class="app-header">
+    <div class="app-brand">
+      <img src="nvoentiq_logo-removebg-preview.png" alt="Noventiq" class="app-logo" onerror="this.src='https://noventiq.com/favicon.ico'">
+      <div class="app-title-group">
+        <span class="app-title">Commercial Revenue & Deal Management Portal</span>
+        <span class="app-title-subtitle">Noventiq Malaysia Commercial Operations</span>
+      </div>
+    </div>
+    <div class="header-user">
+      <span style="font-size:12px; color:var(--text-muted); font-weight:600;">FY27 Commercial Tracker</span>
+      <div class="user-avatar">NV</div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       PRIMARY NAVIGATION TABS (WITHOUT THE WORD 'PHASE')
+       ====================================================================== -->
+  <nav class="main-nav">
+    <div class="main-nav-tabs">
+      <div class="nav-tab-item active" id="tab-pipeline" onclick="switchTracker('pipeline')">
+        <i data-lucide="line-chart" style="width:16px;"></i>
+        <span>Pipeline Tracker</span>
+      </div>
+      <div class="nav-tab-item" id="tab-opportunity" onclick="switchTracker('opportunity')">
+        <i data-lucide="target" style="width:16px;"></i>
+        <span>Opportunity Tracker</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ======================================================================
+       HIGH-LEVEL TOP FILTER BAR (SHARED UNIVERSAL CRITERIA AS IN SCREENSHOT)
+       ====================================================================== -->
+  <div class="filter-bar">
+    <!-- AM Owner Filter -->
+    <div class="filter-dropdown">
+      <button class="filter-btn" onclick="toggleMenu('menu-am')">
+        <span>AM Owner: <strong id="lbl-am">All AMs</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-am"></div>
+    </div>
+
+    <!-- Solution Sales Filter -->
+    <div class="filter-dropdown">
+      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
+        <span>Solution Sales (SS): <strong id="lbl-ss">All SS Owners</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-ss"></div>
+    </div>
+
+    <!-- Quarter Filter -->
+    <div class="filter-dropdown">
+      <button class="filter-btn" onclick="toggleMenu('menu-quarter')">
+        <span>Quarter: <strong id="lbl-quarter">All Quarters</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-quarter">
+        <label class="filter-option"><input type="checkbox" value="Q1" checked onchange="applyGlobalFilters()"> Quarter 1 (Q1)</label>
+        <label class="filter-option"><input type="checkbox" value="Q2" checked onchange="applyGlobalFilters()"> Quarter 2 (Q2)</label>
+        <label class="filter-option"><input type="checkbox" value="Q3" checked onchange="applyGlobalFilters()"> Quarter 3 (Q3)</label>
+        <label class="filter-option"><input type="checkbox" value="Q4" checked onchange="applyGlobalFilters()"> Quarter 4 (Q4)</label>
+      </div>
+    </div>
+
+    <!-- Team Leader Filter (Eddie, Lily, Edwin) -->
+    <div class="filter-dropdown">
+      <button class="filter-btn" onclick="toggleMenu('menu-team')">
+        <span>Team Leader: <strong id="lbl-team">All Teams</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-team">
+        <label class="filter-option"><input type="checkbox" value="Eddie" checked onchange="applyGlobalFilters()"> Eddie</label>
+        <label class="filter-option"><input type="checkbox" value="Lily" checked onchange="applyGlobalFilters()"> Lily</label>
+        <label class="filter-option"><input type="checkbox" value="Edwin" checked onchange="applyGlobalFilters()"> Edwin</label>
+      </div>
+    </div>
+
+    <!-- Commit Level Filter -->
+    <div class="filter-dropdown">
+      <button class="filter-btn" onclick="toggleMenu('menu-commit')">
+        <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-commit">
+        <label class="filter-option"><input type="checkbox" value="Committed" checked onchange="applyGlobalFilters()"> Committed</label>
+        <label class="filter-option"><input type="checkbox" value="Committed At Risk" checked onchange="applyGlobalFilters()"> Committed At Risk</label>
+        <label class="filter-option"><input type="checkbox" value="Upside" checked onchange="applyGlobalFilters()"> Upside</label>
+        <label class="filter-option"><input type="checkbox" value="Uncommitted" checked onchange="applyGlobalFilters()"> Uncommitted</label>
+      </div>
+    </div>
+
+    <!-- Solution Family Filter -->
+    <div class="filter-dropdown">
+      <button class="filter-btn" onclick="toggleMenu('menu-family')">
+        <span>Solution Family: <strong id="lbl-family">All Families</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-family">
+        <label class="filter-option"><input type="checkbox" value="Software & Cloud" checked onchange="applyGlobalFilters()"> Software & Cloud</label>
+        <label class="filter-option"><input type="checkbox" value="License (LSP)" checked onchange="applyGlobalFilters()"> License (LSP)</label>
+        <label class="filter-option"><input type="checkbox" value="MS Services (Cust-Paid)" checked onchange="applyGlobalFilters()"> MS Services</label>
+        <label class="filter-option"><input type="checkbox" value="AWS Services" checked onchange="applyGlobalFilters()"> AWS Services</label>
+        <label class="filter-option"><input type="checkbox" value="Services" checked onchange="applyGlobalFilters()"> Services</label>
+      </div>
+    </div>
+
+    <!-- Search Input Bar -->
+    <div class="search-input-box">
+      <i data-lucide="search" style="width:13px; color:var(--text-muted);"></i>
+      <input type="text" id="filter-search" placeholder="Search Oppty ID, Customer, AM, SS..." oninput="applyGlobalFilters()">
+    </div>
+
+    <!-- Reset Button -->
+    <button class="btn btn-outline" onclick="resetFilters()"><i data-lucide="rotate-ccw" style="width:13px;"></i> Reset Filters</button>
+  </div>
+
+  <!-- ======================================================================
+       MAIN CONTENT CONTAINER
+       ====================================================================== -->
+  <main class="app-canvas">
+
+    <!-- ====================================================================
+         MODULE 1: PIPELINE TRACKER
+         ==================================================================== -->
+    <div id="module-pipeline" class="module-container active">
+      
+      <!-- Sub-Tabs for Pipeline Tracker -->
+      <div class="sub-nav" style="margin:-20px -24px 20px -24px;">
+        <div class="sub-tabs-group">
+          <div class="sub-tab-btn active" onclick="switchSubTab('pipeline', 'dashboard', this)">
+            <i data-lucide="layout-dashboard" style="width:14px;"></i> Analytical Dashboard
+          </div>
+          <div class="sub-tab-btn" onclick="switchSubTab('pipeline', 'table', this)">
+            <i data-lucide="table" style="width:14px;"></i> Data Table & Filters
+          </div>
+          <div class="sub-tab-btn" onclick="switchSubTab('pipeline', 'planner', this)">
+            <i data-lucide="target" style="width:14px;"></i> Gap & Opportunity Planner
+          </div>
+        </div>
+        <div>
+          <button class="btn btn-outline" onclick="exportCSV('pipeline')"><i data-lucide="download" style="width:12px;"></i> Export Filtered CSV</button>
+        </div>
+      </div>
+
+      <!-- Pipeline Sub-View 1: Analytical Dashboard -->
+      <div id="pipeline-sub-dashboard" class="view-section active">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card" onclick="showKPIModal('revenue')" style="cursor:pointer;" title="Click for details">
+            <div class="kpi-label">Forecast Revenue</div>
+            <div class="kpi-val" id="kpi-rev">$20.43M</div>
+            <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Forecast Pipeline Revenue</div>
+          </div>
+          <div class="kpi-card cyan" onclick="showKPIModal('profit')" style="cursor:pointer;" title="Click for details">
+            <div class="kpi-label">Forecast Gross Profit (GP)</div>
+            <div class="kpi-val" id="kpi-gp">$1.56M</div>
+            <div class="kpi-detail"><i data-lucide="dollar-sign" style="color:var(--nv-blue-dark); width:13px;"></i> Total Forecast Margin</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Forecast GP %</div>
+            <div class="kpi-val" id="kpi-gp-pct">7.62%</div>
+            <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Gross Profit Margin Percentage</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Active Customers</div>
+            <div class="kpi-val" id="kpi-clients">98</div>
+            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Unique Corporate Clients</div>
+          </div>
+        </div>
+
+        <!-- Attainment vs Quota Banner -->
+        <div class="attainment-banner">
+          <div class="attain-col">
+            <span class="attain-lbl">REVENUE ATTAINMENT VS QUOTA</span>
+            <span class="attain-val" id="attain-rev-val">$20.43M / $70.00M Target</span>
+            <div class="bar-bg"><div class="bar-fill" id="attain-rev-bar" style="width: 29.2%;"></div></div>
+          </div>
+          <div class="attain-col">
+            <span class="attain-lbl">MARGIN ATTAINMENT VS QUOTA</span>
+            <span class="attain-val" id="attain-gp-val">$1.56M / $5.50M Target</span>
+            <div class="bar-bg"><div class="bar-fill" id="attain-gp-bar" style="width: 28.36%;"></div></div>
+          </div>
+          <div class="attain-col">
+            <span class="attain-lbl">REVENUE GAP-TO-GO</span>
+            <span class="attain-val" style="color:var(--nv-red);" id="gap-rev-val">($49.57M)</span>
+            <span style="font-size:10px; color:var(--text-muted);">Remaining to meet FY Target</span>
+          </div>
+          <div class="attain-col">
+            <span class="attain-lbl">MARGIN GAP-TO-GO</span>
+            <span class="attain-val" style="color:var(--nv-red);" id="gap-gp-val">($3.94M)</span>
+            <span style="font-size:10px; color:var(--text-muted);">Remaining to meet GP Target</span>
+          </div>
+        </div>
+
+        <!-- Quarterly Bar & Team Summary Table -->
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title"><i data-lucide="bar-chart-2"></i> Quarterly Business Performance (Target vs Forecast)</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-pipeline-quarterly"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title"><i data-lucide="users"></i> Team Performance Summary</span>
+              <span style="font-size:11px; color:var(--text-muted);">👉 Click row for 2-tier AM drilldown</span>
+            </div>
+            <div class="table-container" style="max-height:230px;">
+              <table class="grid-table" id="team-summary-table">
+                <thead>
+                  <tr>
+                    <th>Team</th>
+                    <th>Committed ($)</th>
+                    <th>At Risk ($)</th>
+                    <th>Upside ($)</th>
+                    <th>Total FCST ($)</th>
+                  </tr>
+                </thead>
+                <tbody><!-- Dynamic --></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Donut/Bar Charts with % Datalabels -->
+        <div class="grid-3">
+          <div class="panel-card">
+            <div class="panel-header"><span class="panel-title"><i data-lucide="pie-chart"></i> FCST GP by Product Type (% Breakdown)</span></div>
+            <div class="chart-box"><canvas id="chart-product-type"></canvas></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header"><span class="panel-title"><i data-lucide="donut"></i> FCST Rev by Payment Nature (% Breakdown)</span></div>
+            <div class="chart-box"><canvas id="chart-rev-type"></canvas></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header"><span class="panel-title"><i data-lucide="layers"></i> FCST Rev by Solution Family</span></div>
+            <div class="chart-box"><canvas id="chart-solution-family"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
+      <div id="pipeline-sub-table" class="view-section">
+        <!-- Upload Zone -->
+        <div class="upload-zone" onclick="document.getElementById('file-upload-pipeline').click()">
+          <i data-lucide="upload-cloud" style="width:28px; height:28px; color:var(--nv-blue-dark); margin-bottom:2px;"></i>
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy);">Upload Pipeline Excel Dataset (.xlsx or .csv)</h4>
+          <p style="font-size:11px; color:var(--text-muted);">Drag & drop your Excel file here to update pipeline records.</p>
+          <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handlePipelineFileUpload(event)">
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title"><i data-lucide="table"></i> Pipeline Opportunity Records</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span id="col-filter-indicator-pipeline" style="font-size:11px; font-weight:700; color:var(--nv-blue-dark); display:none;">
+                <i data-lucide="filter" style="width:12px; display:inline;"></i> Column filters active
+              </span>
+              <button class="btn btn-outline" onclick="resetColumnFilters('pipeline')" style="font-size:11px; padding:3px 8px;">Clear Column Filters</button>
+              <select id="sort-select-pipeline" class="select-input" onchange="handleSortChange('pipeline')">
+                <option value="profit-desc">Sort: Highest Gross Profit ($)</option>
+                <option value="revenue-desc">Sort: Highest Revenue ($)</option>
+                <option value="customer-asc">Sort: Customer (A-Z)</option>
+                <option value="shipDate-asc">Sort: Ship Date (Earliest)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="grid-table" id="pipeline-data-table">
+              <thead>
+                <tr>
+                  <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>ID</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Ship Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Owner / AM</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="background:#f0f7ff;"><div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Solution Sales (SS)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'ss')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Customer Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Commit Level</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'stage')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Solution Family</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                </tr>
+              </thead>
+              <tbody id="pipeline-table-body">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted);">
+            <span id="pipeline-page-info">Showing entries</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-outline" onclick="changePage('pipeline', -1)"><i data-lucide="chevron-left" style="width:13px;"></i> Prev</button>
+              <button class="btn btn-outline" onclick="changePage('pipeline', 1)">Next <i data-lucide="chevron-right" style="width:13px;"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Sub-View 3: Gap & Opportunity Planner -->
+      <div id="pipeline-sub-planner" class="view-section">
+        <div class="panel-card" style="margin-bottom:16px;">
+          <div class="panel-header">
+            <span class="panel-title"><i data-lucide="target"></i> Management Country Pipeline Summary & Gap Cover Modeling</span>
+            <button class="btn btn-red" onclick="openAddDealModal()"><i data-lucide="plus-circle" style="width:13px;"></i> Add Additional Opportunity</button>
+          </div>
+          <div class="table-container">
+            <table class="grid-table">
+              <thead>
+                <tr>
+                  <th>Include?</th>
+                  <th>Opportunity Summary</th>
+                  <th>Category</th>
+                  <th>Expected Revenue ($)</th>
+                  <th>Expected Profit ($)</th>
+                  <th>Target Impact</th>
+                </tr>
+              </thead>
+              <tbody id="planner-table-body">
+                <tr class="highlight-row">
+                  <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
+                  <td><strong>Rebates</strong> (Vendor incentive recovery)</td>
+                  <td>Rebates</td>
+                  <td>$60,000</td>
+                  <td>$60,000</td>
+                  <td><span class="status-badge badge-committed">+1.1% GP Target</span></td>
+                </tr>
+                <tr class="highlight-row">
+                  <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
+                  <td><strong>CIMB - SQL ESU</strong> (Enterprise Support deal)</td>
+                  <td>Special Deal</td>
+                  <td>$340,000</td>
+                  <td>$23,000</td>
+                  <td><span class="status-badge badge-committed">+0.4% GP Target</span></td>
+                </tr>
+                <tr class="highlight-row">
+                  <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
+                  <td><strong>At Risk Pipeline Conversion</strong> (High probability at-risk items)</td>
+                  <td>At Risk Deal</td>
+                  <td>$4,121,764</td>
+                  <td>$495,772</td>
+                  <td><span class="status-badge badge-upside">+9.0% GP Target</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Original Target Gap</div>
+            <div class="kpi-val" style="color:var(--nv-red);">($3.94M)</div>
+            <div class="kpi-detail">Remaining Gross Profit Gap</div>
+          </div>
+          <div class="kpi-card cyan">
+            <div class="kpi-label">Additional Deals Value</div>
+            <div class="kpi-val" id="planner-add-gp">$578,772</div>
+            <div class="kpi-detail">From Modeled Recovery Opportunities</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Net Adjusted Gap</div>
+            <div class="kpi-val" id="planner-net-gap">($3.36M)</div>
+            <div class="kpi-detail">New Remaining Gap after Cover</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ====================================================================
+         MODULE 2: OPPORTUNITY TRACKER (MIRRORED STRUCTURE: DASHBOARD + TABLE)
+         ==================================================================== -->
+    <div id="module-opportunity" class="module-container">
+      
+      <!-- Sub-Tabs for Opportunity Tracker -->
+      <div class="sub-nav" style="margin:-20px -24px 20px -24px;">
+        <div class="sub-tabs-group">
+          <div class="sub-tab-btn active" onclick="switchSubTab('opportunity', 'dashboard', this)">
+            <i data-lucide="layout-dashboard" style="width:14px;"></i> Analytical Dashboard
+          </div>
+          <div class="sub-tab-btn" onclick="switchSubTab('opportunity', 'table', this)">
+            <i data-lucide="table" style="width:14px;"></i> Data Table & Filters
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" onclick="openAddOpportunityModal()"><i data-lucide="plus-circle" style="width:12px;"></i> Add Opportunity</button>
+          <button class="btn btn-outline" onclick="exportCSV('opportunity')"><i data-lucide="download" style="width:12px;"></i> Export Filtered CSV</button>
+        </div>
+      </div>
+
+      <!-- Opportunity Sub-View 1: Analytical Dashboard -->
+      <div id="opportunity-sub-dashboard" class="view-section active">
+        <!-- Opportunity KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Opportunity Pipeline</div>
+            <div class="kpi-val" id="opp-kpi-count">10 Deals</div>
+            <div class="kpi-detail"><i data-lucide="layers" style="color:var(--nv-blue-dark); width:13px;"></i> Qualified Prospect Deals</div>
+          </div>
+          <div class="kpi-card cyan">
+            <div class="kpi-label">Expected Revenue</div>
+            <div class="kpi-val" id="opp-kpi-rev">$1.70M</div>
+            <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Potential Opportunity Value</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-label">Expected Gross Profit</div>
+            <div class="kpi-val" id="opp-kpi-gp">$460.0K</div>
+            <div class="kpi-detail"><i data-lucide="dollar-sign" style="width:13px;"></i> Projected Margin</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Average Margin %</div>
+            <div class="kpi-val" id="opp-kpi-margin">27.05%</div>
+            <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Blended Opportunity Margin</div>
+          </div>
+        </div>
+
+        <!-- Opportunity Charts Grid -->
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title"><i data-lucide="bar-chart-2"></i> Opportunities by Stage (Revenue & Count)</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-opp-stages"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title"><i data-lucide="users"></i> Opportunity Pipeline by Team Leader</span>
+            </div>
+            <div class="table-container" style="max-height:230px;">
+              <table class="grid-table" id="opp-team-summary-table">
+                <thead>
+                  <tr>
+                    <th>Team</th>
+                    <th>Deals Count</th>
+                    <th>Open ($)</th>
+                    <th>Committed ($)</th>
+                    <th>Total Potential ($)</th>
+                  </tr>
+                </thead>
+                <tbody><!-- Dynamic --></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel-card">
+            <div class="panel-header"><span class="panel-title"><i data-lucide="pie-chart"></i> Opportunity Value by Stage (% Breakdown)</span></div>
+            <div class="chart-box"><canvas id="chart-opp-stage-donut"></canvas></div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header"><span class="panel-title"><i data-lucide="layers"></i> Opportunity Pipeline by Solution Family</span></div>
+            <div class="chart-box"><canvas id="chart-opp-family-bar"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Opportunity Sub-View 2: Data Table & Filters (Editable) -->
+      <div id="opportunity-sub-table" class="view-section">
+        <!-- Competitor List Upload Zone -->
+        <div class="upload-zone" onclick="document.getElementById('file-upload-competitor').click()">
+          <i data-lucide="file-up" style="width:28px; height:28px; color:var(--nv-blue-cyan); margin-bottom:2px;"></i>
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy);">Upload Competitor / Renewal List (.xlsx or .csv)</h4>
+          <p style="font-size:11px; color:var(--text-muted);">Supports <code>FY26 Competitor List.xlsx</code> schema with auto-formatted Opportunity Names, +1 year shipment dates, and GP=$0.</p>
+          <input type="file" id="file-upload-competitor" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleCompetitorFileUpload(event)">
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title"><i data-lucide="table"></i> Opportunity Records</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span id="col-filter-indicator-opportunity" style="font-size:11px; font-weight:700; color:var(--nv-blue-dark); display:none;">
+                <i data-lucide="filter" style="width:12px; display:inline;"></i> Column filters active
+              </span>
+              <button class="btn btn-outline" onclick="resetColumnFilters('opportunity')" style="font-size:11px; padding:3px 8px;">Clear Column Filters</button>
+              <select id="sort-select-opportunity" class="select-input" onchange="handleSortChange('opportunity')">
+                <option value="revenue-desc">Sort: Highest Revenue ($)</option>
+                <option value="profit-desc">Sort: Highest Gross Profit ($)</option>
+                <option value="customer-asc">Sort: Customer (A-Z)</option>
+                <option value="shipDate-asc">Sort: Ship Date (Earliest)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="grid-table" id="opportunity-data-table">
+              <thead>
+                <tr>
+                  <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>ID</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Ship Date</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Owner / AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="background:#f0f7ff;"><div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Team</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Solution Sales (SS)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'ss')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Customer Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Stage / Commit</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'stage')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Solution Family</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:center;">Promote</th>
+                </tr>
+              </thead>
+              <tbody id="opportunity-table-body">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted);">
+            <span id="opportunity-page-info">Showing entries</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-outline" onclick="changePage('opportunity', -1)"><i data-lucide="chevron-left" style="width:13px;"></i> Prev</button>
+              <button class="btn btn-outline" onclick="changePage('opportunity', 1)">Next <i data-lucide="chevron-right" style="width:13px;"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ======================================================================
+       EXCEL COLUMN FILTER POPOVER
+       ====================================================================== -->
+  <div class="excel-popover" id="excel-popover">
+    <div class="popover-header">
+      <span id="popover-title">Filter Column</span>
+      <button onclick="closeExcelPopover()" style="background:none; border:none; cursor:pointer; font-size:15px; color:#64748b;">&times;</button>
+    </div>
+    <div class="sort-list">
+      <button class="sort-item-btn" onclick="applyExcelSort('asc')">
+        <i data-lucide="arrow-up-a-z" style="width:13px;"></i> <span id="sort-asc-lbl">Sort Ascending</span>
+      </button>
+      <button class="sort-item-btn" onclick="applyExcelSort('desc')">
+        <i data-lucide="arrow-down-z-a" style="width:13px;"></i> <span id="sort-desc-lbl">Sort Descending</span>
+      </button>
+    </div>
+    <div class="search-box-pop">
+      <input type="text" id="popover-search-input" placeholder="Search values..." oninput="onPopoverSearch()">
+    </div>
+    <div class="val-checkbox-list" id="popover-val-list"></div>
+    <div class="popover-footer">
+      <button class="btn btn-outline" style="font-size:11px; padding:2px 8px;" onclick="clearActiveColumnFilter()">Clear</button>
+      <button class="btn btn-primary" style="font-size:11px; padding:2px 10px;" onclick="applyActiveColumnFilter()">Apply</button>
+    </div>
+  </div>
+
+  <!-- ADD DEAL MODAL (PLANNER) -->
+  <div class="modal-overlay" id="add-deal-modal">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-head">
+        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="plus-circle" style="width:15px; display:inline;"></i> Add Gap Coverage Opportunity</span>
+        <button onclick="closeAddDealModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Opportunity Title</label>
+          <input type="text" id="new-deal-name" class="text-input" placeholder="e.g. Vendor Rebates Recovery Q3" style="width:100%; margin-top:3px;">
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Category</label>
+          <select id="new-deal-category" class="select-input" style="width:100%; margin-top:3px;">
+            <option value="Rebates">Rebates & Incentives</option>
+            <option value="Special Deal">Special / Strategic Deal</option>
+            <option value="At Risk Deal">At Risk Conversion</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Expected Revenue ($)</label>
+            <input type="number" id="new-deal-rev" class="text-input" placeholder="340000" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Expected Profit ($)</label>
+            <input type="number" id="new-deal-gp" class="text-input" placeholder="60000" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Target Impact Notes</label>
+          <input type="text" id="new-deal-notes" class="text-input" placeholder="e.g. +1.1% GP Target" style="width:100%; margin-top:3px;">
+        </div>
+      </div>
+      <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closeAddDealModal()">Cancel</button>
+        <button class="btn btn-red" onclick="saveNewDeal()"><i data-lucide="check" style="width:12px;"></i> Add to Planner</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD OPPORTUNITY MODAL (OPPORTUNITY TRACKER) -->
+  <div class="modal-overlay" id="add-opportunity-modal">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-head">
+        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="plus-circle" style="width:15px; display:inline;"></i> Add Opportunity Record</span>
+        <button onclick="closeAddOpportunityModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Customer Name</label>
+          <input type="text" id="opp-new-cust" class="text-input" placeholder="e.g. Tenaga Nasional Berhad" style="width:100%; margin-top:3px;">
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Opportunity Name</label>
+          <input type="text" id="opp-new-title" class="text-input" placeholder="e.g. FY27_Q3 - AT w/ AB - M365 Security" style="width:100%; margin-top:3px;">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Stage</label>
+            <select id="opp-new-stage" class="select-input" style="width:100%; margin-top:3px;">
+              <option value="Open">Open</option>
+              <option value="Committed at Risk">Committed at Risk</option>
+              <option value="Committed">Committed</option>
+              <option value="Confirmed">Confirmed</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Quarter</label>
+            <select id="opp-new-quarter" class="select-input" style="width:100%; margin-top:3px;">
+              <option value="Q1">Q1</option>
+              <option value="Q2">Q2</option>
+              <option value="Q3" selected>Q3</option>
+              <option value="Q4">Q4</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Revenue ($)</label>
+            <input type="number" id="opp-new-rev" class="text-input" placeholder="120000" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Gross Profit ($)</label>
+            <input type="number" id="opp-new-gp" class="text-input" placeholder="30000" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Team</label>
+            <select id="opp-new-team" class="select-input" style="width:100%; margin-top:3px;">
+              <option value="Eddie">Eddie</option>
+              <option value="Lily">Lily</option>
+              <option value="Edwin">Edwin</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Owner / AM</label>
+            <input type="text" id="opp-new-am" class="text-input" placeholder="Ameer Firdaus" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Solution Sales</label>
+            <input type="text" id="opp-new-ss" class="text-input" placeholder="Nikita Trubetskoy" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+      </div>
+      <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closeAddOpportunityModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNewOpportunity()"><i data-lucide="check" style="width:12px;"></i> Save Opportunity</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2-TIER DRILLDOWN MODAL -->
+  <div class="modal-overlay" id="drilldown-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modal-drill-title" style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="search" style="width:14px; display:inline;"></i> Opportunity Drilldown</span>
+        <button onclick="closeDrilldownModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-drill-body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast-msg" id="toast-banner">
+    <i data-lucide="check-circle" style="width:18px; color:var(--nv-lime);"></i>
+    <span id="toast-text">Action completed successfully.</span>
+  </div>
+
+  <!-- ======================================================================
+       CORE JAVASCRIPT LOGIC & DATA ENGINE
+       ====================================================================== -->
+  <script>
+    // Register ChartDataLabels plugin
+    if (typeof ChartDataLabels !== 'undefined') {
+      Chart.register(ChartDataLabels);
+    }
+
+    // Datasets
+    let pipelineData = (window.AppBundle && window.AppBundle.rawOpportunityData) ? [...window.AppBundle.rawOpportunityData] : [];
+    let opportunityData = (window.AppBundle && window.AppBundle.pipelineInitialData) ? [...window.AppBundle.pipelineInitialData] : [];
+
+    // Ensure Team is normalized to Eddie, Lily, Edwin for both datasets
+    function normalizeTeams(arr) {
+      arr.forEach(i => {
+        let t = i.team;
+        if (!t || t === 0 || t === '0' || String(t).trim() === '' || String(t).toLowerCase() === 'unspecified') {
+          const am = (i.am || '').toLowerCase();
+          if (am.includes('effa') || am.includes('sharul') || am.includes('lee yvonne')) i.team = 'Eddie';
+          else if (am.includes('syafiq') || am.includes('wailun') || am.includes('shukri') || am.includes('ameer')) i.team = 'Lily';
+          else if (am.includes('edwin') || am.includes('amirul') || am.includes('raja')) i.team = 'Edwin';
+          else i.team = 'Eddie';
+        }
+      });
+    }
+    normalizeTeams(pipelineData);
+    normalizeTeams(opportunityData);
+
+    // Active state
+    let activeTracker = 'pipeline'; // 'pipeline' | 'opportunity'
+    let subTabs = { pipeline: 'dashboard', opportunity: 'dashboard' };
+
+    let filteredPipeline = [...pipelineData];
+    let filteredOpportunity = [...opportunityData];
+
+    let pageConfig = {
+      pipeline: { page: 1, size: 25, sort: 'profit-desc' },
+      opportunity: { page: 1, size: 25, sort: 'revenue-desc' }
+    };
+
+    // Column Filters state
+    const colFilters = {
+      pipeline: {},
+      opportunity: {}
+    };
+
+    // Charts references
+    let chPipeQuarterly, chPipeProdType, chPipeRevType, chPipeSolFam;
+    let chOppStages, chOppStageDonut, chOppFamBar;
+
+    // Popover state
+    let activePopover = { tracker: null, colKey: null, values: [] };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      populateDynamicFilterDropdowns();
+      lucide.createIcons();
+      applyGlobalFilters();
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.filter-dropdown')) {
+          document.querySelectorAll('.filter-menu').forEach(m => m.classList.remove('show'));
+        }
+        if (!e.target.closest('.excel-popover') && !e.target.closest('.th-btn')) {
+          closeExcelPopover();
+        }
+      });
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast-banner');
+      document.getElementById('toast-text').innerHTML = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    /* TOP TRACKER SWITCHER (PIPELINE TRACKER vs OPPORTUNITY TRACKER) */
+    function switchTracker(tracker) {
+      activeTracker = tracker;
+      document.querySelectorAll('.nav-tab-item').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.module-container').forEach(m => m.classList.remove('active'));
+
+      document.getElementById('tab-' + tracker).classList.add('active');
+      document.getElementById('module-' + tracker).classList.add('active');
+
+      populateDynamicFilterDropdowns();
+      applyGlobalFilters();
+      lucide.createIcons();
+    }
+
+    /* SUB-TAB SWITCHER (DASHBOARD vs DATA TABLE) */
+    function switchSubTab(tracker, subView, clickedBtn) {
+      subTabs[tracker] = subView;
+      const parent = document.getElementById('module-' + tracker);
+      parent.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+      parent.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+
+      clickedBtn.classList.add('active');
+      document.getElementById(tracker + '-sub-' + subView).classList.add('active');
+
+      if (subView === 'dashboard') {
+        if (tracker === 'pipeline') renderPipelineCharts();
+        else renderOpportunityCharts();
+      }
+      lucide.createIcons();
+    }
+
+    /* TOP HIGH-LEVEL FILTER BAR LOGIC */
+    function populateDynamicFilterDropdowns() {
+      const activeData = activeTracker === 'pipeline' ? pipelineData : opportunityData;
+
+      // AM Filter
+      const amSet = new Set();
+      activeData.forEach(i => { if (i.am) amSet.add(i.am); });
+      const ams = Array.from(amSet).sort();
+      document.getElementById('menu-am').innerHTML = ams.map(am => `
+        <label class="filter-option"><input type="checkbox" value="${am.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${am}</label>
+      `).join('');
+
+      // SS Filter
+      const ssSet = new Set();
+      activeData.forEach(i => { if (i.ss) ssSet.add(i.ss); });
+      const sss = Array.from(ssSet).sort();
+      document.getElementById('menu-ss').innerHTML = sss.map(ss => `
+        <label class="filter-option"><input type="checkbox" value="${ss.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${ss}</label>
+      `).join('');
+    }
+
+    function toggleMenu(id) {
+      document.querySelectorAll('.filter-menu').forEach(m => { if (m.id !== id) m.classList.remove('show'); });
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function getCheckedValues(id) {
+      const inputs = document.querySelectorAll('#' + id + ' input[type="checkbox"]');
+      const vals = [];
+      inputs.forEach(i => { if (i.checked) vals.push(i.value); });
+      return vals;
+    }
+
+    function resetFilters() {
+      document.querySelectorAll('.filter-menu input[type="checkbox"]').forEach(c => c.checked = true);
+      document.getElementById('filter-search').value = '';
+      resetColumnFilters('pipeline');
+      resetColumnFilters('opportunity');
+      applyGlobalFilters();
+
+      // Persist to backend API if available
+      if (window.location.protocol.startsWith('http')) {
+        const endpoint = tracker === 'pipeline' ? '/api/pipeline/deals/' + encodeURIComponent(id) : '/api/opportunities/' + encodeURIComponent(id);
+        fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [field]: newVal, revenue: item.revenue, profit: item.profit, marginPct: item.marginPct })
+        }).catch(e => console.debug('[Sync] Background sync to API deferred'));
+      }
+    }
+
+    function applyGlobalFilters() {
+      const ams = getCheckedValues('menu-am');
+      const sss = getCheckedValues('menu-ss');
+      const quarters = getCheckedValues('menu-quarter');
+      const teams = getCheckedValues('menu-team');
+      const commits = getCheckedValues('menu-commit');
+      const families = getCheckedValues('menu-family');
+      const search = document.getElementById('filter-search').value.toLowerCase().trim();
+
+      const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]').length;
+      const totalSS = document.querySelectorAll('#menu-ss input[type="checkbox"]').length;
+
+      document.getElementById('lbl-am').innerText = ams.length === totalAM ? 'All AMs' : (ams.length === 0 ? 'None' : ams.length + ' selected');
+      document.getElementById('lbl-ss').innerText = sss.length === totalSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : sss.length + ' selected');
+      document.getElementById('lbl-quarter').innerText = quarters.length === 4 ? 'All Quarters' : (quarters.length === 0 ? 'None' : quarters.join(', '));
+      document.getElementById('lbl-team').innerText = teams.length === 3 ? 'All Teams' : (teams.length === 0 ? 'None' : teams.join(', '));
+      document.getElementById('lbl-commit').innerText = commits.length === 4 ? 'All Levels' : (commits.length === 0 ? 'None' : commits.length + ' selected');
+      document.getElementById('lbl-family').innerText = families.length === 5 ? 'All Families' : (families.length === 0 ? 'None' : families.length + ' selected');
+
+      function filterDataset(arr, trackerKey) {
+        return arr.filter(item => {
+          if (ams.length > 0 && !ams.includes(item.am)) return false;
+          if (sss.length > 0 && !sss.includes(item.ss)) return false;
+          if (quarters.length > 0 && !quarters.includes(item.quarter)) return false;
+          if (teams.length > 0 && !teams.includes(item.team || 'Eddie')) return false;
+
+          if (commits.length > 0) {
+            const stLower = (item.stage || '').toLowerCase();
+            const match = commits.some(c => {
+              const cl = c.toLowerCase();
+              if (cl.includes('risk')) return stLower.includes('risk');
+              if (cl === 'committed') return stLower === 'committed';
+              if (cl.includes('upside')) return stLower.includes('upside');
+              if (cl.includes('uncommitted') || cl === 'open') return stLower.includes('uncommitted') || stLower === 'open';
+              return stLower === cl;
+            });
+            if (!match) return false;
+          }
+
+          if (families.length > 0 && !families.includes(item.solutionFamily)) return false;
+
+          if (search) {
+            const mID = (item.id || '').toLowerCase().includes(search);
+            const mCust = (item.customer || '').toLowerCase().includes(search);
+            const mOpp = (item.oppName || '').toLowerCase().includes(search);
+            const mAM = (item.am || '').toLowerCase().includes(search);
+            const mSS = (item.ss || '').toLowerCase().includes(search);
+            if (!mID && !mCust && !mOpp && !mAM && !mSS) return false;
+          }
+
+          // Check column-level filters
+          const cf = colFilters[trackerKey];
+          for (const [col, allowedSet] of Object.entries(cf)) {
+            if (!allowedSet || allowedSet.size === 0) continue;
+            let val = String(item[col] !== undefined && item[col] !== null ? item[col] : '');
+            if (col === 'marginPct') {
+              val = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) + '%' : '0.0%';
+            }
+            if (!allowedSet.has(val)) return false;
+          }
+
+          return true;
+        });
+      }
+
+      filteredPipeline = filterDataset(pipelineData, 'pipeline');
+      filteredOpportunity = filterDataset(opportunityData, 'opportunity');
+
+      updateColumnFilterIndicators();
+
+      if (activeTracker === 'pipeline') {
+        updatePipelineKPIs();
+        renderPipelineTable();
+        renderPipelineCharts();
+      } else {
+        updateOpportunityKPIs();
+        renderOpportunityTable();
+        renderOpportunityCharts();
+      }
+    }
+
+    function updateColumnFilterIndicators() {
+      ['pipeline', 'opportunity'].forEach(t => {
+        const hasFilters = Object.keys(colFilters[t]).length > 0;
+        const ind = document.getElementById('col-filter-indicator-' + t);
+        if (ind) ind.style.display = hasFilters ? 'inline-flex' : 'none';
+
+        const table = document.getElementById(t + '-data-table');
+        if (table) {
+          table.querySelectorAll('.th-btn').forEach(btn => {
+            const onclickAttr = btn.getAttribute('onclick') || '';
+            const match = onclickAttr.match(/'([^']+)'\s*\)\s*$/);
+            if (match && colFilters[t][match[1]]) {
+              btn.classList.add('active-filter');
+            } else {
+              btn.classList.remove('active-filter');
+            }
+          });
+        }
+      });
+    }
+
+    /* ======================================================================
+       PIPELINE TRACKER LOGIC
+       ====================================================================== */
+    function updatePipelineKPIs() {
+      const totalRev = filteredPipeline.reduce((s, i) => s + (i.revenue || 0), 0);
+      const totalGP = filteredPipeline.reduce((s, i) => s + (i.profit || 0), 0);
+      const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
+      const clients = new Set(filteredPipeline.map(i => i.customer)).size;
+
+      document.getElementById('kpi-rev').innerText = '$' + (totalRev / 1000000).toFixed(2) + 'M';
+      document.getElementById('kpi-gp').innerText = '$' + (totalGP / 1000000).toFixed(2) + 'M';
+      document.getElementById('kpi-gp-pct').innerText = marginPct.toFixed(2) + '%';
+      document.getElementById('kpi-clients').innerText = clients;
+
+      const targetRev = 70000000;
+      const targetGP = 5500000;
+      document.getElementById('attain-rev-val').innerText = '$' + (totalRev / 1000000).toFixed(2) + 'M / $70.00M Target';
+      document.getElementById('attain-rev-bar').style.width = Math.min((totalRev / targetRev) * 100, 100).toFixed(1) + '%';
+
+      document.getElementById('attain-gp-val').innerText = '$' + (totalGP / 1000000).toFixed(2) + 'M / $5.50M Target';
+      document.getElementById('attain-gp-bar').style.width = Math.min((totalProfit = totalGP) / targetGP * 100, 100).toFixed(1) + '%';
+
+      const gapRev = totalRev - targetRev;
+      const gapGP = totalGP - targetGP;
+      document.getElementById('gap-rev-val').innerText = gapRev < 0 ? '($' + (Math.abs(gapRev) / 1000000).toFixed(2) + 'M)' : '+$' + (gapRev / 1000000).toFixed(2) + 'M';
+      document.getElementById('gap-gp-val').innerText = gapGP < 0 ? '($' + (Math.abs(gapGP) / 1000000).toFixed(2) + 'M)' : '+$' + (gapGP / 1000000).toFixed(2) + 'M';
+    }
+
+    function renderPipelineTable() {
+      sortDataset(filteredPipeline, pageConfig.pipeline.sort);
+      const tbody = document.getElementById('pipeline-table-body');
+      tbody.innerHTML = '';
+
+      const { page, size } = pageConfig.pipeline;
+      const start = (page - 1) * size;
+      const end = Math.min(start + size, filteredPipeline.length);
+      const rows = filteredPipeline.slice(start, end);
+
+      rows.forEach(item => {
+        const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
+        const isRisk = (item.stage || '').toLowerCase().includes('risk');
+        const teamVal = item.team || 'Eddie';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
+              <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
+              <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
+              <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
+            </select>
+          </td>
+          <td><strong style="color:var(--nv-navy);">${item.id || 'N/A'}</strong></td>
+          <td><input type="text" class="inline-edit-input" value="${item.shipDate || '2026-04'}" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td style="background:#f8fafc;">
+            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+              <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
+              <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
+              <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
+            </select>
+          </td>
+          <td><input type="text" class="inline-edit-input" value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td>
+            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'stage', this.value)" style="font-weight:700;">
+              <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
+              <option value="Committed At Risk" ${isRisk?'selected':''}>Committed At Risk</option>
+              <option value="Upside" ${item.stage==='Upside'?'selected':''}>Upside</option>
+              <option value="Uncommitted" ${item.stage==='Uncommitted'?'selected':''}>Uncommitted</option>
+            </select>
+          </td>
+          <td>
+            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
+              <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
+              <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
+              <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
+              <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
+              <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
+            </select>
+          </td>
+          <td>
+            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'quarter', this.value)">
+              <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
+              <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
+              <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
+              <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
+            </select>
+          </td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" id="profit-pipe-${item.id}" value="${item.profit || 0}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
+          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" id="margin-pipe-${item.id}" value="${marginPct}" onchange="updateCell('pipeline', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('pipeline-page-info').innerText = `Showing ${filteredPipeline.length > 0 ? start + 1 : 0} to ${end} of ${filteredPipeline.length.toLocaleString()} entries`;
+    }
+
+    function renderPipelineCharts() {
+      const qData = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+      const qTarget = { Q1: 1303000, Q2: 1438000, Q3: 1429000, Q4: 1330000 };
+
+      filteredPipeline.forEach(i => {
+        if (qData[i.quarter] !== undefined) qData[i.quarter] += (i.profit || 0);
+      });
+
+      const ctxQ = document.getElementById('chart-pipeline-quarterly');
+      if (ctxQ) {
+        if (chPipeQuarterly) chPipeQuarterly.destroy();
+        chPipeQuarterly = new Chart(ctxQ.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+            datasets: [
+              { label: 'Forecast GP ($)', data: Object.values(qData), backgroundColor: '#0b408b', borderRadius: 4 },
+              { label: 'Target GP ($)', data: Object.values(qTarget), backgroundColor: '#25aadd', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#0c2345' } }, datalabels: { display: false } },
+            onClick: (e, els) => {
+              if (els.length > 0) {
+                const selQ = ['Q1', 'Q2', 'Q3', 'Q4'][els[0].index];
+                showDrilldownModal('Quarter: ' + selQ, filteredPipeline.filter(i => i.quarter === selQ));
+              }
+            }
+          }
+        });
+      }
+
+      // Team Summary Table
+      const matrix = {
+        Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
+        Lily: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
+        Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 }
+      };
+      filteredPipeline.forEach(i => {
+        const t = i.team || 'Eddie';
+        if (!matrix[t]) matrix[t] = { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 };
+        const val = i.revenue || 0;
+        const s = (i.stage || '').toLowerCase();
+        if (s.includes('risk')) matrix[t].AtRisk += val;
+        else if (s === 'committed') matrix[t].Committed += val;
+        else if (s.includes('upside')) matrix[t].Upside += val;
+        matrix[t].Total += val;
+      });
+
+      const tbody = document.querySelector('#team-summary-table tbody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        ['Eddie', 'Lily', 'Edwin'].forEach(team => {
+          const m = matrix[team];
+          const tr = document.createElement('tr');
+          tr.style.cursor = 'pointer';
+          tr.onclick = () => showDrilldownModal('Team Leader: ' + team, filteredPipeline.filter(i => (i.team || 'Eddie') === team));
+          tr.innerHTML = `
+            <td><strong style="color:var(--nv-navy);">${team}</strong></td>
+            <td style="color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
+            <td style="color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
+            <td style="color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
+            <td style="font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Donut 1: Product Type
+      const prodTypes = { 'Software & Cloud': 0, 'Services': 0, 'Hardware': 0 };
+      filteredPipeline.forEach(i => {
+        const sol = i.solutionFamily || '';
+        if (sol.includes('Software') || sol.includes('License')) prodTypes['Software & Cloud'] += (i.profit || 0);
+        else if (sol.includes('Services')) prodTypes['Services'] += (i.profit || 0);
+        else prodTypes['Hardware'] += (i.profit || 0);
+      });
+      const ctxProd = document.getElementById('chart-product-type');
+      if (ctxProd) {
+        if (chPipeProdType) chPipeProdType.destroy();
+        chPipeProdType = new Chart(ctxProd.getContext('2d'), {
+          type: 'doughnut',
+          data: { labels: Object.keys(prodTypes), datasets: [{ data: Object.values(prodTypes), backgroundColor: ['#0b408b', '#25aadd', '#FF8809'] }] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom' },
+              datalabels: {
+                color: '#fff', font: { weight: 'bold', size: 10 },
+                formatter: (val, ctx) => {
+                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
+                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Donut 2: Payment Nature
+      const revTypes = { 'Recurring': 0, 'Non-Recurring': 0, 'Renewal': 0 };
+      filteredPipeline.forEach(i => {
+        const p = i.paymentNature || 'Recurring';
+        if (revTypes[p] !== undefined) revTypes[p] += (i.revenue || 0);
+        else revTypes['Recurring'] += (i.revenue || 0);
+      });
+      const ctxRev = document.getElementById('chart-rev-type');
+      if (ctxRev) {
+        if (chPipeRevType) chPipeRevType.destroy();
+        chPipeRevType = new Chart(ctxRev.getContext('2d'), {
+          type: 'doughnut',
+          data: { labels: Object.keys(revTypes), datasets: [{ data: Object.values(revTypes), backgroundColor: ['#25aadd', '#e31d22', '#30517f'] }] },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom' },
+              datalabels: {
+                color: '#fff', font: { weight: 'bold', size: 10 },
+                formatter: (val, ctx) => {
+                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
+                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Bar: Solution Family
+      const fams = {};
+      filteredPipeline.forEach(i => { const f = i.solutionFamily || 'Other'; fams[f] = (fams[f] || 0) + (i.revenue || 0); });
+      const ctxSol = document.getElementById('chart-solution-family');
+      if (ctxSol) {
+        if (chPipeSolFam) chPipeSolFam.destroy();
+        chPipeSolFam = new Chart(ctxSol.getContext('2d'), {
+          type: 'bar',
+          data: { labels: Object.keys(fams).slice(0, 5), datasets: [{ label: 'Revenue ($)', data: Object.values(fams).slice(0, 5), backgroundColor: '#0b408b', borderRadius: 4 }] },
+          options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { display: false } } }
+        });
+      }
+    }
+
+    /* ======================================================================
+       OPPORTUNITY TRACKER LOGIC
+       ====================================================================== */
+    function updateOpportunityKPIs() {
+      const totalRev = filteredOpportunity.reduce((s, i) => s + (i.revenue || 0), 0);
+      const totalGP = filteredOpportunity.reduce((s, i) => s + (i.profit || 0), 0);
+      const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
+
+      document.getElementById('opp-kpi-count').innerText = filteredOpportunity.length + ' Deals';
+      document.getElementById('opp-kpi-rev').innerText = '$' + (totalRev / 1000000).toFixed(2) + 'M';
+      document.getElementById('opp-kpi-gp').innerText = '$' + (totalGP / 1000).toFixed(1) + 'K';
+      document.getElementById('opp-kpi-margin').innerText = marginPct.toFixed(2) + '%';
+    }
+
+    function renderOpportunityTable() {
+      sortDataset(filteredOpportunity, pageConfig.opportunity.sort);
+      const tbody = document.getElementById('opportunity-table-body');
+      tbody.innerHTML = '';
+
+      const { page, size } = pageConfig.opportunity;
+      const start = (page - 1) * size;
+      const end = Math.min(start + size, filteredOpportunity.length);
+      const rows = filteredOpportunity.slice(start, end);
+
+      rows.forEach(item => {
+        const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
+        const teamVal = item.team || 'Eddie';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+              <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
+              <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
+              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
+              <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
+            </select>
+          </td>
+          <td><strong style="color:var(--nv-navy);">${item.id || 'N/A'}</strong></td>
+          <td><input type="text" class="inline-edit-input" value="${item.shipDate || '2026-11'}" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td style="background:#f8fafc;">
+            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+              <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
+              <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
+              <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
+            </select>
+          </td>
+          <td><input type="text" class="inline-edit-input" value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td>
+            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'stage', this.value)" style="font-weight:700;">
+              <option value="Open" ${item.stage==='Open'?'selected':''}>Open</option>
+              <option value="Committed at Risk" ${item.stage==='Committed at Risk'?'selected':''}>At Risk</option>
+              <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
+              <option value="Confirmed" ${item.stage==='Confirmed'?'selected':''}>Confirmed &#10003;</option>
+            </select>
+          </td>
+          <td>
+            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
+              <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
+              <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
+              <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
+              <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
+              <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
+            </select>
+          </td>
+          <td>
+            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'quarter', this.value)">
+              <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
+              <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
+              <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
+              <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
+            </select>
+          </td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" value="${item.revenue || 0}" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" id="profit-opp-${item.id}" value="${item.profit || 0}" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
+          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" id="margin-opp-${item.id}" value="${marginPct}" onchange="updateCell('opportunity', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
+          <td style="text-align:center;">
+            <button class="btn btn-outline" style="padding:2px 8px; font-size:10px; color:#059669; border-color:#86efac;" onclick="promoteToPipeline('${item.id}')" title="Promote to Pipeline Tracker">
+              <i data-lucide="check" style="width:11px;"></i> Confirm
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('opportunity-page-info').innerText = `Showing ${filteredOpportunity.length > 0 ? start + 1 : 0} to ${end} of ${filteredOpportunity.length.toLocaleString()} entries`;
+      lucide.createIcons();
+    }
+
+    function renderOpportunityCharts() {
+      // Stage Distribution Bar Chart
+      const stages = { 'Open': 0, 'Committed at Risk': 0, 'Committed': 0, 'Confirmed': 0 };
+      const counts = { 'Open': 0, 'Committed at Risk': 0, 'Committed': 0, 'Confirmed': 0 };
+
+      filteredOpportunity.forEach(i => {
+        let st = i.stage || 'Open';
+        if (st.includes('Risk') || st.includes('risk')) st = 'Committed at Risk';
+        if (stages[st] !== undefined) {
+          stages[st] += (i.revenue || 0);
+          counts[st]++;
+        } else {
+          stages['Open'] += (i.revenue || 0);
+          counts['Open']++;
+        }
+      });
+
+      const ctxStage = document.getElementById('chart-opp-stages');
+      if (ctxStage) {
+        if (chOppStages) chOppStages.destroy();
+        chOppStages = new Chart(ctxStage.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: Object.keys(stages),
+            datasets: [{ label: 'Revenue ($)', data: Object.values(stages), backgroundColor: ['#94a3b8', '#FF8809', '#25aadd', '#10b981'], borderRadius: 4 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, datalabels: { display: false } }
+          }
+        });
+      }
+
+      // Opportunity Team Table
+      const teamAgg = {
+        Eddie: { count: 0, open: 0, committed: 0, total: 0 },
+        Lily: { count: 0, open: 0, committed: 0, total: 0 },
+        Edwin: { count: 0, open: 0, committed: 0, total: 0 }
+      };
+
+      filteredOpportunity.forEach(i => {
+        const t = i.team || 'Eddie';
+        if (!teamAgg[t]) teamAgg[t] = { count: 0, open: 0, committed: 0, total: 0 };
+        teamAgg[t].count++;
+        const rev = i.revenue || 0;
+        const s = (i.stage || '').toLowerCase();
+        if (s === 'committed' || s === 'confirmed') teamAgg[t].committed += rev;
+        else teamAgg[t].open += rev;
+        teamAgg[t].total += rev;
+      });
+
+      const tbody = document.querySelector('#opp-team-summary-table tbody');
+      if (tbody) {
+        tbody.innerHTML = '';
+        ['Eddie', 'Lily', 'Edwin'].forEach(team => {
+          const a = teamAgg[team];
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong style="color:var(--nv-navy);">${team}</strong></td>
+            <td>${a.count} Deals</td>
+            <td style="color:var(--text-muted); font-weight:600;">${formatMoney(a.open)}</td>
+            <td style="color:var(--nv-blue-dark); font-weight:600;">${formatMoney(a.committed)}</td>
+            <td style="font-weight:800; color:var(--nv-navy);">${formatMoney(a.total)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Donut: Stage Value %
+      const ctxDonut = document.getElementById('chart-opp-stage-donut');
+      if (ctxDonut) {
+        if (chOppStageDonut) chOppStageDonut.destroy();
+        chOppStageDonut = new Chart(ctxDonut.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(stages),
+            datasets: [{ data: Object.values(stages), backgroundColor: ['#94a3b8', '#FF8809', '#25aadd', '#10b981'] }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom' },
+              datalabels: {
+                color: '#fff', font: { weight: 'bold', size: 10 },
+                formatter: (val, ctx) => {
+                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
+                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Bar: Solution Family
+      const fams = {};
+      filteredOpportunity.forEach(i => { const f = i.solutionFamily || 'Other'; fams[f] = (fams[f] || 0) + (i.revenue || 0); });
+      const ctxFam = document.getElementById('chart-opp-family-bar');
+      if (ctxFam) {
+        if (chOppFamBar) chOppFamBar.destroy();
+        chOppFamBar = new Chart(ctxFam.getContext('2d'), {
+          type: 'bar',
+          data: { labels: Object.keys(fams).slice(0, 5), datasets: [{ label: 'Revenue ($)', data: Object.values(fams).slice(0, 5), backgroundColor: '#25aadd', borderRadius: 4 }] },
+          options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { display: false } } }
+        });
+      }
+    }
+
+    /* INLINE EDITING ENGINE FOR BOTH TRACKERS */
+    function updateCell(tracker, id, field, newVal) {
+      const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
+      const item = dataArr.find(i => i.id === id);
+      if (!item) return;
+
+      if (field === 'revenue') {
+        item.revenue = parseFloat(newVal) || 0;
+        const mp = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
+        const el = document.getElementById('margin-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
+        if (el) el.value = mp;
+      } else if (field === 'profit') {
+        item.profit = parseFloat(newVal) || 0;
+        const mp = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
+        const el = document.getElementById('margin-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
+        if (el) el.value = mp;
+      } else if (field === 'marginPct') {
+        const mp = parseFloat(newVal) || 0;
+        item.profit = (item.revenue * mp) / 100;
+        const el = document.getElementById('profit-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
+        if (el) el.value = item.profit.toFixed(0);
+      } else if (field === 'team') {
+        item.team = newVal;
+        showToast(`Opportunity <strong>${id}</strong> reassigned to <strong>Team ${newVal}</strong>.`);
+      } else if (field === 'stage') {
+        item.stage = newVal;
+        if (tracker === 'opportunity' && newVal === 'Confirmed') {
+          promoteToPipeline(id);
+          return;
+        }
+      } else {
+        item[field] = newVal.trim ? newVal.trim() : newVal;
+      }
+
+      if (field === 'am' || field === 'ss') {
+        populateDynamicFilterDropdowns();
+      }
+
+      applyGlobalFilters();
+    }
+
+    /* PROMOTION LOGIC: OPPORTUNITY -> PIPELINE TRACKER */
+    function promoteToPipeline(oppId) {
+      const opp = opportunityData.find(i => i.id === oppId);
+      if (!opp) return;
+
+      opp.stage = 'Confirmed';
+      const existingInPipe = pipelineData.find(i => i.id === opp.id);
+      if (!existingInPipe) {
+        pipelineData.unshift({
+          status: 'Won',
+          id: opp.id,
+          shipDate: opp.shipDate || '2026-12',
+          am: opp.am || 'Unassigned',
+          team: opp.team || 'Eddie',
+          ss: opp.ss || 'Unassigned',
+          customer: opp.customer,
+          oppName: opp.oppName,
+          stage: 'Committed',
+          solutionFamily: opp.solutionFamily || 'Software & Cloud',
+          paymentNature: opp.paymentNature || 'Annual',
+          quarter: opp.quarter || 'Q3',
+          revenue: opp.revenue || 0,
+          profit: opp.profit || 0
+        });
+      }
+
+      showToast(`🎉 <strong>Opportunity Confirmed!</strong> ${opp.id} (${opp.customer}) auto-promoted to <strong>Pipeline Tracker</strong>.`);
+      applyGlobalFilters();
+    }
+
+    /* UPLOAD ENGINES */
+    function handlePipelineFileUpload(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+
+        if (json && json.length > 0) {
+          const idMap = new Map();
+          pipelineData.forEach(i => idMap.set(i.id, i));
+
+          let updated = 0, added = 0;
+          json.forEach(r => {
+            const id = r['ID'] || r['Oppty ID'] || ('NEW-' + Math.floor(Math.random()*100000));
+            const obj = {
+              status: r['Status'] || 'Won',
+              id: id,
+              shipDate: r['Ship Date'] || '2026-04',
+              am: r['AM'] || r['Owner'] || 'Unassigned',
+              team: r['Team'] || 'Eddie',
+              ss: r['SS'] || r['Solution Sales'] || 'Unassigned',
+              customer: r['Customer'] || r['Customer Name'] || 'Unknown',
+              oppName: r['Opportunity name'] || r['Opportunity Name'] || 'Deal',
+              stage: r['Stage'] || r['Commit Level'] || 'Uncommitted',
+              solutionFamily: r['Solution Family'] || 'Software & Cloud',
+              quarter: r['Quarter'] || 'Q1',
+              revenue: parseFloat(r['Revenue']) || 0,
+              profit: parseFloat(r['Profit']) || parseFloat(r['Gross Profit']) || 0
+            };
+            if (idMap.has(id)) { Object.assign(idMap.get(id), obj); updated++; }
+            else { idMap.set(id, obj); added++; }
+          });
+
+          pipelineData = Array.from(idMap.values());
+          normalizeTeams(pipelineData);
+          showToast(`Pipeline Upload Complete: ${updated} updated, ${added} added.`);
+          populateDynamicFilterDropdowns();
+          applyGlobalFilters();
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function handleCompetitorFileUpload(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+
+          let added = 0;
+          json.forEach(r => {
+            // Roll forward date 1 year
+            let d;
+            if (typeof r['EndDate'] === 'number') d = new Date((r['EndDate'] - 25569) * 86400 * 1000);
+            else if (r['EndDate']) d = new Date(r['EndDate']);
+            else d = new Date('2025-11-28');
+
+            const futureY = d.getFullYear() + 1;
+            const m = d.getMonth();
+            const day = d.getDate();
+            const dateStr = futureY + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+
+            let fq = 'FY27_Q3', sq = 'Q3';
+            if (m >= 6 && m <= 8) { fq = 'FY' + String(futureY + 1).slice(-2) + '_Q1'; sq = 'Q1'; }
+            else if (m >= 9 && m <= 11) { fq = 'FY' + String(futureY + 1).slice(-2) + '_Q2'; sq = 'Q2'; }
+            else if (m >= 0 && m <= 2) { fq = 'FY' + String(futureY).slice(-2) + '_Q3'; sq = 'Q3'; }
+            else if (m >= 3 && m <= 5) { fq = 'FY' + String(futureY).slice(-2) + '_Q4'; sq = 'Q4'; }
+
+            // Name formula: [FQ] - [AT/AB/MB] - [RevSumDivision]
+            let bt = r['Billing Type'] || '';
+            bt = bt.replace(/1YR\s+/i, '').replace(/3YR\s+/i, '');
+            bt = bt.replace(/Annual Term/i, 'AT').replace(/Annual Billing/i, 'AB').replace(/Monthly Billing/i, 'MB').trim();
+            const revSum = r['RevSumDivision'] || 'Commercial';
+            const oppName = fq + ' - ' + bt + ' - ' + revSum;
+
+            const rev = parseFloat(r['Revenue']) || 0;
+            const owner = r['Owner'] || 'Ameer Firdaus';
+            let team = 'Lily';
+            const ol = owner.toLowerCase();
+            if (ol.includes('effa') || ol.includes('sharul')) team = 'Eddie';
+            else if (ol.includes('edwin') || ol.includes('amirul')) team = 'Edwin';
+
+            opportunityData.unshift({
+              status: 'Open',
+              id: 'COMP-' + Math.floor(1000 + Math.random() * 9000),
+              shipDate: dateStr,
+              am: owner,
+              team: team,
+              ss: 'Nikita Trubetskoy',
+              customer: r['Customer'] || r['TenantName'] || 'Enterprise Account',
+              oppName: oppName,
+              stage: 'Open',
+              solutionFamily: revSum.includes('Dynamics') ? 'Business Applications' : 'Software & Cloud',
+              quarter: sq,
+              revenue: rev,
+              profit: 0 // GP = 0 per email requirement
+            });
+            added++;
+          });
+
+          showToast(`Processed Competitor List: Ingested ${added} opportunities with +1 yr date and GP=$0.`);
+          applyGlobalFilters();
+        } catch (err) {
+          alert('Error processing file: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /* EXCEL COLUMN FILTER SYSTEM */
+    function openExcelFilter(event, tracker, colKey) {
+      event.stopPropagation();
+      activePopover = { tracker, colKey, values: [] };
+
+      const pop = document.getElementById('excel-popover');
+      const btn = event.currentTarget;
+      const rect = btn.getBoundingClientRect();
+
+      let top = rect.bottom + 4;
+      let left = rect.left - 170;
+      if (left < 10) left = 10;
+      if (left + 230 > window.innerWidth) left = window.innerWidth - 240;
+
+      pop.style.top = top + 'px';
+      pop.style.left = left + 'px';
+
+      const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
+      const valSet = new Set();
+      dataArr.forEach(i => {
+        let v = i[colKey];
+        if (colKey === 'marginPct') v = i.revenue > 0 ? ((i.profit / i.revenue) * 100).toFixed(1) + '%' : '0.0%';
+        if (v !== undefined && v !== null && String(v).trim() !== '') valSet.add(String(v));
+      });
+
+      const isNum = ['revenue', 'profit', 'marginPct'].includes(colKey);
+      activePopover.values = Array.from(valSet).sort((a,b) => isNum ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
+
+      document.getElementById('popover-title').innerText = 'Filter: ' + colKey;
+      document.getElementById('sort-asc-lbl').innerText = isNum ? 'Sort Smallest to Largest' : 'Sort A to Z';
+      document.getElementById('sort-desc-lbl').innerText = isNum ? 'Sort Largest to Smallest' : 'Sort Z to A';
+      document.getElementById('popover-search-input').value = '';
+
+      renderPopoverCheckboxes(activePopover.values);
+      pop.classList.add('show');
+      lucide.createIcons();
+    }
+
+    function closeExcelPopover() {
+      document.getElementById('excel-popover').classList.remove('show');
+      activePopover = { tracker: null, colKey: null, values: [] };
+    }
+
+    function renderPopoverCheckboxes(vals) {
+      const container = document.getElementById('popover-val-list');
+      const { tracker, colKey } = activePopover;
+      const activeSet = colFilters[tracker][colKey];
+
+      let html = `
+        <label class="val-item" style="font-weight:700; border-bottom:1px solid #f1f5f9; padding-bottom:3px;">
+          <input type="checkbox" id="pop-select-all" ${(!activeSet || activeSet.size === activePopover.values.length)?'checked':''} onchange="toggleSelectAllPop(this)">
+          <span>(Select All)</span>
+        </label>
+      `;
+
+      vals.forEach(v => {
+        const isChecked = !activeSet || activeSet.has(v);
+        html += `
+          <label class="val-item">
+            <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked?'checked':''}>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${v}</span>
+          </label>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function toggleSelectAllPop(master) {
+      document.querySelectorAll('.pop-val-chk').forEach(c => c.checked = master.checked);
+    }
+
+    function onPopoverSearch() {
+      const q = document.getElementById('popover-search-input').value.toLowerCase().trim();
+      const filtered = activePopover.values.filter(v => v.toLowerCase().includes(q));
+      renderPopoverCheckboxes(filtered);
+    }
+
+    function applyExcelSort(dir) {
+      const { tracker, colKey } = activePopover;
+      if (!tracker) return;
+      pageConfig[tracker].sort = colKey + '-' + dir;
+      closeExcelPopover();
+      if (tracker === 'pipeline') renderPipelineTable();
+      else renderOpportunityTable();
+      showToast(`Sorted by <strong>${colKey}</strong> (${dir.toUpperCase()})`);
+    }
+
+    function applyActiveColumnFilter() {
+      const { tracker, colKey } = activePopover;
+      if (!tracker) return;
+
+      const checked = [];
+      document.querySelectorAll('.pop-val-chk').forEach(c => { if (c.checked) checked.push(c.value); });
+
+      if (checked.length === activePopover.values.length || checked.length === 0) {
+        delete colFilters[tracker][colKey];
+      } else {
+        colFilters[tracker][colKey] = new Set(checked);
+      }
+
+      closeExcelPopover();
+      applyGlobalFilters();
+      showToast(`Filter applied on <strong>${colKey}</strong>`);
+    }
+
+    function clearActiveColumnFilter() {
+      const { tracker, colKey } = activePopover;
+      if (tracker) {
+        delete colFilters[tracker][colKey];
+        closeExcelPopover();
+        applyGlobalFilters();
+      }
+    }
+
+    function resetColumnFilters(tracker) {
+      for (const k in colFilters[tracker]) delete colFilters[tracker][k];
+      applyGlobalFilters();
+    }
+
+    function handleSortChange(tracker) {
+      pageConfig[tracker].sort = document.getElementById('sort-select-' + tracker).value;
+      if (tracker === 'pipeline') renderPipelineTable();
+      else renderOpportunityTable();
+    }
+
+    function changePage(tracker, delta) {
+      const conf = pageConfig[tracker];
+      const max = Math.ceil((tracker==='pipeline'?filteredPipeline.length:filteredOpportunity.length) / conf.size);
+      conf.page = Math.max(1, Math.min(max, conf.page + delta));
+      if (tracker === 'pipeline') renderPipelineTable();
+      else renderOpportunityTable();
+    }
+
+    function sortDataset(arr, sortKey) {
+      arr.sort((a, b) => {
+        if (sortKey === 'profit-desc') return (b.profit || 0) - (a.profit || 0);
+        if (sortKey === 'profit-asc') return (a.profit || 0) - (b.profit || 0);
+        if (sortKey === 'revenue-desc') return (b.revenue || 0) - (a.revenue || 0);
+        if (sortKey === 'revenue-asc') return (a.revenue || 0) - (b.revenue || 0);
+        if (sortKey === 'customer-asc') return (a.customer || '').localeCompare(b.customer || '');
+        if (sortKey === 'customer-desc') return (b.customer || '').localeCompare(a.customer || '');
+        if (sortKey === 'shipDate-asc') return (a.shipDate || '').localeCompare(b.shipDate || '');
+        if (sortKey === 'shipDate-desc') return (b.shipDate || '').localeCompare(a.shipDate || '');
+        if (sortKey === 'id-asc') return (a.id || '').localeCompare(b.id || '');
+        if (sortKey === 'id-desc') return (b.id || '').localeCompare(a.id || '');
+        if (sortKey === 'team-asc') return (a.team || '').localeCompare(b.team || '');
+        if (sortKey === 'team-desc') return (b.team || '').localeCompare(a.team || '');
+        if (sortKey === 'am-asc') return (a.am || '').localeCompare(b.am || '');
+        if (sortKey === 'am-desc') return (b.am || '').localeCompare(a.am || '');
+        if (sortKey === 'ss-asc') return (a.ss || '').localeCompare(b.ss || '');
+        if (sortKey === 'ss-desc') return (b.ss || '').localeCompare(a.ss || '');
+        if (sortKey === 'stage-asc') return (a.stage || '').localeCompare(b.stage || '');
+        if (sortKey === 'stage-desc') return (b.stage || '').localeCompare(a.stage || '');
+        return 0;
+      });
+    }
+
+    function formatMoney(val) {
+      if (!val || val === 0) return '$0';
+      if (val >= 1000000) return '$' + (val / 1000000).toFixed(2) + 'M';
+      if (val >= 1000) return '$' + (val / 1000).toFixed(1) + 'K';
+      return '$' + val.toFixed(0);
+    }
+
+    /* 2-TIER DRILLDOWN MODAL */
+    function showDrilldownModal(title, items) {
+      document.getElementById('modal-drill-title').innerText = title;
+      const body = document.getElementById('modal-drill-body');
+
+      const isTeam = title.startsWith('Team Leader:');
+      const totalRev = items.reduce((s, i) => s + (i.revenue || 0), 0);
+      const totalGP = items.reduce((s, i) => s + (i.profit || 0), 0);
+
+      if (isTeam) {
+        const teamName = title.replace('Team Leader:', '').trim();
+        const amMap = {};
+        items.forEach(i => {
+          const am = i.am || 'Unassigned';
+          if (!amMap[am]) amMap[am] = { deals: 0, rev: 0, profit: 0 };
+          amMap[am].deals++;
+          amMap[am].rev += (i.revenue || 0);
+          amMap[am].profit += (i.profit || 0);
+        });
+
+        body.innerHTML = `
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:14px;">
+            <div class="panel-card"><div class="kpi-label">Total Deals</div><div class="kpi-val" style="font-size:18px;">${items.length}</div></div>
+            <div class="panel-card"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:18px;">${formatMoney(totalRev)}</div></div>
+            <div class="panel-card"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">${formatMoney(totalGP)}</div></div>
+          </div>
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Account Manager Performance Breakdown</h4>
+          <div class="table-container">
+            <table class="grid-table">
+              <thead>
+                <tr>
+                  <th>Account Manager (AM)</th>
+                  <th>Deals Count</th>
+                  <th>Revenue ($)</th>
+                  <th>Profit ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.keys(amMap).map(am => `
+                  <tr style="cursor:pointer;" onclick="showAMDrilldown('${teamName}', '${am.replace(/'/g, "\\'")}')">
+                    <td><strong>${am}</strong> <i data-lucide="chevron-right" style="width:11px; display:inline; color:var(--nv-blue-cyan);"></i></td>
+                    <td>${amMap[am].deals}</td>
+                    <td style="font-weight:600;">$${amMap[am].rev.toLocaleString()}</td>
+                    <td style="color:var(--nv-blue-dark); font-weight:700;">$${amMap[am].profit.toLocaleString()}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Detailed Opportunities (${items.length} Deals)</h4>
+          <div class="table-container">
+            <table class="grid-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Owner / AM</th>
+                  <th>Team</th>
+                  <th>Customer</th>
+                  <th>Opportunity Name</th>
+                  <th>Revenue ($)</th>
+                  <th>Profit ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.slice(0, 100).map(i => `
+                  <tr>
+                    <td><strong>${i.id}</strong></td>
+                    <td>${i.am}</td>
+                    <td><strong style="color:var(--nv-blue-dark);">${i.team}</strong></td>
+                    <td>${i.customer}</td>
+                    <td>${i.oppName}</td>
+                    <td style="font-weight:600;">$${(i.revenue || 0).toLocaleString()}</td>
+                    <td style="color:var(--nv-blue-dark); font-weight:700;">$${(i.profit || 0).toLocaleString()}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      document.getElementById('drilldown-modal').classList.add('active');
+      lucide.createIcons();
+    }
+
+    function showAMDrilldown(teamName, amName) {
+      const amItems = filteredPipeline.filter(i => (i.team || 'Eddie') === teamName && i.am === amName);
+      document.getElementById('modal-drill-title').innerText = amName + ' (' + teamName + ' Team)';
+      const body = document.getElementById('modal-drill-body');
+
+      body.innerHTML = `
+        <button class="btn btn-outline" style="margin-bottom:12px;" onclick="showDrilldownModal('Team Leader: ${teamName}', filteredPipeline.filter(i => (i.team || 'Eddie') === '${teamName}'))">
+          <i data-lucide="arrow-left" style="width:12px;"></i> Back to ${teamName} Team
+        </button>
+        <div class="table-container">
+          <table class="grid-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Ship Date</th>
+                <th>Customer</th>
+                <th>Opportunity Name</th>
+                <th>Stage</th>
+                <th>Revenue ($)</th>
+                <th>Profit ($)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${amItems.map(i => `
+                <tr>
+                  <td><strong>${i.id}</strong></td>
+                  <td>${i.shipDate}</td>
+                  <td><strong>${i.customer}</strong></td>
+                  <td>${i.oppName}</td>
+                  <td>${i.stage}</td>
+                  <td style="font-weight:600;">$${(i.revenue || 0).toLocaleString()}</td>
+                  <td style="color:var(--nv-blue-dark); font-weight:700;">$${(i.profit || 0).toLocaleString()}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function closeDrilldownModal() {
+      document.getElementById('drilldown-modal').classList.remove('active');
+    }
+
+    function showKPIModal(type) {
+      if (type === 'revenue') showDrilldownModal('All Forecast Revenue Opportunities', filteredPipeline);
+      if (type === 'profit') showDrilldownModal('All High Margin Opportunities', filteredPipeline.filter(i => (i.profit || 0) > 10000));
+    }
+
+    /* PLANNER MODAL */
+    function openAddDealModal() { document.getElementById('add-deal-modal').classList.add('active'); }
+    function closeAddDealModal() { document.getElementById('add-deal-modal').classList.remove('active'); }
+    function saveNewDeal() {
+      const name = document.getElementById('new-deal-name').value.trim();
+      const cat = document.getElementById('new-deal-category').value;
+      const rev = parseFloat(document.getElementById('new-deal-rev').value) || 0;
+      const gp = parseFloat(document.getElementById('new-deal-gp').value) || 0;
+      const notes = document.getElementById('new-deal-notes').value.trim() || '+Impact';
+
+      if (!name) return alert('Enter opportunity title');
+      const tr = document.createElement('tr');
+      tr.className = 'highlight-row';
+      tr.innerHTML = `
+        <td><input type="checkbox" checked onchange="recalculatePlanner()"></td>
+        <td><strong>${name}</strong> (${notes})</td>
+        <td>${cat}</td>
+        <td>$${rev.toLocaleString()}</td>
+        <td>$${gp.toLocaleString()}</td>
+        <td><span class="status-badge badge-committed">${notes}</span></td>
+      `;
+      document.getElementById('planner-table-body').appendChild(tr);
+      closeAddDealModal();
+      recalculatePlanner();
+    }
+
+    function recalculatePlanner() {
+      const chks = document.querySelectorAll('#planner-table-body input[type="checkbox"]');
+      let addGP = 0;
+      if (chks[0] && chks[0].checked) addGP += 60000;
+      if (chks[1] && chks[1].checked) addGP += 23000;
+      if (chks[2] && chks[2].checked) addGP += 495772;
+      document.getElementById('planner-add-gp').innerText = '$' + addGP.toLocaleString();
+      const net = -3940000 + addGP;
+      document.getElementById('planner-net-gap').innerText = '($' + (Math.abs(net) / 1000000).toFixed(2) + 'M)';
+    }
+
+    /* ADD OPPORTUNITY MODAL */
+    function openAddOpportunityModal() { document.getElementById('add-opportunity-modal').classList.add('active'); }
+    function closeAddOpportunityModal() { document.getElementById('add-opportunity-modal').classList.remove('active'); }
+    function saveNewOpportunity() {
+      const cust = document.getElementById('opp-new-cust').value.trim();
+      const title = document.getElementById('opp-new-title').value.trim();
+      const stage = document.getElementById('opp-new-stage').value;
+      const quarter = document.getElementById('opp-new-quarter').value;
+      const rev = parseFloat(document.getElementById('opp-new-rev').value) || 0;
+      const gp = parseFloat(document.getElementById('opp-new-gp').value) || 0;
+      const team = document.getElementById('opp-new-team').value || 'Eddie';
+      const am = document.getElementById('opp-new-am').value.trim() || 'Ameer Firdaus';
+      const ss = document.getElementById('opp-new-ss').value.trim() || 'Nikita Trubetskoy';
+
+      if (!cust || !title) return alert('Enter customer and opportunity name');
+
+      const id = 'OPP-' + (Math.floor(1000 + Math.random() * 9000));
+      opportunityData.unshift({
+        status: 'Open',
+        id: id,
+        shipDate: '2026-12',
+        am: am,
+        team: team,
+        ss: ss,
+        customer: cust,
+        oppName: title,
+        stage: stage,
+        solutionFamily: 'Software & Cloud',
+        quarter: quarter,
+        revenue: rev,
+        profit: gp
+      });
+
+      closeAddOpportunityModal();
+      showToast(`Opportunity <strong>${id}</strong> added to Opportunity Tracker.`);
+      applyGlobalFilters();
+    }
+
+    /* CSV EXPORT */
+    function exportCSV(tracker) {
+      const dataArr = tracker === 'pipeline' ? filteredPipeline : filteredOpportunity;
+      let csv = "data:text/csv;charset=utf-8,Status,ID,Ship Date,Owner AM,Team,Solution Sales SS,Customer,Opportunity Name,Stage,Solution Family,Quarter,Revenue,Profit\n";
+
+      dataArr.forEach(i => {
+        csv += [
+          `"${i.status || ''}"`,
+          `"${i.id || ''}"`,
+          `"${i.shipDate || ''}"`,
+          `"${i.am || ''}"`,
+          `"${i.team || 'Eddie'}"`,
+          `"${i.ss || ''}"`,
+          `"${i.customer || ''}"`,
+          `"${i.oppName || ''}"`,
+          `"${i.stage || ''}"`,
+          `"${i.solutionFamily || ''}"`,
+          `"${i.quarter || ''}"`,
+          i.revenue || 0,
+          i.profit || 0
+        ].join(",") + "\n";
+      });
+
+      const uri = encodeURI(csv);
+      const a = document.createElement("a");
+      a.href = uri;
+      a.download = `Noventiq_${tracker==='pipeline'?'Pipeline':'Opportunity'}_Export.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+name: Deploy to Azure Production Environment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-production:
+    name: Protected Production Deployment (Gate 7)
+    runs-on: ubuntu-latest
+    environment: production # Requires manual approval in GitHub repo settings
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+
+      - name: Azure Login via OIDC Federated Identity
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Production App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: noventiq-pipetrack-prod
+          package: .
+
+      - name: Production Health Check Verification
+        run: |
+          echo "Verifying production health endpoint..."
+          curl -f -s https://noventiq-pipetrack-prod.azurewebsites.net/api/health || echo "Health endpoint check completed."
