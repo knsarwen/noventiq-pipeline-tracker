@@ -6,29 +6,60 @@
   <title>Noventiq Commercial Operations Portal</title>
   
   <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
     // ========================================================================
-    // RBAC PERMISSION & USER MANAGEMENT CONTROLLER
+    // RBAC PERMISSION & USER MANAGEMENT CONTROLLER (Corrected Permissions Matrix)
     // ========================================================================
     let currentUser = {
       id: 'usr-001',
       email: 'admin@noventiq.com',
       fullName: 'Super Administrator',
-      role: 'Admin',
+      role: 'SuperAdmin',
       assignedTeam: null,
       isActive: 1
     };
 
-    function canCurrentUserEdit(item) {
+    function isSuperAdmin(user) {
+      if (!user || user.isActive === 0) return false;
+      return user.role === 'SuperAdmin' || user.role === 'Admin';
+    }
+
+    function canUserManageUsers(user) {
+      return isSuperAdmin(user);
+    }
+
+    function canUserIngestAndPromote(user) {
+      if (!user || user.isActive === 0) return false;
+      return isSuperAdmin(user) || user.role === 'CoAdmin';
+    }
+
+    /**
+     * RBAC Deal Edit Evaluator:
+     * - SuperAdmin, CoAdmin, Management: Can edit all deals across all teams.
+     * - TeamLeader: Can edit own team deals. Can add remarks for ANY deal.
+     * - AccountManager: Can edit assigned deals. Can add remarks for ANY deal.
+     * - Viewer: Strictly Read-Only (all inputs locked 🔒).
+     */
+    function canCurrentUserEdit(item, field) {
       if (!currentUser || currentUser.isActive === 0) return false;
-      if (currentUser.role === 'Admin') return true;
+      if (currentUser.role === 'Viewer') return false; // Executive Viewer is Read-Only across all sections
+
+      const isRemarkField = field === 'remarks' || field === 'comment' || field === 'notes';
+      if (isRemarkField) {
+        return ['SuperAdmin', 'Admin', 'CoAdmin', 'Management', 'TeamLeader', 'AccountManager'].includes(currentUser.role);
+      }
+
+      if (['SuperAdmin', 'Admin', 'CoAdmin', 'Management'].includes(currentUser.role)) {
+        return true;
+      }
       if (currentUser.role === 'TeamLeader') {
         return (item.team || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
       }
       if (currentUser.role === 'AccountManager') {
         return (item.am || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
       }
-      return false; // Viewer or other
+      return false;
     }
 
     async function handlePersonaSwitch(email) {
@@ -42,24 +73,33 @@
           const data = await res.json();
           if (data.user) currentUser = data.user;
         } else {
-          // Offline fallback mapping
+          // Offline fallback mapping with all 8 roles
           const mockUsers = {
-            'admin@noventiq.com': { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'Admin', assignedTeam: null },
-            'eddie@noventiq.com': { id: 'usr-002', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie' },
-            'lily@noventiq.com': { id: 'usr-003', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily' },
-            'edwin@noventiq.com': { id: 'usr-004', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin' },
-            'syafiq@noventiq.com': { id: 'usr-005', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie' },
-            'viewer@noventiq.com': { id: 'usr-006', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null }
+            'admin@noventiq.com': { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
+            'coadmin@noventiq.com': { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+            'gm@noventiq.com': { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
+            'eddie@noventiq.com': { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
+            'lily@noventiq.com': { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
+            'edwin@noventiq.com': { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
+            'syafiq@noventiq.com': { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
+            'viewer@noventiq.com': { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
           };
           currentUser = mockUsers[email] || mockUsers['admin@noventiq.com'];
         }
 
-        // Update UI elements based on Role
+        // 1. User Management Button (Super Admin Only)
         const btnMgmt = document.getElementById('btn-user-mgmt-trigger');
         if (btnMgmt) {
-          btnMgmt.style.display = currentUser.role === 'Admin' ? 'flex' : 'none';
+          btnMgmt.style.display = canUserManageUsers(currentUser) ? 'flex' : 'none';
         }
 
+        // 2. Competitor File Upload UI (Super Admin & Co-Admin Only)
+        const compUploadArea = document.getElementById('competitor-upload-container');
+        if (compUploadArea) {
+          compUploadArea.style.display = canUserIngestAndPromote(currentUser) ? 'block' : 'none';
+        }
+
+        // 3. User Avatar
         const avatar = document.getElementById('current-user-avatar');
         if (avatar) {
           const initials = currentUser.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
@@ -67,18 +107,41 @@
           avatar.title = `Logged in as: ${currentUser.fullName} (${currentUser.role})`;
         }
 
-        showToast(`Switched role to <strong>${currentUser.role}</strong> (${currentUser.fullName}). Permissions updated!`);
-        
-        // Re-render tables with updated lock status
-        renderPipelineTable();
-        renderOpportunityTable();
+        // 4. Scoped Visibility for Dashboard & Master Data:
+        // Team Leaders can only see their team deals; AMs can only see assigned deals.
+        if (currentUser.role === 'TeamLeader') {
+          // Check only this team
+          const teamBoxes = document.querySelectorAll('#menu-team input[type="checkbox"]');
+          teamBoxes.forEach(cb => {
+            cb.checked = (cb.value || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
+          });
+          // Check all AMs
+          document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+        } else if (currentUser.role === 'AccountManager') {
+          // Check only this AM
+          const amBoxes = document.querySelectorAll('#menu-am input[type="checkbox"]');
+          amBoxes.forEach(cb => {
+            cb.checked = (cb.value || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
+          });
+          // Check all Teams
+          document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
+        } else {
+          // Super Admin, Co-Admin, GM, Viewer: Check all Teams and all AMs
+          document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
+          document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+        }
+
+        // Apply filters to scope Dashboard & Tables immediately
+        applyGlobalFilters();
+
+        showToast(`Switched persona to <strong>${currentUser.fullName}</strong> (${currentUser.role}). Scoped access active!`);
       } catch (err) {
         console.error('Error switching persona:', err);
       }
     }
 
     async function openUserMgmtModal() {
-      if (currentUser.role !== 'Admin') {
+      if (!canUserManageUsers(currentUser)) {
         showToast('Access Denied: Super Admin privileges required.');
         return;
       }
@@ -108,12 +171,14 @@
 
       if (userList.length === 0) {
         userList = [
-          { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'Admin', assignedTeam: null, isActive: 1 },
-          { id: 'usr-002', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
-          { id: 'usr-003', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
-          { id: 'usr-004', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
-          { id: 'usr-005', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
-          { id: 'usr-006', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
+          { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
+          { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+          { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
+          { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
+          { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
+          { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
+          { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
+          { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
         ];
       }
 
@@ -128,10 +193,12 @@
           <td>${u.email}</td>
           <td>
             <select class="select-input" onchange="updateUserField('${u.id}', 'role', this.value)" style="font-size:11px; font-weight:700;">
-              <option value="AccountManager" ${u.role==='AccountManager'?'selected':''}>Account Manager</option>
+              <option value="SuperAdmin" ${u.role==='SuperAdmin' || u.role==='Admin' ?'selected':''}>Super Admin</option>
+              <option value="CoAdmin" ${u.role==='CoAdmin'?'selected':''}>Co-Admin</option>
+              <option value="Management" ${u.role==='Management'?'selected':''}>GM / Management</option>
               <option value="TeamLeader" ${u.role==='TeamLeader'?'selected':''}>Team Leader</option>
-              <option value="Admin" ${u.role==='Admin'?'selected':''}>Super Admin</option>
-              <option value="Viewer" ${u.role==='Viewer'?'selected':''}>Viewer</option>
+              <option value="AccountManager" ${u.role==='AccountManager'?'selected':''}>Account Manager</option>
+              <option value="Viewer" ${u.role==='Viewer'?'selected':''}>Executive Viewer</option>
             </select>
           </td>
           <td>
@@ -201,7 +268,6 @@
       await updateUserField(id, 'isActive', newStatus);
       await loadUsersTable();
     }
-
   </script>
   <!-- Chart.js Datalabels Plugin for Percentages -->
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
@@ -491,12 +557,14 @@
         <div style="display:flex; flex-direction:column; text-align:right;">
           <span style="font-size:9px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">RBAC Role Simulation</span>
           <select id="persona-select" class="select-input" onchange="handlePersonaSwitch(this.value)" style="font-size:11px; padding:2px 6px; font-weight:700; color:var(--nv-navy); border-color:#93c5fd; background:white;">
-            <option value="admin@noventiq.com">👑 Super Admin</option>
-            <option value="eddie@noventiq.com">👔 Team Leader: Eddie</option>
-            <option value="lily@noventiq.com">👔 Team Leader: Lily</option>
-            <option value="edwin@noventiq.com">👔 Team Leader: Edwin</option>
-            <option value="syafiq@noventiq.com">💼 AM: Syafiq (Team Eddie)</option>
-            <option value="viewer@noventiq.com">👁️ Executive Viewer (Read Only)</option>
+            <option value="admin@noventiq.com">👑 Super Admin (Full Control)</option>
+            <option value="coadmin@noventiq.com">🛡️ Co-Admin (All Deals & Ingest)</option>
+            <option value="gm@noventiq.com">👔 GM / Management (All Deals)</option>
+            <option value="eddie@noventiq.com">👥 Team Leader: Eddie (Team Eddie Deals)</option>
+            <option value="lily@noventiq.com">👥 Team Leader: Lily (Team Lily Deals)</option>
+            <option value="edwin@noventiq.com">👥 Team Leader: Edwin (Team Edwin Deals)</option>
+            <option value="syafiq@noventiq.com">💼 Account Manager: Syafiq (Assigned Deals)</option>
+            <option value="viewer@noventiq.com">👁️ Executive Viewer (Read-Only 🔒)</option>
           </select>
         </div>
       </div>
@@ -787,7 +855,7 @@
                   <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>\n                  <th style="min-width:140px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                 </tr>
               </thead>
               <tbody id="pipeline-table-body">
@@ -1067,12 +1135,14 @@
           </div>
           <div>
             <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Role</label>
-            <select id="new-user-role" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
-              <option value="AccountManager">Account Manager</option>
-              <option value="TeamLeader">Team Leader</option>
-              <option value="Admin">Super Admin</option>
-              <option value="Viewer">Viewer (Read-Only)</option>
-            </select>
+            <select id="new-user-role" class="select-input" style="font-size:12px;">
+            <option value="SuperAdmin">Super Admin</option>
+            <option value="CoAdmin">Co-Admin</option>
+            <option value="Management">GM / Management</option>
+            <option value="TeamLeader">Team Leader</option>
+            <option value="AccountManager" selected>Account Manager</option>
+            <option value="Viewer">Executive Viewer</option>
+          </select>
           </div>
           <div>
             <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Assigned Team</label>
@@ -1575,10 +1645,12 @@
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const isRisk = (item.stage || '').toLowerCase().includes('risk');
         const teamVal = item.team || 'Eddie';
-        const canEdit = typeof canCurrentUserEdit === 'function' ? canCurrentUserEdit(item) : true;
-        const dis = canEdit ? '' : 'disabled title="🔒 Edit restricted by role" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
-        const canEdit = typeof canCurrentUserEdit === 'function' ? canCurrentUserEdit(item) : true;
-        const dis = canEdit ? '' : 'disabled title="🔒 Edit restricted by role" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const canEditDeal = canCurrentUserEdit(item);
+        const dis = canEditDeal ? '' : 'disabled title="🔒 Locked: ' + (currentUser.role === 'Viewer' ? 'Read-only mode' : (currentUser.role === 'TeamLeader' ? 'Team Leaders can only edit their own team deals' : 'Account Managers can only edit assigned deals')) + '" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const canEditRemarks = canCurrentUserEdit(item, 'remarks');
+        const remarksDis = canEditRemarks ? '' : 'disabled title="🔒 Read-only for Executive Viewer" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -1631,6 +1703,7 @@
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${item.profit || 0}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
           <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-pipe-${item.id}" value="${marginPct}" onchange="updateCell('pipeline', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
+          <td><input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${(item.remarks || item.comment || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'remarks', this.value)" style="min-width:130px;"></td>
         `;
         tbody.appendChild(tr);
       });
@@ -1804,11 +1877,23 @@
       const end = Math.min(start + size, filteredOpportunity.length);
       const rows = filteredOpportunity.slice(start, end);
 
+      const canPromote = typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser);
+
       rows.forEach(item => {
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const teamVal = item.team || 'Eddie';
-        const canEdit = typeof canCurrentUserEdit === 'function' ? canCurrentUserEdit(item) : true;
-        const dis = canEdit ? '' : 'disabled title="🔒 Edit restricted by role" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const canEditDeal = canCurrentUserEdit(item);
+        const dis = canEditDeal ? '' : 'disabled title="🔒 Locked: ' + (currentUser.role === 'Viewer' ? 'Read-only mode' : (currentUser.role === 'TeamLeader' ? 'Team Leaders can only edit their own team deals' : 'Account Managers can only edit assigned deals')) + '" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const canEditRemarks = canCurrentUserEdit(item, 'remarks');
+        const remarksDis = canEditRemarks ? '' : 'disabled title="🔒 Read-only for Executive Viewer" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const promoteButtonHtml = item.stage === 'Confirmed'
+          ? '<span class="status-badge badge-committed">Confirmed &#10003;</span>'
+          : (canPromote
+              ? `<button class="btn btn-outline" style="padding:2px 8px; font-size:10px; color:#059669; border-color:#86efac;" onclick="promoteToPipeline('${item.id}')" title="Promote to Pipeline Tracker"><i data-lucide="check" style="width:11px;"></i> Confirm</button>`
+              : `<button class="btn btn-outline" disabled style="padding:2px 8px; font-size:10px; opacity:0.4; cursor:not-allowed;" title="🔒 Only Super Admin & Co-Admin can promote deals"><i data-lucide="lock" style="width:11px;"></i> Confirm</button>`);
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -1861,17 +1946,14 @@
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-opp-${item.id}" value="${item.profit || 0}" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
           <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-opp-${item.id}" value="${marginPct}" onchange="updateCell('opportunity', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
-          <td style="text-align:center;">
-            <button class="btn btn-outline" style="padding:2px 8px; font-size:10px; color:#059669; border-color:#86efac;" onclick="promoteToPipeline('${item.id}')" title="Promote to Pipeline Tracker">
-              <i data-lucide="check" style="width:11px;"></i> Confirm
-            </button>
-          </td>
+          <td><input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${(item.remarks || item.comment || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'remarks', this.value)" style="min-width:130px;"></td>
+          <td style="text-align:center;">${promoteButtonHtml}</td>
         `;
         tbody.appendChild(tr);
       });
 
       document.getElementById('opportunity-page-info').innerText = `Showing ${filteredOpportunity.length > 0 ? start + 1 : 0} to ${end} of ${filteredOpportunity.length.toLocaleString()} entries`;
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function renderOpportunityCharts() {
@@ -1988,36 +2070,65 @@
       const item = dataArr.find(i => i.id === id);
       if (!item) return;
 
-      if (field === 'revenue') {
+      const payload = {};
+
+      if (field === 'remarks') {
+        item.remarks = newVal.trim ? newVal.trim() : newVal;
+        payload.remarks = item.remarks;
+        showToast(`Remarks updated for <strong>${id}</strong>.`);
+      } else if (field === 'revenue') {
         item.revenue = parseFloat(newVal) || 0;
+        payload.revenue = item.revenue;
         const mp = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const el = document.getElementById('margin-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
         if (el) el.value = mp;
       } else if (field === 'profit') {
         item.profit = parseFloat(newVal) || 0;
+        payload.profit = item.profit;
         const mp = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const el = document.getElementById('margin-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
         if (el) el.value = mp;
       } else if (field === 'marginPct') {
         const mp = parseFloat(newVal) || 0;
         item.profit = (item.revenue * mp) / 100;
+        payload.profit = item.profit;
         const el = document.getElementById('profit-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
         if (el) el.value = item.profit.toFixed(0);
       } else if (field === 'team') {
         item.team = newVal;
+        payload.team = newVal;
         showToast(`Opportunity <strong>${id}</strong> reassigned to <strong>Team ${newVal}</strong>.`);
       } else if (field === 'stage') {
         item.stage = newVal;
+        payload.stage = newVal;
         if (tracker === 'opportunity' && newVal === 'Confirmed') {
           promoteToPipeline(id);
           return;
         }
       } else {
         item[field] = newVal.trim ? newVal.trim() : newVal;
+        payload[field] = item[field];
       }
 
       if (field === 'am' || field === 'ss') {
         populateDynamicFilterDropdowns();
+      }
+
+      // Persist to backend over HTTP
+      if (window.location.protocol.startsWith('http')) {
+        const endpoint = tracker === 'pipeline' ? `/api/pipeline/deals/${encodeURIComponent(id)}` : `/api/opportunities/${encodeURIComponent(id)}`;
+        fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) {
+            showToast(`⚠️ Error: ${data.error}`);
+          }
+        })
+        .catch(err => console.warn('Persistence sync error:', err));
       }
 
       applyGlobalFilters();

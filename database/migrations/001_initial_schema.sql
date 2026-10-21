@@ -16,13 +16,12 @@ INSERT OR IGNORE INTO Teams (TeamID, TeamLeaderName, IsActive) VALUES
 (2, 'Lily', 1),
 (3, 'Edwin', 1);
 
-
 -- 2. Users Table for RBAC (Single-Tenant Noventiq Directory Mapped)
 CREATE TABLE IF NOT EXISTS Users (
   UserID VARCHAR(50) PRIMARY KEY,
   Email VARCHAR(150) NOT NULL UNIQUE,
   FullName VARCHAR(150) NOT NULL,
-  Role VARCHAR(50) NOT NULL, -- Admin, TeamLeader, AccountManager, Viewer
+  Role VARCHAR(50) NOT NULL, -- SuperAdmin, CoAdmin, Management, TeamLeader, AccountManager, Viewer
   AssignedTeam VARCHAR(50), -- Eddie, Lily, Edwin, or NULL
   IsActive BIT DEFAULT 1,
   CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -30,12 +29,14 @@ CREATE TABLE IF NOT EXISTS Users (
 );
 
 INSERT OR IGNORE INTO Users (UserID, Email, FullName, Role, AssignedTeam, IsActive) VALUES 
-('usr-001', 'admin@noventiq.com', 'Super Administrator', 'Admin', NULL, 1),
-('usr-002', 'eddie@noventiq.com', 'Eddie Team Leader', 'TeamLeader', 'Eddie', 1),
-('usr-003', 'lily@noventiq.com', 'Lily Team Leader', 'TeamLeader', 'Lily', 1),
-('usr-004', 'edwin@noventiq.com', 'Edwin Team Leader', 'TeamLeader', 'Edwin', 1),
-('usr-005', 'syafiq@noventiq.com', 'Muhammad Syafiq Mahadzir', 'AccountManager', 'Eddie', 1),
-('usr-006', 'viewer@noventiq.com', 'Regional Executive Viewer', 'Viewer', NULL, 1);
+('usr-001', 'admin@noventiq.com', 'Super Administrator', 'SuperAdmin', NULL, 1),
+('usr-002', 'coadmin@noventiq.com', 'Co-Administrator', 'CoAdmin', NULL, 1),
+('usr-003', 'gm@noventiq.com', 'General Manager / Management', 'Management', NULL, 1),
+('usr-004', 'eddie@noventiq.com', 'Eddie Team Leader', 'TeamLeader', 'Eddie', 1),
+('usr-005', 'lily@noventiq.com', 'Lily Team Leader', 'TeamLeader', 'Lily', 1),
+('usr-006', 'edwin@noventiq.com', 'Edwin Team Leader', 'TeamLeader', 'Edwin', 1),
+('usr-007', 'syafiq@noventiq.com', 'Muhammad Syafiq Mahadzir', 'AccountManager', 'Eddie', 1),
+('usr-008', 'viewer@noventiq.com', 'Regional Executive Viewer', 'Viewer', NULL, 1);
 
 -- 3. Pipeline Deals Table (1,664+ Active Deals)
 CREATE TABLE IF NOT EXISTS PipelineDeals (
@@ -53,6 +54,7 @@ CREATE TABLE IF NOT EXISTS PipelineDeals (
   Revenue DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
   GrossProfit DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
   MarginPct DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+  Remarks TEXT,
   PromotedFromOppID VARCHAR(50),
   UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
   UpdatedBy VARCHAR(200)
@@ -74,6 +76,7 @@ CREATE TABLE IF NOT EXISTS Opportunities (
   Revenue DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
   GrossProfit DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
   MarginPct DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+  Remarks TEXT,
   IsPromoted BIT DEFAULT 0,
   ImportBatchID VARCHAR(50),
   UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP

@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Phase 1 & Phase 2 completed; Database RBAC & Super Admin User Mgmt active; 9/9 tests passing. |
+| **Overall Health** | 🟢 **GREEN** | Phase 1 & Phase 2 completed; Database RBAC & Super Admin User Mgmt active; 13/13 tests passing. |
 | **Active Gate** | **GATE 3 (PASSED)** $\rightarrow$ **GATE 4** | Local backend, RBAC, and Phase 2 ingestion fully operational; ready for Azure infra deployment. |
 | **External Dependency** | 🟡 **PENDING IT** | Entra ID App Registration & Resource Group access ticket submitted to Helpdesk. |
 

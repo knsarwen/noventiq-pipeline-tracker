@@ -1,6 +1,6 @@
 /**
  * Noventiq Malaysia Pipeline Tracker App
- * Node.js 24 LTS Server Entrypoint with RBAC & Competitor Ingestion
+ * Node.js 24 LTS Server Entrypoint with Role Permission Matrix Enforcement
  */
 const express = require('express');
 const cors = require('cors');
@@ -49,14 +49,14 @@ app.post('/api/auth/switch-persona', (req, res) => {
 
 // 3. User Management APIs (Super Admin Only)
 app.get('/api/users', (req, res) => {
-  if (req.currentUser.role !== 'Admin') {
+  if (!db.canUserManageUsers(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
   }
   res.json({ users: db.getUsers() });
 });
 
 app.post('/api/users', (req, res) => {
-  if (req.currentUser.role !== 'Admin') {
+  if (!db.canUserManageUsers(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
   }
   try {
@@ -68,7 +68,7 @@ app.post('/api/users', (req, res) => {
 });
 
 app.put('/api/users/:id', (req, res) => {
-  if (req.currentUser.role !== 'Admin') {
+  if (!db.canUserManageUsers(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
   }
   const updated = db.updateUser(req.params.id, req.body, req.currentUser.email);
@@ -76,9 +76,10 @@ app.put('/api/users/:id', (req, res) => {
   res.json({ success: true, user: updated });
 });
 
-// 4. Pipeline Deals API with RBAC
+// 4. Pipeline Deals API with Scoped RBAC Visibility
 app.get('/api/pipeline/deals', (req, res) => {
-  const deals = db.getPipelineDeals();
+  const showAll = req.query.view === 'all';
+  const deals = db.getPipelineDeals(req.currentUser, { all: showAll });
   res.json({ count: deals.length, data: deals });
 });
 
@@ -90,9 +91,10 @@ app.put('/api/pipeline/deals/:id', (req, res) => {
   res.json({ success: true, deal: result.deal });
 });
 
-// 5. Opportunity Deals API with RBAC
+// 5. Opportunity Deals API with Scoped RBAC Visibility
 app.get('/api/opportunities', (req, res) => {
-  const opps = db.getOpportunities();
+  const showAll = req.query.view === 'all';
+  const opps = db.getOpportunities(req.currentUser, { all: showAll });
   res.json({ count: opps.length, data: opps });
 });
 
@@ -101,10 +103,13 @@ app.put('/api/opportunities/:id', (req, res) => {
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
   }
-  res.json({ success: true, opportunity: result.opportunity });
+  res.json({ success: true, opportunity: result.opp });
 });
 
 app.post('/api/opportunities/:id/promote', (req, res) => {
+  if (!db.canUserIngestAndPromote(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can promote deals.' });
+  }
   const result = db.promoteOpportunityToPipeline(req.params.id, req.currentUser);
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
@@ -112,18 +117,23 @@ app.post('/api/opportunities/:id/promote', (req, res) => {
   res.json({ success: true, promoted: result });
 });
 
-// 6. Competitor Ingestion API (Phase 2)
+// 6. Competitor Ingestion API (Phase 2 - Super Admin & Co-Admin Only)
 app.post('/api/ingest/competitor', (req, res) => {
+  if (!db.canUserIngestAndPromote(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest competitor files.' });
+  }
+
   const { records } = req.body;
   if (!records || !Array.isArray(records) || records.length === 0) {
     return res.status(400).json({ error: 'Invalid or empty spreadsheet records.' });
   }
 
-  const result = db.ingestCompetitorRecords(records, req.currentUser);
-  if (result.error) {
-    return res.status(result.code || 400).json({ error: result.error });
+  try {
+    const result = db.ingestCompetitorRecords(records, req.currentUser);
+    res.json({ success: true, importedCount: result.importedCount, batchId: result.batchId });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
-  res.json({ success: true, importedCount: result.importedCount, batchId: result.batchId });
 });
 
 // Fallback route for client

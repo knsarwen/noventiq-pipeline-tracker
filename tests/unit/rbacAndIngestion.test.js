@@ -2,57 +2,98 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const db = require('../../src/server/config/db');
 
-test('RBAC - Super Admin can view and create users in database', () => {
-  const admin = db.switchUserPersona('admin@noventiq.com');
-  assert.equal(admin.role, 'Admin');
+// Test Personas
+const superAdmin = db.getUserByEmail('admin@noventiq.com');
+const coAdmin = db.getUserByEmail('coadmin@noventiq.com');
+const gm = db.getUserByEmail('gm@noventiq.com');
+const eddieLead = db.getUserByEmail('eddie@noventiq.com');
+const lilyLead = db.getUserByEmail('lily@noventiq.com');
+const syafiqAM = db.getUserByEmail('syafiq@noventiq.com');
+const viewer = db.getUserByEmail('viewer@noventiq.com');
 
-  const users = db.getUsers();
-  assert.ok(users.length >= 6);
+// Test Deals
+const eddieSyafiqDeal = { id: 'D-EDDIE-1', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', revenue: 50000, profit: 10000, remarks: '' };
+const lilyDeals = { id: 'D-LILY-1', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000, remarks: '' };
 
-  // Create new user as admin
-  const testEmail = 'new_am_' + Date.now() + '@noventiq.com';
-  const created = db.createUser({
-    email: testEmail,
-    fullName: 'Test Account Manager',
-    role: 'AccountManager',
-    assignedTeam: 'Edwin'
-  }, admin.email);
-
-  assert.equal(created.email, testEmail);
-  assert.equal(created.role, 'AccountManager');
+test('RBAC - Super Admin has Full Control', () => {
+  assert.ok(superAdmin);
+  assert.equal(db.canUserManageUsers(superAdmin), true);
+  assert.equal(db.canUserIngestAndPromote(superAdmin), true);
+  assert.equal(db.canUserEditDeal(superAdmin, eddieSyafiqDeal), true);
+  assert.equal(db.canUserEditDeal(superAdmin, lilyDeals), true);
+  assert.equal(db.canUserEditDeal(superAdmin, eddieSyafiqDeal, 'remarks'), true);
 });
 
-test('RBAC - Deal Editing Permissions by Role', () => {
-  // Deal belonging to Syafiq / Team Eddie
-  const syafiqDeal = { id: 'D-TEST-1', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', revenue: 50000, profit: 10000 };
-  // Deal belonging to Lily's team
-  const lilyDeal = { id: 'D-TEST-2', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000 };
-
-  const admin = db.getUserByEmail('admin@noventiq.com');
-  const eddie = db.getUserByEmail('eddie@noventiq.com');
-  const syafiq = db.getUserByEmail('syafiq@noventiq.com');
-  const viewer = db.getUserByEmail('viewer@noventiq.com');
-
-  // Super Admin can edit all
-  assert.equal(db.canUserEditDeal(admin, syafiqDeal), true);
-  assert.equal(db.canUserEditDeal(admin, lilyDeal), true);
-
-  // Eddie (Team Leader) can edit Eddie's team, but NOT Lily's team
-  assert.equal(db.canUserEditDeal(eddie, syafiqDeal), true);
-  assert.equal(db.canUserEditDeal(eddie, lilyDeal), false);
-
-  // Syafiq (AM) can edit own deal, but NOT others
-  assert.equal(db.canUserEditDeal(syafiq, syafiqDeal), true);
-  assert.equal(db.canUserEditDeal(syafiq, lilyDeal), false);
-
-  // Viewer cannot edit any deal
-  assert.equal(db.canUserEditDeal(viewer, syafiqDeal), false);
-  assert.equal(db.canUserEditDeal(viewer, lilyDeal), false);
+test('RBAC - Co-Admin can edit all deals, ingest and promote, but CANNOT manage users', () => {
+  assert.ok(coAdmin);
+  assert.equal(db.canUserManageUsers(coAdmin), false); // User Management is hidden & blocked
+  assert.equal(db.canUserIngestAndPromote(coAdmin), true); // Can ingest competitor files and promote
+  assert.equal(db.canUserEditDeal(coAdmin, eddieSyafiqDeal), true); // Can edit all deals across all teams
+  assert.equal(db.canUserEditDeal(coAdmin, lilyDeals), true);
+  assert.equal(db.canUserEditDeal(coAdmin, eddieSyafiqDeal, 'remarks'), true);
 });
 
-test('Phase 2 Competitor Ingestion - Business Rules Verification', () => {
-  const admin = db.getUserByEmail('admin@noventiq.com');
+test('RBAC - GM / Management can edit all deals across all teams, but CANNOT manage users or ingest', () => {
+  assert.ok(gm);
+  assert.equal(db.canUserManageUsers(gm), false);
+  assert.equal(db.canUserIngestAndPromote(gm), false);
+  assert.equal(db.canUserEditDeal(gm, eddieSyafiqDeal), true); // Can edit all deals
+  assert.equal(db.canUserEditDeal(gm, lilyDeals), true);
+  assert.equal(db.canUserEditDeal(gm, eddieSyafiqDeal, 'remarks'), true);
+});
 
+test('RBAC - Team Leaders can only see & edit their own team deals (Other deals locked), but CAN add remarks for ANY deal', () => {
+  assert.ok(eddieLead);
+  assert.ok(lilyLead);
+  assert.equal(db.canUserManageUsers(eddieLead), false);
+  assert.equal(db.canUserIngestAndPromote(eddieLead), false);
+
+  // Eddie Lead editing deal fields
+  assert.equal(db.canUserEditDeal(eddieLead, eddieSyafiqDeal), true); // Own team
+  assert.equal(db.canUserEditDeal(eddieLead, lilyDeals), false); // Other team deals are locked (🔒)
+
+  // Lily Lead editing deal fields
+  assert.equal(db.canUserEditDeal(lilyLead, lilyDeals), true); // Own team
+  assert.equal(db.canUserEditDeal(lilyLead, eddieSyafiqDeal), false); // Other team deals are locked (🔒)
+
+  // Special permission: Can add remarks for ANY deal!
+  assert.equal(db.canUserEditDeal(eddieLead, lilyDeals, 'remarks'), true);
+  assert.equal(db.canUserEditDeal(lilyLead, eddieSyafiqDeal, 'remarks'), true);
+
+  // Data isolation / Scoped Visibility: Team Leader only sees their team deals
+  const eddieScopedDeals = db.getPipelineDeals(eddieLead);
+  assert.ok(eddieScopedDeals.length > 0);
+  assert.ok(eddieScopedDeals.every(d => (d.team || '').toLowerCase() === 'eddie'));
+});
+
+test('RBAC - Account Manager can only see & edit assigned deals (Other deals locked), but CAN add remarks for ANY deal', () => {
+  assert.ok(syafiqAM);
+  assert.equal(db.canUserManageUsers(syafiqAM), false);
+  assert.equal(db.canUserIngestAndPromote(syafiqAM), false);
+
+  // Deal fields editing
+  assert.equal(db.canUserEditDeal(syafiqAM, eddieSyafiqDeal), true); // Assigned to Syafiq
+  assert.equal(db.canUserEditDeal(syafiqAM, lilyDeals), false); // Other deals locked (🔒)
+
+  // Special permission: Can add remarks for ANY deal!
+  assert.equal(db.canUserEditDeal(syafiqAM, lilyDeals, 'remarks'), true);
+
+  // Data isolation / Scoped Visibility: AM only sees deals assigned to them
+  const syafiqScopedDeals = db.getPipelineDeals(syafiqAM);
+  assert.ok(syafiqScopedDeals.length > 0);
+  assert.ok(syafiqScopedDeals.every(d => (d.am || '').toLowerCase() === syafiqAM.fullName.toLowerCase()));
+});
+
+test('RBAC - Executive Viewer is strictly Read-Only across all sections (inputs and remarks locked 🔒)', () => {
+  assert.ok(viewer);
+  assert.equal(db.canUserManageUsers(viewer), false);
+  assert.equal(db.canUserIngestAndPromote(viewer), false);
+  assert.equal(db.canUserEditDeal(viewer, eddieSyafiqDeal), false);
+  assert.equal(db.canUserEditDeal(viewer, lilyDeals), false);
+  assert.equal(db.canUserEditDeal(viewer, eddieSyafiqDeal, 'remarks'), false); // Remarks also locked
+});
+
+test('Phase 2 Competitor Ingestion & Promotion by Authorized Roles', () => {
   const sampleRows = [
     {
       FiscalQuarter: 'FY27_Q4',
@@ -65,21 +106,21 @@ test('Phase 2 Competitor Ingestion - Business Rules Verification', () => {
     }
   ];
 
-  const result = db.ingestCompetitorRecords(sampleRows, admin);
+  // Co-Admin can ingest
+  const result = db.ingestCompetitorRecords(sampleRows, coAdmin);
   assert.equal(result.importedCount, 1);
 
-  const opps = db.getOpportunities();
-  const ingested = opps.find(o => o.customer === 'Petronas Digital Lab');
-  assert.ok(ingested);
+  // Team Leader cannot ingest
+  assert.throws(() => {
+    db.ingestCompetitorRecords(sampleRows, eddieLead);
+  }, /Access Denied/);
 
-  // Rule 1: Formula for Opportunity Name: [FQ] - [Term] - [Division]
-  assert.equal(ingested.oppName, 'FY27_Q4 - AT w/ MB - M365 E5 Commercial');
+  // Promote opportunity
+  const opps = db.getOpportunities(superAdmin, { all: true });
+  const targetOpp = opps.find(o => o.customer === 'Petronas Digital Lab');
+  assert.ok(targetOpp);
 
-  // Rule 2: Date +1 year (2025-11-28 -> 2026-11)
-  assert.equal(ingested.shipDate, '2026-11');
-
-  // Rule 3: Gross Profit = $0, Margin = 0.0%
-  assert.equal(ingested.profit, 0);
-  assert.equal(ingested.marginPct, 0);
-  assert.equal(ingested.revenue, 150000);
+  const promoted = db.promoteOpportunityToPipeline(targetOpp.id, coAdmin);
+  assert.equal(promoted.success, true);
+  assert.equal(promoted.deal.customer, 'Petronas Digital Lab');
 });

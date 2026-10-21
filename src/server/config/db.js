@@ -12,12 +12,14 @@ let users = [];
 let activeUserEmail = 'admin@noventiq.com'; // Default to Super Admin in local dev mode
 
 const DEFAULT_USERS = [
-  { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'Admin', assignedTeam: null, isActive: 1 },
-  { id: 'usr-002', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
-  { id: 'usr-003', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
-  { id: 'usr-004', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
-  { id: 'usr-005', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
-  { id: 'usr-006', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
+  { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
+  { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
+  { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
+  { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
+  { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
+  { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
 ];
 
 function normalizeTeams(arr) {
@@ -45,6 +47,18 @@ function loadData() {
       auditLogs = data.auditLogs || [];
       users = data.users && data.users.length > 0 ? data.users : [...DEFAULT_USERS];
       activeUserEmail = data.activeUserEmail || 'admin@noventiq.com';
+
+      // Ensure all 8 default personas exist in store
+      DEFAULT_USERS.forEach(def => {
+        const found = users.find(u => u.email.toLowerCase() === def.email.toLowerCase());
+        if (!found) {
+          users.push({ ...def });
+        } else {
+          // Sync canonical role name if needed
+          if (def.email === 'admin@noventiq.com') found.role = 'SuperAdmin';
+        }
+      });
+
       if (pipelineDeals.length > 0) {
         console.log(`[DB] Loaded ${pipelineDeals.length} pipeline deals, ${opportunityDeals.length} opportunities, and ${users.length} users.`);
         return;
@@ -94,20 +108,61 @@ function saveData() {
 // Initial load
 loadData();
 
-// Permission checker helper
-function canUserEditDeal(user, deal) {
+// ============================================================================
+// RBAC PERMISSION EVALUATION HELPERS
+// ============================================================================
+
+function isSuperAdmin(user) {
   if (!user || user.isActive === 0) return false;
-  if (user.role === 'Admin') return true;
+  return user.role === 'SuperAdmin' || user.role === 'Admin';
+}
+
+function canUserManageUsers(user) {
+  return isSuperAdmin(user);
+}
+
+function canUserIngestAndPromote(user) {
+  if (!user || user.isActive === 0) return false;
+  return isSuperAdmin(user) || user.role === 'CoAdmin';
+}
+
+/**
+ * Deal editing permission:
+ * - SuperAdmin, CoAdmin, Management: Can edit all deals across all teams.
+ * - TeamLeader: Can edit own team deals. Can add remarks for ANY deal.
+ * - AccountManager: Can edit deals assigned to them. Can add remarks for ANY deal.
+ * - Viewer: Strictly Read-Only (all inputs locked 🔒).
+ */
+function canUserEditDeal(user, deal, field) {
+  if (!user || user.isActive === 0) return false;
+  if (user.role === 'Viewer') return false;
+
+  // Remarks field rule: Team Leaders & Account Managers can add remarks for any deal
+  const isRemarkField = field === 'remarks' || field === 'comment' || field === 'notes';
+  if (isRemarkField) {
+    return ['SuperAdmin', 'Admin', 'CoAdmin', 'Management', 'TeamLeader', 'AccountManager'].includes(user.role);
+  }
+
+  // Non-remarks fields
+  if (user.role === 'SuperAdmin' || user.role === 'Admin' || user.role === 'CoAdmin' || user.role === 'Management') {
+    return true;
+  }
   if (user.role === 'TeamLeader') {
     return (deal.team || '').toLowerCase() === (user.assignedTeam || '').toLowerCase();
   }
   if (user.role === 'AccountManager') {
     return (deal.am || '').toLowerCase() === (user.fullName || '').toLowerCase();
   }
-  return false; // Viewer or unknown
+  return false;
 }
 
 module.exports = {
+  // Permission checks
+  isSuperAdmin,
+  canUserManageUsers,
+  canUserIngestAndPromote,
+  canUserEditDeal,
+
   // --- USER MANAGEMENT (Super Admin Only) ---
   getUsers: () => users,
   getUserByEmail: (email) => users.find(u => u.email.toLowerCase() === (email || '').toLowerCase()),
@@ -178,44 +233,48 @@ module.exports = {
     return u;
   },
 
-  // --- PERMISSION EVALUATOR ---
-  canUserEditDeal,
-
   // --- PIPELINE DEALS ---
-  getPipelineDeals: () => pipelineDeals,
+  getAllPipelineDeals: () => pipelineDeals,
+  getPipelineDeals: (currentUser, options = {}) => {
+    if (options.all || !currentUser) return pipelineDeals;
+    if (currentUser.role === 'TeamLeader') {
+      const team = (currentUser.assignedTeam || '').toLowerCase();
+      return pipelineDeals.filter(d => (d.team || '').toLowerCase() === team);
+    }
+    if (currentUser.role === 'AccountManager') {
+      const am = (currentUser.fullName || '').toLowerCase();
+      return pipelineDeals.filter(d => (d.am || '').toLowerCase() === am);
+    }
+    return pipelineDeals;
+  },
   updatePipelineDeal: (id, updates, currentUser) => {
     const deal = pipelineDeals.find(d => d.id === id);
     if (!deal) return { error: 'Deal not found', code: 404 };
 
-    // RBAC validation
-    if (!canUserEditDeal(currentUser, deal)) {
-      return { error: `Forbidden: As a ${currentUser.role}, you do not have permission to edit this deal.`, code: 403 };
+    // Determine if update contains non-remarks fields
+    const updatedKeys = Object.keys(updates);
+    const isOnlyRemarks = updatedKeys.length > 0 && updatedKeys.every(k => k === 'remarks' || k === 'comment' || k === 'notes');
+
+    if (isOnlyRemarks) {
+      if (!canUserEditDeal(currentUser, deal, 'remarks')) {
+        return { error: 'Forbidden: Executive Viewers cannot edit remarks.', code: 403 };
+      }
+    } else {
+      if (!canUserEditDeal(currentUser, deal, updatedKeys[0])) {
+        return { error: `Forbidden: Role '${currentUser.role}' is not authorized to edit this deal.`, code: 403 };
+      }
     }
 
     const oldValues = { ...deal };
     Object.assign(deal, updates);
 
-    // Canonical financial recalculation
-    if (updates.revenue !== undefined && updates.marginPct !== undefined) {
-      deal.revenue = parseFloat(deal.revenue) || 0;
-      deal.marginPct = parseFloat(deal.marginPct) || 0;
-      deal.profit = calculateGrossProfit(deal.revenue, deal.marginPct);
-    } else if (updates.profit !== undefined) {
-      deal.profit = parseFloat(deal.profit) || 0;
-      deal.revenue = parseFloat(deal.revenue) || 0;
-      deal.marginPct = calculateMarginPercentage(deal.revenue, deal.profit);
-    } else if (updates.marginPct !== undefined) {
-      deal.marginPct = parseFloat(deal.marginPct) || 0;
-      deal.revenue = parseFloat(deal.revenue) || 0;
-      deal.profit = calculateGrossProfit(deal.revenue, deal.marginPct);
-    } else if (updates.revenue !== undefined) {
-      deal.revenue = parseFloat(deal.revenue) || 0;
-      deal.marginPct = parseFloat(deal.marginPct) || 0;
-      deal.profit = calculateGrossProfit(deal.revenue, deal.marginPct);
+    // Auto-recalculate profit/margin if financial fields changed
+    if (updates.revenue !== undefined || updates.cost !== undefined) {
+      const rev = parseFloat(deal.revenue) || 0;
+      const cst = parseFloat(deal.cost) || 0;
+      deal.profit = calculateGrossProfit(rev, cst);
+      deal.marginPct = calculateMarginPercentage(deal.profit, rev);
     }
-
-    deal.updatedAt = new Date().toISOString();
-    deal.updatedBy = currentUser.email;
 
     auditLogs.push({
       auditId: Date.now(),
@@ -233,132 +292,166 @@ module.exports = {
   },
 
   // --- OPPORTUNITY DEALS ---
-  getOpportunities: () => opportunityDeals,
+  getAllOpportunities: () => opportunityDeals,
+  getOpportunities: (currentUser, options = {}) => {
+    if (options.all || !currentUser) return opportunityDeals;
+    if (currentUser.role === 'TeamLeader') {
+      const team = (currentUser.assignedTeam || '').toLowerCase();
+      return opportunityDeals.filter(d => (d.team || '').toLowerCase() === team);
+    }
+    if (currentUser.role === 'AccountManager') {
+      const am = (currentUser.fullName || '').toLowerCase();
+      return opportunityDeals.filter(d => (d.am || '').toLowerCase() === am);
+    }
+    return opportunityDeals;
+  },
   updateOpportunity: (id, updates, currentUser) => {
     const opp = opportunityDeals.find(o => o.id === id);
     if (!opp) return { error: 'Opportunity not found', code: 404 };
 
-    // RBAC validation
-    if (!canUserEditDeal(currentUser, opp)) {
-      return { error: `Forbidden: As a ${currentUser.role}, you do not have permission to edit this opportunity.`, code: 403 };
+    const updatedKeys = Object.keys(updates);
+    const isOnlyRemarks = updatedKeys.length > 0 && updatedKeys.every(k => k === 'remarks' || k === 'comment' || k === 'notes');
+
+    if (isOnlyRemarks) {
+      if (!canUserEditDeal(currentUser, opp, 'remarks')) {
+        return { error: 'Forbidden: Executive Viewers cannot edit remarks.', code: 403 };
+      }
+    } else {
+      if (!canUserEditDeal(currentUser, opp, updatedKeys[0])) {
+        return { error: `Forbidden: Role '${currentUser.role}' is not authorized to edit this opportunity.`, code: 403 };
+      }
     }
 
+    const oldValues = { ...opp };
     Object.assign(opp, updates);
-    opp.updatedAt = new Date().toISOString();
-    saveData();
-    return { opportunity: opp };
-  },
-  promoteOpportunityToPipeline: (id, currentUser) => {
-    if (currentUser.role === 'Viewer') {
-      return { error: 'Forbidden: Viewers cannot promote opportunities.', code: 403 };
+
+    if (updates.revenue !== undefined || updates.cost !== undefined) {
+      const rev = parseFloat(opp.revenue) || 0;
+      const cst = parseFloat(opp.cost) || 0;
+      opp.profit = calculateGrossProfit(rev, cst);
+      opp.marginPct = calculateMarginPercentage(opp.profit, rev);
     }
-
-    const oppIdx = opportunityDeals.findIndex(o => o.id === id);
-    if (oppIdx === -1) return { error: 'Opportunity not found', code: 404 };
-    const opp = opportunityDeals[oppIdx];
-
-    const newDealId = 'NVQ-FY27-' + Math.floor(100000 + Math.random() * 900000);
-    const newDeal = {
-      id: newDealId,
-      status: 'Won',
-      shipDate: opp.shipDate || '2026-11',
-      am: opp.am || 'Unassigned',
-      team: opp.team || 'Eddie',
-      ss: opp.ss || '',
-      customer: opp.customer || 'Customer',
-      oppName: opp.oppName || 'New Deal',
-      stage: 'Committed',
-      solutionFamily: opp.solutionFamily || 'Software & Cloud',
-      quarter: opp.quarter || 'Q3',
-      revenue: parseFloat(opp.revenue) || 0,
-      profit: parseFloat(opp.profit) || 0,
-      marginPct: calculateMarginPercentage(opp.revenue, opp.profit),
-      promotedFromOppId: id,
-      promotedAt: new Date().toISOString(),
-      updatedBy: currentUser.email
-    };
-
-    pipelineDeals.unshift(newDeal);
-    opportunityDeals.splice(oppIdx, 1);
 
     auditLogs.push({
       auditId: Date.now(),
       entityType: 'Opportunity',
       entityId: id,
-      action: 'PROMOTE',
-      newValues: { promotedToDealId: newDealId },
+      action: 'UPDATE',
+      oldValues,
+      newValues: opp,
       changedBy: currentUser.email,
       timestamp: new Date().toISOString()
     });
 
     saveData();
-    return { deal: newDeal, promotedOppId: id };
+    return { opp };
   },
 
-  // --- COMPETITOR INGESTION ENGINE (Phase 2) ---
-  ingestCompetitorRecords: (records, currentUser) => {
-    if (currentUser.role === 'Viewer' || currentUser.role === 'AccountManager') {
-      return { error: 'Forbidden: Only Admins and Team Leaders can ingest competitor renewal lists.', code: 403 };
+  // --- PHASE 2: COMPETITOR INGESTION ENGINE ---
+  ingestCompetitorRecords: (records, actor) => {
+    if (!canUserIngestAndPromote(actor)) {
+      throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest competitor files.');
     }
 
-    const batchId = 'BATCH-' + Date.now();
     let importedCount = 0;
+    const batchId = 'batch-' + Date.now().toString().slice(-6);
 
-    records.forEach(row => {
-      // Rule 1: Formula for Opportunity Name: [FQ] - [Term: AT/AB/MB] - [RevDivision]
-      const fq = row.FiscalQuarter || row.quarter || 'FY27_Q3';
-      const term = row.ContractTerm || row.term || 'AT w/ AB';
-      const division = row.RevSumDivision || row.product || row.division || 'Commercial License';
+    records.forEach(rec => {
+      const customer = String(rec.CustomerName || rec['Customer Name'] || 'Unknown Customer').trim();
+      const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || 'FY27_Q4').trim();
+      const term = String(rec.ContractTerm || rec['Contract Term'] || 'Standard').trim();
+      const division = String(rec.RevSumDivision || rec['Rev Sum Division'] || 'Software & Cloud').trim();
+
+      // Rule 1: Formula for Opportunity Name: [Fiscal Quarter] - [Contract Term] - [Rev Sum Division]
       const oppName = `${fq} - ${term} - ${division}`;
 
-      // Rule 2: Roll forward shipment date by +1 year from End Date
-      let shipDate = '2026-11';
-      const rawEndDate = row.EndDate || row.ExpiryDate || row.endDate;
-      if (rawEndDate) {
-        const d = new Date(rawEndDate);
-        if (!isNaN(d.getTime())) {
-          d.setFullYear(d.getFullYear() + 1);
-          shipDate = d.toISOString().slice(0, 7); // YYYY-MM
+      // Rule 2: Date Roll-forward +1 year
+      const origDateStr = String(rec.EndDate || rec['End Date'] || '2025-11-28');
+      let targetShipDate = '2026-11';
+      try {
+        const parts = origDateStr.split('-');
+        if (parts.length >= 2) {
+          const yr = parseInt(parts[0], 10);
+          if (!isNaN(yr)) {
+            const nextYr = yr + 1;
+            targetShipDate = `${nextYr}-${parts[1].padStart(2, '0')}`;
+          }
         }
-      }
+      } catch (e) {}
 
-      // Rule 3: Gross Profit = $0, Revenue initialized from row
-      const rev = parseFloat(row.Revenue || row.revenue || row.Amount || 0);
+      // Rule 3: Zero initial profit
+      const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
+      const cost = rev;
+      const profit = 0;
+      const marginPct = 0.0;
+
       const newOpp = {
-        id: 'COMP-' + Math.floor(1000 + Math.random() * 9000),
+        id: 'OPP-COMP-' + (opportunityDeals.length + importedCount + 100),
         status: 'Open',
-        shipDate,
-        am: row.Owner || row.am || 'Unassigned',
-        team: row.Team || 'Eddie',
-        ss: row.SolutionSales || row.ss || '',
-        customer: row.CustomerName || row.customer || 'Prospective Account',
+        shipDate: targetShipDate,
+        am: String(rec.Owner || rec.am || 'Muhammad Syafiq Mahadzir').trim(),
+        team: 'Eddie',
+        ss: 'Competitor Replacement',
+        customer,
         oppName,
         stage: 'Open',
-        solutionFamily: row.SolutionFamily || 'Software & Cloud',
-        quarter: row.Quarter || 'Q3',
+        solutionFamily: 'Software & Cloud',
+        quarter: fq.includes('Q4') ? 'Q4' : fq.includes('Q3') ? 'Q3' : fq.includes('Q2') ? 'Q2' : 'Q1',
         revenue: rev,
-        profit: 0.00, // Rule 3: strictly $0
-        marginPct: 0.0,
+        cost,
+        profit,
+        marginPct,
+        remarks: 'Ingested from Competitor List',
+        isPromoted: false,
         importBatchId: batchId,
         createdAt: new Date().toISOString()
       };
 
-      normalizeTeams([newOpp]);
       opportunityDeals.unshift(newOpp);
       importedCount++;
     });
 
-    auditLogs.push({
-      auditId: Date.now(),
-      entityType: 'ExcelImport',
-      entityId: batchId,
-      action: 'INGEST',
-      newValues: { count: importedCount, user: currentUser.email },
-      changedBy: currentUser.email,
-      timestamp: new Date().toISOString()
-    });
-
     saveData();
-    return { batchId, importedCount };
+    return { success: true, importedCount, batchId };
+  },
+
+  // --- PROMOTE OPPORTUNITY TO PIPELINE ---
+  promoteOpportunityToPipeline: (oppId, actor) => {
+    if (!canUserIngestAndPromote(actor)) {
+      return { error: 'Access Denied: Only Super Admin and Co-Admin can promote opportunities.', code: 403 };
+    }
+
+    const opp = opportunityDeals.find(o => o.id === oppId);
+    if (!opp) return { error: 'Opportunity not found', code: 404 };
+    if (opp.isPromoted) return { error: 'Opportunity is already promoted', code: 400 };
+
+    opp.isPromoted = true;
+    opp.status = 'Won';
+
+    const newDealId = 'APAC-' + (pipelineDeals.length + 35000);
+    const newDeal = {
+      id: newDealId,
+      status: 'Won',
+      shipDate: opp.shipDate || '2026-11',
+      am: opp.am,
+      team: opp.team,
+      ss: opp.ss,
+      customer: opp.customer,
+      oppName: opp.oppName,
+      stage: 'Committed',
+      solutionFamily: opp.solutionFamily,
+      quarter: opp.quarter,
+      revenue: opp.revenue,
+      cost: opp.cost || opp.revenue,
+      profit: opp.profit || 0,
+      marginPct: opp.marginPct || 0,
+      remarks: opp.remarks || 'Promoted from Competitor Opportunity',
+      promotedFromOppId: opp.id,
+      createdAt: new Date().toISOString()
+    };
+
+    pipelineDeals.unshift(newDeal);
+    saveData();
+    return { success: true, deal: newDeal };
   }
 };

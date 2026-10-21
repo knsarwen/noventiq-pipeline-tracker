@@ -102,3 +102,36 @@ All architectural, code, schema, and configuration updates are systematically re
   - `npm test` passed 9/9 tests in 224ms.
   - Verified Super Admin user creation, role permission matrix, and competitor ingestion transformation rules.
 * **Status:** ✅ Completed & Verified.
+
+---
+
+## PATCH-005: Corrected Role Permission Matrix & Row-Level Data Scoping
+* **Date:** 2026-10-21
+* **Author:** Antigravity (Senior Technical Lead)
+* **Status:** VERIFIED (13/13 unit tests passing)
+
+### Summary of Adjustments:
+1. **Super Admin**: Full control over all deals, competitor ingestion, deal promotion, and exclusive owner of User Management.
+2. **Co-Admin**: Can edit all deals across all teams, ingest competitor Excel files, and promote deals. User Management is strictly hidden & blocked (403).
+3. **GM / Management**: Can edit all deals across all teams. User Management and competitor file ingestion are blocked.
+4. **Team Leaders (Eddie, Lily, Edwin)**:
+   - Row-level visibility: Only see and edit their team's deals. Other teams' deals are locked (🔒).
+   - This rule strictly applies to both the Analytical Dashboard and Master Data tables.
+   - Special permission: Can add remarks for ANY deal across teams.
+   - User Management is hidden & blocked.
+5. **Account Manager**:
+   - Row-level visibility: Only see and edit deals assigned to them.
+   - This rule strictly applies to both the Analytical Dashboard and Master Data tables.
+   - Special permission: Can add remarks for ANY deal.
+   - User Management is hidden & blocked.
+6. **Executive Viewer**:
+   - Strictly Read-Only across all sections: all table inputs and remarks are locked (🔒).
+   - User Management and file uploads are disabled.
+7. **Remarks Column**: Added dedicated Remarks column to both Pipeline and Opportunity data tables.
+
+### Files Modified:
+- `src/server/config/db.js`
+- `src/server/index.js`
+- `src/client/index.html`
+- `database/migrations/001_initial_schema.sql`
+- `tests/unit/rbacAndIngestion.test.js`
