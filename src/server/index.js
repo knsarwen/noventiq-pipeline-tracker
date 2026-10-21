@@ -8,7 +8,7 @@ const path = require('path');
 const db = require('./config/db');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || process.env.WEBSITES_PORT || 8080;
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -149,9 +149,9 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/index.html'));
 });
 
-if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`[Noventiq Server] Running on http://localhost:${PORT} (Node ${process.version})`);
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[Noventiq Server] Running on http://0.0.0.0:${PORT} (Node ${process.version})`);
   });
 }
 
