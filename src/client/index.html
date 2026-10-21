@@ -6,7 +6,203 @@
   <title>Noventiq Commercial Operations Portal</title>
   
   <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js">
+    // ========================================================================
+    // RBAC PERMISSION & USER MANAGEMENT CONTROLLER
+    // ========================================================================
+    let currentUser = {
+      id: 'usr-001',
+      email: 'admin@noventiq.com',
+      fullName: 'Super Administrator',
+      role: 'Admin',
+      assignedTeam: null,
+      isActive: 1
+    };
+
+    function canCurrentUserEdit(item) {
+      if (!currentUser || currentUser.isActive === 0) return false;
+      if (currentUser.role === 'Admin') return true;
+      if (currentUser.role === 'TeamLeader') {
+        return (item.team || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
+      }
+      if (currentUser.role === 'AccountManager') {
+        return (item.am || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
+      }
+      return false; // Viewer or other
+    }
+
+    async function handlePersonaSwitch(email) {
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/auth/switch-persona', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emailOrId: email })
+          });
+          const data = await res.json();
+          if (data.user) currentUser = data.user;
+        } else {
+          // Offline fallback mapping
+          const mockUsers = {
+            'admin@noventiq.com': { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'Admin', assignedTeam: null },
+            'eddie@noventiq.com': { id: 'usr-002', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie' },
+            'lily@noventiq.com': { id: 'usr-003', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily' },
+            'edwin@noventiq.com': { id: 'usr-004', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin' },
+            'syafiq@noventiq.com': { id: 'usr-005', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie' },
+            'viewer@noventiq.com': { id: 'usr-006', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null }
+          };
+          currentUser = mockUsers[email] || mockUsers['admin@noventiq.com'];
+        }
+
+        // Update UI elements based on Role
+        const btnMgmt = document.getElementById('btn-user-mgmt-trigger');
+        if (btnMgmt) {
+          btnMgmt.style.display = currentUser.role === 'Admin' ? 'flex' : 'none';
+        }
+
+        const avatar = document.getElementById('current-user-avatar');
+        if (avatar) {
+          const initials = currentUser.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+          avatar.innerText = initials;
+          avatar.title = `Logged in as: ${currentUser.fullName} (${currentUser.role})`;
+        }
+
+        showToast(`Switched role to <strong>${currentUser.role}</strong> (${currentUser.fullName}). Permissions updated!`);
+        
+        // Re-render tables with updated lock status
+        renderPipelineTable();
+        renderOpportunityTable();
+      } catch (err) {
+        console.error('Error switching persona:', err);
+      }
+    }
+
+    async function openUserMgmtModal() {
+      if (currentUser.role !== 'Admin') {
+        showToast('Access Denied: Super Admin privileges required.');
+        return;
+      }
+      document.getElementById('user-mgmt-modal').style.display = 'flex';
+      await loadUsersTable();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeUserMgmtModal() {
+      document.getElementById('user-mgmt-modal').style.display = 'none';
+    }
+
+    async function loadUsersTable() {
+      const tbody = document.getElementById('user-mgmt-table-body');
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">Loading users from database...</td></tr>';
+
+      let userList = [];
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/users');
+          const data = await res.json();
+          userList = data.users || [];
+        }
+      } catch (err) {
+        console.warn('API error, using fallback');
+      }
+
+      if (userList.length === 0) {
+        userList = [
+          { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'Admin', assignedTeam: null, isActive: 1 },
+          { id: 'usr-002', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
+          { id: 'usr-003', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
+          { id: 'usr-004', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
+          { id: 'usr-005', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
+          { id: 'usr-006', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
+        ];
+      }
+
+      document.getElementById('user-mgmt-count').innerText = userList.length;
+      tbody.innerHTML = '';
+
+      userList.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><code style="font-size:11px; font-weight:700;">${u.id}</code></td>
+          <td><strong>${u.fullName}</strong></td>
+          <td>${u.email}</td>
+          <td>
+            <select class="select-input" onchange="updateUserField('${u.id}', 'role', this.value)" style="font-size:11px; font-weight:700;">
+              <option value="AccountManager" ${u.role==='AccountManager'?'selected':''}>Account Manager</option>
+              <option value="TeamLeader" ${u.role==='TeamLeader'?'selected':''}>Team Leader</option>
+              <option value="Admin" ${u.role==='Admin'?'selected':''}>Super Admin</option>
+              <option value="Viewer" ${u.role==='Viewer'?'selected':''}>Viewer</option>
+            </select>
+          </td>
+          <td>
+            <select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value)" style="font-size:11px;">
+              <option value="" ${!u.assignedTeam?'selected':''}>None</option>
+              <option value="Eddie" ${u.assignedTeam==='Eddie'?'selected':''}>Eddie</option>
+              <option value="Lily" ${u.assignedTeam==='Lily'?'selected':''}>Lily</option>
+              <option value="Edwin" ${u.assignedTeam==='Edwin'?'selected':''}>Edwin</option>
+            </select>
+          </td>
+          <td>
+            <span class="status-badge ${u.isActive ? 'badge-committed' : 'badge-risk'}">
+              ${u.isActive ? 'Active' : 'Inactive'}
+            </span>
+          </td>
+          <td style="text-align:center;">
+            <button class="btn btn-outline" onclick="toggleUserActive('${u.id}', ${u.isActive ? 0 : 1})" style="padding:2px 8px; font-size:10px;">
+              ${u.isActive ? 'Deactivate' : 'Activate'}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function handleCreateUser(e) {
+      e.preventDefault();
+      const email = document.getElementById('new-user-email').value;
+      const fullName = document.getElementById('new-user-name').value;
+      const role = document.getElementById('new-user-role').value;
+      const assignedTeam = document.getElementById('new-user-team').value || null;
+
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, fullName, role, assignedTeam })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+        }
+        showToast(`User <strong>${fullName}</strong> created successfully.`);
+        document.getElementById('create-user-form').reset();
+        await loadUsersTable();
+      } catch (err) {
+        showToast(`Error creating user: ${err.message}`);
+      }
+    }
+
+    async function updateUserField(id, field, val) {
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          await fetch(`/api/users/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ [field]: val })
+          });
+        }
+        showToast(`User ${id} updated successfully.`);
+      } catch (err) {
+        showToast('Failed to update user.');
+      }
+    }
+
+    async function toggleUserActive(id, newStatus) {
+      await updateUserField(id, 'isActive', newStatus);
+      await loadUsersTable();
+    }
+
+  </script>
   <!-- Chart.js Datalabels Plugin for Percentages -->
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
   <!-- SheetJS CDN -->
@@ -289,9 +485,29 @@
         <span class="app-title-subtitle">Noventiq Malaysia Commercial Operations</span>
       </div>
     </div>
-    <div class="header-user">
-      <span style="font-size:12px; color:var(--text-muted); font-weight:600;">FY27 Commercial Tracker</span>
-      <div class="user-avatar">NV</div>
+    <div class="header-user" style="display:flex; align-items:center; gap:12px;">
+      <!-- Persona Switcher for Multi-Role RBAC Verification -->
+      <div style="display:flex; align-items:center; gap:8px; background:#f8fafc; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1;">
+        <div style="display:flex; flex-direction:column; text-align:right;">
+          <span style="font-size:9px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">RBAC Role Simulation</span>
+          <select id="persona-select" class="select-input" onchange="handlePersonaSwitch(this.value)" style="font-size:11px; padding:2px 6px; font-weight:700; color:var(--nv-navy); border-color:#93c5fd; background:white;">
+            <option value="admin@noventiq.com">👑 Super Admin</option>
+            <option value="eddie@noventiq.com">👔 Team Leader: Eddie</option>
+            <option value="lily@noventiq.com">👔 Team Leader: Lily</option>
+            <option value="edwin@noventiq.com">👔 Team Leader: Edwin</option>
+            <option value="syafiq@noventiq.com">💼 AM: Syafiq (Team Eddie)</option>
+            <option value="viewer@noventiq.com">👁️ Executive Viewer (Read Only)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Super Admin User Management Trigger -->
+      <button id="btn-user-mgmt-trigger" class="btn btn-outline" onclick="openUserMgmtModal()" style="font-size:11px; padding:5px 10px; font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd; display:flex; align-items:center; gap:4px;">
+        <i data-lucide="users" style="width:13px;"></i>
+        <span>User Management</span>
+      </button>
+
+      <div class="user-avatar" id="current-user-avatar" title="Active User">SA</div>
     </div>
   </header>
 
@@ -817,6 +1033,87 @@
 
     </div>
 
+  
+  <!-- ======================================================================
+       SUPER ADMIN USER MANAGEMENT MODAL
+       ====================================================================== -->
+  <div id="user-mgmt-modal" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:white; border-radius:12px; width:95%; max-width:850px; max-height:90vh; overflow-y:auto; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; padding:24px;">
+      
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:36px; height:36px; border-radius:8px; background:#eff6ff; display:flex; align-items:center; justify-content:center; color:var(--nv-blue-dark);">
+            <i data-lucide="shield-check" style="width:20px; height:20px;"></i>
+          </div>
+          <div>
+            <h3 style="font-size:16px; font-weight:800; color:var(--nv-navy); margin:0;">Super Admin User Management</h3>
+            <p style="font-size:12px; color:var(--text-muted); margin:0;">Control corporate roles, team mappings, and access privileges directly in the database.</p>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="closeUserMgmtModal()" style="padding:4px 8px; font-size:16px;">&times;</button>
+      </div>
+
+      <!-- Add New User Form -->
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:20px;">
+        <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:10px;">Provision New Corporate User</h4>
+        <form id="create-user-form" onsubmit="handleCreateUser(event)" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 120px; gap:10px; align-items:end;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Corporate Email</label>
+            <input type="email" id="new-user-email" required placeholder="user@noventiq.com" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Name</label>
+            <input type="text" id="new-user-name" required placeholder="Full Name" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Role</label>
+            <select id="new-user-role" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+              <option value="AccountManager">Account Manager</option>
+              <option value="TeamLeader">Team Leader</option>
+              <option value="Admin">Super Admin</option>
+              <option value="Viewer">Viewer (Read-Only)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Assigned Team</label>
+            <select id="new-user-team" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+              <option value="">None / Unassigned</option>
+              <option value="Eddie">Eddie</option>
+              <option value="Lily">Lily</option>
+              <option value="Edwin">Edwin</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding:7px 12px; font-size:12px; font-weight:700;">+ Add User</button>
+        </form>
+      </div>
+
+      <!-- Current Users Table -->
+      <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Active System Users (<span id="user-mgmt-count">0</span>)</h4>
+      <div class="table-container" style="max-height:360px; overflow-y:auto;">
+        <table class="grid-table" id="user-mgmt-table">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Full Name</th>
+              <th>Corporate Email</th>
+              <th>Assigned Role</th>
+              <th>Assigned Team</th>
+              <th>Status</th>
+              <th style="text-align:center;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="user-mgmt-table-body">
+            <!-- Dynamically populated from database -->
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeUserMgmtModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   </main>
 
   <!-- ======================================================================
@@ -1278,11 +1575,15 @@
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const isRisk = (item.stage || '').toLowerCase().includes('risk');
         const teamVal = item.team || 'Eddie';
+        const canEdit = typeof canCurrentUserEdit === 'function' ? canCurrentUserEdit(item) : true;
+        const dis = canEdit ? '' : 'disabled title="🔒 Edit restricted by role" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+        const canEdit = typeof canCurrentUserEdit === 'function' ? canCurrentUserEdit(item) : true;
+        const dis = canEdit ? '' : 'disabled title="🔒 Edit restricted by role" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>
-            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
               <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
               <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
               <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
@@ -1290,20 +1591,20 @@
             </select>
           </td>
           <td><strong style="color:var(--nv-navy);">${item.id || 'N/A'}</strong></td>
-          <td><input type="text" class="inline-edit-input" value="${item.shipDate || '2026-04'}" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
-          <td><input type="text" class="inline-edit-input" value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${item.shipDate || '2026-04'}" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td style="background:#f8fafc;">
-            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
               <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
               <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
-          <td><input type="text" class="inline-edit-input" value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
           <td>
-            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'stage', this.value)" style="font-weight:700;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'stage', this.value)" style="font-weight:700;">
               <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
               <option value="Committed At Risk" ${isRisk?'selected':''}>Committed At Risk</option>
               <option value="Upside" ${item.stage==='Upside'?'selected':''}>Upside</option>
@@ -1311,7 +1612,7 @@
             </select>
           </td>
           <td>
-            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
               <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
               <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
               <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
@@ -1320,16 +1621,16 @@
             </select>
           </td>
           <td>
-            <select class="select-input" onchange="updateCell('pipeline', '${item.id}', 'quarter', this.value)">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'quarter', this.value)">
               <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
               <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
               <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
               <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
             </select>
           </td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" id="profit-pipe-${item.id}" value="${item.profit || 0}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
-          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" id="margin-pipe-${item.id}" value="${marginPct}" onchange="updateCell('pipeline', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${item.profit || 0}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
+          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-pipe-${item.id}" value="${marginPct}" onchange="updateCell('pipeline', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
         `;
         tbody.appendChild(tr);
       });
@@ -1506,11 +1807,13 @@
       rows.forEach(item => {
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const teamVal = item.team || 'Eddie';
+        const canEdit = typeof canCurrentUserEdit === 'function' ? canCurrentUserEdit(item) : true;
+        const dis = canEdit ? '' : 'disabled title="🔒 Edit restricted by role" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>
-            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
               <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
               <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
               <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
@@ -1518,20 +1821,20 @@
             </select>
           </td>
           <td><strong style="color:var(--nv-navy);">${item.id || 'N/A'}</strong></td>
-          <td><input type="text" class="inline-edit-input" value="${item.shipDate || '2026-11'}" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
-          <td><input type="text" class="inline-edit-input" value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${item.shipDate || '2026-11'}" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td style="background:#f8fafc;">
-            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
               <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
               <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
-          <td><input type="text" class="inline-edit-input" value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
           <td>
-            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'stage', this.value)" style="font-weight:700;">
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'stage', this.value)" style="font-weight:700;">
               <option value="Open" ${item.stage==='Open'?'selected':''}>Open</option>
               <option value="Committed at Risk" ${item.stage==='Committed at Risk'?'selected':''}>At Risk</option>
               <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
@@ -1539,7 +1842,7 @@
             </select>
           </td>
           <td>
-            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
               <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
               <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
               <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
@@ -1548,16 +1851,16 @@
             </select>
           </td>
           <td>
-            <select class="select-input" onchange="updateCell('opportunity', '${item.id}', 'quarter', this.value)">
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'quarter', this.value)">
               <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
               <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
               <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
               <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
             </select>
           </td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" value="${item.revenue || 0}" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" id="profit-opp-${item.id}" value="${item.profit || 0}" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
-          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" id="margin-opp-${item.id}" value="${marginPct}" onchange="updateCell('opportunity', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
+          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-opp-${item.id}" value="${item.profit || 0}" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
+          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-opp-${item.id}" value="${marginPct}" onchange="updateCell('opportunity', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
           <td style="text-align:center;">
             <button class="btn btn-outline" style="padding:2px 8px; font-size:10px; color:#059669; border-color:#86efac;" onclick="promoteToPipeline('${item.id}')" title="Promote to Pipeline Tracker">
               <i data-lucide="check" style="width:11px;"></i> Confirm

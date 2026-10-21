@@ -1,6 +1,6 @@
 /**
  * Noventiq Malaysia Pipeline Tracker App
- * Node.js 24 LTS Server Entrypoint
+ * Node.js 24 LTS Server Entrypoint with RBAC & Competitor Ingestion
  */
 const express = require('express');
 const cors = require('cors');
@@ -11,58 +11,126 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Middleware to attach current user
+app.use((req, res, next) => {
+  req.currentUser = db.getCurrentUser();
+  next();
+});
 
 // Serve Static Frontend Assets
 app.use(express.static(path.join(__dirname, '../client')));
 
-// Health check endpoint
+// 1. Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'HEALTHY',
     service: 'Noventiq Pipeline Tracker App',
     runtime: process.version,
+    activeUser: req.currentUser.email,
+    activeRole: req.currentUser.role,
     timestamp: new Date().toISOString()
   });
 });
 
-// Pipeline Deals API
+// 2. Authentication & Persona Switcher (Dev Mode)
+app.get('/api/auth/me', (req, res) => {
+  res.json({ user: req.currentUser });
+});
+
+app.post('/api/auth/switch-persona', (req, res) => {
+  const { emailOrId } = req.body;
+  const switched = db.switchUserPersona(emailOrId);
+  if (!switched) return res.status(404).json({ error: 'User persona not found.' });
+  res.json({ success: true, user: switched });
+});
+
+// 3. User Management APIs (Super Admin Only)
+app.get('/api/users', (req, res) => {
+  if (req.currentUser.role !== 'Admin') {
+    return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
+  }
+  res.json({ users: db.getUsers() });
+});
+
+app.post('/api/users', (req, res) => {
+  if (req.currentUser.role !== 'Admin') {
+    return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
+  }
+  try {
+    const newUser = db.createUser(req.body, req.currentUser.email);
+    res.status(201).json({ success: true, user: newUser });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.put('/api/users/:id', (req, res) => {
+  if (req.currentUser.role !== 'Admin') {
+    return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
+  }
+  const updated = db.updateUser(req.params.id, req.body, req.currentUser.email);
+  if (!updated) return res.status(404).json({ error: 'User not found.' });
+  res.json({ success: true, user: updated });
+});
+
+// 4. Pipeline Deals API with RBAC
 app.get('/api/pipeline/deals', (req, res) => {
-  const deals = db.getPipelineDeals(req.query);
+  const deals = db.getPipelineDeals();
   res.json({ count: deals.length, data: deals });
 });
 
 app.put('/api/pipeline/deals/:id', (req, res) => {
-  const updated = db.updatePipelineDeal(req.params.id, req.body);
-  if (!updated) return res.status(404).json({ error: 'Deal not found' });
-  res.json({ success: true, deal: updated });
+  const result = db.updatePipelineDeal(req.params.id, req.body, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json({ success: true, deal: result.deal });
 });
 
-// Opportunity Deals API
+// 5. Opportunity Deals API with RBAC
 app.get('/api/opportunities', (req, res) => {
   const opps = db.getOpportunities();
   res.json({ count: opps.length, data: opps });
 });
 
 app.put('/api/opportunities/:id', (req, res) => {
-  const updated = db.updateOpportunity(req.params.id, req.body);
-  if (!updated) return res.status(404).json({ error: 'Opportunity not found' });
-  res.json({ success: true, opportunity: updated });
+  const result = db.updateOpportunity(req.params.id, req.body, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json({ success: true, opportunity: result.opportunity });
 });
 
 app.post('/api/opportunities/:id/promote', (req, res) => {
-  const result = db.promoteOpportunityToPipeline(req.params.id);
-  if (!result) return res.status(404).json({ error: 'Opportunity not found' });
+  const result = db.promoteOpportunityToPipeline(req.params.id, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
   res.json({ success: true, promoted: result });
 });
 
-// Fallback to index.html for client routing
+// 6. Competitor Ingestion API (Phase 2)
+app.post('/api/ingest/competitor', (req, res) => {
+  const { records } = req.body;
+  if (!records || !Array.isArray(records) || records.length === 0) {
+    return res.status(400).json({ error: 'Invalid or empty spreadsheet records.' });
+  }
+
+  const result = db.ingestCompetitorRecords(records, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json({ success: true, importedCount: result.importedCount, batchId: result.batchId });
+});
+
+// Fallback route for client
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/index.html'));
 });
 
-// Start Server if run directly
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`[Noventiq Server] Running on http://localhost:${PORT} (Node ${process.version})`);

@@ -16,7 +16,28 @@ INSERT OR IGNORE INTO Teams (TeamID, TeamLeaderName, IsActive) VALUES
 (2, 'Lily', 1),
 (3, 'Edwin', 1);
 
--- 2. Pipeline Deals Table (1,664+ Active Deals)
+
+-- 2. Users Table for RBAC (Single-Tenant Noventiq Directory Mapped)
+CREATE TABLE IF NOT EXISTS Users (
+  UserID VARCHAR(50) PRIMARY KEY,
+  Email VARCHAR(150) NOT NULL UNIQUE,
+  FullName VARCHAR(150) NOT NULL,
+  Role VARCHAR(50) NOT NULL, -- Admin, TeamLeader, AccountManager, Viewer
+  AssignedTeam VARCHAR(50), -- Eddie, Lily, Edwin, or NULL
+  IsActive BIT DEFAULT 1,
+  CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT OR IGNORE INTO Users (UserID, Email, FullName, Role, AssignedTeam, IsActive) VALUES 
+('usr-001', 'admin@noventiq.com', 'Super Administrator', 'Admin', NULL, 1),
+('usr-002', 'eddie@noventiq.com', 'Eddie Team Leader', 'TeamLeader', 'Eddie', 1),
+('usr-003', 'lily@noventiq.com', 'Lily Team Leader', 'TeamLeader', 'Lily', 1),
+('usr-004', 'edwin@noventiq.com', 'Edwin Team Leader', 'TeamLeader', 'Edwin', 1),
+('usr-005', 'syafiq@noventiq.com', 'Muhammad Syafiq Mahadzir', 'AccountManager', 'Eddie', 1),
+('usr-006', 'viewer@noventiq.com', 'Regional Executive Viewer', 'Viewer', NULL, 1);
+
+-- 3. Pipeline Deals Table (1,664+ Active Deals)
 CREATE TABLE IF NOT EXISTS PipelineDeals (
   DealID VARCHAR(50) PRIMARY KEY,
   Status VARCHAR(30) DEFAULT 'Won',
@@ -37,7 +58,7 @@ CREATE TABLE IF NOT EXISTS PipelineDeals (
   UpdatedBy VARCHAR(200)
 );
 
--- 3. Opportunities Table (Prospective & Competitor Ingestions)
+-- 4. Opportunities Table (Prospective & Competitor Ingestions)
 CREATE TABLE IF NOT EXISTS Opportunities (
   OppID VARCHAR(50) PRIMARY KEY,
   Status VARCHAR(30) DEFAULT 'Open',
@@ -58,7 +79,7 @@ CREATE TABLE IF NOT EXISTS Opportunities (
   UpdatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Audit Logs Table (Append-only)
+-- 5. Audit Logs Table (Append-only)
 CREATE TABLE IF NOT EXISTS AuditLogs (
   AuditID INTEGER PRIMARY KEY AUTOINCREMENT,
   EntityType VARCHAR(50) NOT NULL,

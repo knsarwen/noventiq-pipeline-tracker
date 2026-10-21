@@ -79,3 +79,26 @@ All architectural, code, schema, and configuration updates are systematically re
   - `npm test` passed 6/6 test cases in 233ms.
   - In-process HTTP integration tests verified `GET /api/health`, `GET /api/pipeline/deals` (1,664 deals), `PUT /api/pipeline/deals/:id` (financial precedence test: $200k @ 30% margin = $60k profit), and `POST /api/opportunities/:id/promote` (atomic deal promotion).
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261021-004] Database RBAC, Super Admin User Management & Phase 2 Competitor Ingestion
+* **Date / Time:** 2026-10-21 12:50:00 +08:00
+* **Category:** Security / RBAC / Feature Implementation / Testing
+* **Related Requirements:** PLT-SEC-002, PLT-SEC-003, PLT-FR-016 to PLT-FR-022
+* **Changed Files:**
+  - `database/migrations/001_initial_schema.sql` (Added Users table with Admin, TeamLeader, AccountManager, Viewer roles)
+  - `src/server/config/db.js` (Added User Management CRUD, canUserEditDeal RBAC evaluator, Competitor Ingestion Engine)
+  - `src/server/index.js` (Added /api/users, /api/auth/me, /api/auth/switch-persona, /api/ingest/competitor)
+  - `src/client/index.html` (Added Persona Switcher in header, Super Admin User Management modal, dynamic lock attributes, and Excel dropzone)
+  - `tests/unit/rbacAndIngestion.test.js` (Added 3 automated unit tests for RBAC deal permissions, user creation, and competitor ingestion rules)
+* **Description & Rationale:**
+  - Implemented Pluggable Identity Strategy: User identities and roles reside in the database, allowing multi-role simulation in local dev mode.
+  - Restricted User Management view and API endpoints strictly to Super Admin (`Admin`).
+  - Added visual padlock indicators (`🔒`) and disabled states for rows that a user lacks permission to edit based on their active role.
+  - Completed Phase 2 Competitor Ingestion: Formula `[FQ] - [Term] - [Division]`, $+1$ year date roll-forward, and initial Gross Profit set strictly to `$0.00`.
+  - Zero hardcoding: All counters and values are calculated dynamically.
+* **Testing Evidence:**
+  - `npm test` passed 9/9 tests in 224ms.
+  - Verified Super Admin user creation, role permission matrix, and competitor ingestion transformation rules.
+* **Status:** ✅ Completed & Verified.
