@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261022-006] Azure SQL Database Driver & Auto-Schema Bootstrap
+* **Date / Time:** 2026-10-22 11:15:00 +08:00
+* **Category:** Database / Cloud Infrastructure / Data Persistence
+* **Related Requirements:** PLT-FR-001, PLT-SEC-001, PLT-OPS-001
+* **Changed Files:**
+  - `package.json` (Installed official `mssql` package)
+  - `src/server/config/azureSql.js` (Created Azure SQL pool manager and DDL table bootstrap)
+  - `database/001_azure_sql_schema.sql` (Standalone DDL script for `Users`, `PipelineDeals`, `OpportunityDeals`, `AuditLogs`)
+  - `src/server/config/db.js` (Connected Azure SQL connection string bootstrap with graceful offline fallback)
+* **Description:**
+  1. Integrated official Microsoft SQL Server driver (`mssql`) into the Node.js backend.
+  2. Implemented automatic schema bootstrap: on startup with `AZURE_SQL_CONNECTIONSTRING` / `SQLAZURECONNSTR_...`, verified/created `Users`, `PipelineDeals`, `OpportunityDeals`, and `AuditLogs` tables in `sqldb-noventiq-pipeline-staging`.
+  3. Maintained 100% offline fallback compatibility for local test runner and development.
+  4. Pushed commit `6161aef` to GitHub triggering automated deployment to Azure.
+
+---
+
 ### [PATCH-20261021-005] Dynamic Zero-State Planner, Terminology Standardization & End-to-End Backend RBAC Verification
 * **Date / Time:** 2026-10-21 14:00:00 +08:00
 * **Category:** Security / RBAC / Frontend Refinement / End-to-End Testing
