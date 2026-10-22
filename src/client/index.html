@@ -1503,6 +1503,16 @@
       document.getElementById('menu-ss').innerHTML = sss.map(ss => `
         <label class="filter-option"><input type="checkbox" value="${ss.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${ss}</label>
       `).join('');
+
+      // Solution Family Filter (Dynamically populated from data so no deals like Business Applications or Hardware get filtered out)
+      const famSet = new Set();
+      activeData.forEach(i => { if (i.solutionFamily) famSet.add(i.solutionFamily); });
+      const fams = Array.from(famSet).sort();
+      if (fams.length > 0) {
+        document.getElementById('menu-family').innerHTML = fams.map(fam => `
+          <label class="filter-option"><input type="checkbox" value="${fam.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${fam}</label>
+        `).join('');
+      }
     }
 
     function toggleMenu(id) {
@@ -1546,13 +1556,14 @@
 
       const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]').length;
       const totalSS = document.querySelectorAll('#menu-ss input[type="checkbox"]').length;
+      const totalFamily = document.querySelectorAll('#menu-family input[type="checkbox"]').length;
 
       document.getElementById('lbl-am').innerText = ams.length === totalAM ? 'All AMs' : (ams.length === 0 ? 'None' : ams.length + ' selected');
       document.getElementById('lbl-ss').innerText = sss.length === totalSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : sss.length + ' selected');
       document.getElementById('lbl-quarter').innerText = quarters.length === 4 ? 'All Quarters' : (quarters.length === 0 ? 'None' : quarters.join(', '));
       document.getElementById('lbl-team').innerText = teams.length === 3 ? 'All Teams' : (teams.length === 0 ? 'None' : teams.join(', '));
       document.getElementById('lbl-commit').innerText = commits.length === 4 ? 'All Levels' : (commits.length === 0 ? 'None' : commits.length + ' selected');
-      document.getElementById('lbl-family').innerText = families.length === 5 ? 'All Families' : (families.length === 0 ? 'None' : families.length + ' selected');
+      document.getElementById('lbl-family').innerText = (totalFamily > 0 && families.length === totalFamily) ? 'All Families' : (families.length === 0 ? 'None' : families.length + ' selected');
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -1706,7 +1717,7 @@
               <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
             </select>
           </td>
-          <td><strong style="color:var(--nv-navy);">${item.id || 'N/A'}</strong></td>
+          <td><strong style="color:var(--nv-navy);">${item.displayId || item.id || 'N/A'}</strong></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${item.shipDate || '2026-04'}" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td style="background:#f8fafc;">
@@ -2233,13 +2244,10 @@
 
           const rawJson = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
           if (rawJson && rawJson.length > 0) {
-            const idMap = new Map();
-            pipelineData.forEach(i => idMap.set(i.id, i));
+            const newPipeline = [];
+            let added = 0;
 
-            let updated = 0, added = 0;
-            const newDealsPayload = [];
-
-            rawJson.forEach(rawR => {
+            rawJson.forEach((rawR, idx) => {
               // Trim all keys
               const r = {};
               for (const k in rawR) {
@@ -2249,7 +2257,7 @@
               // Must have at least ID or Opportunity name or Customer or Revenue
               if (!r['ID'] && !r['Opportunity name'] && !r['Customer'] && !r['Revenue']) return;
 
-              const id = r['ID'] || r['Oppty ID'] || ('APAC-' + (pipelineData.length + added + 1000));
+              const rawId = (r['ID'] || r['Oppty ID'] || ('APAC-' + (idx + 1000))).toString().trim();
               const rev = parseFloat(r['Revenue']) || 0;
               const cost = parseFloat(r['Cost']) || (rev > 0 ? rev - (parseFloat(r['Profit']) || 0) : 0);
               const profit = parseFloat(r['Profit']) || (parseFloat(r['Gross Profit']) || 0);
@@ -2267,9 +2275,13 @@
               }
               if (!cust) cust = 'Enterprise Customer';
 
+              // Unique identifier per line item so multi-month delivery rows are all preserved
+              const uniqueLineId = `${rawId}#${r['Ship Date'] || ''}#${idx + 1}`;
+
               const obj = {
                 status: r['Status'] || 'Won',
-                id: id,
+                id: uniqueLineId,
+                displayId: rawId,
                 shipDate: r['Ship Date'] || '2026-04',
                 am: am,
                 team: team,
@@ -2284,28 +2296,22 @@
                 profit: profit
               };
 
-              if (idMap.has(id)) {
-                Object.assign(idMap.get(id), obj);
-                updated++;
-              } else {
-                idMap.set(id, obj);
-                added++;
-              }
-              newDealsPayload.push(obj);
+              newPipeline.push(obj);
+              added++;
             });
 
-            pipelineData = Array.from(idMap.values());
+            pipelineData = newPipeline;
             normalizeTeams(pipelineData);
-            showToast(`🎉 <strong>Pipeline Ingested:</strong> ${updated} updated, ${added} added (${pipelineData.length} total deals).`);
+            showToast(`🎉 <strong>Pipeline Ingested:</strong> Loaded all ${added} deals (${formatMoney(pipelineData.reduce((s,i)=>s+i.revenue,0))} Revenue, ${formatMoney(pipelineData.reduce((s,i)=>s+i.profit,0))} Profit).`);
             populateDynamicFilterDropdowns();
             applyGlobalFilters();
 
             // Sync with backend if available
-            if (window.location.protocol.startsWith('http') && newDealsPayload.length > 0) {
+            if (window.location.protocol.startsWith('http') && newPipeline.length > 0) {
               fetch('/api/ingest/pipeline', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ records: newDealsPayload })
+                body: JSON.stringify({ records: newPipeline })
               }).catch(err => console.warn('Pipeline backend sync note:', err));
             }
           }
