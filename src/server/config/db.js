@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { calculateMarginPercentage, calculateGrossProfit } = require('../services/financialService');
+const azureSql = require('./azureSql');
 
 const DB_FILE = path.join(__dirname, '../../../database/pipeline_store.json');
 const SEED_FILE = path.join(__dirname, '../../../database/seeds/data_bundle.js');
@@ -476,3 +477,12 @@ module.exports = {
     return { success: true, deal: newDeal };
   }
 };
+
+// Background Azure SQL pool & schema bootstrap when environment variable is present
+if (azureSql.isAzureSqlConfigured()) {
+  azureSql.getPool()
+    .then(p => {
+      if (p) console.log('[DB] Azure SQL Database connection verified and schema synchronized.');
+    })
+    .catch(err => console.warn('[DB] Azure SQL connection notice:', err.message));
+}
