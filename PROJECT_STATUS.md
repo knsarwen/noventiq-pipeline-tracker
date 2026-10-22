@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `20446e3` (fix(rbac): restrict remarks editing strictly to visible deals within user scope)
+* **Active Git Commit:** `7105384` (fix(ingest): display 1,814 pipeline deals with dynamic quarter filter and strictly eliminate seeded/auto-filled fields)
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
