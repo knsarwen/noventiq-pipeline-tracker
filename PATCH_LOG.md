@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261022-007] Raw File Ingestion Integrity, Elimination of System Seeding/Defaults & Dynamic Multi-Year Quarter Filters
+* **Date / Time:** 2026-10-22 20:30:00 +08:00
+* **Category:** Ingestion Integrity / Data Model / Filter Architecture / Production Bug Fix
+* **Related Requirements:** PLT-FR-001, PLT-FR-002, PLT-FR-003, PLT-FR-007, PLT-FR-008
+* **Changed Files:**
+  - `src/client/index.html` (Dynamic multi-year quarter filter dropdown, eliminated hardcoded SS defaults in Opportunity ingestion, eliminated team auto-inference on blank cells, rendered placeholder "-" for empty cells)
+  - `src/server/config/db.js` (Removed legacy fallback seeds `'Muhammad Syafiq'`, `'Eddie'`, `'Competitor Replacement'`, sanitized empty strings in database model)
+* **Description:**
+  1. Identified and resolved root cause of Pipeline count showing 1,809 instead of 1,814: exactly 5 deals (for customer Hartalega Sdn Bhd) belonged to future fiscal quarters `Q1'28` (3 rows) and `Q2'28` (2 rows), which were dropped by static Q1-Q4 filter menus. Implemented dynamic quarter menu population and "isAll" filter bypass to display all 1,814 deals (100%).
+  2. Identified and eliminated hardcoded legacy fallback `'Nikita Trubetskoy'` in Opportunity Tracker upload engine.
+  3. Enforced strict raw file integrity across both client and server: any cell that is empty in the user's Excel files remains strictly empty (`""`) in the system, displaying as empty with `-` placeholder, with no auto-filling of Owner, Team, Solution Sales, or Status.
+  4. Verified all 19 automated tests passing.
+
+---
+
 ### [PATCH-20261022-006] Azure SQL Database Driver & Auto-Schema Bootstrap
 * **Date / Time:** 2026-10-22 11:15:00 +08:00
 * **Category:** Database / Cloud Infrastructure / Data Persistence

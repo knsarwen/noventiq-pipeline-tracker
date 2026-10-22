@@ -24,17 +24,10 @@ const DEFAULT_USERS = [
 ];
 
 function normalizeTeams(arr) {
+  // Strict file integrity: Do not auto-assign or seed empty fields
   arr.forEach(i => {
-    let t = i.team;
-    if (!t || t === 0 || t === '0' || String(t).trim() === '' || String(t).toLowerCase() === 'unspecified') {
-      const am = (i.am || '').toLowerCase();
-      if (am.includes('effa') || am.includes('afiq') || am.includes('daniel') || am.includes('eddie') || am.includes('syafiq')) {
-        i.team = 'Eddie';
-      } else if (am.includes('lily') || am.includes('hafiz') || am.includes('hariz') || am.includes('amira') || am.includes('azlan')) {
-        i.team = 'Lily';
-      } else {
-        i.team = 'Edwin';
-      }
+    if (i.team === undefined || i.team === null || i.team === 0 || i.team === '0') {
+      i.team = '';
     }
   });
 }
@@ -411,19 +404,19 @@ module.exports = {
         id: 'OPP-COMP-' + (opportunityDeals.length + importedCount + 100),
         status: 'Open',
         shipDate: targetShipDate,
-        am: String(rec.AM || rec.Owner || rec.am || 'Muhammad Syafiq Mahadzir').trim(),
-        team: 'Eddie',
-        ss: 'Competitor Replacement',
+        am: String(rec.AM || rec.Owner || rec.am || '').trim(),
+        team: rec.Team || rec.team || '',
+        ss: String(rec.SS || rec['Solution Sales'] || rec.ss || '').trim(),
         customer,
         oppName,
         stage: 'Open',
-        solutionFamily: 'Software & Cloud',
+        solutionFamily: rec.solutionFamily || rec.SolutionFamily || '',
         quarter: fq.includes('Q4') ? 'Q4' : fq.includes('Q3') ? 'Q3' : fq.includes('Q2') ? 'Q2' : 'Q1',
         revenue: rev,
         cost,
         profit,
         marginPct,
-        remarks: 'Ingested from Competitor List',
+        remarks: rec.remarks || '',
         isPromoted: false,
         importBatchId: batchId,
         createdAt: new Date().toISOString()
@@ -459,15 +452,15 @@ module.exports = {
       const deal = {
         id,
         status: rec.Status || rec.status || 'Won',
-        shipDate: rec.ShipDate || rec['Ship Date'] || rec.shipDate || '2026-04',
-        am: String(rec.AM || rec.am || rec.Owner || 'Unassigned').trim(),
-        team: rec.Team || rec.team || 'Lily',
-        ss: rec.SS || rec['Solution Sales'] || rec.ss || 'Unassigned',
-        customer: String(rec.Customer || rec['Customer Name'] || rec.customer || 'Customer').trim(),
-        oppName: String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || 'Deal').trim(),
-        stage: rec.Stage || rec.stage || 'Uncommitted',
-        solutionFamily: rec.SolutionFamily || rec['Solution Family'] || rec.LOB || rec.solutionFamily || 'Software & Cloud',
-        quarter: rec.Quarter || rec.quarter || 'Q1',
+        shipDate: rec.ShipDate || rec['Ship Date'] || rec.shipDate || '',
+        am: String(rec.AM || rec.am || rec.Owner || '').trim(),
+        team: rec.Team || rec.team || '',
+        ss: String(rec.SS || rec['Solution Sales'] || rec.ss || '').trim(),
+        customer: String(rec.Customer || rec['Customer Name'] || rec.customer || '').trim(),
+        oppName: String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || '').trim(),
+        stage: rec.Stage || rec.stage || '',
+        solutionFamily: rec.SolutionFamily || rec['Solution Family'] || rec.LOB || rec.solutionFamily || '',
+        quarter: rec.Quarter || rec.quarter || '',
         revenue: rev,
         cost,
         profit,

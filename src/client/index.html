@@ -1329,6 +1329,7 @@
           <div>
             <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Team</label>
             <select id="opp-new-team" class="select-input" style="width:100%; margin-top:3px;">
+              <option value="">-</option>
               <option value="Eddie">Eddie</option>
               <option value="Lily">Lily</option>
               <option value="Edwin">Edwin</option>
@@ -1336,11 +1337,11 @@
           </div>
           <div>
             <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Owner / AM</label>
-            <input type="text" id="opp-new-am" class="text-input" placeholder="Ameer Firdaus" style="width:100%; margin-top:3px;">
+            <input type="text" id="opp-new-am" class="text-input" placeholder="-" style="width:100%; margin-top:3px;">
           </div>
           <div>
             <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Solution Sales</label>
-            <input type="text" id="opp-new-ss" class="text-input" placeholder="Nikita Trubetskoy" style="width:100%; margin-top:3px;">
+            <input type="text" id="opp-new-ss" class="text-input" placeholder="-" style="width:100%; margin-top:3px;">
           </div>
         </div>
       </div>
@@ -1383,20 +1384,19 @@
 
     // Verified Noventiq Account Manager to Team Mapping from Official Dataset
     function getTeamForAM(am) {
-      if (!am) return 'Eddie';
+      if (!am) return '';
       const a = am.toLowerCase().trim();
       if (a.includes('effa') || a.includes('sharul') || a.includes('eddie') || a.includes('ameer') || a.includes('shukri') || a.includes('amirul')) return 'Eddie';
       if (a.includes('lily') || a.includes('syafiq') || a.includes('yvonne') || a.includes('aqilah') || a.includes('shum')) return 'Lily';
       if (a.includes('edwin') || a.includes('isabel') || a.includes('zulia') || a.includes('ryugi') || a.includes('wong') || a.includes('wailun') || a.includes('will')) return 'Edwin';
-      return 'Eddie';
+      return '';
     }
 
-    // Ensure Team is normalized to Eddie, Lily, Edwin for both datasets
+    // Preserve raw data integrity: Do not auto-assign or seed empty fields
     function normalizeTeams(arr) {
       arr.forEach(i => {
-        let t = i.team;
-        if (!t || t === 0 || t === '0' || String(t).trim() === '' || String(t).toLowerCase() === 'unspecified') {
-          i.team = getTeamForAM(i.am);
+        if (i.team === undefined || i.team === null || i.team === 0 || i.team === '0') {
+          i.team = '';
         }
       });
     }
@@ -1490,28 +1490,85 @@
 
       // AM Filter
       const amSet = new Set();
-      activeData.forEach(i => { if (i.am) amSet.add(i.am); });
+      let hasEmptyAM = false;
+      activeData.forEach(i => {
+        if (i.am && i.am.trim()) amSet.add(i.am.trim());
+        else hasEmptyAM = true;
+      });
       const ams = Array.from(amSet).sort();
-      document.getElementById('menu-am').innerHTML = ams.map(am => `
+      let amHtml = ams.map(am => `
         <label class="filter-option"><input type="checkbox" value="${am.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${am}</label>
       `).join('');
+      if (hasEmptyAM) {
+        amHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No AM)</em></label>`;
+      }
+      document.getElementById('menu-am').innerHTML = amHtml;
 
       // SS Filter
       const ssSet = new Set();
-      activeData.forEach(i => { if (i.ss) ssSet.add(i.ss); });
+      let hasEmptySS = false;
+      activeData.forEach(i => {
+        if (i.ss && i.ss.trim()) ssSet.add(i.ss.trim());
+        else hasEmptySS = true;
+      });
       const sss = Array.from(ssSet).sort();
-      document.getElementById('menu-ss').innerHTML = sss.map(ss => `
+      let ssHtml = sss.map(ss => `
         <label class="filter-option"><input type="checkbox" value="${ss.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${ss}</label>
       `).join('');
+      if (hasEmptySS) {
+        ssHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No SS)</em></label>`;
+      }
+      document.getElementById('menu-ss').innerHTML = ssHtml;
 
-      // Solution Family Filter (Dynamically populated from data so no deals like Business Applications or Hardware get filtered out)
+      // Quarter Filter (Dynamically populated from data so Q1'28, Q2'28 etc. are automatically included)
+      const qSet = new Set();
+      let hasEmptyQ = false;
+      activeData.forEach(i => {
+        if (i.quarter && i.quarter.trim()) qSet.add(i.quarter.trim());
+        else hasEmptyQ = true;
+      });
+      const qs = Array.from(qSet).sort();
+      let qHtml = qs.map(q => `
+        <label class="filter-option"><input type="checkbox" value="${q.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${q}</label>
+      `).join('');
+      if (hasEmptyQ) {
+        qHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No Quarter)</em></label>`;
+      }
+      if (qs.length > 0 || hasEmptyQ) {
+        document.getElementById('menu-quarter').innerHTML = qHtml;
+      }
+
+      // Team Leader Filter
+      const teamSet = new Set(['Eddie', 'Lily', 'Edwin']);
+      let hasEmptyTeam = false;
+      activeData.forEach(i => {
+        if (i.team && i.team.trim()) teamSet.add(i.team.trim());
+        else hasEmptyTeam = true;
+      });
+      let teamHtml = Array.from(teamSet).map(tm => `
+        <label class="filter-option"><input type="checkbox" value="${tm.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${tm}</label>
+      `).join('');
+      if (hasEmptyTeam) {
+        teamHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No Team)</em></label>`;
+      }
+      document.getElementById('menu-team').innerHTML = teamHtml;
+
+      // Solution Family Filter
       const famSet = new Set();
-      activeData.forEach(i => { if (i.solutionFamily) famSet.add(i.solutionFamily); });
+      let hasEmptyFam = false;
+      activeData.forEach(i => {
+        if (i.solutionFamily && i.solutionFamily.trim()) famSet.add(i.solutionFamily.trim());
+        else hasEmptyFam = true;
+      });
       const fams = Array.from(famSet).sort();
-      if (fams.length > 0) {
-        document.getElementById('menu-family').innerHTML = fams.map(fam => `
-          <label class="filter-option"><input type="checkbox" value="${fam.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${fam}</label>
-        `).join('');
+      let famHtml = fams.map(fam => `
+        <label class="filter-option"><input type="checkbox" value="${fam.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${fam}</label>
+      `).join('');
+      if (hasEmptyFam) {
+        famHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No Family)</em></label>`;
+      }
+      if (fams.length > 0 || hasEmptyFam) {
+        document.getElementById('menu-family').innerHTML = famHtml;
       }
     }
 
@@ -1533,16 +1590,6 @@
       resetColumnFilters('pipeline');
       resetColumnFilters('opportunity');
       applyGlobalFilters();
-
-      // Persist to backend API if available
-      if (window.location.protocol.startsWith('http')) {
-        const endpoint = tracker === 'pipeline' ? '/api/pipeline/deals/' + encodeURIComponent(id) : '/api/opportunities/' + encodeURIComponent(id);
-        fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ [field]: newVal, revenue: item.revenue, profit: item.profit, marginPct: item.marginPct })
-        }).catch(e => console.debug('[Sync] Background sync to API deferred'));
-      }
     }
 
     function applyGlobalFilters() {
@@ -1556,14 +1603,24 @@
 
       const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]').length;
       const totalSS = document.querySelectorAll('#menu-ss input[type="checkbox"]').length;
+      const totalQuarter = document.querySelectorAll('#menu-quarter input[type="checkbox"]').length;
+      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]').length;
+      const totalCommit = document.querySelectorAll('#menu-commit input[type="checkbox"]').length;
       const totalFamily = document.querySelectorAll('#menu-family input[type="checkbox"]').length;
 
-      document.getElementById('lbl-am').innerText = ams.length === totalAM ? 'All AMs' : (ams.length === 0 ? 'None' : ams.length + ' selected');
-      document.getElementById('lbl-ss').innerText = sss.length === totalSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : sss.length + ' selected');
-      document.getElementById('lbl-quarter').innerText = quarters.length === 4 ? 'All Quarters' : (quarters.length === 0 ? 'None' : quarters.join(', '));
-      document.getElementById('lbl-team').innerText = teams.length === 3 ? 'All Teams' : (teams.length === 0 ? 'None' : teams.join(', '));
-      document.getElementById('lbl-commit').innerText = commits.length === 4 ? 'All Levels' : (commits.length === 0 ? 'None' : commits.length + ' selected');
-      document.getElementById('lbl-family').innerText = (totalFamily > 0 && families.length === totalFamily) ? 'All Families' : (families.length === 0 ? 'None' : families.length + ' selected');
+      const isAllAM = totalAM === 0 || ams.length === totalAM;
+      const isAllSS = totalSS === 0 || sss.length === totalSS;
+      const isAllQuarters = totalQuarter === 0 || quarters.length === totalQuarter;
+      const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
+      const isAllCommits = totalCommit === 0 || commits.length === totalCommit;
+      const isAllFamilies = totalFamily === 0 || families.length === totalFamily;
+
+      document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : ams.length + ' selected');
+      document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : sss.length + ' selected');
+      document.getElementById('lbl-quarter').innerText = isAllQuarters ? 'All Quarters' : (quarters.length === 0 ? 'None' : quarters.join(', '));
+      document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : teams.join(', '));
+      document.getElementById('lbl-commit').innerText = isAllCommits ? 'All Levels' : (commits.length === 0 ? 'None' : commits.length + ' selected');
+      document.getElementById('lbl-family').innerText = isAllFamilies ? 'All Families' : (families.length === 0 ? 'None' : families.length + ' selected');
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -1577,12 +1634,12 @@
               if ((item.am || '').toLowerCase() !== uAM) return false;
             }
           }
-          if (ams.length > 0 && !ams.includes(item.am)) return false;
-          if (sss.length > 0 && !sss.includes(item.ss)) return false;
-          if (quarters.length > 0 && !quarters.includes(item.quarter)) return false;
-          if (teams.length > 0 && !teams.includes(item.team || 'Eddie')) return false;
+          if (!isAllAM && !ams.includes(item.am)) return false;
+          if (!isAllSS && !sss.includes(item.ss)) return false;
+          if (!isAllQuarters && !quarters.includes(item.quarter)) return false;
+          if (!isAllTeams && !teams.includes(item.team)) return false;
 
-          if (commits.length > 0) {
+          if (!isAllCommits && commits.length > 0) {
             const stLower = (item.stage || '').toLowerCase();
             const match = commits.some(c => {
               const cl = c.toLowerCase();
@@ -1595,7 +1652,7 @@
             if (!match) return false;
           }
 
-          if (families.length > 0 && !families.includes(item.solutionFamily)) return false;
+          if (!isAllFamilies && !families.includes(item.solutionFamily)) return false;
 
           if (search) {
             const mID = (item.id || '').toLowerCase().includes(search);
@@ -1699,7 +1756,7 @@
       rows.forEach(item => {
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const isRisk = (item.stage || '').toLowerCase().includes('risk');
-        const teamVal = item.team || 'Eddie';
+        const teamVal = item.team || '';
 
         const canEditDeal = canCurrentUserEdit(item);
         const dis = canEditDeal ? '' : 'disabled title="🔒 Locked: ' + (currentUser.role === 'Viewer' ? 'Read-only mode' : (currentUser.role === 'TeamLeader' ? 'Team Leaders can only edit their own team deals' : 'Account Managers can only edit assigned deals')) + '" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
@@ -1711,48 +1768,56 @@
         tr.innerHTML = `
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+              <option value="" ${!item.status?'selected':''}>-</option>
               <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
               <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
               <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
               <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
             </select>
           </td>
-          <td><strong style="color:var(--nv-navy);">${item.displayId || item.id || 'N/A'}</strong></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${item.shipDate || '2026-04'}" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td><strong style="color:var(--nv-navy);">${item.displayId || item.id || '-'}</strong></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.shipDate || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td style="background:#f8fafc;">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+              <option value="" ${!teamVal?'selected':''}>-</option>
               <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
               <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'stage', this.value)" style="font-weight:700;">
+              <option value="" ${!item.stage?'selected':''}>-</option>
               <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
               <option value="Committed At Risk" ${isRisk?'selected':''}>Committed At Risk</option>
               <option value="Upside" ${item.stage==='Upside'?'selected':''}>Upside</option>
               <option value="Uncommitted" ${item.stage==='Uncommitted'?'selected':''}>Uncommitted</option>
+              ${item.stage && !['Committed', 'Committed At Risk', 'Upside', 'Uncommitted'].includes(item.stage) ? `<option value="${item.stage.replace(/"/g, '&quot;')}" selected>${item.stage}</option>` : ''}
             </select>
           </td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
+              <option value="" ${!item.solutionFamily?'selected':''}>-</option>
               <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
               <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
               <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
               <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
               <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
+              ${item.solutionFamily && !['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'].includes(item.solutionFamily) ? `<option value="${item.solutionFamily.replace(/"/g, '&quot;')}" selected>${item.solutionFamily}</option>` : ''}
             </select>
           </td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'quarter', this.value)">
+              <option value="" ${!item.quarter?'selected':''}>-</option>
               <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
               <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
               <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
               <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
+              ${item.quarter && !['Q1', 'Q2', 'Q3', 'Q4'].includes(item.quarter) ? `<option value="${item.quarter.replace(/"/g, '&quot;')}" selected>${item.quarter}</option>` : ''}
             </select>
           </td>
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
@@ -1936,7 +2001,7 @@
 
       rows.forEach(item => {
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
-        const teamVal = item.team || 'Eddie';
+        const teamVal = item.team || '';
 
         const canEditDeal = canCurrentUserEdit(item);
         const dis = canEditDeal ? '' : 'disabled title="🔒 Locked: ' + (currentUser.role === 'Viewer' ? 'Read-only mode' : (currentUser.role === 'TeamLeader' ? 'Team Leaders can only edit their own team deals' : 'Account Managers can only edit assigned deals')) + '" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
@@ -1954,48 +2019,56 @@
         tr.innerHTML = `
           <td>
             <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+              <option value="" ${!item.status?'selected':''}>-</option>
               <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
               <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
               <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
               <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
             </select>
           </td>
-          <td><strong style="color:var(--nv-navy);">${item.id || 'N/A'}</strong></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${item.shipDate || '2026-11'}" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td><strong style="color:var(--nv-navy);">${item.id || '-'}</strong></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.shipDate || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td style="background:#f8fafc;">
             <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+              <option value="" ${!teamVal?'selected':''}>-</option>
               <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
               <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'stage', this.value)" style="font-weight:700;">
+              <option value="" ${!item.stage?'selected':''}>-</option>
               <option value="Open" ${item.stage==='Open'?'selected':''}>Open</option>
               <option value="Committed at Risk" ${item.stage==='Committed at Risk'?'selected':''}>At Risk</option>
               <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
               <option value="Confirmed" ${item.stage==='Confirmed'?'selected':''}>Confirmed &#10003;</option>
+              ${item.stage && !['Open', 'Committed at Risk', 'Committed', 'Confirmed'].includes(item.stage) ? `<option value="${item.stage.replace(/"/g, '&quot;')}" selected>${item.stage}</option>` : ''}
             </select>
           </td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
+              <option value="" ${!item.solutionFamily?'selected':''}>-</option>
               <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
               <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
               <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
               <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
               <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
+              ${item.solutionFamily && !['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'].includes(item.solutionFamily) ? `<option value="${item.solutionFamily.replace(/"/g, '&quot;')}" selected>${item.solutionFamily}</option>` : ''}
             </select>
           </td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'quarter', this.value)">
+              <option value="" ${!item.quarter?'selected':''}>-</option>
               <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
               <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
               <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
               <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
+              ${item.quarter && !['Q1', 'Q2', 'Q3', 'Q4'].includes(item.quarter) ? `<option value="${item.quarter.replace(/"/g, '&quot;')}" selected>${item.quarter}</option>` : ''}
             </select>
           </td>
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
@@ -2200,16 +2273,16 @@
         pipelineData.unshift({
           status: 'Won',
           id: opp.id,
-          shipDate: opp.shipDate || '2026-12',
-          am: opp.am || 'Unassigned',
-          team: opp.team || 'Eddie',
-          ss: opp.ss || 'Unassigned',
-          customer: opp.customer,
-          oppName: opp.oppName,
+          shipDate: opp.shipDate || '',
+          am: opp.am || '',
+          team: opp.team || '',
+          ss: opp.ss || '',
+          customer: opp.customer || '',
+          oppName: opp.oppName || '',
           stage: 'Committed',
-          solutionFamily: opp.solutionFamily || 'Software & Cloud',
-          paymentNature: opp.paymentNature || 'Annual',
-          quarter: opp.quarter || 'Q3',
+          solutionFamily: opp.solutionFamily || '',
+          paymentNature: opp.paymentNature || '',
+          quarter: opp.quarter || '',
           revenue: opp.revenue || 0,
           profit: opp.profit || 0
         });
@@ -2262,35 +2335,32 @@
               const cost = parseFloat(r['Cost']) || (rev > 0 ? rev - (parseFloat(r['Profit']) || 0) : 0);
               const profit = parseFloat(r['Profit']) || (parseFloat(r['Gross Profit']) || 0);
 
-              let am = (r['AM'] || r['Owner'] || 'Unassigned').trim();
-              let team = r['Team'];
-              if (!team || team === 0 || team === '0' || String(team).trim() === '') {
-                team = getTeamForAM(am);
-              }
+              let am = (r['AM'] || r['Owner'] || '').trim();
+              let team = (r['Team'] !== undefined && r['Team'] !== null && r['Team'] !== 0 && r['Team'] !== '0') ? String(r['Team']).trim() : '';
 
-              let cust = r['Customer'] || r['Customer Name'] || '';
-              const oppName = r['Opportunity name'] || r['Opportunity Name'] || 'Deal';
+              let ss = (r['SS'] || r['Solution Sales'] || '').trim();
+              let cust = (r['Customer'] || r['Customer Name'] || '').trim();
+              let oppName = (r['Opportunity name'] || r['Opportunity Name'] || '').trim();
               if (!cust && oppName && oppName.includes('-')) {
                 cust = oppName.split('-')[0].trim();
               }
-              if (!cust) cust = 'Enterprise Customer';
 
               // Unique identifier per line item so multi-month delivery rows are all preserved
               const uniqueLineId = `${rawId}#${r['Ship Date'] || ''}#${idx + 1}`;
 
               const obj = {
-                status: r['Status'] || 'Won',
+                status: r['Status'] || '',
                 id: uniqueLineId,
                 displayId: rawId,
-                shipDate: r['Ship Date'] || '2026-04',
+                shipDate: r['Ship Date'] || '',
                 am: am,
                 team: team,
-                ss: r['SS'] || r['Solution Sales'] || 'Unassigned',
+                ss: ss,
                 customer: cust,
                 oppName: oppName,
-                stage: r['Stage'] || r['Commit Level'] || 'Uncommitted',
-                solutionFamily: r['Solution Family'] || r['LOB'] || 'Software & Cloud',
-                quarter: r['Quarter'] || 'Q1',
+                stage: r['Stage'] || r['Commit Level'] || '',
+                solutionFamily: r['Solution Family'] || r['LOB'] || '',
+                quarter: r['Quarter'] || '',
                 revenue: rev,
                 cost: cost,
                 profit: profit
@@ -2380,11 +2450,12 @@
             let bt = r['Billing Type'] || '';
             bt = bt.replace(/1YR\s+/i, '').replace(/3YR\s+/i, '');
             bt = bt.replace(/Annual Term/i, 'AT').replace(/Annual Billing/i, 'AB').replace(/Monthly Billing/i, 'MB').trim();
-            const revSum = r['RevSumDivision'] || 'Commercial';
-            const oppName = fq + ' - ' + (bt || 'Standard') + ' - ' + revSum;
+            const revSum = r['RevSumDivision'] || '';
+            const oppName = (fq && bt && revSum) ? (fq + ' - ' + bt + ' - ' + revSum) : (cust || 'Opportunity');
 
-            const owner = (r['AM'] || r['Owner'] || 'Unassigned').trim();
-            const team = getTeamForAM(owner);
+            const owner = (r['AM'] || r['Owner'] || '').trim();
+            const team = (r['Team'] !== undefined && r['Team'] !== null) ? String(r['Team']).trim() : '';
+            const ss = (r['SS'] || r['Solution Sales'] || '').trim();
 
             const oppObj = {
               status: 'Open',
@@ -2392,14 +2463,14 @@
               shipDate: dateStr,
               am: owner,
               team: team,
-              ss: 'Nikita Trubetskoy',
-              customer: cust || 'Enterprise Account',
+              ss: ss, // Empty if not in file, NEVER hardcoded Nikita
+              customer: cust || '',
               oppName: oppName,
               stage: 'Open',
-              solutionFamily: revSum.includes('Dynamics') ? 'Business Applications' : 'Software & Cloud',
+              solutionFamily: revSum.includes('Dynamics') ? 'Business Applications' : (revSum ? 'Software & Cloud' : ''),
               quarter: sq,
               revenue: rev,
-              profit: 0 // GP = 0 per email requirement
+              profit: 0 // GP = 0 per business requirement
             };
 
             opportunityData.unshift(oppObj);
@@ -2834,9 +2905,9 @@
       const quarter = document.getElementById('opp-new-quarter').value;
       const rev = parseFloat(document.getElementById('opp-new-rev').value) || 0;
       const gp = parseFloat(document.getElementById('opp-new-gp').value) || 0;
-      const team = document.getElementById('opp-new-team').value || 'Eddie';
-      const am = document.getElementById('opp-new-am').value.trim() || 'Ameer Firdaus';
-      const ss = document.getElementById('opp-new-ss').value.trim() || 'Nikita Trubetskoy';
+      const team = document.getElementById('opp-new-team').value || '';
+      const am = document.getElementById('opp-new-am').value.trim();
+      const ss = document.getElementById('opp-new-ss').value.trim();
 
       if (!cust || !title) return alert('Enter customer and opportunity name');
 
