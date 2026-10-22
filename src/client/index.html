@@ -1381,16 +1381,22 @@
     let pipelineData = (window.AppBundle && window.AppBundle.rawOpportunityData) ? [...window.AppBundle.rawOpportunityData] : [];
     let opportunityData = (window.AppBundle && window.AppBundle.pipelineInitialData) ? [...window.AppBundle.pipelineInitialData] : [];
 
+    // Verified Noventiq Account Manager to Team Mapping from Official Dataset
+    function getTeamForAM(am) {
+      if (!am) return 'Eddie';
+      const a = am.toLowerCase().trim();
+      if (a.includes('effa') || a.includes('sharul') || a.includes('eddie') || a.includes('ameer') || a.includes('shukri') || a.includes('amirul')) return 'Eddie';
+      if (a.includes('lily') || a.includes('syafiq') || a.includes('yvonne') || a.includes('aqilah') || a.includes('shum')) return 'Lily';
+      if (a.includes('edwin') || a.includes('isabel') || a.includes('zulia') || a.includes('ryugi') || a.includes('wong') || a.includes('wailun') || a.includes('will')) return 'Edwin';
+      return 'Eddie';
+    }
+
     // Ensure Team is normalized to Eddie, Lily, Edwin for both datasets
     function normalizeTeams(arr) {
       arr.forEach(i => {
         let t = i.team;
         if (!t || t === 0 || t === '0' || String(t).trim() === '' || String(t).toLowerCase() === 'unspecified') {
-          const am = (i.am || '').toLowerCase();
-          if (am.includes('effa') || am.includes('sharul') || am.includes('lee yvonne')) i.team = 'Eddie';
-          else if (am.includes('syafiq') || am.includes('wailun') || am.includes('shukri') || am.includes('ameer')) i.team = 'Lily';
-          else if (am.includes('edwin') || am.includes('amirul') || am.includes('raja')) i.team = 'Edwin';
-          else i.team = 'Eddie';
+          i.team = getTeamForAM(i.am);
         }
       });
     }
@@ -2209,41 +2215,102 @@
 
       const reader = new FileReader();
       reader.onload = function(e) {
-        const data = new Uint8Array(e.target.result);
-        const wb = XLSX.read(data, { type: 'array' });
-        const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
 
-        if (json && json.length > 0) {
-          const idMap = new Map();
-          pipelineData.forEach(i => idMap.set(i.id, i));
+          // Smart Header Detection: scan first 10 rows for headers
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+          let headerRowIdx = 0;
+          for (let i = 0; i < Math.min(10, rawRows.length); i++) {
+            const row = (rawRows[i] || []).map(c => String(c).trim().toLowerCase());
+            if (row.includes('status') && (row.includes('am') || row.includes('customer') || row.includes('opportunity name') || row.includes('quarter'))) {
+              headerRowIdx = i;
+              break;
+            }
+          }
 
-          let updated = 0, added = 0;
-          json.forEach(r => {
-            const id = r['ID'] || r['Oppty ID'] || ('NEW-' + Math.floor(Math.random()*100000));
-            const obj = {
-              status: r['Status'] || 'Won',
-              id: id,
-              shipDate: r['Ship Date'] || '2026-04',
-              am: r['AM'] || r['Owner'] || 'Unassigned',
-              team: r['Team'] || 'Eddie',
-              ss: r['SS'] || r['Solution Sales'] || 'Unassigned',
-              customer: r['Customer'] || r['Customer Name'] || 'Unknown',
-              oppName: r['Opportunity name'] || r['Opportunity Name'] || 'Deal',
-              stage: r['Stage'] || r['Commit Level'] || 'Uncommitted',
-              solutionFamily: r['Solution Family'] || 'Software & Cloud',
-              quarter: r['Quarter'] || 'Q1',
-              revenue: parseFloat(r['Revenue']) || 0,
-              profit: parseFloat(r['Profit']) || parseFloat(r['Gross Profit']) || 0
-            };
-            if (idMap.has(id)) { Object.assign(idMap.get(id), obj); updated++; }
-            else { idMap.set(id, obj); added++; }
-          });
+          const rawJson = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
+          if (rawJson && rawJson.length > 0) {
+            const idMap = new Map();
+            pipelineData.forEach(i => idMap.set(i.id, i));
 
-          pipelineData = Array.from(idMap.values());
-          normalizeTeams(pipelineData);
-          showToast(`Pipeline Upload Complete: ${updated} updated, ${added} added.`);
-          populateDynamicFilterDropdowns();
-          applyGlobalFilters();
+            let updated = 0, added = 0;
+            const newDealsPayload = [];
+
+            rawJson.forEach(rawR => {
+              // Trim all keys
+              const r = {};
+              for (const k in rawR) {
+                r[k.trim()] = rawR[k];
+              }
+
+              // Must have at least ID or Opportunity name or Customer or Revenue
+              if (!r['ID'] && !r['Opportunity name'] && !r['Customer'] && !r['Revenue']) return;
+
+              const id = r['ID'] || r['Oppty ID'] || ('APAC-' + (pipelineData.length + added + 1000));
+              const rev = parseFloat(r['Revenue']) || 0;
+              const cost = parseFloat(r['Cost']) || (rev > 0 ? rev - (parseFloat(r['Profit']) || 0) : 0);
+              const profit = parseFloat(r['Profit']) || (parseFloat(r['Gross Profit']) || 0);
+
+              let am = (r['AM'] || r['Owner'] || 'Unassigned').trim();
+              let team = r['Team'];
+              if (!team || team === 0 || team === '0' || String(team).trim() === '') {
+                team = getTeamForAM(am);
+              }
+
+              let cust = r['Customer'] || r['Customer Name'] || '';
+              const oppName = r['Opportunity name'] || r['Opportunity Name'] || 'Deal';
+              if (!cust && oppName && oppName.includes('-')) {
+                cust = oppName.split('-')[0].trim();
+              }
+              if (!cust) cust = 'Enterprise Customer';
+
+              const obj = {
+                status: r['Status'] || 'Won',
+                id: id,
+                shipDate: r['Ship Date'] || '2026-04',
+                am: am,
+                team: team,
+                ss: r['SS'] || r['Solution Sales'] || 'Unassigned',
+                customer: cust,
+                oppName: oppName,
+                stage: r['Stage'] || r['Commit Level'] || 'Uncommitted',
+                solutionFamily: r['Solution Family'] || r['LOB'] || 'Software & Cloud',
+                quarter: r['Quarter'] || 'Q1',
+                revenue: rev,
+                cost: cost,
+                profit: profit
+              };
+
+              if (idMap.has(id)) {
+                Object.assign(idMap.get(id), obj);
+                updated++;
+              } else {
+                idMap.set(id, obj);
+                added++;
+              }
+              newDealsPayload.push(obj);
+            });
+
+            pipelineData = Array.from(idMap.values());
+            normalizeTeams(pipelineData);
+            showToast(`🎉 <strong>Pipeline Ingested:</strong> ${updated} updated, ${added} added (${pipelineData.length} total deals).`);
+            populateDynamicFilterDropdowns();
+            applyGlobalFilters();
+
+            // Sync with backend if available
+            if (window.location.protocol.startsWith('http') && newDealsPayload.length > 0) {
+              fetch('/api/ingest/pipeline', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ records: newDealsPayload })
+              }).catch(err => console.warn('Pipeline backend sync note:', err));
+            }
+          }
+        } catch (err) {
+          alert('Error processing Pipeline file: ' + err.message);
         }
       };
       reader.readAsArrayBuffer(file);
@@ -2258,10 +2325,34 @@
         try {
           const data = new Uint8Array(e.target.result);
           const wb = XLSX.read(data, { type: 'array' });
-          const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
 
+          // Smart Header Detection: scan first 10 rows for headers
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+          let headerRowIdx = 0;
+          for (let i = 0; i < Math.min(10, rawRows.length); i++) {
+            const row = (rawRows[i] || []).map(c => String(c).trim().toLowerCase());
+            if ((row.includes('customer') || row.includes('tenantname')) && (row.includes('am') || row.includes('owner') || row.includes('revenue') || row.includes('billing type'))) {
+              headerRowIdx = i;
+              break;
+            }
+          }
+
+          const rawJson = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
           let added = 0;
-          json.forEach(r => {
+          const oppsToIngest = [];
+
+          rawJson.forEach(rawR => {
+            const r = {};
+            for (const k in rawR) {
+              r[k.trim()] = rawR[k];
+            }
+
+            // Must have customer or revenue or AM
+            const cust = r['Customer'] || r['TenantName'];
+            const rev = parseFloat(r['Revenue']) || 0;
+            if (!cust && rev === 0 && !r['AM'] && !r['Owner']) return;
+
             // Roll forward date 1 year
             let d;
             if (typeof r['EndDate'] === 'number') d = new Date((r['EndDate'] - 25569) * 86400 * 1000);
@@ -2284,37 +2375,55 @@
             bt = bt.replace(/1YR\s+/i, '').replace(/3YR\s+/i, '');
             bt = bt.replace(/Annual Term/i, 'AT').replace(/Annual Billing/i, 'AB').replace(/Monthly Billing/i, 'MB').trim();
             const revSum = r['RevSumDivision'] || 'Commercial';
-            const oppName = fq + ' - ' + bt + ' - ' + revSum;
+            const oppName = fq + ' - ' + (bt || 'Standard') + ' - ' + revSum;
 
-            const rev = parseFloat(r['Revenue']) || 0;
-            const owner = r['Owner'] || 'Ameer Firdaus';
-            let team = 'Lily';
-            const ol = owner.toLowerCase();
-            if (ol.includes('effa') || ol.includes('sharul')) team = 'Eddie';
-            else if (ol.includes('edwin') || ol.includes('amirul')) team = 'Edwin';
+            const owner = (r['AM'] || r['Owner'] || 'Unassigned').trim();
+            const team = getTeamForAM(owner);
 
-            opportunityData.unshift({
+            const oppObj = {
               status: 'Open',
-              id: 'COMP-' + Math.floor(1000 + Math.random() * 9000),
+              id: 'COMP-' + (opportunityData.length + added + 1000),
               shipDate: dateStr,
               am: owner,
               team: team,
               ss: 'Nikita Trubetskoy',
-              customer: r['Customer'] || r['TenantName'] || 'Enterprise Account',
+              customer: cust || 'Enterprise Account',
               oppName: oppName,
               stage: 'Open',
               solutionFamily: revSum.includes('Dynamics') ? 'Business Applications' : 'Software & Cloud',
               quarter: sq,
               revenue: rev,
               profit: 0 // GP = 0 per email requirement
-            });
+            };
+
+            opportunityData.unshift(oppObj);
+            oppsToIngest.push(oppObj);
             added++;
           });
 
-          showToast(`Processed Opportunity List: Ingested ${added} opportunities with +1 yr date and GP=$0.`);
+          normalizeTeams(opportunityData);
+          showToast(`🎉 <strong>Processed Competitor List:</strong> Ingested ${added} renewal opportunities with +1 yr roll-forward & GP=$0.`);
+          populateDynamicFilterDropdowns();
           applyGlobalFilters();
+
+          // Sync with backend if available
+          if (window.location.protocol.startsWith('http') && oppsToIngest.length > 0) {
+            fetch('/api/ingest/opportunity', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ records: oppsToIngest.map(o => ({
+                Customer: o.customer,
+                FiscalQuarter: o.quarter,
+                ContractTerm: 'Standard',
+                RevSumDivision: o.solutionFamily,
+                EndDate: o.shipDate,
+                AM: o.am,
+                Revenue: o.revenue
+              })) })
+            }).catch(err => console.warn('Opportunity backend sync note:', err));
+          }
         } catch (err) {
-          alert('Error processing file: ' + err.message);
+          alert('Error processing Opportunity file: ' + err.message);
         }
       };
       reader.readAsArrayBuffer(file);

@@ -144,6 +144,25 @@ app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], (req, res) => {
   }
 });
 
+// 7. Pipeline Ingestion API (Super Admin & Co-Admin Only)
+app.post('/api/ingest/pipeline', (req, res) => {
+  if (!db.canUserIngestAndPromote(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest pipeline files.' });
+  }
+
+  const { records } = req.body;
+  if (!records || !Array.isArray(records) || records.length === 0) {
+    return res.status(400).json({ error: 'Invalid or empty spreadsheet records.' });
+  }
+
+  try {
+    const result = db.ingestPipelineRecords(records, req.currentUser);
+    res.json({ success: true, importedCount: result.importedCount, updatedCount: result.updatedCount });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // Fallback route for client
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/index.html'));

@@ -379,9 +379,9 @@ module.exports = {
     const batchId = 'batch-' + Date.now().toString().slice(-6);
 
     records.forEach(rec => {
-      const customer = String(rec.CustomerName || rec['Customer Name'] || 'Unknown Customer').trim();
+      const customer = String(rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.TenantName || 'Unknown Customer').trim();
       const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || 'FY27_Q4').trim();
-      const term = String(rec.ContractTerm || rec['Contract Term'] || 'Standard').trim();
+      const term = String(rec.ContractTerm || rec['Billing Type'] || rec['Contract Term'] || 'Standard').trim();
       const division = String(rec.RevSumDivision || rec['Rev Sum Division'] || 'Software & Cloud').trim();
 
       // Rule 1: Formula for Opportunity Name: [Fiscal Quarter] - [Contract Term] - [Rev Sum Division]
@@ -411,7 +411,7 @@ module.exports = {
         id: 'OPP-COMP-' + (opportunityDeals.length + importedCount + 100),
         status: 'Open',
         shipDate: targetShipDate,
-        am: String(rec.Owner || rec.am || 'Muhammad Syafiq Mahadzir').trim(),
+        am: String(rec.AM || rec.Owner || rec.am || 'Muhammad Syafiq Mahadzir').trim(),
         team: 'Eddie',
         ss: 'Competitor Replacement',
         customer,
@@ -433,8 +433,62 @@ module.exports = {
       importedCount++;
     });
 
+    normalizeTeams(opportunityDeals);
     saveData();
     return { success: true, importedCount, batchId };
+  },
+
+  // --- PIPELINE INGESTION ENGINE ---
+  ingestPipelineRecords: (records, actor) => {
+    if (!canUserIngestAndPromote(actor)) {
+      throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest pipeline files.');
+    }
+
+    let importedCount = 0;
+    let updatedCount = 0;
+    const idMap = new Map();
+    pipelineDeals.forEach(d => idMap.set(d.id, d));
+
+    records.forEach(rec => {
+      const id = String(rec.ID || rec.id || ('APAC-' + (pipelineDeals.length + importedCount + 1000))).trim();
+      const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
+      const cost = parseFloat(rec.Cost || rec.cost || (rev > 0 ? rev - (parseFloat(rec.Profit || rec.profit || 0)) : 0)) || 0;
+      const profit = parseFloat(rec.Profit || rec.profit || 0) || 0;
+      const marginPct = rev > 0 ? parseFloat(((profit / rev) * 100).toFixed(1)) : 0.0;
+
+      const deal = {
+        id,
+        status: rec.Status || rec.status || 'Won',
+        shipDate: rec.ShipDate || rec['Ship Date'] || rec.shipDate || '2026-04',
+        am: String(rec.AM || rec.am || rec.Owner || 'Unassigned').trim(),
+        team: rec.Team || rec.team || 'Lily',
+        ss: rec.SS || rec['Solution Sales'] || rec.ss || 'Unassigned',
+        customer: String(rec.Customer || rec['Customer Name'] || rec.customer || 'Customer').trim(),
+        oppName: String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || 'Deal').trim(),
+        stage: rec.Stage || rec.stage || 'Uncommitted',
+        solutionFamily: rec.SolutionFamily || rec['Solution Family'] || rec.LOB || rec.solutionFamily || 'Software & Cloud',
+        quarter: rec.Quarter || rec.quarter || 'Q1',
+        revenue: rev,
+        cost,
+        profit,
+        marginPct,
+        remarks: rec.Remarks || rec.remarks || '',
+        updatedAt: new Date().toISOString()
+      };
+
+      if (idMap.has(id)) {
+        Object.assign(idMap.get(id), deal);
+        updatedCount++;
+      } else {
+        idMap.set(id, deal);
+        pipelineDeals.unshift(deal);
+        importedCount++;
+      }
+    });
+
+    normalizeTeams(pipelineDeals);
+    saveData();
+    return { success: true, importedCount, updatedCount };
   },
 
   // --- PROMOTE OPPORTUNITY TO PIPELINE ---
