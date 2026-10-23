@@ -10,9 +10,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Planned
 - Microsoft Entra ID Single Sign-On (SSO) login flow.
-- Azure SQL Database persistence with stored procedure / ORM transactions.
-- Backend API for real-time deal saving, audit logging, and competitor list ingestion.
 - Azure App Service hosting deployment via GitHub Actions.
+
+---
+
+## [0.5.0] - 2026-10-23
+
+### Added
+- **Azure SQL Live Database Integration:** Connected backend to live Azure SQL Database instance (`sqldb-noventiq-pipeline-staging` on `sql-noventiq-pipeline-staging.database.windows.net`).
+- **Relational Schema Synchronization:** Auto-verifies and initializes `Users`, `PipelineDeals`, `OpportunityDeals`, and `AuditLogs` tables.
+- **SQL MERGE Persistence:** Implemented UPSERT/MERGE synchronization for deals, opportunities, and users to prevent duplicate key collisions.
+- **Standalone SQL Diagnostic Tool:** Added `scripts/test_azure_sql.js` for connectivity verification and table inspection.
+- **Environment Template:** Added `.env.example` documenting required configuration parameters.
+
+### Changed
+- **Dual Persistence Architecture:** The server now synchronizes mutations directly to Azure SQL Database whenever `AZURE_SQL_CONNECTIONSTRING` is defined, while gracefully operating in-memory for local/offline environments.
+
+### Fixed
+- **Unit Test Network Isolation:** Bypassed remote SQL connection in `NODE_ENV === 'test'` to eliminate network latency and socket timeouts during automated testing, bringing test suite duration down to 1.1s.
 
 ---
 

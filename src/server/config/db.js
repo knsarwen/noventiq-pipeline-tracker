@@ -271,6 +271,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSavePipelineDealsToSql([deal]).catch(err => console.error('[Azure SQL] Sync error on updatePipelineDeal:', err.message));
+    }
     return { deal };
   },
 
@@ -327,6 +330,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSaveOpportunityDealsToSql([opp]).catch(err => console.error('[Azure SQL] Sync error on updateOpportunity:', err.message));
+    }
     return { opp };
   },
 
@@ -438,6 +444,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSaveOpportunityDealsToSql(opportunityDeals).catch(e => console.warn('[Azure SQL] Ingestion sync note:', e.message));
+    }
     return { success: true, importedCount, batchId };
   },
 
@@ -491,6 +500,9 @@ module.exports = {
 
     normalizeTeams(pipelineDeals);
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
+    }
     return { success: true, importedCount, updatedCount };
   },
 
@@ -536,15 +548,29 @@ module.exports = {
 
     pipelineDeals.unshift(newDeal);
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSavePipelineDealsToSql([newDeal]).catch(err => console.error('[Azure SQL] Sync error on promote (pipeline):', err.message));
+      azureSql.bulkSaveOpportunityDealsToSql([opp]).catch(err => console.error('[Azure SQL] Sync error on promote (opportunity):', err.message));
+    }
     return { success: true, deal: newDeal };
   }
 };
 
-// Background Azure SQL pool & schema bootstrap when environment variable is present
+// Background Azure SQL pool, schema bootstrap, and user sync when environment variable is present
 if (azureSql.isAzureSqlConfigured()) {
   azureSql.getPool()
-    .then(p => {
-      if (p) console.log('[DB] Azure SQL Database connection verified and schema synchronized.');
+    .then(async (p) => {
+      if (p) {
+        console.log('[DB] Azure SQL Database connection verified and schema synchronized.');
+        await azureSql.syncUsersToSql(users);
+        const sqlData = await azureSql.loadDataFromSql();
+        if (sqlData && (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0)) {
+          console.log(`[DB] Synced ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
+          pipelineDeals = sqlData.pipelineDeals;
+          opportunityDeals = sqlData.opportunityDeals;
+          saveData();
+        }
+      }
     })
     .catch(err => console.warn('[DB] Azure SQL connection notice:', err.message));
 }

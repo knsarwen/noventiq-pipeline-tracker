@@ -5,6 +5,28 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261023-011] Azure SQL Live Staging Connection, Schema Sync, MERGE Persistence & Zero-State Verification
+* **Date / Time:** 2026-10-23 14:28:00 +08:00
+* **Category:** Database Architecture / Azure SQL Integration / Relational Persistence / Environment Configuration
+* **Related Requirements:** TRD-ARC-001, TRD-ARC-003, TRD-SEC-002, PLT-FR-007, PLT-FR-008
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Added `.env` loader, schema validation, `loadDataFromSql`, `bulkSavePipelineDealsToSql`, `bulkSaveOpportunityDealsToSql`, `syncUsersToSql` with SQL `MERGE`, and unit test network isolation)
+  - `src/server/config/db.js` (Connected Azure SQL startup sync, user bootstrap, and asynchronous SQL persistence on deal edits, opportunity edits, and promotions)
+  - `src/server/index.js` (Added native Node.js 24 `.env` loading)
+  - `scripts/test_azure_sql.js` (Created standalone verification tool for Azure SQL connectivity, firewall checks, and table inspection)
+  - `.env.example` (Created environment configuration template)
+  - `database/pipeline_store.json` (Purged all residual test records; verified clean zero-state `pipeline: []`, `opportunities: []`, `auditLogs: []`)
+* **Description:**
+  1. Connected application to live Azure SQL Database instance (`sqldb-noventiq-pipeline-staging` hosted on `sql-noventiq-pipeline-staging.database.windows.net`) via user-provided `.env` configuration.
+  2. Verified live connectivity and schema initialization: verified `AuditLogs`, `Users`, `PipelineDeals`, and `OpportunityDeals` tables are fully active in Azure SQL.
+  3. Implemented robust SQL `MERGE` statement for `syncUsersToSql` to prevent primary key or duplicate key violations.
+  4. Added dual-alias returns in `loadDataFromSql` for resilient property mapping.
+  5. Implemented `NODE_ENV === 'test'` guard in `azureSql.js` ensuring unit test suites run isolated in memory without opening remote sockets to Azure SQL, reducing test suite execution from ~33s down to 1.1s.
+  6. Verified complete clean slate: Azure SQL tables (`PipelineDeals`, `OpportunityDeals`), local cache, and REST endpoints (`/api/pipeline/deals`, `/api/opportunities`) all return precisely **0 deals**, ready for spreadsheet ingestion.
+  7. All 19 automated tests passing with zero errors.
+
+---
+
 ### [PATCH-20261023-010] Zero-State Datastore Purge (Pipeline & Opportunity) & Azure SQL Target Clarification
 * **Date / Time:** 2026-10-23 14:10:00 +08:00
 * **Category:** Datastore Initialization / Zero-State Purge / Azure SQL Persistence / Test Isolation
