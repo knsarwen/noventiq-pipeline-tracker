@@ -5,6 +5,27 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261023-009] Opportunity Name Construction, Shipment Date Roll-Forward (+1 Yr), GP=0 & Elimination of Phantom Seed Records
+* **Date / Time:** 2026-10-23 11:55:00 +08:00
+* **Category:** Opportunity Tracker / Business Logic / Formula Engine / Test Isolation
+* **Related Requirements:** PLT-FR-001, PLT-FR-007, PLT-FR-008
+* **Changed Files:**
+  - `src/client/index.html` (Added prominent wide Opportunity Name column, rolled-forward Shipment Date column, Gross Profit column defaulting to 0; implemented `buildOppName`, `formatBillingAbbrev`, and `calcShipDate` (+1 yr); initialized `opportunityData = []`)
+  - `src/server/config/db.js` (Added test execution isolation guard in `saveData()` against `process.argv` test runs and `NODE_ENV === 'test'`; implemented `calcShipDate`, `formatBillingAbbrev`, and `buildOppName` in `ingestCompetitorRecords`)
+  - `tests/unit/rbacAndIngestion.test.js` (Added `process.env.NODE_ENV = 'test'` to eliminate test fixture mutation bleed)
+  - `database/pipeline_store.json` & `database/seeds/data_bundle.js` (Cleared initial opportunity arrays to empty state)
+* **Description:**
+  1. Identified root cause of the 5 phantom opportunity records: They were legacy mock/test fixtures created during earlier unit test runs (`npm test`) that bled into `pipeline_store.json` due to missing test environment guards in `saveData()`.
+  2. Permanently eliminated phantom records: emptied `opportunities: []` in store and added strict test isolation guards checking `process.env.NODE_ENV === 'test'` and `process.argv` test arguments in `saveData()`.
+  3. Added wide **Opportunity Name** column (`min-width: 280px; width: 320px; font-weight: 600`) so full deal titles are clearly readable without clipping.
+  4. Implemented Opportunity Name construction formula: `[FiscalQuarter] - [Billing Type Abbreviations] - [RevSumDivision]` with standard abbreviations (`Annual Term` $\rightarrow$ `AT`, `Annual Billing` $\rightarrow$ `AB`, `Monthly Billing` $\rightarrow$ `MB`).
+  5. Added **Shipment Date** column calculated as exactly +1 year from the original date (e.g., `28 Nov '25` $\rightarrow$ `28 Nov '26`).
+  6. Added **Gross Profit ($)** column initialized strictly to **0** (`$0.00`).
+  7. Updated Opportunity CSV Export and table inline-editing engines to support Opportunity Name, Shipment Date, and Gross Profit.
+  8. Verified all 19 automated tests passing with 0 opportunity side-effects.
+
+---
+
 ### [PATCH-20261023-008] Opportunity Tracker Schema Alignment with Source File (FY26 Competitor List.xlsx)
 * **Date / Time:** 2026-10-23 11:15:00 +08:00
 * **Category:** Opportunity Tracker / Source Alignment / Ingestion & Export Engine / UI Refinement

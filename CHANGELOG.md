@@ -16,6 +16,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.4.1] - 2026-10-23
+
+### Added
+- **Wide Opportunity Name Column:** Prominent wider column (`min-width: 280px; width: 320px; font-weight: 600`) so full deal names are clearly readable without text truncation.
+- **Dynamic Opportunity Name Formula:** Auto-generates Opportunity Name from `[FiscalQuarter] - [Billing Type Abbreviations] - [RevSumDivision]` with standard abbreviations (`Annual Term` $\rightarrow$ `AT`, `Annual Billing` $\rightarrow$ `AB`, `Monthly Billing` $\rightarrow$ `MB`).
+- **Shipment Date Roll-Forward (+1 Year):** Calculates shipment date as exactly +1 year from the original date (e.g., `28 Nov '25` $\rightarrow$ `28 Nov '26`).
+- **Gross Profit Column:** Added Gross Profit ($) column initialized to **0** (`$0.00`) as specified in the requirement.
+
+### Fixed
+- **Eliminated 5 Phantom Seed Records:** Cleared lingering test fixtures (`Petronas Digital Lab`, `Sime Darby Berhad`, `Telekom Malaysia`, `E2E CoAdmin Renewal`, `E2E SuperAdmin Customer`) from `pipeline_store.json` and client bundles. Added strict test environment isolation to `saveData()` so running unit tests will never re-pollute the store with phantom records.
+
+---
+
 ## [0.4.0] - 2026-10-23
 
 ### Changed

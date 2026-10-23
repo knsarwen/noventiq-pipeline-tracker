@@ -90,19 +90,19 @@ function loadData() {
       { id: 'APAC-1004', status: 'At Risk', shipDate: '2027-02-15', am: 'Farah Amira', ss: 'Ahmad Faiz', team: 'Lily', customer: 'Tenaga Nasional Berhad', oppName: 'Disaster Recovery Cloud Backup', stage: 'At Risk', solutionFamily: 'Business Continuity', quarter: 'Q4', revenue: 95000, cost: 76000, profit: 19000, marginPct: 20.0, remarks: 'Evaluating competitor pricing.' },
       { id: 'APAC-1005', status: 'Upside', shipDate: '2027-03-01', am: 'Azlan Shah', ss: 'Siti Sarah', team: 'Edwin', customer: 'Axiata Digital', oppName: 'Modern Workplace Collaboration Hub', stage: 'Upside', solutionFamily: 'Digital Workplace', quarter: 'Q4', revenue: 150000, cost: 120000, profit: 30000, marginPct: 20.0, remarks: 'In technical validation stage.' }
     ];
-    opportunityDeals = [
-      { id: 'OPP-5001', status: 'Open', shipDate: '2027-04-10', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', customer: 'Telekom Malaysia', oppName: 'FY27_Q4 - Standard - Software & Cloud', stage: 'Open', solutionFamily: 'Software & Cloud', quarter: 'Q4', revenue: 85000, cost: 85000, profit: 0, marginPct: 0.0, isPromoted: false, remarks: '' },
-      { id: 'OPP-5002', status: 'Open', shipDate: '2027-05-20', am: 'Farah Amira', team: 'Lily', customer: 'Sime Darby Berhad', oppName: 'FY27_Q4 - Multi-Year - Infrastructure', stage: 'Open', solutionFamily: 'Infrastructure Support', quarter: 'Q4', revenue: 110000, cost: 110000, profit: 0, marginPct: 0.0, isPromoted: false, remarks: '' }
-    ];
+    opportunityDeals = [];
     normalizeTeams(pipelineDeals);
-    normalizeTeams(opportunityDeals);
     saveData();
-    console.log('[DB] Initialized sample pilot deals for clean deployment / CI.');
+    console.log('[DB] Initialized sample pilot pipeline deals for clean deployment / CI.');
   }
 
 }
 
 function saveData() {
+  if (process.env.NODE_ENV === 'test' || process.argv.some(arg => String(arg).includes('test'))) {
+    // Keep test mutations strictly in-memory to prevent polluting persistent store
+    return;
+  }
   try {
     const dir = path.dirname(DB_FILE);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -368,29 +368,91 @@ module.exports = {
       throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest competitor files.');
     }
 
+    function formatBillingAbbrev(bt) {
+      if (!bt) return '';
+      return String(bt).trim()
+        .replace(/1YR\s*/gi, '')
+        .replace(/3YR\s*/gi, '')
+        .replace(/Annual Term/gi, 'AT')
+        .replace(/Annual Billing/gi, 'AB')
+        .replace(/Monthly Billing/gi, 'MB')
+        .replace(/Monthly Term/gi, 'MT')
+        .trim();
+    }
+
+    function calcShipDate(dateVal) {
+      if (!dateVal) return '';
+      if (typeof dateVal === 'number' || (!isNaN(dateVal) && String(dateVal).trim().length >= 4 && !String(dateVal).includes('-') && !String(dateVal).includes('/'))) {
+        const num = parseFloat(dateVal);
+        if (num > 20000 && num < 70000) {
+          const d = new Date(Math.round((num - 25569) * 86400 * 1000));
+          d.setFullYear(d.getFullYear() + 1);
+          return d.toISOString().split('T')[0];
+        }
+      }
+      const str = String(dateVal).trim();
+      const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (isoMatch) {
+        const y = parseInt(isoMatch[1], 10) + 1;
+        return `${y}-${isoMatch[2]}-${isoMatch[3]}`;
+      }
+      const cleanStr = str.replace(/'/g, '20');
+      const parsed = new Date(cleanStr);
+      if (!isNaN(parsed.getTime())) {
+        parsed.setFullYear(parsed.getFullYear() + 1);
+        const yr = parsed.getFullYear();
+        const mo = String(parsed.getMonth() + 1).padStart(2, '0');
+        const dy = String(parsed.getDate()).padStart(2, '0');
+        return `${yr}-${mo}-${dy}`;
+      }
+      return str;
+    }
+
+    function buildOppName(fq, bt, rsd, cust) {
+      const q = fq ? String(fq).trim() : '';
+      const b = formatBillingAbbrev(bt);
+      const r = rsd ? String(rsd).trim() : '';
+      const parts = [];
+      if (q) parts.push(q);
+      if (b) parts.push(b);
+      if (r) parts.push(r);
+      else if (cust) parts.push(String(cust).trim());
+      return parts.join(' - ');
+    }
+
     let importedCount = 0;
     const batchId = 'batch-' + Date.now().toString().slice(-6);
 
     records.forEach(rec => {
       const customer = String(rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.TenantName || '').trim();
       const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
+      const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || rec.fiscalQuarter || '').trim();
+      const billing = String(rec['Billing Type'] || rec.billingType || '').trim();
+      const revSumDiv = String(rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim();
+      const origEndDate = String(rec.EndDate || rec['End Date'] || rec.endDate || '').trim();
+      const shipDate = rec.shipDate || calcShipDate(origEndDate);
+      const oppName = rec.oppName || buildOppName(fq, billing, revSumDiv, customer);
 
       const newOpp = {
         id: rec.id || ('OPP-COMP-' + (opportunityDeals.length + importedCount + 100)),
-        fiscalQuarter: String(rec.FiscalQuarter || rec['Fiscal Quarter'] || rec.fiscalQuarter || '').trim(),
+        fiscalQuarter: fq,
+        oppName: oppName,
         subsidiary: String(rec.Subsidiary || rec.subsidiary || '').trim(),
-        endDate: String(rec.EndDate || rec['End Date'] || rec.endDate || '').trim(),
+        endDate: origEndDate,
+        shipDate: shipDate,
         isMpl: String(rec['Is MPL'] || rec.isMpl || '').trim(),
         distributor: String(rec.Distributor || rec.distributor || '').trim(),
         reseller: String(rec.Reseller || rec.reseller || '').trim(),
         customer: customer,
         tenantName: String(rec.TenantName || rec['Tenant Name'] || rec.tenantName || '').trim(),
         am: String(rec.AM || rec.Owner || rec.am || '').trim(),
-        revSumDivision: String(rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim(),
+        revSumDivision: revSumDiv,
         segment: String(rec.Segment || rec.segment || '').trim(),
-        billingType: String(rec['Billing Type'] || rec.billingType || '').trim(),
+        billingType: billing,
         dealTranche: String(rec['Deal $ Tranche'] || rec.dealTranche || '').trim(),
         revenue: rev,
+        profit: 0,
+        marginPct: 0,
         seats: rec.Seats !== undefined ? rec.Seats : (rec.seats !== undefined ? rec.seats : ''),
         copilotEligible: String(rec['Copilot Eligible'] || rec.copilotEligible || '').trim(),
         stage: rec.stage || 'Open',

@@ -1094,8 +1094,10 @@
               <thead>
                 <tr>
                   <th><div class="th-flex"><span>Fiscal Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'fiscalQuarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width: 280px;"><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Subsidiary</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'subsidiary')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>End Date</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'endDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Shipment Date</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Is MPL</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'isMpl')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Distributor</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'distributor')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Reseller</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'reseller')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -1107,6 +1109,7 @@
                   <th><div class="th-flex"><span>Billing Type</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'billingType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Deal $ Tranche</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'dealTranche')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Gross Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Seats</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'seats')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Copilot Eligible</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'copilotEligible')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:center;">Promote</th>
@@ -1411,7 +1414,7 @@
 
     // Datasets
     let pipelineData = (window.AppBundle && window.AppBundle.rawOpportunityData) ? [...window.AppBundle.rawOpportunityData] : [];
-    let opportunityData = (window.AppBundle && window.AppBundle.pipelineInitialData) ? [...window.AppBundle.pipelineInitialData] : [];
+    let opportunityData = [];
 
     // Verified Noventiq Account Manager to Team Mapping from Official Dataset
     function getTeamForAM(am) {
@@ -1474,7 +1477,7 @@
           if (pipeRes && pipeRes.data && pipeRes.data.length > 0) {
             pipelineData = pipeRes.data;
           }
-          if (oppRes && oppRes.data && oppRes.data.length > 0) {
+          if (oppRes && Array.isArray(oppRes.data)) {
             opportunityData = oppRes.data;
           }
           populateDynamicFilterDropdowns();
@@ -2092,8 +2095,10 @@
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.fiscalQuarter)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'fiscalQuarter', this.value)" style="width:75px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="min-width:280px; width:320px; font-weight:600; color:var(--nv-navy);" title="${safeVal(item.oppName)}"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.subsidiary)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'subsidiary', this.value)" style="width:90px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.endDate)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'endDate', this.value)" style="width:85px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.shipDate)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:85px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.isMpl)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'isMpl', this.value)" style="width:60px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.distributor)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'distributor', this.value)" style="width:105px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.reseller)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'reseller', this.value)" style="width:115px;"></td>
@@ -2105,6 +2110,7 @@
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.billingType)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'billingType', this.value)" style="width:120px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.dealTranche)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'dealTranche', this.value)" style="width:90px;"></td>
           <td style="text-align:right;">$<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${item.revenue !== undefined && item.revenue !== null && item.revenue !== '' ? item.revenue : ''}" placeholder="0" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:85px; text-align:right; font-weight:600;"></td>
+          <td style="text-align:right;">$<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${item.profit !== undefined && item.profit !== null && item.profit !== '' ? item.profit : 0}" placeholder="0" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right;"></td>
           <td style="text-align:right;"><input type="number" class="inline-edit-input" ${dis} value="${item.seats !== undefined && item.seats !== null && item.seats !== '' ? item.seats : ''}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'seats', this.value)" style="width:65px; text-align:right;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.copilotEligible)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'copilotEligible', this.value)" style="width:80px;"></td>
           <td style="text-align:center;">${promoteButtonHtml}</td>
@@ -2470,6 +2476,58 @@
           let added = 0;
           const oppsToIngest = [];
 
+          function formatBillingAbbrev(bt) {
+            if (!bt) return '';
+            return String(bt).trim()
+              .replace(/1YR\s*/gi, '')
+              .replace(/3YR\s*/gi, '')
+              .replace(/Annual Term/gi, 'AT')
+              .replace(/Annual Billing/gi, 'AB')
+              .replace(/Monthly Billing/gi, 'MB')
+              .replace(/Monthly Term/gi, 'MT')
+              .trim();
+          }
+
+          function calcShipDate(dateVal) {
+            if (!dateVal) return '';
+            if (typeof dateVal === 'number' || (!isNaN(dateVal) && String(dateVal).trim().length >= 4 && !String(dateVal).includes('-') && !String(dateVal).includes('/'))) {
+              const num = parseFloat(dateVal);
+              if (num > 20000 && num < 70000) {
+                const d = new Date(Math.round((num - 25569) * 86400 * 1000));
+                d.setFullYear(d.getFullYear() + 1);
+                return d.toISOString().split('T')[0];
+              }
+            }
+            const str = String(dateVal).trim();
+            const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (isoMatch) {
+              const y = parseInt(isoMatch[1], 10) + 1;
+              return `${y}-${isoMatch[2]}-${isoMatch[3]}`;
+            }
+            const cleanStr = str.replace(/'/g, '20');
+            const parsed = new Date(cleanStr);
+            if (!isNaN(parsed.getTime())) {
+              parsed.setFullYear(parsed.getFullYear() + 1);
+              const yr = parsed.getFullYear();
+              const mo = String(parsed.getMonth() + 1).padStart(2, '0');
+              const dy = String(parsed.getDate()).padStart(2, '0');
+              return `${yr}-${mo}-${dy}`;
+            }
+            return str;
+          }
+
+          function buildOppName(fq, bt, rsd, cust) {
+            const q = fq ? String(fq).trim() : '';
+            const b = formatBillingAbbrev(bt);
+            const r = rsd ? String(rsd).trim() : '';
+            const parts = [];
+            if (q) parts.push(q);
+            if (b) parts.push(b);
+            if (r) parts.push(r);
+            else if (cust) parts.push(String(cust).trim());
+            return parts.join(' - ');
+          }
+
           rawJson.forEach((rawR, idx) => {
             const r = {};
             for (const k in rawR) {
@@ -2479,22 +2537,34 @@
             // Skip empty spacer rows if any (must have at least one identifying property)
             if (!r['FiscalQuarter'] && !r['Customer'] && !r['TenantName'] && !r['AM'] && !r['Revenue']) return;
 
+            const fq = r['FiscalQuarter'] !== undefined && r['FiscalQuarter'] !== null ? String(r['FiscalQuarter']).trim() : '';
+            const billing = r['Billing Type'] !== undefined && r['Billing Type'] !== null ? String(r['Billing Type']).trim() : '';
+            const revDiv = r['RevSumDivision'] !== undefined && r['RevSumDivision'] !== null ? String(r['RevSumDivision']).trim() : '';
+            const cust = r['Customer'] !== undefined && r['Customer'] !== null ? String(r['Customer']).trim() : '';
+            const origEndDate = formatExcelDate(r['EndDate']);
+            const shipDate = calcShipDate(r['EndDate']) || calcShipDate(origEndDate);
+            const oppName = buildOppName(fq, billing, revDiv, cust);
+
             const oppObj = {
               id: 'OPP-' + (opportunityData.length + added + 1000),
-              fiscalQuarter: r['FiscalQuarter'] !== undefined && r['FiscalQuarter'] !== null ? String(r['FiscalQuarter']).trim() : '',
+              fiscalQuarter: fq,
+              oppName: oppName,
               subsidiary: r['Subsidiary'] !== undefined && r['Subsidiary'] !== null ? String(r['Subsidiary']).trim() : '',
-              endDate: formatExcelDate(r['EndDate']),
+              endDate: origEndDate,
+              shipDate: shipDate,
               isMpl: r['Is MPL'] !== undefined && r['Is MPL'] !== null ? String(r['Is MPL']).trim() : '',
               distributor: r['Distributor'] !== undefined && r['Distributor'] !== null ? String(r['Distributor']).trim() : '',
               reseller: r['Reseller'] !== undefined && r['Reseller'] !== null ? String(r['Reseller']).trim() : '',
-              customer: r['Customer'] !== undefined && r['Customer'] !== null ? String(r['Customer']).trim() : '',
+              customer: cust,
               tenantName: r['TenantName'] !== undefined && r['TenantName'] !== null ? String(r['TenantName']).trim() : '',
               am: r['AM'] !== undefined && r['AM'] !== null ? String(r['AM']).trim() : '',
-              revSumDivision: r['RevSumDivision'] !== undefined && r['RevSumDivision'] !== null ? String(r['RevSumDivision']).trim() : '',
+              revSumDivision: revDiv,
               segment: r['Segment'] !== undefined && r['Segment'] !== null ? String(r['Segment']).trim() : '',
-              billingType: r['Billing Type'] !== undefined && r['Billing Type'] !== null ? String(r['Billing Type']).trim() : '',
+              billingType: billing,
               dealTranche: r['Deal $ Tranche'] !== undefined && r['Deal $ Tranche'] !== null ? String(r['Deal $ Tranche']).trim() : '',
               revenue: r['Revenue'] !== undefined && r['Revenue'] !== null && r['Revenue'] !== '' ? (parseFloat(r['Revenue']) || 0) : 0,
+              profit: 0,
+              marginPct: 0,
               seats: r['Seats'] !== undefined && r['Seats'] !== null && r['Seats'] !== '' ? (parseInt(r['Seats']) || 0) : '',
               copilotEligible: r['Copilot Eligible'] !== undefined && r['Copilot Eligible'] !== null ? String(r['Copilot Eligible']).trim() : '',
               stage: 'Open'
@@ -2972,8 +3042,10 @@
       if (tracker === 'opportunity') {
         const headers = [
           'FiscalQuarter',
+          'OpportunityName',
           'Subsidiary',
           'EndDate',
+          'ShipDate',
           'Is MPL',
           'Distributor',
           'Reseller',
@@ -2985,6 +3057,7 @@
           'Billing Type',
           'Deal $ Tranche',
           'Revenue',
+          'GrossProfit',
           'Seats',
           'Copilot Eligible'
         ];
@@ -2992,8 +3065,10 @@
         filteredOpportunity.forEach(i => {
           csv += [
             `"${(i.fiscalQuarter || '').replace(/"/g, '""')}"`,
+            `"${(i.oppName || '').replace(/"/g, '""')}"`,
             `"${(i.subsidiary || '').replace(/"/g, '""')}"`,
             `"${(i.endDate || '').replace(/"/g, '""')}"`,
+            `"${(i.shipDate || '').replace(/"/g, '""')}"`,
             `"${(i.isMpl || '').replace(/"/g, '""')}"`,
             `"${(i.distributor || '').replace(/"/g, '""')}"`,
             `"${(i.reseller || '').replace(/"/g, '""')}"`,
@@ -3005,6 +3080,7 @@
             `"${(i.billingType || '').replace(/"/g, '""')}"`,
             `"${(i.dealTranche || '').replace(/"/g, '""')}"`,
             i.revenue !== undefined && i.revenue !== null ? i.revenue : 0,
+            i.profit !== undefined && i.profit !== null ? i.profit : 0,
             i.seats !== undefined && i.seats !== null ? i.seats : '',
             `"${(i.copilotEligible || '').replace(/"/g, '""')}"`
           ].join(",") + "\n";
