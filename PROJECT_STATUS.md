@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261023-009` (fix(opportunity): add wide Opportunity Name, rolled shipment date (+1 yr) and GP=0; eliminate test bleed)
+* **Active Git Commit:** `PATCH-20261023-010` (fix(datastore): zero-state datastore purge across pipeline and opportunity; azure sql alignment)
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Opportunity Tracker equipped with wide Opportunity Name, rolled-forward Shipment Date (+1 yr), GP=0; phantom seed data eliminated; 19/19 unit tests passing. |
+| **Overall Health** | 🟢 **GREEN** | Pipeline & Opportunity Trackers purged to clean zero-state (0 deals); auto-reseeding removed; Azure SQL schema updated; 19/19 unit tests passing. |
 | **Active Gate** | **GATE 3 (PASSED)** $\rightarrow$ **GATE 4** | Local backend, RBAC, and Phase 2 ingestion fully operational; ready for Azure infrastructure deployment. |
 | **External Dependency** | 🟡 **PENDING IT** | Entra ID App Registration & Resource Group access ticket submitted to Noventiq Helpdesk. |
 

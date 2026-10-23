@@ -5,6 +5,25 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261023-010] Zero-State Datastore Purge (Pipeline & Opportunity) & Azure SQL Target Clarification
+* **Date / Time:** 2026-10-23 14:10:00 +08:00
+* **Category:** Datastore Initialization / Zero-State Purge / Azure SQL Persistence / Test Isolation
+* **Related Requirements:** PLT-FR-001, PLT-FR-007, PLT-FR-008, TRD-ARC-003
+* **Changed Files:**
+  - `src/server/config/db.js` (Removed legacy auto-reseeding of mock/pilot deals in `loadData`; verified clean zero-state initialization `pipeline: []`, `opportunities: []`)
+  - `src/server/config/azureSql.js` (Updated `OpportunityDeals` SQL schema to mirror all 22 tracker attributes including `fiscalQuarter`, `oppName`, `shipDate`, `revenue`, `profit`, `seats`, `copilotEligible`)
+  - `src/client/index.html` (Removed `<script src="data_bundle.js">` script tag; initialized `pipelineData = []` and `opportunityData = []`; verified direct API array binding)
+  - `database/pipeline_store.json` & `database/seeds/data_bundle.js` (Purged all 1,673 pipeline deals and mock arrays to clean `[]`)
+  - `tests/unit/e2eRbacEndpoints.test.js` & `tests/unit/rbacAndIngestion.test.js` (Isolated test deals strictly to in-memory runtime fixtures)
+* **Description:**
+  1. Addressed user request regarding data visibility: both Pipeline Tracker and Opportunity Tracker have been thoroughly wiped clean to 0 records so the user can ingest fresh files without interference from pre-existing or mock records.
+  2. Fixed root cause of automatic deal re-seeding: `loadData()` previously repopulated pilot deals whenever `pipelineDeals.length === 0`. Removed this fallback so clean state remains strictly 0.
+  3. Removed `data_bundle.js` dependency from `index.html` and reset bundle arrays to `[]`.
+  4. Clarified database architecture: Confirmed that **Azure SQL Database** is the true enterprise target persistence layer. The JSON file was only a temporary offline local development fallback used while awaiting corporate IT cloud resource provisioning. Updated `azureSql.js` schema to ensure direct persistence when `AZURE_SQL_CONNECTIONSTRING` is active.
+  5. Verified all 19 automated tests passing with zero database pollution.
+
+---
+
 ### [PATCH-20261023-009] Opportunity Name Construction, Shipment Date Roll-Forward (+1 Yr), GP=0 & Elimination of Phantom Seed Records
 * **Date / Time:** 2026-10-23 11:55:00 +08:00
 * **Category:** Opportunity Tracker / Business Logic / Formula Engine / Test Isolation

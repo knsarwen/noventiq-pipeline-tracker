@@ -64,26 +64,37 @@ async function initSchema(p) {
       );
     `);
 
-    // 3. Opportunity Deals Table
+    // 3. Opportunity Deals Table (Competitor Renewal Pipeline)
     await p.request().query(`
       IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='OpportunityDeals' and xtype='U')
       CREATE TABLE OpportunityDeals (
         id NVARCHAR(50) PRIMARY KEY,
-        status NVARCHAR(50),
-        shipDate NVARCHAR(50),
-        am NVARCHAR(255),
-        team NVARCHAR(50),
-        customer NVARCHAR(255),
+        fiscalQuarter NVARCHAR(50),
         oppName NVARCHAR(500),
-        stage NVARCHAR(100),
-        solutionFamily NVARCHAR(100),
-        quarter NVARCHAR(50),
-        revenue FLOAT DEFAULT 0,
-        cost FLOAT DEFAULT 0,
-        profit FLOAT DEFAULT 0,
-        marginPct FLOAT DEFAULT 0,
+        subsidiary NVARCHAR(100),
+        endDate NVARCHAR(50),
+        shipDate NVARCHAR(50),
+        isMpl NVARCHAR(50),
+        distributor NVARCHAR(100),
+        reseller NVARCHAR(100),
+        customer NVARCHAR(255),
+        tenantName NVARCHAR(255),
+        am NVARCHAR(255),
+        revSumDivision NVARCHAR(255),
+        segment NVARCHAR(100),
+        billingType NVARCHAR(100),
+        dealTranche NVARCHAR(50),
+        revenue DECIMAL(18,2) DEFAULT 0.00,
+        profit DECIMAL(18,2) DEFAULT 0.00,
+        marginPct DECIMAL(5,2) DEFAULT 0.00,
+        seats NVARCHAR(50),
+        copilotEligible NVARCHAR(50),
+        stage NVARCHAR(100) DEFAULT 'Open',
+        status NVARCHAR(50) DEFAULT 'Open',
         isPromoted BIT DEFAULT 0,
+        importBatchId NVARCHAR(50),
         remarks NVARCHAR(MAX),
+        createdAt DATETIME2 DEFAULT SYSUTCDATETIME(),
         updatedAt DATETIME2 DEFAULT SYSUTCDATETIME()
       );
     `);

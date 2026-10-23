@@ -322,9 +322,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- Preloaded Data Bundle -->
-  <script src="data_bundle.js"></script>
-
   <style>
     :root {
       /* Noventiq Corporate Palette */
@@ -1412,8 +1409,8 @@
       Chart.register(ChartDataLabels);
     }
 
-    // Datasets
-    let pipelineData = (window.AppBundle && window.AppBundle.rawOpportunityData) ? [...window.AppBundle.rawOpportunityData] : [];
+    // Datasets (Initialized strictly empty for clean upload)
+    let pipelineData = [];
     let opportunityData = [];
 
     // Verified Noventiq Account Manager to Team Mapping from Official Dataset
@@ -1474,7 +1471,7 @@
           fetch('/api/pipeline/deals?view=all').then(r => r.json()).catch(() => null),
           fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null)
         ]).then(([pipeRes, oppRes]) => {
-          if (pipeRes && pipeRes.data && pipeRes.data.length > 0) {
+          if (pipeRes && Array.isArray(pipeRes.data)) {
             pipelineData = pipeRes.data;
           }
           if (oppRes && Array.isArray(oppRes.data)) {

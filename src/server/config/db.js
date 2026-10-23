@@ -53,49 +53,20 @@ function loadData() {
         }
       });
 
-      if (pipelineDeals.length > 0) {
-        console.log(`[DB] Loaded ${pipelineDeals.length} pipeline deals, ${opportunityDeals.length} opportunities, and ${users.length} users.`);
-        return;
-      }
+      console.log(`[DB] Loaded ${pipelineDeals.length} pipeline deals, ${opportunityDeals.length} opportunities, and ${users.length} users.`);
+      return;
     } catch (e) {
-      console.error('[DB] Error loading store, falling back to seed file:', e.message);
+      console.error('[DB] Error loading store:', e.message);
     }
   }
 
-  // Pre-seed from seed file
+  // Clean initial state (0 deals, 0 opportunities)
   users = [...DEFAULT_USERS];
-  if (fs.existsSync(SEED_FILE)) {
-    try {
-      const code = fs.readFileSync(SEED_FILE, 'utf8');
-      const window = {};
-      eval(code);
-      if (window.AppBundle) {
-        pipelineDeals = window.AppBundle.rawOpportunityData || [];
-        opportunityDeals = window.AppBundle.pipelineInitialData || [];
-        normalizeTeams(pipelineDeals);
-        normalizeTeams(opportunityDeals);
-        saveData();
-        console.log(`[DB] Seeded ${pipelineDeals.length} pipeline deals, ${opportunityDeals.length} opportunities, and ${users.length} users.`);
-      }
-    } catch (err) {
-      console.error('[DB] Failed to parse seed file:', err.message);
-    }
-  }
-  // If no store or seed file exists (e.g. CI runner or clean deployment), initialize sample pilot deals
-  if (pipelineDeals.length === 0) {
-    pipelineDeals = [
-      { id: 'APAC-1001', status: 'Committed', shipDate: '2026-11-15', am: 'Muhammad Syafiq Mahadzir', ss: 'Nurul Huda', team: 'Eddie', customer: 'Petronas Digital', oppName: 'M365 E5 Security Suite', stage: 'Committed', solutionFamily: 'Cybersecurity', quarter: 'Q3', revenue: 120000, cost: 95000, profit: 25000, marginPct: 20.8, remarks: 'Confirmed deal with customer lead.' },
-      { id: 'APAC-1002', status: 'Committed', shipDate: '2026-12-01', am: 'Muhammad Syafiq Mahadzir', ss: 'Ahmad Faiz', team: 'Eddie', customer: 'Maybank Berhad', oppName: 'Azure Cloud Infrastructure Modernization', stage: 'Committed', solutionFamily: 'Azure Cloud', quarter: 'Q3', revenue: 250000, cost: 200000, profit: 50000, marginPct: 20.0, remarks: 'Contract awaiting final sign-off.' },
-      { id: 'APAC-1003', status: 'Committed', shipDate: '2027-01-10', am: 'Farah Amira', ss: 'Nurul Huda', team: 'Lily', customer: 'CIMB Bank', oppName: 'Enterprise SQL Support Services', stage: 'Committed', solutionFamily: 'Infrastructure Support', quarter: 'Q4', revenue: 180000, cost: 144000, profit: 36000, marginPct: 20.0, remarks: 'Multi-year renewal confirmed.' },
-      { id: 'APAC-1004', status: 'At Risk', shipDate: '2027-02-15', am: 'Farah Amira', ss: 'Ahmad Faiz', team: 'Lily', customer: 'Tenaga Nasional Berhad', oppName: 'Disaster Recovery Cloud Backup', stage: 'At Risk', solutionFamily: 'Business Continuity', quarter: 'Q4', revenue: 95000, cost: 76000, profit: 19000, marginPct: 20.0, remarks: 'Evaluating competitor pricing.' },
-      { id: 'APAC-1005', status: 'Upside', shipDate: '2027-03-01', am: 'Azlan Shah', ss: 'Siti Sarah', team: 'Edwin', customer: 'Axiata Digital', oppName: 'Modern Workplace Collaboration Hub', stage: 'Upside', solutionFamily: 'Digital Workplace', quarter: 'Q4', revenue: 150000, cost: 120000, profit: 30000, marginPct: 20.0, remarks: 'In technical validation stage.' }
-    ];
-    opportunityDeals = [];
-    normalizeTeams(pipelineDeals);
-    saveData();
-    console.log('[DB] Initialized sample pilot pipeline deals for clean deployment / CI.');
-  }
-
+  pipelineDeals = [];
+  opportunityDeals = [];
+  auditLogs = [];
+  saveData();
+  console.log('[DB] Initialized clean datastore (0 pipeline deals, 0 opportunities, 8 default users).');
 }
 
 function saveData() {

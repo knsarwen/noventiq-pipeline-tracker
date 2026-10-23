@@ -16,6 +16,10 @@ const viewer = db.getUserByEmail('viewer@noventiq.com');
 const eddieSyafiqDeal = { id: 'D-EDDIE-1', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', revenue: 50000, profit: 10000, remarks: '' };
 const lilyDeals = { id: 'D-LILY-1', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000, remarks: '' };
 
+// Seed in-memory test deals for scoped assertions
+db.getAllPipelineDeals().length = 0;
+db.getAllPipelineDeals().push(eddieSyafiqDeal, lilyDeals);
+
 test('RBAC - Super Admin has Full Control across all deals and remarks', () => {
   assert.ok(superAdmin);
   assert.equal(db.canUserManageUsers(superAdmin), true);

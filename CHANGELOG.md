@@ -16,6 +16,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.4.2] - 2026-10-23
+
+### Changed
+- **Zero-State Datastore Purge:** Thoroughly purged all 1,673 legacy pipeline deals and opportunity mock records from `database/pipeline_store.json`, `data_bundle.js`, and `index.html`. Both Pipeline Tracker and Opportunity Tracker now start in a completely clean 0-record state ready for fresh user ingestion.
+- **Removed Deal Auto-Reseeding:** Removed the fallback mechanism that repopulated mock pilot deals upon discovering an empty datastore. Clean state is now strictly preserved.
+- **Removed Bundle Script Dependency:** Removed `<script src="data_bundle.js">` from `index.html`.
+
+### Fixed
+- **Test Scoping Isolation:** Isolated test assertions in `e2eRbacEndpoints.test.js` and `rbacAndIngestion.test.js` using runtime in-memory fixtures so `npm test` never writes records to the persistent store.
+
+---
+
 ## [0.4.1] - 2026-10-23
 
 ### Added
