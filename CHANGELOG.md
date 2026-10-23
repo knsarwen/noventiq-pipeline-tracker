@@ -16,6 +16,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.4.0] - 2026-10-23
+
+### Changed
+- Aligned Opportunity Tracker columns strictly with the 16 exact columns from source spreadsheet `FY26 Competitor List.xlsx`:
+  1) `FiscalQuarter`, 2) `Subsidiary`, 3) `EndDate`, 4) `Is MPL`, 5) `Distributor`, 6) `Reseller`, 7) `Customer`, 8) `TenantName`, 9) `AM`, 10) `RevSumDivision`, 11) `Segment`, 12) `Billing Type`, 13) `Deal $ Tranche`, 14) `Revenue ($)`, 15) `Seats`, 16) `Copilot Eligible`, plus action column `Promote` (Confirm).
+- Completely removed synthetic/fabricated columns (`Ship Date`, `Solution Sales`, `Team`, `Opportunity Name`, `Solution Family`, `Gross Profit`, `Margin %`) from Opportunity Tracker.
+- Updated Opportunity Tracker KPI cards to report Total Opportunities, Total Revenue, Total Tracked Seats, and Copilot Eligible Opportunities.
+- Updated CSV Export for Opportunity Tracker to match the exact 16-column format.
+- Added Excel date serial converter (`formatExcelDate`) so serial dates (e.g. 45768) convert faithfully to `YYYY-MM-DD`.
+- Updated promotion engine to map 16 opportunity fields cleanly into Pipeline Tracker deals.
+
+---
+
 ## [0.3.0] - 2026-10-21
 
 ### Added

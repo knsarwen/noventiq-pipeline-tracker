@@ -995,24 +995,24 @@
         <!-- Opportunity KPI Cards -->
         <div class="kpi-grid">
           <div class="kpi-card">
-            <div class="kpi-label">Total Opportunity Pipeline</div>
-            <div class="kpi-val" id="opp-kpi-count">10 Deals</div>
+            <div class="kpi-label">Total Opportunities</div>
+            <div class="kpi-val" id="opp-kpi-count">0 Deals</div>
             <div class="kpi-detail"><i data-lucide="layers" style="color:var(--nv-blue-dark); width:13px;"></i> Qualified Prospect Deals</div>
           </div>
           <div class="kpi-card cyan">
-            <div class="kpi-label">Expected Revenue</div>
-            <div class="kpi-val" id="opp-kpi-rev">$1.70M</div>
+            <div class="kpi-label">Total Opportunity Revenue</div>
+            <div class="kpi-val" id="opp-kpi-rev">$0.00</div>
             <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Potential Opportunity Value</div>
           </div>
           <div class="kpi-card orange">
-            <div class="kpi-label">Expected Gross Profit</div>
-            <div class="kpi-val" id="opp-kpi-gp">$460.0K</div>
-            <div class="kpi-detail"><i data-lucide="dollar-sign" style="width:13px;"></i> Projected Margin</div>
+            <div class="kpi-label">Total Tracked Seats</div>
+            <div class="kpi-val" id="opp-kpi-seats">0 Seats</div>
+            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Total License Seats</div>
           </div>
           <div class="kpi-card green">
-            <div class="kpi-label">Average Margin %</div>
-            <div class="kpi-val" id="opp-kpi-margin">27.05%</div>
-            <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Blended Opportunity Margin</div>
+            <div class="kpi-label">Copilot Eligible Opportunities</div>
+            <div class="kpi-val" id="opp-kpi-copilot">0 Deals</div>
+            <div class="kpi-detail"><i data-lucide="sparkles" style="width:13px;"></i> Copilot Enabled Accounts</div>
           </div>
         </div>
 
@@ -1080,9 +1080,11 @@
               <button class="btn btn-outline" onclick="resetColumnFilters('opportunity')" style="font-size:11px; padding:3px 8px;">Clear Column Filters</button>
               <select id="sort-select-opportunity" class="select-input" onchange="handleSortChange('opportunity')">
                 <option value="revenue-desc">Sort: Highest Revenue ($)</option>
-                <option value="profit-desc">Sort: Highest Gross Profit ($)</option>
+                <option value="revenue-asc">Sort: Lowest Revenue ($)</option>
                 <option value="customer-asc">Sort: Customer (A-Z)</option>
-                <option value="shipDate-asc">Sort: Ship Date (Earliest)</option>
+                <option value="endDate-asc">Sort: End Date (Earliest)</option>
+                <option value="seats-desc">Sort: Most Seats</option>
+                <option value="fiscalQuarter-asc">Sort: Fiscal Quarter (Ascending)</option>
               </select>
             </div>
           </div>
@@ -1091,20 +1093,22 @@
             <table class="grid-table" id="opportunity-data-table">
               <thead>
                 <tr>
-                  <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>ID</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Ship Date</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Owner / AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="background:#f0f7ff;"><div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Team</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Solution Sales (SS)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'ss')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Customer Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Stage / Commit</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'stage')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Solution Family</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Fiscal Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'fiscalQuarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Subsidiary</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'subsidiary')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>End Date</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'endDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Is MPL</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'isMpl')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Distributor</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'distributor')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Reseller</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'reseller')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Customer</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Tenant Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'tenantName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>RevSum Division</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'revSumDivision')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Segment</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'segment')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Billing Type</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'billingType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Deal $ Tranche</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'dealTranche')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Seats</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'seats')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Copilot Eligible</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'copilotEligible')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:center;">Promote</th>
                 </tr>
               </thead>
@@ -1287,61 +1291,88 @@
         <button onclick="closeAddOpportunityModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
       </div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
-        <div>
-          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Customer Name</label>
-          <input type="text" id="opp-new-cust" class="text-input" placeholder="e.g. Tenaga Nasional Berhad" style="width:100%; margin-top:3px;">
-        </div>
-        <div>
-          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Opportunity Name</label>
-          <input type="text" id="opp-new-title" class="text-input" placeholder="e.g. FY27_Q3 - AT w/ AB - M365 Security" style="width:100%; margin-top:3px;">
-        </div>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
           <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Stage</label>
-            <select id="opp-new-stage" class="select-input" style="width:100%; margin-top:3px;">
-              <option value="Open">Open</option>
-              <option value="Committed at Risk">Committed at Risk</option>
-              <option value="Committed">Committed</option>
-              <option value="Confirmed">Confirmed</option>
-            </select>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Customer</label>
+            <input type="text" id="opp-new-cust" class="text-input" placeholder="Customer Name" style="width:100%; margin-top:3px;">
           </div>
           <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Quarter</label>
-            <select id="opp-new-quarter" class="select-input" style="width:100%; margin-top:3px;">
-              <option value="Q1">Q1</option>
-              <option value="Q2">Q2</option>
-              <option value="Q3" selected>Q3</option>
-              <option value="Q4">Q4</option>
-            </select>
-          </div>
-        </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-          <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Revenue ($)</label>
-            <input type="number" id="opp-new-rev" class="text-input" placeholder="120000" style="width:100%; margin-top:3px;">
-          </div>
-          <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Gross Profit ($)</label>
-            <input type="number" id="opp-new-gp" class="text-input" placeholder="30000" style="width:100%; margin-top:3px;">
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Tenant Name</label>
+            <input type="text" id="opp-new-tenant" class="text-input" placeholder="Tenant Name" style="width:100%; margin-top:3px;">
           </div>
         </div>
         <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
           <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Team</label>
-            <select id="opp-new-team" class="select-input" style="width:100%; margin-top:3px;">
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Fiscal Quarter</label>
+            <input type="text" id="opp-new-quarter" class="text-input" placeholder="e.g. FY26_Q1" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Subsidiary</label>
+            <input type="text" id="opp-new-sub" class="text-input" value="Malaysia" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">End Date</label>
+            <input type="date" id="opp-new-enddate" class="text-input" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Is MPL</label>
+            <select id="opp-new-ismpl" class="select-input" style="width:100%; margin-top:3px;">
               <option value="">-</option>
-              <option value="Eddie">Eddie</option>
-              <option value="Lily">Lily</option>
-              <option value="Edwin">Edwin</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
             </select>
           </div>
           <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Owner / AM</label>
-            <input type="text" id="opp-new-am" class="text-input" placeholder="-" style="width:100%; margin-top:3px;">
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Distributor</label>
+            <input type="text" id="opp-new-dist" class="text-input" placeholder="Distributor" style="width:100%; margin-top:3px;">
           </div>
           <div>
-            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Solution Sales</label>
-            <input type="text" id="opp-new-ss" class="text-input" placeholder="-" style="width:100%; margin-top:3px;">
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Reseller</label>
+            <input type="text" id="opp-new-reseller" class="text-input" placeholder="Reseller" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">AM (Account Manager)</label>
+            <input type="text" id="opp-new-am" class="text-input" placeholder="AM Name" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">RevSum Division</label>
+            <input type="text" id="opp-new-revsum" class="text-input" placeholder="e.g. Modern Work" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Segment</label>
+            <input type="text" id="opp-new-segment" class="text-input" placeholder="e.g. SMB" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Billing Type</label>
+            <input type="text" id="opp-new-billing" class="text-input" placeholder="Billing Type" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Deal $ Tranche</label>
+            <input type="text" id="opp-new-tranche" class="text-input" placeholder="e.g. 50k+" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Revenue ($)</label>
+            <input type="number" step="0.01" id="opp-new-rev" class="text-input" placeholder="0.00" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Seats</label>
+            <input type="number" id="opp-new-seats" class="text-input" placeholder="0" style="width:100%; margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Copilot Eligible</label>
+            <select id="opp-new-copilot" class="select-input" style="width:100%; margin-top:3px;">
+              <option value="">-</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
           </div>
         </div>
       </div>
@@ -1434,6 +1465,23 @@
       lucide.createIcons();
       applyGlobalFilters();
 
+      // If served via HTTP, synchronize with server datastore
+      if (window.location.protocol.startsWith('http')) {
+        Promise.all([
+          fetch('/api/pipeline/deals?view=all').then(r => r.json()).catch(() => null),
+          fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null)
+        ]).then(([pipeRes, oppRes]) => {
+          if (pipeRes && pipeRes.data && pipeRes.data.length > 0) {
+            pipelineData = pipeRes.data;
+          }
+          if (oppRes && oppRes.data && oppRes.data.length > 0) {
+            opportunityData = oppRes.data;
+          }
+          populateDynamicFilterDropdowns();
+          applyGlobalFilters();
+        });
+      }
+
       document.addEventListener('click', (e) => {
         if (!e.target.closest('.filter-dropdown')) {
           document.querySelectorAll('.filter-menu').forEach(m => m.classList.remove('show'));
@@ -1520,11 +1568,12 @@
       }
       document.getElementById('menu-ss').innerHTML = ssHtml;
 
-      // Quarter Filter (Dynamically populated from data so Q1'28, Q2'28 etc. are automatically included)
+      // Quarter Filter (Dynamically populated from data so Q1'28, FY26_Q1 etc. are automatically included)
       const qSet = new Set();
       let hasEmptyQ = false;
       activeData.forEach(i => {
-        if (i.quarter && i.quarter.trim()) qSet.add(i.quarter.trim());
+        const qVal = (i.quarter || i.fiscalQuarter || '').trim();
+        if (qVal) qSet.add(qVal);
         else hasEmptyQ = true;
       });
       const qs = Array.from(qSet).sort();
@@ -1542,7 +1591,8 @@
       const teamSet = new Set(['Eddie', 'Lily', 'Edwin']);
       let hasEmptyTeam = false;
       activeData.forEach(i => {
-        if (i.team && i.team.trim()) teamSet.add(i.team.trim());
+        const tVal = (i.team || getTeamForAM(i.am) || '').trim();
+        if (tVal) teamSet.add(tVal);
         else hasEmptyTeam = true;
       });
       let teamHtml = Array.from(teamSet).map(tm => `
@@ -1553,11 +1603,12 @@
       }
       document.getElementById('menu-team').innerHTML = teamHtml;
 
-      // Solution Family Filter
+      // Solution Family Filter (or RevSumDivision)
       const famSet = new Set();
       let hasEmptyFam = false;
       activeData.forEach(i => {
-        if (i.solutionFamily && i.solutionFamily.trim()) famSet.add(i.solutionFamily.trim());
+        const fVal = (i.solutionFamily || i.revSumDivision || '').trim();
+        if (fVal) famSet.add(fVal);
         else hasEmptyFam = true;
       });
       const fams = Array.from(famSet).sort();
@@ -1634,33 +1685,47 @@
               if ((item.am || '').toLowerCase() !== uAM) return false;
             }
           }
-          if (!isAllAM && !ams.includes(item.am)) return false;
-          if (!isAllSS && !sss.includes(item.ss)) return false;
-          if (!isAllQuarters && !quarters.includes(item.quarter)) return false;
-          if (!isAllTeams && !teams.includes(item.team)) return false;
+          if (!isAllAM && !ams.includes(item.am || '')) return false;
 
-          if (!isAllCommits && commits.length > 0) {
-            const stLower = (item.stage || '').toLowerCase();
-            const match = commits.some(c => {
-              const cl = c.toLowerCase();
-              if (cl.includes('risk')) return stLower.includes('risk');
-              if (cl === 'committed') return stLower === 'committed';
-              if (cl.includes('upside')) return stLower.includes('upside');
-              if (cl.includes('uncommitted') || cl === 'open') return stLower.includes('uncommitted') || stLower === 'open';
-              return stLower === cl;
-            });
-            if (!match) return false;
+          if (trackerKey === 'pipeline') {
+            if (!isAllSS && !sss.includes(item.ss || '')) return false;
+            if (!isAllQuarters && !quarters.includes(item.quarter || '')) return false;
+            if (!isAllTeams && !teams.includes(item.team || '')) return false;
+
+            if (!isAllCommits && commits.length > 0) {
+              const stLower = (item.stage || '').toLowerCase();
+              const match = commits.some(c => {
+                const cl = c.toLowerCase();
+                if (cl.includes('risk')) return stLower.includes('risk');
+                if (cl === 'committed') return stLower === 'committed';
+                if (cl.includes('upside')) return stLower.includes('upside');
+                if (cl.includes('uncommitted') || cl === 'open') return stLower.includes('uncommitted') || stLower === 'open';
+                return stLower === cl;
+              });
+              if (!match) return false;
+            }
+
+            if (!isAllFamilies && !families.includes(item.solutionFamily || '')) return false;
+          } else {
+            // Opportunity Tracker filtering (FiscalQuarter, Team, RevSumDivision)
+            const oppQ = item.fiscalQuarter || item.quarter || '';
+            if (!isAllQuarters && !quarters.includes(oppQ)) return false;
+            const oppTeam = item.team || getTeamForAM(item.am) || '';
+            if (!isAllTeams && !teams.includes(oppTeam)) return false;
+            const oppFam = item.revSumDivision || item.solutionFamily || '';
+            if (!isAllFamilies && !families.includes(oppFam)) return false;
           }
-
-          if (!isAllFamilies && !families.includes(item.solutionFamily)) return false;
 
           if (search) {
             const mID = (item.id || '').toLowerCase().includes(search);
             const mCust = (item.customer || '').toLowerCase().includes(search);
+            const mTenant = (item.tenantName || '').toLowerCase().includes(search);
             const mOpp = (item.oppName || '').toLowerCase().includes(search);
             const mAM = (item.am || '').toLowerCase().includes(search);
             const mSS = (item.ss || '').toLowerCase().includes(search);
-            if (!mID && !mCust && !mOpp && !mAM && !mSS) return false;
+            const mDist = (item.distributor || '').toLowerCase().includes(search);
+            const mRes = (item.reseller || '').toLowerCase().includes(search);
+            if (!mID && !mCust && !mTenant && !mOpp && !mAM && !mSS && !mDist && !mRes) return false;
           }
 
           // Check column-level filters
@@ -1977,14 +2042,25 @@
        OPPORTUNITY TRACKER LOGIC
        ====================================================================== */
     function updateOpportunityKPIs() {
-      const totalRev = filteredOpportunity.reduce((s, i) => s + (i.revenue || 0), 0);
-      const totalGP = filteredOpportunity.reduce((s, i) => s + (i.profit || 0), 0);
-      const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
+      const totalDeals = filteredOpportunity.length;
+      const totalRev = filteredOpportunity.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const totalSeats = filteredOpportunity.reduce((s, i) => s + (parseInt(i.seats) || 0), 0);
+      const copilotEligibleCount = filteredOpportunity.filter(i => {
+        const ce = String(i.copilotEligible || '').toLowerCase().trim();
+        return ce === 'yes' || ce === 'true' || ce === '1' || ce === 'eligible';
+      }).length;
 
-      document.getElementById('opp-kpi-count').innerText = filteredOpportunity.length + ' Deals';
-      document.getElementById('opp-kpi-rev').innerText = '$' + (totalRev / 1000000).toFixed(2) + 'M';
-      document.getElementById('opp-kpi-gp').innerText = '$' + (totalGP / 1000).toFixed(1) + 'K';
-      document.getElementById('opp-kpi-margin').innerText = marginPct.toFixed(2) + '%';
+      const countEl = document.getElementById('opp-kpi-count');
+      if (countEl) countEl.innerText = totalDeals.toLocaleString() + ' Deals';
+
+      const revEl = document.getElementById('opp-kpi-rev');
+      if (revEl) revEl.innerText = formatMoney(totalRev);
+
+      const seatsEl = document.getElementById('opp-kpi-seats') || document.getElementById('opp-kpi-gp');
+      if (seatsEl) seatsEl.innerText = totalSeats.toLocaleString() + ' Seats';
+
+      const copilotEl = document.getElementById('opp-kpi-copilot') || document.getElementById('opp-kpi-margin');
+      if (copilotEl) copilotEl.innerText = copilotEligibleCount.toLocaleString() + ' Deals';
     }
 
     function renderOpportunityTable() {
@@ -1999,15 +2075,13 @@
 
       const canPromote = typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser);
 
+      function safeVal(v) {
+        return (v !== undefined && v !== null) ? String(v).replace(/"/g, '&quot;') : '';
+      }
+
       rows.forEach(item => {
-        const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
-        const teamVal = item.team || '';
-
         const canEditDeal = canCurrentUserEdit(item);
-        const dis = canEditDeal ? '' : 'disabled title="🔒 Locked: ' + (currentUser.role === 'Viewer' ? 'Read-only mode' : (currentUser.role === 'TeamLeader' ? 'Team Leaders can only edit their own team deals' : 'Account Managers can only edit assigned deals')) + '" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
-
-        const canEditRemarks = canCurrentUserEdit(item, 'remarks');
-        const remarksDis = canEditRemarks ? '' : 'disabled title="🔒 Read-only for Executive Viewer" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+        const dis = canEditDeal ? '' : 'disabled title="🔒 Locked" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
 
         const promoteButtonHtml = item.stage === 'Confirmed'
           ? '<span class="status-badge badge-committed">Confirmed &#10003;</span>'
@@ -2017,64 +2091,22 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
-              <option value="" ${!item.status?'selected':''}>-</option>
-              <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
-              <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
-              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
-              <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
-            </select>
-          </td>
-          <td><strong style="color:var(--nv-navy);">${item.id || '-'}</strong></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.shipDate || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
-          <td style="background:#f8fafc;">
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
-              <option value="" ${!teamVal?'selected':''}>-</option>
-              <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
-              <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
-              <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
-            </select>
-          </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'stage', this.value)" style="font-weight:700;">
-              <option value="" ${!item.stage?'selected':''}>-</option>
-              <option value="Open" ${item.stage==='Open'?'selected':''}>Open</option>
-              <option value="Committed at Risk" ${item.stage==='Committed at Risk'?'selected':''}>At Risk</option>
-              <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
-              <option value="Confirmed" ${item.stage==='Confirmed'?'selected':''}>Confirmed &#10003;</option>
-              ${item.stage && !['Open', 'Committed at Risk', 'Committed', 'Confirmed'].includes(item.stage) ? `<option value="${item.stage.replace(/"/g, '&quot;')}" selected>${item.stage}</option>` : ''}
-            </select>
-          </td>
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
-              <option value="" ${!item.solutionFamily?'selected':''}>-</option>
-              <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
-              <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
-              <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
-              <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
-              <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
-              ${item.solutionFamily && !['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'].includes(item.solutionFamily) ? `<option value="${item.solutionFamily.replace(/"/g, '&quot;')}" selected>${item.solutionFamily}</option>` : ''}
-            </select>
-          </td>
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'quarter', this.value)">
-              <option value="" ${!item.quarter?'selected':''}>-</option>
-              <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
-              <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
-              <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
-              <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
-              ${item.quarter && !['Q1', 'Q2', 'Q3', 'Q4'].includes(item.quarter) ? `<option value="${item.quarter.replace(/"/g, '&quot;')}" selected>${item.quarter}</option>` : ''}
-            </select>
-          </td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-opp-${item.id}" value="${item.profit || 0}" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
-          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-opp-${item.id}" value="${marginPct}" onchange="updateCell('opportunity', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
-          <td><input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${(item.remarks || item.comment || '').replace(/"/g, '&quot;')}" onchange="updateCell('opportunity', '${item.id}', 'remarks', this.value)" style="min-width:130px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.fiscalQuarter)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'fiscalQuarter', this.value)" style="width:75px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.subsidiary)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'subsidiary', this.value)" style="width:90px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.endDate)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'endDate', this.value)" style="width:85px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.isMpl)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'isMpl', this.value)" style="width:60px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.distributor)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'distributor', this.value)" style="width:105px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.reseller)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'reseller', this.value)" style="width:115px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px; font-weight:600;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.tenantName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'tenantName', this.value)" style="width:130px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.revSumDivision)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'revSumDivision', this.value)" style="width:125px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.segment)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'segment', this.value)" style="width:85px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.billingType)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'billingType', this.value)" style="width:120px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.dealTranche)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'dealTranche', this.value)" style="width:90px;"></td>
+          <td style="text-align:right;">$<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${item.revenue !== undefined && item.revenue !== null && item.revenue !== '' ? item.revenue : ''}" placeholder="0" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:85px; text-align:right; font-weight:600;"></td>
+          <td style="text-align:right;"><input type="number" class="inline-edit-input" ${dis} value="${item.seats !== undefined && item.seats !== null && item.seats !== '' ? item.seats : ''}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'seats', this.value)" style="width:65px; text-align:right;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.copilotEligible)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'copilotEligible', this.value)" style="width:80px;"></td>
           <td style="text-align:center;">${promoteButtonHtml}</td>
         `;
         tbody.appendChild(tr);
@@ -2270,26 +2302,37 @@
       opp.stage = 'Confirmed';
       const existingInPipe = pipelineData.find(i => i.id === opp.id);
       if (!existingInPipe) {
+        const cust = opp.customer || opp.tenantName || 'Opportunity Customer';
+        const oppTitle = (opp.fiscalQuarter ? opp.fiscalQuarter + ' - ' : '') + cust + (opp.revSumDivision ? ' - ' + opp.revSumDivision : '');
         pipelineData.unshift({
           status: 'Won',
           id: opp.id,
-          shipDate: opp.shipDate || '',
+          displayId: opp.id,
+          shipDate: opp.endDate || opp.shipDate || '',
           am: opp.am || '',
-          team: opp.team || '',
-          ss: opp.ss || '',
-          customer: opp.customer || '',
-          oppName: opp.oppName || '',
+          team: opp.team || getTeamForAM(opp.am) || '',
+          ss: '',
+          customer: cust,
+          oppName: oppTitle,
           stage: 'Committed',
-          solutionFamily: opp.solutionFamily || '',
-          paymentNature: opp.paymentNature || '',
-          quarter: opp.quarter || '',
-          revenue: opp.revenue || 0,
-          profit: opp.profit || 0
+          solutionFamily: opp.revSumDivision || 'Software & Cloud',
+          quarter: opp.fiscalQuarter || 'Q3',
+          revenue: parseFloat(opp.revenue) || 0,
+          cost: parseFloat(opp.revenue) || 0,
+          profit: 0
         });
       }
 
-      showToast(`🎉 <strong>Opportunity Confirmed!</strong> ${opp.id} (${opp.customer}) auto-promoted to <strong>Pipeline Tracker</strong>.`);
+      showToast(`🎉 <strong>Opportunity Confirmed!</strong> ${opp.id} (${opp.customer || opp.tenantName}) auto-promoted to <strong>Pipeline Tracker</strong>.`);
       applyGlobalFilters();
+
+      // Persist to backend over HTTP
+      if (window.location.protocol.startsWith('http')) {
+        fetch(`/api/opportunities/${encodeURIComponent(oppId)}/promote`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        }).catch(err => console.warn('Promote backend sync error:', err));
+      }
     }
 
     /* UPLOAD ENGINES */
@@ -2392,6 +2435,15 @@
       reader.readAsArrayBuffer(file);
     }
 
+    function formatExcelDate(val) {
+      if (!val) return '';
+      if (typeof val === 'number') {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return d.toISOString().split('T')[0];
+      }
+      return String(val).trim();
+    }
+
     function handleOpportunityFileUpload(evt) {
       const file = evt.target.files[0];
       if (!file) return;
@@ -2408,7 +2460,7 @@
           let headerRowIdx = 0;
           for (let i = 0; i < Math.min(10, rawRows.length); i++) {
             const row = (rawRows[i] || []).map(c => String(c).trim().toLowerCase());
-            if ((row.includes('customer') || row.includes('tenantname')) && (row.includes('am') || row.includes('owner') || row.includes('revenue') || row.includes('billing type'))) {
+            if (row.includes('fiscalquarter') || row.includes('subsidiary') || row.includes('customer') || row.includes('tenantname') || row.includes('revsumdivision')) {
               headerRowIdx = i;
               break;
             }
@@ -2418,59 +2470,34 @@
           let added = 0;
           const oppsToIngest = [];
 
-          rawJson.forEach(rawR => {
+          rawJson.forEach((rawR, idx) => {
             const r = {};
             for (const k in rawR) {
               r[k.trim()] = rawR[k];
             }
 
-            // Must have customer or revenue or AM
-            const cust = r['Customer'] || r['TenantName'];
-            const rev = parseFloat(r['Revenue']) || 0;
-            if (!cust && rev === 0 && !r['AM'] && !r['Owner']) return;
-
-            // Roll forward date 1 year
-            let d;
-            if (typeof r['EndDate'] === 'number') d = new Date((r['EndDate'] - 25569) * 86400 * 1000);
-            else if (r['EndDate']) d = new Date(r['EndDate']);
-            else d = new Date('2025-11-28');
-
-            const futureY = d.getFullYear() + 1;
-            const m = d.getMonth();
-            const day = d.getDate();
-            const dateStr = futureY + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-
-            let fq = 'FY27_Q3', sq = 'Q3';
-            if (m >= 6 && m <= 8) { fq = 'FY' + String(futureY + 1).slice(-2) + '_Q1'; sq = 'Q1'; }
-            else if (m >= 9 && m <= 11) { fq = 'FY' + String(futureY + 1).slice(-2) + '_Q2'; sq = 'Q2'; }
-            else if (m >= 0 && m <= 2) { fq = 'FY' + String(futureY).slice(-2) + '_Q3'; sq = 'Q3'; }
-            else if (m >= 3 && m <= 5) { fq = 'FY' + String(futureY).slice(-2) + '_Q4'; sq = 'Q4'; }
-
-            // Name formula: [FQ] - [AT/AB/MB] - [RevSumDivision]
-            let bt = r['Billing Type'] || '';
-            bt = bt.replace(/1YR\s+/i, '').replace(/3YR\s+/i, '');
-            bt = bt.replace(/Annual Term/i, 'AT').replace(/Annual Billing/i, 'AB').replace(/Monthly Billing/i, 'MB').trim();
-            const revSum = r['RevSumDivision'] || '';
-            const oppName = (fq && bt && revSum) ? (fq + ' - ' + bt + ' - ' + revSum) : (cust || 'Opportunity');
-
-            const owner = (r['AM'] || r['Owner'] || '').trim();
-            const team = (r['Team'] !== undefined && r['Team'] !== null) ? String(r['Team']).trim() : '';
-            const ss = (r['SS'] || r['Solution Sales'] || '').trim();
+            // Skip empty spacer rows if any (must have at least one identifying property)
+            if (!r['FiscalQuarter'] && !r['Customer'] && !r['TenantName'] && !r['AM'] && !r['Revenue']) return;
 
             const oppObj = {
-              status: 'Open',
-              id: 'COMP-' + (opportunityData.length + added + 1000),
-              shipDate: dateStr,
-              am: owner,
-              team: team,
-              ss: ss, // Empty if not in file, NEVER hardcoded Nikita
-              customer: cust || '',
-              oppName: oppName,
-              stage: 'Open',
-              solutionFamily: revSum.includes('Dynamics') ? 'Business Applications' : (revSum ? 'Software & Cloud' : ''),
-              quarter: sq,
-              revenue: rev,
-              profit: 0 // GP = 0 per business requirement
+              id: 'OPP-' + (opportunityData.length + added + 1000),
+              fiscalQuarter: r['FiscalQuarter'] !== undefined && r['FiscalQuarter'] !== null ? String(r['FiscalQuarter']).trim() : '',
+              subsidiary: r['Subsidiary'] !== undefined && r['Subsidiary'] !== null ? String(r['Subsidiary']).trim() : '',
+              endDate: formatExcelDate(r['EndDate']),
+              isMpl: r['Is MPL'] !== undefined && r['Is MPL'] !== null ? String(r['Is MPL']).trim() : '',
+              distributor: r['Distributor'] !== undefined && r['Distributor'] !== null ? String(r['Distributor']).trim() : '',
+              reseller: r['Reseller'] !== undefined && r['Reseller'] !== null ? String(r['Reseller']).trim() : '',
+              customer: r['Customer'] !== undefined && r['Customer'] !== null ? String(r['Customer']).trim() : '',
+              tenantName: r['TenantName'] !== undefined && r['TenantName'] !== null ? String(r['TenantName']).trim() : '',
+              am: r['AM'] !== undefined && r['AM'] !== null ? String(r['AM']).trim() : '',
+              revSumDivision: r['RevSumDivision'] !== undefined && r['RevSumDivision'] !== null ? String(r['RevSumDivision']).trim() : '',
+              segment: r['Segment'] !== undefined && r['Segment'] !== null ? String(r['Segment']).trim() : '',
+              billingType: r['Billing Type'] !== undefined && r['Billing Type'] !== null ? String(r['Billing Type']).trim() : '',
+              dealTranche: r['Deal $ Tranche'] !== undefined && r['Deal $ Tranche'] !== null ? String(r['Deal $ Tranche']).trim() : '',
+              revenue: r['Revenue'] !== undefined && r['Revenue'] !== null && r['Revenue'] !== '' ? (parseFloat(r['Revenue']) || 0) : 0,
+              seats: r['Seats'] !== undefined && r['Seats'] !== null && r['Seats'] !== '' ? (parseInt(r['Seats']) || 0) : '',
+              copilotEligible: r['Copilot Eligible'] !== undefined && r['Copilot Eligible'] !== null ? String(r['Copilot Eligible']).trim() : '',
+              stage: 'Open'
             };
 
             opportunityData.unshift(oppObj);
@@ -2478,8 +2505,7 @@
             added++;
           });
 
-          normalizeTeams(opportunityData);
-          showToast(`🎉 <strong>Processed Competitor List:</strong> Ingested ${added} renewal opportunities with +1 yr roll-forward & GP=$0.`);
+          showToast(`🎉 <strong>Processed Competitor List:</strong> Ingested ${added} renewal opportunities matching exact source columns.`);
           populateDynamicFilterDropdowns();
           applyGlobalFilters();
 
@@ -2488,15 +2514,7 @@
             fetch('/api/ingest/opportunity', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ records: oppsToIngest.map(o => ({
-                Customer: o.customer,
-                FiscalQuarter: o.quarter,
-                ContractTerm: 'Standard',
-                RevSumDivision: o.solutionFamily,
-                EndDate: o.shipDate,
-                AM: o.am,
-                Revenue: o.revenue
-              })) })
+              body: JSON.stringify({ records: oppsToIngest })
             }).catch(err => console.warn('Opportunity backend sync note:', err));
           }
         } catch (err) {
@@ -2640,26 +2658,20 @@
     }
 
     function sortDataset(arr, sortKey) {
+      if (!sortKey) return;
+      const [col, dir] = sortKey.split('-');
+      const mult = dir === 'desc' ? -1 : 1;
+      const numCols = ['revenue', 'profit', 'cost', 'seats', 'marginPct'];
+
       arr.sort((a, b) => {
-        if (sortKey === 'profit-desc') return (b.profit || 0) - (a.profit || 0);
-        if (sortKey === 'profit-asc') return (a.profit || 0) - (b.profit || 0);
-        if (sortKey === 'revenue-desc') return (b.revenue || 0) - (a.revenue || 0);
-        if (sortKey === 'revenue-asc') return (a.revenue || 0) - (b.revenue || 0);
-        if (sortKey === 'customer-asc') return (a.customer || '').localeCompare(b.customer || '');
-        if (sortKey === 'customer-desc') return (b.customer || '').localeCompare(a.customer || '');
-        if (sortKey === 'shipDate-asc') return (a.shipDate || '').localeCompare(b.shipDate || '');
-        if (sortKey === 'shipDate-desc') return (b.shipDate || '').localeCompare(a.shipDate || '');
-        if (sortKey === 'id-asc') return (a.id || '').localeCompare(b.id || '');
-        if (sortKey === 'id-desc') return (b.id || '').localeCompare(a.id || '');
-        if (sortKey === 'team-asc') return (a.team || '').localeCompare(b.team || '');
-        if (sortKey === 'team-desc') return (b.team || '').localeCompare(a.team || '');
-        if (sortKey === 'am-asc') return (a.am || '').localeCompare(b.am || '');
-        if (sortKey === 'am-desc') return (b.am || '').localeCompare(a.am || '');
-        if (sortKey === 'ss-asc') return (a.ss || '').localeCompare(b.ss || '');
-        if (sortKey === 'ss-desc') return (b.ss || '').localeCompare(a.ss || '');
-        if (sortKey === 'stage-asc') return (a.stage || '').localeCompare(b.stage || '');
-        if (sortKey === 'stage-desc') return (b.stage || '').localeCompare(a.stage || '');
-        return 0;
+        if (numCols.includes(col)) {
+          const valA = parseFloat(a[col]) || 0;
+          const valB = parseFloat(b[col]) || 0;
+          return (valA - valB) * mult;
+        }
+        const valA = (a[col] !== undefined && a[col] !== null) ? String(a[col]).toLowerCase() : '';
+        const valB = (b[col] !== undefined && b[col] !== null) ? String(b[col]).toLowerCase() : '';
+        return valA.localeCompare(valB) * mult;
       });
     }
 
@@ -2900,51 +2912,123 @@
     function closeAddOpportunityModal() { document.getElementById('add-opportunity-modal').classList.remove('active'); }
     function saveNewOpportunity() {
       const cust = document.getElementById('opp-new-cust').value.trim();
-      const title = document.getElementById('opp-new-title').value.trim();
-      const stage = document.getElementById('opp-new-stage').value;
-      const quarter = document.getElementById('opp-new-quarter').value;
-      const rev = parseFloat(document.getElementById('opp-new-rev').value) || 0;
-      const gp = parseFloat(document.getElementById('opp-new-gp').value) || 0;
-      const team = document.getElementById('opp-new-team').value || '';
+      const tenant = document.getElementById('opp-new-tenant').value.trim();
+      const quarter = document.getElementById('opp-new-quarter').value.trim();
+      const sub = document.getElementById('opp-new-sub').value.trim();
+      const enddate = document.getElementById('opp-new-enddate').value.trim();
+      const ismpl = document.getElementById('opp-new-ismpl').value;
+      const dist = document.getElementById('opp-new-dist').value.trim();
+      const res = document.getElementById('opp-new-reseller').value.trim();
       const am = document.getElementById('opp-new-am').value.trim();
-      const ss = document.getElementById('opp-new-ss').value.trim();
+      const revsum = document.getElementById('opp-new-revsum').value.trim();
+      const seg = document.getElementById('opp-new-segment').value.trim();
+      const billing = document.getElementById('opp-new-billing').value.trim();
+      const tranche = document.getElementById('opp-new-tranche').value.trim();
+      const rev = parseFloat(document.getElementById('opp-new-rev').value) || 0;
+      const seats = parseInt(document.getElementById('opp-new-seats').value) || '';
+      const copilot = document.getElementById('opp-new-copilot').value;
 
-      if (!cust || !title) return alert('Enter customer and opportunity name');
+      if (!cust && !tenant) return alert('Please enter at least a Customer or Tenant Name');
 
       const id = 'OPP-' + (Math.floor(1000 + Math.random() * 9000));
-      opportunityData.unshift({
-        status: 'Open',
+      const newOpp = {
         id: id,
-        shipDate: '2026-12',
-        am: am,
-        team: team,
-        ss: ss,
+        fiscalQuarter: quarter,
+        subsidiary: sub || 'Malaysia',
+        endDate: enddate,
+        isMpl: ismpl,
+        distributor: dist,
+        reseller: res,
         customer: cust,
-        oppName: title,
-        stage: stage,
-        solutionFamily: 'Software & Cloud',
-        quarter: quarter,
+        tenantName: tenant,
+        am: am,
+        revSumDivision: revsum,
+        segment: seg,
+        billingType: billing,
+        dealTranche: tranche,
         revenue: rev,
-        profit: gp
-      });
+        seats: seats,
+        copilotEligible: copilot,
+        stage: 'Open'
+      };
 
+      opportunityData.unshift(newOpp);
       closeAddOpportunityModal();
       showToast(`Opportunity <strong>${id}</strong> added to Opportunity Tracker.`);
+      populateDynamicFilterDropdowns();
       applyGlobalFilters();
+
+      if (window.location.protocol.startsWith('http')) {
+        fetch('/api/ingest/opportunity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: [newOpp] })
+        }).catch(err => console.warn('Sync error:', err));
+      }
     }
 
     /* CSV EXPORT */
     function exportCSV(tracker) {
-      const dataArr = tracker === 'pipeline' ? filteredPipeline : filteredOpportunity;
-      let csv = "data:text/csv;charset=utf-8,Status,ID,Ship Date,Owner AM,Team,Solution Sales SS,Customer,Opportunity Name,Stage,Solution Family,Quarter,Revenue,Profit\n";
+      if (tracker === 'opportunity') {
+        const headers = [
+          'FiscalQuarter',
+          'Subsidiary',
+          'EndDate',
+          'Is MPL',
+          'Distributor',
+          'Reseller',
+          'Customer',
+          'TenantName',
+          'AM',
+          'RevSumDivision',
+          'Segment',
+          'Billing Type',
+          'Deal $ Tranche',
+          'Revenue',
+          'Seats',
+          'Copilot Eligible'
+        ];
+        let csv = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
+        filteredOpportunity.forEach(i => {
+          csv += [
+            `"${(i.fiscalQuarter || '').replace(/"/g, '""')}"`,
+            `"${(i.subsidiary || '').replace(/"/g, '""')}"`,
+            `"${(i.endDate || '').replace(/"/g, '""')}"`,
+            `"${(i.isMpl || '').replace(/"/g, '""')}"`,
+            `"${(i.distributor || '').replace(/"/g, '""')}"`,
+            `"${(i.reseller || '').replace(/"/g, '""')}"`,
+            `"${(i.customer || '').replace(/"/g, '""')}"`,
+            `"${(i.tenantName || '').replace(/"/g, '""')}"`,
+            `"${(i.am || '').replace(/"/g, '""')}"`,
+            `"${(i.revSumDivision || '').replace(/"/g, '""')}"`,
+            `"${(i.segment || '').replace(/"/g, '""')}"`,
+            `"${(i.billingType || '').replace(/"/g, '""')}"`,
+            `"${(i.dealTranche || '').replace(/"/g, '""')}"`,
+            i.revenue !== undefined && i.revenue !== null ? i.revenue : 0,
+            i.seats !== undefined && i.seats !== null ? i.seats : '',
+            `"${(i.copilotEligible || '').replace(/"/g, '""')}"`
+          ].join(",") + "\n";
+        });
 
-      dataArr.forEach(i => {
+        const uri = encodeURI(csv);
+        const a = document.createElement("a");
+        a.href = uri;
+        a.download = `Noventiq_Opportunity_Export.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return;
+      }
+
+      // Pipeline CSV export
+      let csv = "data:text/csv;charset=utf-8,Status,ID,Ship Date,Owner AM,Team,Solution Sales SS,Customer,Opportunity Name,Stage,Solution Family,Quarter,Revenue,Profit\n";
+      filteredPipeline.forEach(i => {
         csv += [
           `"${i.status || ''}"`,
           `"${i.id || ''}"`,
           `"${i.shipDate || ''}"`,
           `"${i.am || ''}"`,
-          `"${i.team || 'Eddie'}"`,
+          `"${i.team || ''}"`,
           `"${i.ss || ''}"`,
           `"${i.customer || ''}"`,
           `"${i.oppName || ''}"`,
@@ -2959,7 +3043,7 @@
       const uri = encodeURI(csv);
       const a = document.createElement("a");
       a.href = uri;
-      a.download = `Noventiq_${tracker==='pipeline'?'Pipeline':'Opportunity'}_Export.csv`;
+      a.download = `Noventiq_Pipeline_Export.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

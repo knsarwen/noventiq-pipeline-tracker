@@ -372,51 +372,29 @@ module.exports = {
     const batchId = 'batch-' + Date.now().toString().slice(-6);
 
     records.forEach(rec => {
-      const customer = String(rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.TenantName || 'Unknown Customer').trim();
-      const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || 'FY27_Q4').trim();
-      const term = String(rec.ContractTerm || rec['Billing Type'] || rec['Contract Term'] || 'Standard').trim();
-      const division = String(rec.RevSumDivision || rec['Rev Sum Division'] || 'Software & Cloud').trim();
-
-      // Rule 1: Formula for Opportunity Name: [Fiscal Quarter] - [Contract Term] - [Rev Sum Division]
-      const oppName = `${fq} - ${term} - ${division}`;
-
-      // Rule 2: Date Roll-forward +1 year
-      const origDateStr = String(rec.EndDate || rec['End Date'] || '2025-11-28');
-      let targetShipDate = '2026-11';
-      try {
-        const parts = origDateStr.split('-');
-        if (parts.length >= 2) {
-          const yr = parseInt(parts[0], 10);
-          if (!isNaN(yr)) {
-            const nextYr = yr + 1;
-            targetShipDate = `${nextYr}-${parts[1].padStart(2, '0')}`;
-          }
-        }
-      } catch (e) {}
-
-      // Rule 3: Zero initial profit
+      const customer = String(rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.TenantName || '').trim();
       const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
-      const cost = rev;
-      const profit = 0;
-      const marginPct = 0.0;
 
       const newOpp = {
-        id: 'OPP-COMP-' + (opportunityDeals.length + importedCount + 100),
-        status: 'Open',
-        shipDate: targetShipDate,
+        id: rec.id || ('OPP-COMP-' + (opportunityDeals.length + importedCount + 100)),
+        fiscalQuarter: String(rec.FiscalQuarter || rec['Fiscal Quarter'] || rec.fiscalQuarter || '').trim(),
+        subsidiary: String(rec.Subsidiary || rec.subsidiary || '').trim(),
+        endDate: String(rec.EndDate || rec['End Date'] || rec.endDate || '').trim(),
+        isMpl: String(rec['Is MPL'] || rec.isMpl || '').trim(),
+        distributor: String(rec.Distributor || rec.distributor || '').trim(),
+        reseller: String(rec.Reseller || rec.reseller || '').trim(),
+        customer: customer,
+        tenantName: String(rec.TenantName || rec['Tenant Name'] || rec.tenantName || '').trim(),
         am: String(rec.AM || rec.Owner || rec.am || '').trim(),
-        team: rec.Team || rec.team || '',
-        ss: String(rec.SS || rec['Solution Sales'] || rec.ss || '').trim(),
-        customer,
-        oppName,
-        stage: 'Open',
-        solutionFamily: rec.solutionFamily || rec.SolutionFamily || '',
-        quarter: fq.includes('Q4') ? 'Q4' : fq.includes('Q3') ? 'Q3' : fq.includes('Q2') ? 'Q2' : 'Q1',
+        revSumDivision: String(rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim(),
+        segment: String(rec.Segment || rec.segment || '').trim(),
+        billingType: String(rec['Billing Type'] || rec.billingType || '').trim(),
+        dealTranche: String(rec['Deal $ Tranche'] || rec.dealTranche || '').trim(),
         revenue: rev,
-        cost,
-        profit,
-        marginPct,
-        remarks: rec.remarks || '',
+        seats: rec.Seats !== undefined ? rec.Seats : (rec.seats !== undefined ? rec.seats : ''),
+        copilotEligible: String(rec['Copilot Eligible'] || rec.copilotEligible || '').trim(),
+        stage: rec.stage || 'Open',
+        status: rec.status || 'Open',
         isPromoted: false,
         importBatchId: batchId,
         createdAt: new Date().toISOString()
@@ -426,7 +404,6 @@ module.exports = {
       importedCount++;
     });
 
-    normalizeTeams(opportunityDeals);
     saveData();
     return { success: true, importedCount, batchId };
   },
@@ -495,25 +472,30 @@ module.exports = {
     if (opp.isPromoted) return { error: 'Opportunity is already promoted', code: 400 };
 
     opp.isPromoted = true;
+    opp.stage = 'Confirmed';
     opp.status = 'Won';
 
     const newDealId = 'APAC-' + (pipelineDeals.length + 35000);
+    const rev = parseFloat(opp.revenue) || 0;
+    const cust = opp.customer || opp.tenantName || 'Opportunity Customer';
+    const oppTitle = opp.oppName || ((opp.fiscalQuarter ? opp.fiscalQuarter + ' - ' : '') + cust + (opp.revSumDivision ? ' - ' + opp.revSumDivision : ''));
+
     const newDeal = {
       id: newDealId,
       status: 'Won',
-      shipDate: opp.shipDate || '2026-11',
-      am: opp.am,
-      team: opp.team,
-      ss: opp.ss,
-      customer: opp.customer,
-      oppName: opp.oppName,
+      shipDate: opp.endDate || opp.shipDate || '',
+      am: opp.am || '',
+      team: opp.team || '',
+      ss: opp.ss || '',
+      customer: cust,
+      oppName: oppTitle,
       stage: 'Committed',
-      solutionFamily: opp.solutionFamily,
-      quarter: opp.quarter,
-      revenue: opp.revenue,
-      cost: opp.cost || opp.revenue,
-      profit: opp.profit || 0,
-      marginPct: opp.marginPct || 0,
+      solutionFamily: opp.revSumDivision || opp.solutionFamily || 'Software & Cloud',
+      quarter: opp.fiscalQuarter || opp.quarter || 'Q3',
+      revenue: rev,
+      cost: rev,
+      profit: 0,
+      marginPct: 0,
       remarks: opp.remarks || 'Promoted from Competitor Opportunity',
       promotedFromOppId: opp.id,
       createdAt: new Date().toISOString()

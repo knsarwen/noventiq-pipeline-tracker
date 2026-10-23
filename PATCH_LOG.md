@@ -5,6 +5,26 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261023-008] Opportunity Tracker Schema Alignment with Source File (FY26 Competitor List.xlsx)
+* **Date / Time:** 2026-10-23 11:15:00 +08:00
+* **Category:** Opportunity Tracker / Source Alignment / Ingestion & Export Engine / UI Refinement
+* **Related Requirements:** PLT-FR-001, PLT-FR-002, PLT-FR-007, PLT-FR-008
+* **Changed Files:**
+  - `src/client/index.html` (Aligned Opportunity table headers and rows with the exact 16 columns of `FY26 Competitor List.xlsx` plus Promote button; updated ingestion engine, Excel popover filters, sorting, CSV export, and KPI cards)
+  - `src/server/config/db.js` (Updated `ingestCompetitorRecords` and `promoteOpportunityToPipeline` to handle 16 columns faithfully without fake fields or default overrides)
+* **Description:**
+  1. Audited source file `FY26 Competitor List.xlsx` (6,402 rows, 16 columns).
+  2. Replaced Opportunity Tracker table columns with the exact 16 columns from the source file:
+     1) `FiscalQuarter`, 2) `Subsidiary`, 3) `EndDate`, 4) `Is MPL`, 5) `Distributor`, 6) `Reseller`, 7) `Customer`, 8) `TenantName`, 9) `AM`, 10) `RevSumDivision`, 11) `Segment`, 12) `Billing Type`, 13) `Deal $ Tranche`, 14) `Revenue ($)`, 15) `Seats`, 16) `Copilot Eligible`, plus action column `Promote` (Confirm).
+  3. Eradicated all synthetic/fabricated columns (`Ship Date`, `Solution Sales`, `Team`, `Opportunity Name`, `Solution Family`, `Gross Profit`, `Margin %`) from the Opportunity Tracker view.
+  4. Added `formatExcelDate` helper to convert Excel date serials (e.g. 45768) to ISO strings (`YYYY-MM-DD`).
+  5. Updated Opportunity KPI cards to report Total Opportunities, Total Revenue, Total Seats, and Copilot Eligible Opportunities.
+  6. Updated CSV Export for Opportunity Tracker to generate all 16 columns matching the source spreadsheet.
+  7. Updated Opportunity promotion engine to map fields accurately into Pipeline Tracker upon confirmation.
+  8. Verified all 19 automated tests passing.
+
+---
+
 ### [PATCH-20261022-007] Raw File Ingestion Integrity, Elimination of System Seeding/Defaults & Dynamic Multi-Year Quarter Filters
 * **Date / Time:** 2026-10-22 20:30:00 +08:00
 * **Category:** Ingestion Integrity / Data Model / Filter Architecture / Production Bug Fix
