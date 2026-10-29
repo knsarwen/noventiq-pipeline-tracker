@@ -3632,11 +3632,24 @@
             applyGlobalFilters();
 
             if (window.location.protocol.startsWith('http') && newPipeline.length > 0) {
+              showToast(`⏳ Saving ${newPipeline.length} pipeline deals to database...`);
               fetch('/api/ingest/pipeline', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ records: newPipeline })
-              }).catch(err => console.warn('Pipeline backend sync note:', err));
+              })
+              .then(r => r.json())
+              .then(res => {
+                if (res.error) {
+                  alert('Error saving pipeline deals to database: ' + res.error);
+                } else {
+                  showToast(`✅ <strong>Saved to Database:</strong> Reconciled ${newPipeline.length} deals.`);
+                }
+              })
+              .catch(err => {
+                console.error('Pipeline backend sync error:', err);
+                alert('Network error saving pipeline to database: ' + err.message);
+              });
             }
           }
         } catch (err) {
@@ -3881,11 +3894,24 @@
       applyGlobalFilters();
 
       if (window.location.protocol.startsWith('http')) {
+        showToast(`⏳ Saving ${opps.length} opportunities to database under campaign: ${campaignName}...`);
         fetch('/api/ingest/opportunity', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ records: opps, campaign: campaignName })
-        }).catch(err => console.warn('Opportunity backend sync note:', err));
+        })
+        .then(r => r.json())
+        .then(res => {
+          if (res.error) {
+            alert('Error saving opportunities to database: ' + res.error);
+          } else {
+            showToast(`✅ <strong>Saved to Database:</strong> ${opps.length} opportunities attributed to ${campaignName}.`);
+          }
+        })
+        .catch(err => {
+          console.error('Opportunity backend sync error:', err);
+          alert('Network error saving opportunities to database: ' + err.message);
+        });
       }
     }
 

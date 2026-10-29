@@ -140,11 +140,8 @@ function loadData() {
         }
       }
 
-      // Detect legacy mock dataset (e.g. deals with mock IDs or large seed bundles) and force clean zero-state
-      const hasLegacyDeals = pipelineDeals.some(d => d.id && (d.id.includes('#') || d.id === 'APAC-1000' || d.id === 'DEAL-001')) ||
-                             (pipelineDeals.length > 500 && !pipelineDeals.some(d => d.campaign));
-      if (hasLegacyDeals || process.env.RESET_DB === 'true') {
-        console.log('[DB] Detected legacy seed datastore. Enforcing zero-state clean datastore...');
+      if (process.env.RESET_DB === 'true') {
+        console.log('[DB] Explicit RESET_DB requested. Enforcing clean zero-state datastore...');
         pipelineDeals = [];
         opportunityDeals = [];
         auditLogs = [];
@@ -978,6 +975,10 @@ if (azureSql.isAzureSqlConfigured()) {
             console.log(`[DB] Synced ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
             pipelineDeals = sqlData.pipelineDeals;
             opportunityDeals = sqlData.opportunityDeals;
+          } else if (pipelineDeals.length > 0 || opportunityDeals.length > 0) {
+            // Azure SQL is currently empty; sync existing deals up to Azure SQL
+            if (pipelineDeals.length > 0) await azureSql.bulkSavePipelineDealsToSql(pipelineDeals);
+            if (opportunityDeals.length > 0) await azureSql.bulkSaveOpportunityDealsToSql(opportunityDeals);
           }
           saveData();
         }

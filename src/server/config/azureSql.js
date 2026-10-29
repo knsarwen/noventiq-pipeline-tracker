@@ -191,47 +191,52 @@ async function bulkSavePipelineDealsToSql(deals) {
   if (!p || !deals || deals.length === 0) return;
 
   try {
-    for (const d of deals) {
-      const remarksHistStr = typeof d.remarksHistory === 'string' ? d.remarksHistory : JSON.stringify(d.remarksHistory || []);
-      await p.request()
-        .input('id', sql.NVarChar(50), d.id)
-        .input('status', sql.NVarChar(50), d.status || 'Won')
-        .input('shipDate', sql.NVarChar(50), d.shipDate || '')
-        .input('am', sql.NVarChar(255), d.am || '')
-        .input('ss', sql.NVarChar(255), d.ss || '')
-        .input('team', sql.NVarChar(50), d.team || '')
-        .input('customer', sql.NVarChar(255), d.customer || '')
-        .input('oppName', sql.NVarChar(500), d.oppName || '')
-        .input('stage', sql.NVarChar(100), d.stage || '')
-        .input('solutionFamily', sql.NVarChar(100), d.solutionFamily || '')
-        .input('quarter', sql.NVarChar(50), d.quarter || '')
-        .input('revenue', sql.Float, d.revenue || 0)
-        .input('cost', sql.Float, d.cost || 0)
-        .input('profit', sql.Float, d.profit || 0)
-        .input('marginPct', sql.Float, d.marginPct || 0)
-        .input('remarks', sql.NVarChar(sql.MAX), d.remarks || '')
-        .input('promotedFromOppId', sql.NVarChar(50), d.promotedFromOppId || null)
-        .input('campaign', sql.NVarChar(100), d.campaign || '')
-        .input('manufacturer', sql.NVarChar(100), d.manufacturer || '')
-        .input('lob', sql.NVarChar(100), d.lob || '')
-        .input('mainLineItem', sql.NVarChar(255), d.mainLineItem || '')
-        .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
-        .query(`
-          MERGE PipelineDeals AS target
-          USING (SELECT @id AS id) AS source
-          ON (target.id = source.id)
-          WHEN MATCHED THEN
-            UPDATE SET status=@status, shipDate=@shipDate, am=@am, ss=@ss, team=@team,
-                       customer=@customer, oppName=@oppName, stage=@stage, solutionFamily=@solutionFamily,
-                       quarter=@quarter, revenue=@revenue, cost=@cost, profit=@profit, marginPct=@marginPct,
-                       remarks=@remarks, promotedFromOppId=@promotedFromOppId,
-                       campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
-                       remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
-          WHEN NOT MATCHED THEN
-            INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, updatedAt)
-            VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, SYSUTCDATETIME());
-        `);
+    const CHUNK_SIZE = 50;
+    for (let i = 0; i < deals.length; i += CHUNK_SIZE) {
+      const chunk = deals.slice(i, i + CHUNK_SIZE);
+      await Promise.all(chunk.map(d => {
+        const remarksHistStr = typeof d.remarksHistory === 'string' ? d.remarksHistory : JSON.stringify(d.remarksHistory || []);
+        return p.request()
+          .input('id', sql.NVarChar(50), d.id)
+          .input('status', sql.NVarChar(50), d.status || 'Won')
+          .input('shipDate', sql.NVarChar(50), d.shipDate || '')
+          .input('am', sql.NVarChar(255), d.am || '')
+          .input('ss', sql.NVarChar(255), d.ss || '')
+          .input('team', sql.NVarChar(50), d.team || '')
+          .input('customer', sql.NVarChar(255), d.customer || '')
+          .input('oppName', sql.NVarChar(500), d.oppName || '')
+          .input('stage', sql.NVarChar(100), d.stage || '')
+          .input('solutionFamily', sql.NVarChar(100), d.solutionFamily || '')
+          .input('quarter', sql.NVarChar(50), d.quarter || '')
+          .input('revenue', sql.Float, d.revenue || 0)
+          .input('cost', sql.Float, d.cost || 0)
+          .input('profit', sql.Float, d.profit || 0)
+          .input('marginPct', sql.Float, d.marginPct || 0)
+          .input('remarks', sql.NVarChar(sql.MAX), d.remarks || '')
+          .input('promotedFromOppId', sql.NVarChar(50), d.promotedFromOppId || null)
+          .input('campaign', sql.NVarChar(100), d.campaign || '')
+          .input('manufacturer', sql.NVarChar(100), d.manufacturer || '')
+          .input('lob', sql.NVarChar(100), d.lob || '')
+          .input('mainLineItem', sql.NVarChar(255), d.mainLineItem || '')
+          .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
+          .query(`
+            MERGE PipelineDeals AS target
+            USING (SELECT @id AS id) AS source
+            ON (target.id = source.id)
+            WHEN MATCHED THEN
+              UPDATE SET status=@status, shipDate=@shipDate, am=@am, ss=@ss, team=@team,
+                         customer=@customer, oppName=@oppName, stage=@stage, solutionFamily=@solutionFamily,
+                         quarter=@quarter, revenue=@revenue, cost=@cost, profit=@profit, marginPct=@marginPct,
+                         remarks=@remarks, promotedFromOppId=@promotedFromOppId,
+                         campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
+                         remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
+            WHEN NOT MATCHED THEN
+              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, updatedAt)
+              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, SYSUTCDATETIME());
+          `);
+      }));
     }
+    console.log(`[Azure SQL] Successfully synchronized ${deals.length} pipeline deals.`);
   } catch (err) {
     console.error('[Azure SQL] Error bulk saving pipeline deals:', err.message);
   }
@@ -242,58 +247,63 @@ async function bulkSaveOpportunityDealsToSql(opps) {
   if (!p || !opps || opps.length === 0) return;
 
   try {
-    for (const o of opps) {
-      const remarksHistStr = typeof o.remarksHistory === 'string' ? o.remarksHistory : JSON.stringify(o.remarksHistory || []);
-      await p.request()
-        .input('id', sql.NVarChar(50), o.id)
-        .input('fiscalQuarter', sql.NVarChar(50), o.fiscalQuarter || '')
-        .input('oppName', sql.NVarChar(500), o.oppName || '')
-        .input('subsidiary', sql.NVarChar(100), o.subsidiary || '')
-        .input('endDate', sql.NVarChar(50), o.endDate || '')
-        .input('shipDate', sql.NVarChar(50), o.shipDate || '')
-        .input('isMpl', sql.NVarChar(50), o.isMpl || '')
-        .input('distributor', sql.NVarChar(100), o.distributor || '')
-        .input('reseller', sql.NVarChar(100), o.reseller || '')
-        .input('customer', sql.NVarChar(255), o.customer || '')
-        .input('tenantName', sql.NVarChar(255), o.tenantName || '')
-        .input('am', sql.NVarChar(255), o.am || '')
-        .input('revSumDivision', sql.NVarChar(255), o.revSumDivision || '')
-        .input('segment', sql.NVarChar(100), o.segment || '')
-        .input('billingType', sql.NVarChar(100), o.billingType || '')
-        .input('dealTranche', sql.NVarChar(50), o.dealTranche || '')
-        .input('revenue', sql.Decimal(18, 2), o.revenue || 0)
-        .input('profit', sql.Decimal(18, 2), o.profit || 0)
-        .input('marginPct', sql.Decimal(5, 2), o.marginPct || 0)
-        .input('seats', sql.NVarChar(50), String(o.seats !== undefined && o.seats !== null ? o.seats : ''))
-        .input('copilotEligible', sql.NVarChar(50), o.copilotEligible || '')
-        .input('stage', sql.NVarChar(100), o.stage || 'Open')
-        .input('status', sql.NVarChar(50), o.status || 'Open')
-        .input('isPromoted', sql.Bit, o.isPromoted ? 1 : 0)
-        .input('importBatchId', sql.NVarChar(50), o.importBatchId || '')
-        .input('remarks', sql.NVarChar(sql.MAX), o.remarks || '')
-        .input('campaign', sql.NVarChar(100), o.campaign || '')
-        .input('mainLineItem', sql.NVarChar(255), o.mainLineItem || o.revSumDivision || '')
-        .input('creatioId', sql.NVarChar(50), o.creatioId || '')
-        .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
-        .query(`
-          MERGE OpportunityDeals AS target
-          USING (SELECT @id AS id) AS source
-          ON (target.id = source.id)
-          WHEN MATCHED THEN
-            UPDATE SET fiscalQuarter=@fiscalQuarter, oppName=@oppName, subsidiary=@subsidiary,
-                       endDate=@endDate, shipDate=@shipDate, isMpl=@isMpl, distributor=@distributor,
-                       reseller=@reseller, customer=@customer, tenantName=@tenantName, am=@am,
-                       revSumDivision=@revSumDivision, segment=@segment, billingType=@billingType,
-                       dealTranche=@dealTranche, revenue=@revenue, profit=@profit, marginPct=@marginPct,
-                       seats=@seats, copilotEligible=@copilotEligible, stage=@stage, status=@status,
-                       isPromoted=@isPromoted, remarks=@remarks,
-                       campaign=@campaign, mainLineItem=@mainLineItem, creatioId=@creatioId,
-                       remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
-          WHEN NOT MATCHED THEN
-            INSERT (id, fiscalQuarter, oppName, subsidiary, endDate, shipDate, isMpl, distributor, reseller, customer, tenantName, am, revSumDivision, segment, billingType, dealTranche, revenue, profit, marginPct, seats, copilotEligible, stage, status, isPromoted, importBatchId, remarks, campaign, mainLineItem, creatioId, remarksHistory, createdAt, updatedAt)
-            VALUES (@id, @fiscalQuarter, @oppName, @subsidiary, @endDate, @shipDate, @isMpl, @distributor, @reseller, @customer, @tenantName, @am, @revSumDivision, @segment, @billingType, @dealTranche, @revenue, @profit, @marginPct, @seats, @copilotEligible, @stage, @status, @isPromoted, @importBatchId, @remarks, @campaign, @mainLineItem, @creatioId, @remarksHistory, SYSUTCDATETIME(), SYSUTCDATETIME());
-        `);
+    const CHUNK_SIZE = 50;
+    for (let i = 0; i < opps.length; i += CHUNK_SIZE) {
+      const chunk = opps.slice(i, i + CHUNK_SIZE);
+      await Promise.all(chunk.map(o => {
+        const remarksHistStr = typeof o.remarksHistory === 'string' ? o.remarksHistory : JSON.stringify(o.remarksHistory || []);
+        return p.request()
+          .input('id', sql.NVarChar(50), o.id)
+          .input('fiscalQuarter', sql.NVarChar(50), o.fiscalQuarter || '')
+          .input('oppName', sql.NVarChar(500), o.oppName || '')
+          .input('subsidiary', sql.NVarChar(100), o.subsidiary || '')
+          .input('endDate', sql.NVarChar(50), o.endDate || '')
+          .input('shipDate', sql.NVarChar(50), o.shipDate || '')
+          .input('isMpl', sql.NVarChar(50), o.isMpl || '')
+          .input('distributor', sql.NVarChar(100), o.distributor || '')
+          .input('reseller', sql.NVarChar(100), o.reseller || '')
+          .input('customer', sql.NVarChar(255), o.customer || '')
+          .input('tenantName', sql.NVarChar(255), o.tenantName || '')
+          .input('am', sql.NVarChar(255), o.am || '')
+          .input('revSumDivision', sql.NVarChar(255), o.revSumDivision || '')
+          .input('segment', sql.NVarChar(100), o.segment || '')
+          .input('billingType', sql.NVarChar(100), o.billingType || '')
+          .input('dealTranche', sql.NVarChar(50), o.dealTranche || '')
+          .input('revenue', sql.Decimal(18, 2), o.revenue || 0)
+          .input('profit', sql.Decimal(18, 2), o.profit || 0)
+          .input('marginPct', sql.Decimal(5, 2), o.marginPct || 0)
+          .input('seats', sql.NVarChar(50), String(o.seats !== undefined && o.seats !== null ? o.seats : ''))
+          .input('copilotEligible', sql.NVarChar(50), o.copilotEligible || '')
+          .input('stage', sql.NVarChar(100), o.stage || 'Open')
+          .input('status', sql.NVarChar(50), o.status || 'Open')
+          .input('isPromoted', sql.Bit, o.isPromoted ? 1 : 0)
+          .input('importBatchId', sql.NVarChar(50), o.importBatchId || '')
+          .input('remarks', sql.NVarChar(sql.MAX), o.remarks || '')
+          .input('campaign', sql.NVarChar(100), o.campaign || '')
+          .input('mainLineItem', sql.NVarChar(255), o.mainLineItem || o.revSumDivision || '')
+          .input('creatioId', sql.NVarChar(50), o.creatioId || '')
+          .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
+          .query(`
+            MERGE OpportunityDeals AS target
+            USING (SELECT @id AS id) AS source
+            ON (target.id = source.id)
+            WHEN MATCHED THEN
+              UPDATE SET fiscalQuarter=@fiscalQuarter, oppName=@oppName, subsidiary=@subsidiary,
+                         endDate=@endDate, shipDate=@shipDate, isMpl=@isMpl, distributor=@distributor,
+                         reseller=@reseller, customer=@customer, tenantName=@tenantName, am=@am,
+                         revSumDivision=@revSumDivision, segment=@segment, billingType=@billingType,
+                         dealTranche=@dealTranche, revenue=@revenue, profit=@profit, marginPct=@marginPct,
+                         seats=@seats, copilotEligible=@copilotEligible, stage=@stage, status=@status,
+                         isPromoted=@isPromoted, remarks=@remarks,
+                         campaign=@campaign, mainLineItem=@mainLineItem, creatioId=@creatioId,
+                         remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
+            WHEN NOT MATCHED THEN
+              INSERT (id, fiscalQuarter, oppName, subsidiary, endDate, shipDate, isMpl, distributor, reseller, customer, tenantName, am, revSumDivision, segment, billingType, dealTranche, revenue, profit, marginPct, seats, copilotEligible, stage, status, isPromoted, importBatchId, remarks, campaign, mainLineItem, creatioId, remarksHistory, createdAt, updatedAt)
+              VALUES (@id, @fiscalQuarter, @oppName, @subsidiary, @endDate, @shipDate, @isMpl, @distributor, @reseller, @customer, @tenantName, @am, @revSumDivision, @segment, @billingType, @dealTranche, @revenue, @profit, @marginPct, @seats, @copilotEligible, @stage, @status, @isPromoted, @importBatchId, @remarks, @campaign, @mainLineItem, @creatioId, @remarksHistory, SYSUTCDATETIME(), SYSUTCDATETIME());
+          `);
+      }));
     }
+    console.log(`[Azure SQL] Successfully synchronized ${opps.length} opportunity deals.`);
   } catch (err) {
     console.error('[Azure SQL] Error bulk saving opportunity deals:', err.message);
   }
