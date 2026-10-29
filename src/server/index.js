@@ -29,21 +29,35 @@ app.use((req, res, next) => {
   next();
 });
 
-// Middleware to attach current user (Supports session switch, Azure Easy Auth header, and x-user-email header)
+// Middleware to attach current user (Supports Azure Easy Auth header and x-user-email header)
 app.use((req, res, next) => {
   const easyAuthPrincipal = req.headers['x-ms-client-principal-name'];
   const headerEmail = req.headers['x-user-email'] || easyAuthPrincipal;
   if (headerEmail) {
-    let userFromHeader = db.getUserByEmail(headerEmail);
+    const cleanEmail = String(headerEmail).trim().toLowerCase();
+    let userFromHeader = db.getUserByEmail(cleanEmail);
     if (!userFromHeader) {
-      userFromHeader = {
-        id: `usr-${Date.now()}`,
-        email: headerEmail,
-        fullName: headerEmail.split('@')[0].replace('.', ' '),
-        role: 'SuperAdmin',
-        assignedTeam: null,
-        isActive: 1
-      };
+      if (cleanEmail === 'sarwen.kumar@noventiq.com') {
+        userFromHeader = {
+          id: 'usr-000',
+          email: 'sarwen.kumar@noventiq.com',
+          fullName: 'Sarwen Kumar Naidu',
+          role: 'SuperAdmin',
+          assignedTeam: null,
+          isActive: 1
+        };
+      } else {
+        // Any other corporate SSO user not yet registered in Users table defaults to Viewer (Least Privilege)
+        const namePart = cleanEmail.split('@')[0].split('.').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+        userFromHeader = {
+          id: `usr-${Date.now()}`,
+          email: cleanEmail,
+          fullName: namePart,
+          role: 'Viewer',
+          assignedTeam: null,
+          isActive: 1
+        };
+      }
     }
     req.currentUser = userFromHeader;
     return next();
@@ -67,12 +81,16 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// 2. Authentication & Persona Switcher (Dev Mode)
+// 2. Authentication (Returns authenticated SSO persona)
 app.get('/api/auth/me', (req, res) => {
   res.json({ user: req.currentUser });
 });
 
+// Persona switch endpoint (Only active during automated unit tests)
 app.post('/api/auth/switch-persona', (req, res) => {
+  if (process.env.NODE_ENV !== 'test') {
+    return res.status(403).json({ error: 'Role simulation is disabled in production. Access is governed by Entra ID SSO.' });
+  }
   const { emailOrId } = req.body;
   const switched = db.switchUserPersona(emailOrId);
   if (!switched) return res.status(404).json({ error: 'User persona not found.' });

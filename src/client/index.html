@@ -94,15 +94,32 @@
       const btnQuota = document.getElementById('btn-edit-target-quota');
       if (btnQuota) btnQuota.style.setProperty('display', (canManage || canIngest) ? 'inline-flex' : 'none', 'important');
 
-      // 3. User Avatar
+      // 3. User Avatar & Authenticated SSO Header Badge
+      const nameEl = document.getElementById('user-display-name');
+      if (nameEl && currentUser.fullName) nameEl.innerText = currentUser.fullName;
+
+      const roleEl = document.getElementById('user-display-role');
+      if (roleEl) {
+        const teamSuffix = currentUser.assignedTeam ? ` (${currentUser.assignedTeam})` : '';
+        const roleLabels = {
+          SuperAdmin: '👑 Super Admin (Full Control)',
+          CoAdmin: '🛡️ Co-Admin (Full Ops)',
+          Management: '👔 Management (All Teams)',
+          TeamLeader: `👥 Team Leader${teamSuffix}`,
+          AccountManager: `💼 Account Manager${teamSuffix}`,
+          Viewer: '👁️ Executive Viewer (Read-Only)'
+        };
+        roleEl.innerText = roleLabels[currentUser.role] || `${currentUser.role}${teamSuffix}`;
+      }
+
       const avatar = document.getElementById('current-user-avatar');
       if (avatar && currentUser.fullName) {
         const initials = currentUser.fullName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
         avatar.innerText = initials;
-        avatar.title = 'Logged in as: ' + currentUser.fullName + ' (' + currentUser.role + ')';
+        avatar.title = 'Logged in via SSO as: ' + currentUser.fullName + ' (' + currentUser.role + ')';
       }
 
-      // 4. Role selector value
+      // 4. Role selector value (if present)
       const select = document.getElementById('persona-select');
       if (select && currentUser.email) {
         select.value = currentUser.email;
@@ -632,13 +649,11 @@
       </div>
     </div>
     <div class="header-user" style="display:flex; align-items:center; gap:12px;">
-      <!-- Persona Switcher for Multi-Role RBAC Verification -->
-      <div style="display:flex; align-items:center; gap:8px; background:#f8fafc; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1;">
+      <!-- Authenticated Corporate SSO User Badge -->
+      <div style="display:flex; align-items:center; gap:8px; background:#f8fafc; padding:4px 10px; border-radius:6px; border:1px solid #cbd5e1;">
         <div style="display:flex; flex-direction:column; text-align:right;">
-          <span style="font-size:9px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">RBAC Role Simulation</span>
-          <select id="persona-select" class="select-input" onchange="handlePersonaSwitch(this.value)" style="font-size:11px; padding:2px 6px; font-weight:700; color:var(--nv-navy); border-color:#93c5fd; background:white;">
-            <option value="sarwen.kumar@noventiq.com">👑 Sarwen Kumar Naidu (SuperAdmin)</option>
-          </select>
+          <span id="user-display-name" style="font-size:12px; font-weight:700; color:var(--nv-navy);">Sarwen Kumar Naidu</span>
+          <span id="user-display-role" style="font-size:10px; font-weight:700; color:var(--nv-blue-dark);">👑 Super Admin (Full Control)</span>
         </div>
       </div>
 
@@ -1830,13 +1845,13 @@
 
     // System Forecast Targets & Quotas (Configured by Super Admin & Co-Admin)
     let systemTargets = {
-      revTarget: 70000000,
-      gpTarget: 5500000,
+      revTarget: 0,
+      gpTarget: 0,
       qTargets: {
-        Q1: 1303000,
-        Q2: 1438000,
-        Q3: 1429000,
-        Q4: 1330000
+        Q1: 0,
+        Q2: 0,
+        Q3: 0,
+        Q4: 0
       }
     };
 
@@ -2356,8 +2371,8 @@
       document.getElementById('kpi-gp-pct').innerText = marginPct.toFixed(2) + '%';
       document.getElementById('kpi-clients').innerText = clients;
 
-      const targetRev = systemTargets.revTarget || 70000000;
-      const targetGP = systemTargets.gpTarget || 5500000;
+      const targetRev = (systemTargets && systemTargets.revTarget !== undefined && !isNaN(systemTargets.revTarget)) ? Number(systemTargets.revTarget) : 0;
+      const targetGP = (systemTargets && systemTargets.gpTarget !== undefined && !isNaN(systemTargets.gpTarget)) ? Number(systemTargets.gpTarget) : 0;
       const targetRevM = (targetRev / 1000000).toFixed(2) + 'M';
       const targetGPM = (targetGP / 1000000).toFixed(2) + 'M';
 
@@ -2369,8 +2384,8 @@
 
       const gapRev = totalRev - targetRev;
       const gapGP = totalGP - targetGP;
-      document.getElementById('gap-rev-val').innerText = gapRev < 0 ? '($' + (Math.abs(gapRev) / 1000000).toFixed(2) + 'M)' : '+$' + (gapRev / 1000000).toFixed(2) + 'M';
-      document.getElementById('gap-gp-val').innerText = gapGP < 0 ? '($' + (Math.abs(gapGP) / 1000000).toFixed(2) + 'M)' : '+$' + (gapGP / 1000000).toFixed(2) + 'M';
+      document.getElementById('gap-rev-val').innerText = gapRev < 0 ? '($' + (Math.abs(gapRev) / 1000000).toFixed(2) + 'M)' : (gapRev === 0 ? '$0.00M' : '+$' + (gapRev / 1000000).toFixed(2) + 'M');
+      document.getElementById('gap-gp-val').innerText = gapGP < 0 ? '($' + (Math.abs(gapGP) / 1000000).toFixed(2) + 'M)' : (gapGP === 0 ? '$0.00M' : '+$' + (gapGP / 1000000).toFixed(2) + 'M');
     }
 
     function renderPipelineTable() {
@@ -2483,7 +2498,7 @@
 
     function renderPipelineCharts() {
       const qData = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-      const qTarget = systemTargets.qTargets || { Q1: 1303000, Q2: 1438000, Q3: 1429000, Q4: 1330000 };
+      const qTarget = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
 
       filteredPipeline.forEach(i => {
         if (qData[i.quarter] !== undefined) qData[i.quarter] += (i.profit || 0);
@@ -3329,12 +3344,12 @@
         alert('Access Denied: Only Super Admin & Co-Admin can configure forecast targets.');
         return;
       }
-      document.getElementById('target-input-rev').value = systemTargets.revTarget || 70000000;
-      document.getElementById('target-input-gp').value = systemTargets.gpTarget || 5500000;
-      document.getElementById('target-input-q1').value = (systemTargets.qTargets && systemTargets.qTargets.Q1) || 1303000;
-      document.getElementById('target-input-q2').value = (systemTargets.qTargets && systemTargets.qTargets.Q2) || 1438000;
-      document.getElementById('target-input-q3').value = (systemTargets.qTargets && systemTargets.qTargets.Q3) || 1429000;
-      document.getElementById('target-input-q4').value = (systemTargets.qTargets && systemTargets.qTargets.Q4) || 1330000;
+      document.getElementById('target-input-rev').value = (systemTargets && systemTargets.revTarget !== undefined) ? systemTargets.revTarget : 0;
+      document.getElementById('target-input-gp').value = (systemTargets && systemTargets.gpTarget !== undefined) ? systemTargets.gpTarget : 0;
+      document.getElementById('target-input-q1').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q1 !== undefined) ? systemTargets.qTargets.Q1 : 0;
+      document.getElementById('target-input-q2').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q2 !== undefined) ? systemTargets.qTargets.Q2 : 0;
+      document.getElementById('target-input-q3').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q3 !== undefined) ? systemTargets.qTargets.Q3 : 0;
+      document.getElementById('target-input-q4').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q4 !== undefined) ? systemTargets.qTargets.Q4 : 0;
       document.getElementById('targets-modal').style.display = 'flex';
       if (window.lucide) lucide.createIcons();
     }

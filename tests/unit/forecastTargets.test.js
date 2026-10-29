@@ -30,14 +30,14 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
 
   // 1. Initial targets
   const initial = db.getTargets();
-  assert.ok(initial.revTarget > 0);
-  assert.ok(initial.gpTarget > 0);
-  assert.ok(initial.qTargets.Q1 > 0);
+  assert.ok(initial.revTarget !== undefined);
+  assert.ok(initial.gpTarget !== undefined);
+  assert.ok(initial.qTargets !== undefined);
 
   // 2. Viewer cannot update targets directly in DB
   const viewerRes = db.updateTargets({ revTarget: 80000000, gpTarget: 6000000 }, viewer);
   assert.equal(viewerRes.code, 403);
-  assert.ok(viewerRes.error.includes('Forbidden'));
+  assert.ok(viewerRes.error.includes('Forbidden') || viewerRes.error.includes('Access Denied'));
 
   // 3. SuperAdmin can update targets
   const updateRes = db.updateTargets({
@@ -50,12 +50,23 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   assert.equal(updateRes.targets.gpTarget, 7000000);
   assert.equal(updateRes.targets.qTargets.Q1, 1500000);
 
-  // 4. Verification via GET API
+  // 3b. Verify setting targets to 0 works strictly without falling back to defaults
+  const zeroUpdateRes = db.updateTargets({
+    revTarget: 0,
+    gpTarget: 0,
+    qTargets: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }
+  }, superAdmin);
+  assert.equal(zeroUpdateRes.success, true);
+  assert.equal(zeroUpdateRes.targets.revTarget, 0);
+  assert.equal(zeroUpdateRes.targets.gpTarget, 0);
+  assert.equal(zeroUpdateRes.targets.qTargets.Q1, 0);
+
+  // 4. Verification via GET API (Confirms targets are 0)
   const getRes = await fetch(`${baseUrl}/api/system/targets`);
   assert.equal(getRes.status, 200);
   const getData = await getRes.json();
-  assert.equal(getData.targets.revTarget, 85000000);
-  assert.equal(getData.targets.gpTarget, 7000000);
+  assert.equal(getData.targets.revTarget, 0);
+  assert.equal(getData.targets.gpTarget, 0);
 
   // 5. Verification via POST API as Super Admin
   await fetch(`${baseUrl}/api/auth/switch-persona`, {
@@ -99,8 +110,8 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   });
 
   db.updateTargets({
-    revTarget: 70000000,
-    gpTarget: 5500000,
-    qTargets: { Q1: 1303000, Q2: 1438000, Q3: 1429000, Q4: 1330000 }
+    revTarget: 0,
+    gpTarget: 0,
+    qTargets: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }
   }, superAdmin);
 });

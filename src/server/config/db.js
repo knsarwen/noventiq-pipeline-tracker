@@ -13,13 +13,13 @@ let users = [];
 let activeUserEmail = 'sarwen.kumar@noventiq.com'; // Default to Sarwen Kumar Naidu (Owner & Super Admin)
 
 let systemTargets = {
-  revTarget: 70000000,
-  gpTarget: 5500000,
+  revTarget: 0,
+  gpTarget: 0,
   qTargets: {
-    Q1: 1303000,
-    Q2: 1438000,
-    Q3: 1429000,
-    Q4: 1330000
+    Q1: 0,
+    Q2: 0,
+    Q3: 0,
+    Q4: 0
   }
 };
 
@@ -86,13 +86,13 @@ function loadData() {
       activeUserEmail = data.activeUserEmail || 'admin@noventiq.com';
       if (data.targets && typeof data.targets === 'object') {
         systemTargets = {
-          revTarget: parseFloat(data.targets.revTarget) || 70000000,
-          gpTarget: parseFloat(data.targets.gpTarget) || 5500000,
+          revTarget: data.targets.revTarget !== undefined && !isNaN(data.targets.revTarget) ? parseFloat(data.targets.revTarget) : 0,
+          gpTarget: data.targets.gpTarget !== undefined && !isNaN(data.targets.gpTarget) ? parseFloat(data.targets.gpTarget) : 0,
           qTargets: {
-            Q1: data.targets.qTargets?.Q1 !== undefined ? parseFloat(data.targets.qTargets.Q1) : 1303000,
-            Q2: data.targets.qTargets?.Q2 !== undefined ? parseFloat(data.targets.qTargets.Q2) : 1438000,
-            Q3: data.targets.qTargets?.Q3 !== undefined ? parseFloat(data.targets.qTargets.Q3) : 1429000,
-            Q4: data.targets.qTargets?.Q4 !== undefined ? parseFloat(data.targets.qTargets.Q4) : 1330000
+            Q1: data.targets.qTargets?.Q1 !== undefined && !isNaN(data.targets.qTargets.Q1) ? parseFloat(data.targets.qTargets.Q1) : 0,
+            Q2: data.targets.qTargets?.Q2 !== undefined && !isNaN(data.targets.qTargets.Q2) ? parseFloat(data.targets.qTargets.Q2) : 0,
+            Q3: data.targets.qTargets?.Q3 !== undefined && !isNaN(data.targets.qTargets.Q3) ? parseFloat(data.targets.qTargets.Q3) : 0,
+            Q4: data.targets.qTargets?.Q4 !== undefined && !isNaN(data.targets.qTargets.Q4) ? parseFloat(data.targets.qTargets.Q4) : 0
           }
         };
       }

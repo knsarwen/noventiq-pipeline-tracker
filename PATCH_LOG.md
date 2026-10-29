@@ -5,6 +5,24 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-019] Zero-State Forecast Targets Fix, Removal of Dev Role Switcher & Enterprise SSO RBAC Enforcement
+* **Date / Time:** 2026-10-29 14:32:00 +08:00
+* **Category:** Enterprise Security / SSO Authentication / RBAC / UI/UX / Zero-State Forecast Persistence
+* **Related Requirements:** BRD-SEC-001, TRD-ARC-001, PLT-FR-001, PLT-FR-007
+* **Changed Files:**
+  - `src/client/index.html` (Removed the development RBAC Role Simulation dropdown from top header bar; added permanent Authenticated Corporate SSO User Badge displaying user's full name and assigned role/team; fixed forecast target zero-state parsing where `0` values were being overridden by fallback defaults (`|| 70000000`); updated Attainment banner and Gap indicators to correctly calculate `$0.00M / $0.00M Target` and `$0.00M Gap` when targets are set to 0)
+  - `src/server/index.js` (Enforced strict enterprise SSO authentication middleware via Azure Easy Auth `x-ms-client-principal-name` and `x-user-email`: `sarwen.kumar@noventiq.com` is automatically provisioned as SuperAdmin; corporate users registered in User Management receive their assigned role and team; any unprovisioned SSO corporate user defaults strictly to `Viewer` (Least Privilege read-only); locked down `/api/auth/switch-persona` endpoint in production)
+  - `src/server/config/db.js` (Updated initial `systemTargets` defaults and load logic to allow explicit `0` values without reverting to `$70M` / `$5.5M`)
+  - `database/pipeline_store.json` (Reset `targets` object to clean 0 across all revenue, gross profit, and quarterly fields)
+  - `tests/unit/forecastTargets.test.js` (Added automated test verification that targets can be set to 0 and persist as 0)
+* **Description:**
+  1. **Zero Targets Bug Fixed**: Resolved JavaScript falsy bug (`|| 70000000` / `|| 5500000`) across frontend KPI calculations, target configuration modal, and backend datastore loaders. When Super Admin sets targets to 0, all forecast target displays, progress bars, and gap deficits accurately reflect `$0.00M`.
+  2. **Role Simulation Dropdown Removed**: Removed the development persona switcher from the top navigation bar. In its place is a clean, read-only Authenticated Corporate User badge (`#user-display-name` & `#user-display-role`) that reflects the real identity of the user signed in via Microsoft SSO.
+  3. **Enterprise SSO & Least Privilege RBAC**: Unprovisioned Microsoft Entra ID users signing in receive `Viewer` access with 🔒 locked inputs until granted specific roles by the Super Admin in User Management. `Sarwen Kumar Naidu` maintains Full Control.
+  4. **Automated Verification**: All 22 automated test suites passing with 100% success.
+
+---
+
 ### [PATCH-20261029-018] Excel Column Filter Alignment Fix, Viewport Guardrails & "(Blanks) / To Be Assigned" Support
 * **Date / Time:** 2026-10-29 14:22:00 +08:00
 * **Category:** Enterprise UI/UX / Excel Filtering Engine / Alignment Fix / Unassigned Attribution
