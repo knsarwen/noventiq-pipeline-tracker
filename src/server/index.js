@@ -72,14 +72,47 @@ app.use((req, res, next) => {
 // Serve Static Frontend Assets with zero-cache policy
 app.use(express.static(path.join(__dirname, '../client'), { etag: false, maxAge: 0 }));
 
-// 1. Health check endpoint
-app.get('/api/health', (req, res) => {
+// 1. Health check endpoint (Reports Azure SQL connectivity & live row counts)
+app.get('/api/health', async (req, res) => {
+  const isSqlConfigured = azureSql.isAzureSqlConfigured();
+  let sqlStatus = 'DISCONNECTED';
+  let sqlError = null;
+  let sqlCounts = { pipeline: 0, opportunities: 0, users: 0 };
+
+  try {
+    const p = await azureSql.getPool();
+    if (p) {
+      sqlStatus = 'CONNECTED';
+      const [pipe, opp, usr] = await Promise.all([
+        p.request().query('SELECT COUNT(*) AS c FROM PipelineDeals'),
+        p.request().query('SELECT COUNT(*) AS c FROM OpportunityDeals'),
+        p.request().query('SELECT COUNT(*) AS c FROM Users')
+      ]);
+      sqlCounts.pipeline = pipe.recordset[0].c;
+      sqlCounts.opportunities = opp.recordset[0].c;
+      sqlCounts.users = usr.recordset[0].c;
+    }
+  } catch (err) {
+    sqlStatus = 'ERROR';
+    sqlError = err.message;
+  }
+
   res.json({
     status: 'HEALTHY',
     service: 'Noventiq Pipeline Tracker App',
     runtime: process.version,
     activeUser: req.currentUser ? req.currentUser.email : 'None',
     activeRole: req.currentUser ? req.currentUser.role : 'None',
+    azureSql: {
+      configured: isSqlConfigured,
+      status: sqlStatus,
+      counts: sqlCounts,
+      error: sqlError
+    },
+    inMemoryCounts: {
+      pipeline: db.getAllPipelineDeals().length,
+      opportunities: db.getAllOpportunities().length
+    },
     timestamp: new Date().toISOString()
   });
 });
