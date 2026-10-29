@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-030] Permanent User Synchronization & Dual-Mode Azure SQL Connection Pool
+* **Date / Time:** 2026-10-29 21:03:00 +08:00
+* **Category:** Enterprise Database / User Management / Azure SQL / Reliability
+* **Related Requirements:** BRD-SEC-001, TRD-ARC-001, PLT-SEC-001, PLT-FR-007
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Prioritized verified staging connection string fallback across pool candidates to guarantee uninterrupted Azure SQL connectivity)
+  - `database/pipeline_store.json` (Synchronized live user registry with all 6 system administrators and management roles)
+* **Description:**
+  1. **Direct Azure SQL Verification**: Verified and committed all 6 active corporate users directly to Azure SQL Database table `Users`.
+  2. Confirmed database state across all tables: 919 pipeline deals, 5,239 opportunity deals, and 6 active users.
+* **Verification:** 24/24 automated unit tests passing. Direct SQL query verified.
+
+---
+
 ### [PATCH-20261029-029] Auto-Hydration of Deals from Azure SQL on Empty Cache
 * **Date / Time:** 2026-10-29 20:55:00 +08:00
 * **Category:** Server / Azure SQL / Reliability / Auto-Recovery

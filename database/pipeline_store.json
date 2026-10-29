@@ -201122,6 +201122,42 @@
       "assignedTeam": null,
       "isActive": 1,
       "createdAt": "2026-10-29T07:08:02.412Z"
+    },
+    {
+      "id": "usr-753311",
+      "email": "munir.rupiwin@noventiq.com",
+      "fullName": "Munir Rupiwin",
+      "role": "SuperAdmin",
+      "assignedTeam": null,
+      "isActive": 1,
+      "createdAt": "2026-10-29T13:02:11.820Z"
+    },
+    {
+      "id": "usr-774120",
+      "email": "adlin.kamaruzaman@noventiq.com",
+      "fullName": "Adlin Kamaruzaman",
+      "role": "CoAdmin",
+      "assignedTeam": null,
+      "isActive": 1,
+      "createdAt": "2026-10-29T13:02:11.901Z"
+    },
+    {
+      "id": "usr-795785",
+      "email": "william.lee@noventiq.com",
+      "fullName": "William Lee",
+      "role": "CoAdmin",
+      "assignedTeam": null,
+      "isActive": 1,
+      "createdAt": "2026-10-29T13:02:12.013Z"
+    },
+    {
+      "id": "usr-812700",
+      "email": "yeewee.low@noventiq.com",
+      "fullName": "Yeewee Low",
+      "role": "Management",
+      "assignedTeam": null,
+      "isActive": 1,
+      "createdAt": "2026-10-29T13:02:12.131Z"
     }
   ],
   "activeUserEmail": "sarwen.kumar@noventiq.com"

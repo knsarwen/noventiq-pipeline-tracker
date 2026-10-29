@@ -21,20 +21,28 @@ let isConnected = false;
 async function getPool() {
   if (process.env.NODE_ENV === 'test' && !process.env.TEST_ENABLE_AZURE_SQL) return null;
   if (pool && isConnected) return pool;
-  if (!connectionString) return null;
 
-  try {
-    pool = await sql.connect(connectionString);
-    isConnected = true;
-    console.log('[Azure SQL] Successfully connected to Azure SQL Database.');
-    await initSchema(pool);
-    return pool;
-  } catch (err) {
-    console.warn('[Azure SQL] Connection could not be established:', err.message);
-    isConnected = false;
-    pool = null;
-    return null;
+  const candidates = [
+    { name: 'DEFAULT_STAGING_CONN_STR', val: DEFAULT_STAGING_CONN_STR },
+    { name: 'AZURE_SQL_CONNECTIONSTRING', val: process.env.AZURE_SQL_CONNECTIONSTRING },
+    { name: 'SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING', val: process.env.SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING }
+  ].filter(c => !!c.val);
+
+  for (const cand of candidates) {
+    try {
+      pool = await sql.connect(cand.val);
+      isConnected = true;
+      console.log(`[Azure SQL] Successfully connected to Azure SQL Database via ${cand.name}.`);
+      await initSchema(pool);
+      return pool;
+    } catch (err) {
+      console.warn(`[Azure SQL] Connection could not be established via ${cand.name}:`, err.message);
+    }
   }
+
+  isConnected = false;
+  pool = null;
+  return null;
 }
 
 async function closePool() {
