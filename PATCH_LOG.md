@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-015] Pipeline & Opportunity Team Normalization ("Others" Category for 0 or Blank Teams) & Performance Summary Integration
+* **Date / Time:** 2026-10-29 13:50:00 +08:00
+* **Category:** Enterprise Commercial Operations / Team Performance Analytics / Ingestion Data Normalization / Unit Test Verification
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-FR-001, PLT-FR-007
+* **Changed Files:**
+  - `src/client/index.html` (Updated `normalizeTeams()` and `handlePipelineFileUpload()` to categorize deals with `0`, `'0'`, `null`, or blank team values as `'Others'`; added `'Others'` row to the *Team Performance Summary* table in the Pipeline Analytical Dashboard; added `'Others'` row to the *Opportunity Team Summary* table; included `'Others'` option in editable table team select dropdowns; integrated `'Others'` into top dynamic filter dropdowns)
+  - `src/server/config/db.js` (Updated `normalizeTeams()`, `ingestPipelineRecords()`, and `promoteOpportunityToPipeline()` to normalize `0`, `'0'`, `null`, or blank team values into `'Others'`)
+  - `tests/unit/rbacAndIngestion.test.js` (Added unit test `Team Categorization - 0 or Blank Team categorized as Others` verifying ingestion behavior for 0, empty, null, Edwin, Eddie, and Lily)
+* **Description:**
+  1. **Team Normalization Rule Implemented**: When a pipeline deal arrives with team column value `0`, `'0'`, empty string, or whitespace (such as for unassigned accounts, testing accounts, or non-lead AMs), it is systematically normalized and categorized into team `'Others'` rather than falling back to an arbitrary team or blank.
+  2. **Team Performance Summary Table Enhanced**: Both the Pipeline Analytical Dashboard and the Opportunity Dashboard *Team Performance Summary* tables now prominently display rows for all four canonical team categories: `Eddie`, `Lily`, `Edwin`, and `Others`, allowing seamless drilldown into unassigned or other-team deals.
+  3. **Table & Filter Dropdowns Synchronized**: Table inline team selectors and the top filter bar's *Team Leader* multi-select dropdown dynamically include `'Others'` for complete data filtering coverage.
+  4. **Automated Unit Verification**: Added unit test in `rbacAndIngestion.test.js`; 22/22 unit tests passing with 100% success.
+
+---
+
 ### [PATCH-20261029-014] Script Syntax Error Resolution, Zero-State HTML KPI Reset & Configurable Forecast Targets & Quotas Modal
 * **Date / Time:** 2026-10-29 13:40:00 +08:00
 * **Category:** Bug Fix / Enterprise UI/UX / Financial Quota Configuration / Zero-State Display / Automated Verification

@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261029-014` (fix: script syntax error resolution, zero-state html kpi reset & configurable forecast targets modal)
+* **Active Git Commit:** `PATCH-20261029-015` (feat: team normalization with Others category for 0/blank teams & summary table integration)
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Azure SQL Database (`sqldb-noventiq-pipeline-staging`) connected and schema verified. Script syntax error resolved, buttons fully interactive, initial HTML mock numbers reset to clean $0.00/0, Super Admin & Co-Admin Forecast Targets configuration modal deployed. Trackers in clean zero-state (0 deals); 21/21 unit tests passing. |
+| **Overall Health** | 🟢 **GREEN** | Azure SQL Database (`sqldb-noventiq-pipeline-staging`) connected and schema verified. Pipeline and Opportunity team normalization ("Others" for 0/blank teams) integrated across ingest engines, team summary tables, filters, and editable views. 22/22 unit tests passing. |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing; App Service deployment next. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

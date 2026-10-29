@@ -1862,11 +1862,18 @@
       return '';
     }
 
-    // Preserve raw data integrity: Do not auto-assign or seed empty fields
+    // If team column is 0, blank, or unspecified, categorize as Others
     function normalizeTeams(arr) {
       arr.forEach(i => {
-        if (i.team === undefined || i.team === null || i.team === 0 || i.team === '0') {
-          i.team = '';
+        let t = String(i.team !== undefined && i.team !== null ? i.team : '').trim();
+        if (t === '0' || t === '' || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') {
+          i.team = 'Others';
+        } else {
+          const lower = t.toLowerCase();
+          if (lower.includes('eddie')) i.team = 'Eddie';
+          else if (lower.includes('lily')) i.team = 'Lily';
+          else if (lower.includes('edwin')) i.team = 'Edwin';
+          else i.team = 'Others';
         }
       });
     }
@@ -2059,20 +2066,16 @@
         document.getElementById('menu-quarter').innerHTML = qHtml;
       }
 
-      // Team Leader Filter
-      const teamSet = new Set(['Eddie', 'Lily', 'Edwin']);
-      let hasEmptyTeam = false;
+      // Team Leader Filter (Includes Eddie, Lily, Edwin, and Others)
+      const teamSet = new Set(['Eddie', 'Lily', 'Edwin', 'Others']);
       activeData.forEach(i => {
-        const tVal = (i.team || getTeamForAM(i.am) || '').trim();
-        if (tVal) teamSet.add(tVal);
-        else hasEmptyTeam = true;
+        let tVal = (i.team || getTeamForAM(i.am) || '').trim();
+        if (!tVal || tVal === '0') tVal = 'Others';
+        teamSet.add(tVal);
       });
       let teamHtml = Array.from(teamSet).map(tm => `
         <label class="filter-option"><input type="checkbox" value="${tm.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${tm}</label>
       `).join('');
-      if (hasEmptyTeam) {
-        teamHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No Team)</em></label>`;
-      }
       document.getElementById('menu-team').innerHTML = teamHtml;
 
       // Solution Family Filter (or RevSumDivision)
@@ -2391,10 +2394,10 @@
           </td>
           <td style="background:#f8fafc;">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
-              <option value="" ${!teamVal?'selected':''}>-</option>
               <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
               <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
+              <option value="Others" ${teamVal==='Others'||!teamVal||teamVal==='0'?'selected':''}>Others</option>
             </select>
           </td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
@@ -2492,11 +2495,20 @@
       const matrix = {
         Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
         Lily: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
-        Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 }
+        Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
+        Others: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 }
       };
       filteredPipeline.forEach(i => {
-        const t = i.team || 'Eddie';
-        if (!matrix[t]) matrix[t] = { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 };
+        let t = i.team;
+        if (!t || t === '0' || t === 0 || !String(t).trim()) {
+          t = 'Others';
+        } else if (!matrix[t]) {
+          const lower = String(t).toLowerCase();
+          if (lower.includes('eddie')) t = 'Eddie';
+          else if (lower.includes('lily')) t = 'Lily';
+          else if (lower.includes('edwin')) t = 'Edwin';
+          else t = 'Others';
+        }
         const val = i.revenue || 0;
         const s = (i.stage || '').toLowerCase();
         if (s.includes('risk')) matrix[t].AtRisk += val;
@@ -2508,11 +2520,14 @@
       const tbody = document.querySelector('#team-summary-table tbody');
       if (tbody) {
         tbody.innerHTML = '';
-        ['Eddie', 'Lily', 'Edwin'].forEach(team => {
+        ['Eddie', 'Lily', 'Edwin', 'Others'].forEach(team => {
           const m = matrix[team];
           const tr = document.createElement('tr');
           tr.style.cursor = 'pointer';
-          tr.onclick = () => showDrilldownModal('Team Leader: ' + team, filteredPipeline.filter(i => (i.team || 'Eddie') === team));
+          tr.onclick = () => showDrilldownModal('Team: ' + team, filteredPipeline.filter(i => {
+            const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : 'Others';
+            return dealTeam === team;
+          }));
           tr.innerHTML = `
             <td><strong style="color:var(--nv-navy);">${team}</strong></td>
             <td style="color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
@@ -2865,12 +2880,21 @@
       const teamAgg = {
         Eddie: { count: 0, open: 0, committed: 0, total: 0 },
         Lily: { count: 0, open: 0, committed: 0, total: 0 },
-        Edwin: { count: 0, open: 0, committed: 0, total: 0 }
+        Edwin: { count: 0, open: 0, committed: 0, total: 0 },
+        Others: { count: 0, open: 0, committed: 0, total: 0 }
       };
 
       filteredOpportunity.forEach(i => {
-        const t = i.team || 'Eddie';
-        if (!teamAgg[t]) teamAgg[t] = { count: 0, open: 0, committed: 0, total: 0 };
+        let t = i.team;
+        if (!t || t === '0' || t === 0 || !String(t).trim()) {
+          t = getTeamForAM(i.am) || 'Others';
+        } else if (!teamAgg[t]) {
+          const lower = String(t).toLowerCase();
+          if (lower.includes('eddie')) t = 'Eddie';
+          else if (lower.includes('lily')) t = 'Lily';
+          else if (lower.includes('edwin')) t = 'Edwin';
+          else t = 'Others';
+        }
         teamAgg[t].count++;
         const rev = i.revenue || 0;
         const s = (i.stage || '').toLowerCase();
@@ -2882,7 +2906,7 @@
       const tbody = document.querySelector('#opp-team-summary-table tbody');
       if (tbody) {
         tbody.innerHTML = '';
-        ['Eddie', 'Lily', 'Edwin'].forEach(team => {
+        ['Eddie', 'Lily', 'Edwin', 'Others'].forEach(team => {
           const a = teamAgg[team];
           const tr = document.createElement('tr');
           tr.innerHTML = `
@@ -3436,8 +3460,17 @@
               const profit = parseFloat(r['Profit']) || (parseFloat(r['Gross Profit']) || 0);
 
               let am = (r['AM'] || r['Owner'] || '').trim();
-              let team = (r['Team'] !== undefined && r['Team'] !== null && r['Team'] !== 0 && r['Team'] !== '0') ? String(r['Team']).trim() : '';
-              if (!team) team = getTeamForAM(am);
+              let rawTeam = (r['Team'] !== undefined && r['Team'] !== null) ? String(r['Team']).trim() : '';
+              let team = 'Others';
+              if (rawTeam && rawTeam !== '0' && rawTeam.toLowerCase() !== 'null' && rawTeam.toLowerCase() !== 'undefined') {
+                const lower = rawTeam.toLowerCase();
+                if (lower.includes('eddie')) team = 'Eddie';
+                else if (lower.includes('lily')) team = 'Lily';
+                else if (lower.includes('edwin')) team = 'Edwin';
+                else team = 'Others';
+              } else {
+                team = getTeamForAM(am) || 'Others';
+              }
 
               let ss = (r['SS'] || r['Solution Sales'] || '').trim();
               let cust = (r['Customer'] || r['Customer Name'] || '').trim();

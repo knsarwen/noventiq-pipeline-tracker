@@ -242,3 +242,31 @@ test('Smart UPSERT, Creatio Confirmation, Remarks Timeline & Purge', async () =>
   assert.equal(db.getPipelineDeals(superAdmin, { all: true }).length, 0);
   assert.equal(db.getOpportunities(superAdmin, { all: true }).length, 0);
 });
+
+test('Team Categorization - 0 or Blank Team categorized as Others', () => {
+  const records = [
+    { ID: 'APAC-TEAM-1', Status: 'Won', Team: '0', AM: 'Mei Hwey Tan', Revenue: 1000, Profit: 100 },
+    { ID: 'APAC-TEAM-2', Status: 'Won', Team: '', AM: 'Jeremy Lim', Revenue: 2000, Profit: 200 },
+    { ID: 'APAC-TEAM-3', Status: 'Won', Team: null, AM: 'Munir Rupiwin', Revenue: 3000, Profit: 300 },
+    { ID: 'APAC-TEAM-4', Status: 'Won', Team: 'Edwin', AM: 'Zulia Zulkifli', Revenue: 4000, Profit: 400 },
+    { ID: 'APAC-TEAM-5', Status: 'Won', Team: 'Eddie', AM: 'Effa Syedyusof', Revenue: 5000, Profit: 500 },
+    { ID: 'APAC-TEAM-6', Status: 'Won', Team: 'Lily', AM: 'Lee Yvonne', Revenue: 6000, Profit: 600 }
+  ];
+
+  db.ingestPipelineRecords(records, superAdmin);
+  const deals = db.getPipelineDeals(superAdmin, { all: true });
+
+  const d1 = deals.find(d => d.id === 'APAC-TEAM-1');
+  const d2 = deals.find(d => d.id === 'APAC-TEAM-2');
+  const d3 = deals.find(d => d.id === 'APAC-TEAM-3');
+  const d4 = deals.find(d => d.id === 'APAC-TEAM-4');
+  const d5 = deals.find(d => d.id === 'APAC-TEAM-5');
+  const d6 = deals.find(d => d.id === 'APAC-TEAM-6');
+
+  assert.equal(d1.team, 'Others');
+  assert.equal(d2.team, 'Others');
+  assert.equal(d3.team, 'Others');
+  assert.equal(d4.team, 'Edwin');
+  assert.equal(d5.team, 'Eddie');
+  assert.equal(d6.team, 'Lily');
+});

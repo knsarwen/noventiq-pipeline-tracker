@@ -59,10 +59,17 @@ function addOneYearToDate(dateStr) {
 }
 
 function normalizeTeams(arr) {
-  // Strict file integrity: Do not auto-assign or seed empty fields
+  // If team column is 0, blank, or unspecified, categorize as Others
   arr.forEach(i => {
-    if (i.team === undefined || i.team === null || i.team === 0 || i.team === '0') {
-      i.team = '';
+    let t = String(i.team !== undefined && i.team !== null ? i.team : '').trim();
+    if (t === '0' || t === '' || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') {
+      i.team = 'Others';
+    } else {
+      const lower = t.toLowerCase();
+      if (lower.includes('eddie')) i.team = 'Eddie';
+      else if (lower.includes('lily')) i.team = 'Lily';
+      else if (lower.includes('edwin')) i.team = 'Edwin';
+      else i.team = 'Others';
     }
   });
 }
@@ -649,7 +656,17 @@ module.exports = {
       const cost = parseFloat(rec.Cost || rec.cost || (rev > 0 ? rev - profit : 0)) || 0;
       const marginPct = rev > 0 ? parseFloat(((profit / rev) * 100).toFixed(1)) : 0.0;
       const am = String(rec.AM || rec.am || rec.Owner || '').trim();
-      const team = rec.Team || rec.team || getTeamForAM(am);
+      const rawTeam = String(rec.Team !== undefined ? rec.Team : (rec.team !== undefined ? rec.team : '')).trim();
+      let team = 'Others';
+      if (rawTeam && rawTeam !== '0' && rawTeam.toLowerCase() !== 'null' && rawTeam.toLowerCase() !== 'undefined') {
+        const lower = rawTeam.toLowerCase();
+        if (lower.includes('eddie')) team = 'Eddie';
+        else if (lower.includes('lily')) team = 'Lily';
+        else if (lower.includes('edwin')) team = 'Edwin';
+        else team = 'Others';
+      } else {
+        team = getTeamForAM(am) || 'Others';
+      }
 
       if (idMap.has(id)) {
         // Smart Re-Upload: Update Creatio financials while preserving in-app remarks, campaign & promotion links
@@ -772,7 +789,7 @@ module.exports = {
       status: 'Won',
       shipDate: addOneYearToDate(opp.endDate || opp.shipDate),
       am: opp.am || actor.fullName,
-      team: opp.team || getTeamForAM(opp.am || actor.fullName),
+      team: (opp.team && opp.team !== '0' && opp.team !== 0) ? opp.team : (getTeamForAM(opp.am || actor.fullName) || 'Others'),
       ss: (confirmationDetails && confirmationDetails.ss) || '',
       customer: cust,
       oppName: oppTitle,
