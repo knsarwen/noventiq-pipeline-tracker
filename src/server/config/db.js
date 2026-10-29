@@ -602,8 +602,8 @@ module.exports = {
     });
 
     records.forEach(rec => {
-      const customer = String(rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.TenantName || '').trim();
-      const tenant = String(rec.TenantName || rec['Tenant Name'] || rec.tenantName || customer).trim();
+      const customer = String(rec.customer || rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.tenantName || rec.TenantName || '').trim();
+      const tenant = String(rec.tenantName || rec.TenantName || rec['Tenant Name'] || customer).trim();
       const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || rec.fiscalQuarter || '').trim();
       const billing = String(rec['Billing Type'] || rec.billingType || '').trim();
       const lineItem = String(rec['Main Line Item'] || rec.MainLineItem || rec.mainLineItem || rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim();
@@ -707,13 +707,13 @@ module.exports = {
     pipelineDeals.forEach(d => idMap.set(d.id, d));
 
     records.forEach(rec => {
-      const id = String(rec.ID || rec.id || ('APAC-' + (pipelineDeals.length + importedCount + 1000))).trim();
-      const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
-      const profit = parseFloat(rec.Profit || rec.profit || 0) || 0;
-      const cost = parseFloat(rec.Cost || rec.cost || (rev > 0 ? rev - profit : 0)) || 0;
+      const id = String(rec.id || rec.ID || rec.displayId || ('APAC-' + (pipelineDeals.length + importedCount + 1000))).trim();
+      const rev = parseFloat(rec.revenue !== undefined ? rec.revenue : (rec.Revenue !== undefined ? rec.Revenue : 0)) || 0;
+      const profit = parseFloat(rec.profit !== undefined ? rec.profit : (rec.Profit !== undefined ? rec.Profit : 0)) || 0;
+      const cost = parseFloat(rec.cost !== undefined ? rec.cost : (rec.Cost !== undefined ? rec.Cost : (rev > 0 ? rev - profit : 0))) || 0;
       const marginPct = rev > 0 ? parseFloat(((profit / rev) * 100).toFixed(1)) : 0.0;
-      const am = String(rec.AM || rec.am || rec.Owner || '').trim();
-      const rawTeam = String(rec.Team !== undefined ? rec.Team : (rec.team !== undefined ? rec.team : '')).trim();
+      const am = String(rec.am || rec.AM || rec.Owner || '').trim();
+      const rawTeam = String(rec.team !== undefined ? rec.team : (rec.Team !== undefined ? rec.Team : '')).trim();
       let team = 'Others';
       if (rawTeam && rawTeam !== '0' && rawTeam.toLowerCase() !== 'null' && rawTeam.toLowerCase() !== 'undefined') {
         const lower = rawTeam.toLowerCase();

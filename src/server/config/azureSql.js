@@ -199,9 +199,10 @@ async function bulkSavePipelineDealsToSql(deals) {
     for (let i = 0; i < deals.length; i += CHUNK_SIZE) {
       const chunk = deals.slice(i, i + CHUNK_SIZE);
       await Promise.all(chunk.map(d => {
+        const dealId = String(d.id || d.ID || d.displayId || ('APAC-' + Math.floor(100000 + Math.random() * 900000))).trim();
         const remarksHistStr = typeof d.remarksHistory === 'string' ? d.remarksHistory : JSON.stringify(d.remarksHistory || []);
         return p.request()
-          .input('id', sql.NVarChar(50), d.id)
+          .input('id', sql.NVarChar(50), dealId)
           .input('status', sql.NVarChar(50), d.status || 'Won')
           .input('shipDate', sql.NVarChar(50), d.shipDate || '')
           .input('am', sql.NVarChar(255), d.am || '')
@@ -255,9 +256,10 @@ async function bulkSaveOpportunityDealsToSql(opps) {
     for (let i = 0; i < opps.length; i += CHUNK_SIZE) {
       const chunk = opps.slice(i, i + CHUNK_SIZE);
       await Promise.all(chunk.map(o => {
+        const oppId = String(o.id || o.ID || ('OPP-' + Math.floor(100000 + Math.random() * 900000))).trim();
         const remarksHistStr = typeof o.remarksHistory === 'string' ? o.remarksHistory : JSON.stringify(o.remarksHistory || []);
         return p.request()
-          .input('id', sql.NVarChar(50), o.id)
+          .input('id', sql.NVarChar(50), oppId)
           .input('fiscalQuarter', sql.NVarChar(50), o.fiscalQuarter || '')
           .input('oppName', sql.NVarChar(500), o.oppName || '')
           .input('subsidiary', sql.NVarChar(100), o.subsidiary || '')
