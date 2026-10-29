@@ -3668,38 +3668,39 @@
             if (!r['FiscalQuarter'] && !r['Customer'] && !r['TenantName'] && !r['AM'] && !r['Revenue']) return;
 
             const fq = r['FiscalQuarter'] !== undefined && r['FiscalQuarter'] !== null ? String(r['FiscalQuarter']).trim() : '';
-            const billing = r['Billing Type'] !== undefined && r['Billing Type'] !== null ? String(r['Billing Type']).trim() : '';
-            const revDiv = r['RevSumDivision'] !== undefined && r['RevSumDivision'] !== null ? String(r['RevSumDivision']).trim() : '';
-            const cust = r['Customer'] !== undefined && r['Customer'] !== null ? String(r['Customer']).trim() : '';
-            const origEndDate = formatExcelDate(r['EndDate']);
-            const shipDate = calcShipDate(r['EndDate']) || calcShipDate(origEndDate);
-            const oppName = buildOppName(fq, billing, revDiv, cust);
+            const billing = String(r['Billing Type'] !== undefined && r['Billing Type'] !== null ? r['Billing Type'] : (r['billingType'] || '')).trim();
+            const lineItem = String(r['Main Line Item'] || r['RevSumDivision'] || r['RevSum Division'] || r['MainLineItem'] || r['Product'] || '').trim();
+            const cust = String(r['Customer'] || r['Customer Name'] || r['CustomerName'] || r['TenantName'] || '').trim();
+            const rawEnd = (r['End Date'] !== undefined && r['End Date'] !== null && r['End Date'] !== '') ? r['End Date'] : (r['EndDate'] || '');
+            const origEndDate = formatExcelDate(rawEnd);
+            const shipDate = calcShipDate(rawEnd) || calcShipDate(origEndDate);
+            const oppName = buildOppName(fq, billing, lineItem, cust);
             const amVal = (r['AM'] !== undefined && r['AM'] !== null) ? String(r['AM']).trim() : '';
 
             const oppObj = {
               id: 'OPP-' + (opportunityData.length + added + 1000),
               fiscalQuarter: fq,
               oppName: oppName,
-              subsidiary: r['Subsidiary'] !== undefined && r['Subsidiary'] !== null ? String(r['Subsidiary']).trim() : '',
+              subsidiary: (r['Subsidiary'] !== undefined && r['Subsidiary'] !== null ? String(r['Subsidiary']).trim() : 'Malaysia'),
               endDate: origEndDate,
               shipDate: shipDate,
-              isMpl: r['Is MPL'] !== undefined && r['Is MPL'] !== null ? String(r['Is MPL']).trim() : '',
-              distributor: r['Distributor'] !== undefined && r['Distributor'] !== null ? String(r['Distributor']).trim() : '',
-              reseller: r['Reseller'] !== undefined && r['Reseller'] !== null ? String(r['Reseller']).trim() : '',
+              isMpl: String(r['Is MPL'] || r['IsMPL'] || '').trim(),
+              distributor: String(r['Distributor'] || '').trim(),
+              reseller: String(r['Reseller'] || '').trim(),
               customer: cust,
-              tenantName: r['TenantName'] !== undefined && r['TenantName'] !== null ? String(r['TenantName']).trim() : '',
+              tenantName: String(r['TenantName'] || r['Tenant Name'] || cust).trim(),
               am: amVal,
               team: getTeamForAM(amVal),
-              revSumDivision: revDiv,
-              mainLineItem: revDiv,
-              segment: r['Segment'] !== undefined && r['Segment'] !== null ? String(r['Segment']).trim() : '',
+              revSumDivision: lineItem,
+              mainLineItem: lineItem,
+              segment: String(r['Segment'] || '').trim(),
               billingType: billing,
-              dealTranche: r['Deal $ Tranche'] !== undefined && r['Deal $ Tranche'] !== null ? String(r['Deal $ Tranche']).trim() : '',
+              dealTranche: String(r['Deal $ Tranche'] || r['Deal Tranche'] || '').trim(),
               revenue: r['Revenue'] !== undefined && r['Revenue'] !== null && r['Revenue'] !== '' ? (parseFloat(r['Revenue']) || 0) : 0,
               profit: 0,
               marginPct: 0,
               seats: r['Seats'] !== undefined && r['Seats'] !== null && r['Seats'] !== '' ? (parseInt(r['Seats']) || 0) : '',
-              copilotEligible: r['Copilot Eligible'] !== undefined && r['Copilot Eligible'] !== null ? String(r['Copilot Eligible']).trim() : '',
+              copilotEligible: String(r['Copilot Eligible'] || r['CopilotEligible'] || '').trim(),
               status: r['Status'] || 'Open',
               stage: 'Open'
             };
@@ -4215,25 +4216,34 @@
       if (!cust && !tenant) return alert('Please enter at least a Customer or Tenant Name');
 
       const id = 'OPP-' + (Math.floor(1000 + Math.random() * 9000));
+      const oppName = buildOppName(quarter, billing, revsum, cust);
+      const shipDate = calcShipDate(enddate);
       const newOpp = {
         id: id,
         fiscalQuarter: quarter,
+        oppName: oppName,
         subsidiary: sub || 'Malaysia',
         endDate: enddate,
+        shipDate: shipDate,
         isMpl: ismpl,
         distributor: dist,
         reseller: res,
         customer: cust,
-        tenantName: tenant,
+        tenantName: tenant || cust,
         am: am,
+        team: getTeamForAM(am),
         revSumDivision: revsum,
+        mainLineItem: revsum,
         segment: seg,
         billingType: billing,
         dealTranche: tranche,
         revenue: rev,
+        profit: 0,
+        marginPct: 0,
         seats: seats,
         copilotEligible: copilot,
-        stage: 'Open'
+        stage: 'Open',
+        status: 'Open'
       };
 
       opportunityData.unshift(newOpp);

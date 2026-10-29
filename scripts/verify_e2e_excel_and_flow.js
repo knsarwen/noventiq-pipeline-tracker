@@ -41,7 +41,7 @@ async function runVerification() {
   const oppRecords = opptyRaw.slice(0, 100).map(r => ({
     fiscalQuarter: r['FiscalQuarter'],
     subsidiary: r['Subsidiary'],
-    endDate: r['EndDate'],
+    endDate: r['End Date'] || r['EndDate'],
     isMpl: r['Is MPL'],
     customer: r['Customer'],
     tenantName: r['TenantName'],

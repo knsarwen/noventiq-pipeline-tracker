@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-017] Opportunity Creation Guidelines Enforcement (Auto Opportunity Name, +1 Year Shipment Date, Zero GP) & Datastore Zero-State Purge
+* **Date / Time:** 2026-10-29 14:15:00 +08:00
+* **Category:** Commercial Operations / Ingestion Architecture / Formula Automation / Datastore Cleanliness
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-FR-001, PLT-FR-007
+* **Changed Files:**
+  - `src/client/index.html` (Enhanced Opportunity Excel ingestion and manual "+ New Opportunity" modal: auto-generates Opportunity Name strictly following `[FiscalQuarter] - [Billing Type Abbreviations] - [RevSumDivision / Main Line Item]` formula with abbreviations `AT = Annual Term`, `AB = Annual Billing`, `MB = Monthly Billing`, `MT = Monthly Term`; automatically calculates Shipment Date to exactly +1 year from original date (`28 Nov '25` $\rightarrow$ `28 Nov '26`); enforces `Gross Profit = 0` and `Margin % = 0`; resilient header matching for `'Main Line Item'`/`'RevSumDivision'` and `'End Date'`/`'EndDate'`)
+  - `scripts/verify_e2e_excel_and_flow.js` (Updated date column selector to support `'End Date'` with space; end-to-end verification passing across all 7 steps)
+  - `database/pipeline_store.json` (Purged to absolute clean zero-state: 0 pipeline deals, 0 opportunities, retaining `Sarwen Kumar Naidu` as Super Administrator)
+* **Description:**
+  1. **Strict Opportunity Name Construction**: Enforced formula `[FiscalQuarter] - [Billing Type Abbreviations] - [RevSumDivision / Main Line Item]` across ingestion and manual UI modal creation. Correctly maps `1YR Annual Term w/ Annual Billing` $\rightarrow$ `AT w/ AB`, resulting in exact canonical naming such as `FY27_Q3 - AT w/ AB - M365 Business Standard Commercial`.
+  2. **Shipment Date Auto-Roll (+1 Year)**: Ingested and created opportunities automatically advance shipment date 1 full year ahead (e.g. `28 Nov '25` $\rightarrow$ `28 Nov '26` and `2025-05-01` $\rightarrow$ `2026-05-01`).
+  3. **Gross Profit Zeroed**: In line with the commercial specification, opportunity tracker deals contain revenue only; Gross Profit is enforced to strictly `$0.00` (0% margin) until promoted and negotiated in active pipeline.
+  4. **Datastores Cleaned to Zero-State**: Purged both local JSON storage and Azure SQL Database tables (`PipelineDeals`, `OpportunityDeals`, `AuditLogs`) to 0 records, leaving a clean slate ready for official file upload.
+  5. **Automated Verification**: Verified with end-to-end flow test and 22/22 unit tests passing.
+
+---
+
 ### [PATCH-20261029-016] User Management List Reset: Purge Mock Personas & Retain Primary Super Admin (Sarwen Kumar Naidu)
 * **Date / Time:** 2026-10-29 14:02:00 +08:00
 * **Category:** Enterprise Security / RBAC / User Management / Datastore Cleanup / Azure SQL Synchronization
