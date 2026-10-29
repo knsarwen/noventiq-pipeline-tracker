@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-018] Excel Column Filter Alignment Fix, Viewport Guardrails & "(Blanks) / To Be Assigned" Support
+* **Date / Time:** 2026-10-29 14:22:00 +08:00
+* **Category:** Enterprise UI/UX / Excel Filtering Engine / Alignment Fix / Unassigned Attribution
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-FR-001, PLT-FR-007
+* **Changed Files:**
+  - `src/client/index.html` (Redesigned `openExcelFilter` positioning engine: aligns popover directly below the clicked column header button, respecting viewport edges and flipping upwards when near viewport bottom; added passive scroll/resize listeners on window and table container so the popover closes cleanly instead of floating detached when scrolling; added full detection and listing of `To Be Assigned / (Blanks)` or `(Blanks)` across all columns with visual amber pill styling; updated `applyGlobalFilters()` to accurately filter unassigned and blank deals; enhanced popover header titles with human-friendly column labels)
+* **Description:**
+  1. **Accurate Column Filter Alignment**: Fixed the issue where the popover was offset by 170px and floating detached over table rows. Popover now anchors directly to the clicked header button (`rect.right - popWidth`, bounded within viewport `[10px, innerWidth - popWidth - 10px]`).
+  2. **Scroll & Detached Popover Elimination**: Added capturing scroll listener on `window` and `.table-container` that automatically dismisses the popover when the table or page scrolls, ensuring it never hangs detached.
+  3. **"To Be Assigned / (Blanks)" Option Listed**: Blank and unassigned values (such as opportunities with empty AM) are now included in the filter options with a prominent amber badge (`To Be Assigned / (Blanks)` for AM, `(Blanks)` for other columns).
+  4. **Precise Blanks Filtering**: Selecting `To Be Assigned / (Blanks)` accurately matches all unassigned/blank deals in both Opportunity Tracker and Pipeline Tracker.
+  5. **Verification**: Inline scripts 100% syntax validated; 22/22 unit tests passing.
+
+---
+
 ### [PATCH-20261029-017] Opportunity Creation Guidelines Enforcement (Auto Opportunity Name, +1 Year Shipment Date, Zero GP) & Datastore Zero-State Purge
 * **Date / Time:** 2026-10-29 14:15:00 +08:00
 * **Category:** Commercial Operations / Ingestion Architecture / Formula Automation / Datastore Cleanliness

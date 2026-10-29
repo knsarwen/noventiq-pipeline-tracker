@@ -1948,6 +1948,13 @@
           closeExcelPopover();
         }
       });
+
+      // Close Excel popover on table or page scroll so it never hangs detached from headers
+      window.addEventListener('scroll', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.excel-popover')) return;
+        closeExcelPopover();
+      }, true);
+      window.addEventListener('resize', closeExcelPopover, { passive: true });
     });
 
     function showToast(msg) {
@@ -2035,7 +2042,7 @@
         <label class="filter-option"><input type="checkbox" value="${am.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${am}</label>
       `).join('');
       if (hasEmptyAM) {
-        amHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No AM)</em></label>`;
+        amHtml += `<label class="filter-option" style="background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:3px 6px; margin-top:2px;"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> To Be Assigned / (No AM)</label>`;
       }
       document.getElementById('menu-am').innerHTML = amHtml;
 
@@ -2273,15 +2280,23 @@
             if (!mID && !mCust && !mTenant && !mOpp && !mAM && !mSS && !mDist && !mRes) return false;
           }
 
-          // Check column-level filters
+          // Check column-level filters (with full support for (Blanks) and To Be Assigned)
           const cf = colFilters[trackerKey];
           for (const [col, allowedSet] of Object.entries(cf)) {
             if (!allowedSet || allowedSet.size === 0) continue;
-            let val = String(item[col] !== undefined && item[col] !== null ? item[col] : '');
+            let rawVal = item[col];
+            let val = String(rawVal !== undefined && rawVal !== null ? rawVal : '').trim();
             if (col === 'marginPct') {
               val = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) + '%' : '0.0%';
             }
-            if (!allowedSet.has(val)) return false;
+
+            const isBlankItem = (!val || val === '' || val === '-' || val.toLowerCase() === 'to be assigned' || val.toLowerCase() === 'none');
+            if (isBlankItem) {
+              const matchesBlank = allowedSet.has('To Be Assigned / (Blanks)') || allowedSet.has('(Blanks)') || allowedSet.has('') || allowedSet.has('(No AM)');
+              if (!matchesBlank) return false;
+            } else {
+              if (!allowedSet.has(val)) return false;
+            }
           }
 
           return true;
@@ -3811,54 +3826,118 @@
 
     /* EXCEL COLUMN FILTER SYSTEM */
     function openExcelFilter(event, tracker, colKey) {
-      event.stopPropagation();
-      activePopover = { tracker, colKey, values: [] };
+      if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+      activePopover = { tracker, colKey, values: [], blankLabel: null };
 
       const pop = document.getElementById('excel-popover');
-      const btn = event.currentTarget;
+      const btn = (event && event.currentTarget && event.currentTarget.getBoundingClientRect)
+        ? event.currentTarget
+        : ((event && event.target) ? (event.target.closest('.th-btn') || event.target.closest('th')) : null);
+      if (!btn) return;
+
       const rect = btn.getBoundingClientRect();
+      const popWidth = 240;
 
-      let top = rect.bottom + 4;
-      let left = rect.left - 170;
+      // Align right edge of popover with button right edge; guard against screen boundaries
+      let left = rect.right - popWidth;
+      if (left < 10) left = rect.left;
+      if (left + popWidth > window.innerWidth - 10) left = window.innerWidth - popWidth - 10;
       if (left < 10) left = 10;
-      if (left + 230 > window.innerWidth) left = window.innerWidth - 240;
 
-      pop.style.top = top + 'px';
-      pop.style.left = left + 'px';
+      // Vertical positioning directly under button/header
+      let top = rect.bottom + 4;
+      const estimatedHeight = 310;
+      if (top + estimatedHeight > window.innerHeight && rect.top > estimatedHeight + 10) {
+        top = Math.max(10, rect.top - estimatedHeight - 4);
+      }
+
+      pop.style.top = Math.round(top) + 'px';
+      pop.style.left = Math.round(left) + 'px';
 
       const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
       const valSet = new Set();
+      let hasBlanks = false;
+
       dataArr.forEach(i => {
         let v = i[colKey];
         if (colKey === 'marginPct') v = i.revenue > 0 ? ((i.profit / i.revenue) * 100).toFixed(1) + '%' : '0.0%';
-        if (v !== undefined && v !== null && String(v).trim() !== '') valSet.add(String(v));
+        const strVal = String(v !== undefined && v !== null ? v : '').trim();
+        if (!strVal || strVal === '-' || strVal.toLowerCase() === 'to be assigned' || strVal.toLowerCase() === 'none') {
+          hasBlanks = true;
+        } else {
+          valSet.add(strVal);
+        }
       });
 
-      const isNum = ['revenue', 'profit', 'marginPct'].includes(colKey);
-      activePopover.values = Array.from(valSet).sort((a,b) => isNum ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
+      const isNum = ['revenue', 'profit', 'marginPct', 'seats', 'cost'].includes(colKey);
+      const sortedVals = Array.from(valSet).sort((a,b) => isNum ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
 
-      document.getElementById('popover-title').innerText = 'Filter: ' + colKey;
+      // Append prominent (Blanks) / To Be Assigned entry if blanks exist in this column
+      const blankLabel = (colKey === 'am') ? 'To Be Assigned / (Blanks)' : '(Blanks)';
+      if (hasBlanks) {
+        sortedVals.push(blankLabel);
+        activePopover.blankLabel = blankLabel;
+      }
+
+      activePopover.values = sortedVals;
+
+      // Human-friendly header title mapping
+      const colTitles = {
+        am: 'AM (Account Manager)',
+        oppName: 'Opportunity Name',
+        fiscalQuarter: 'Fiscal Quarter',
+        subsidiary: 'Subsidiary',
+        endDate: 'End Date',
+        shipDate: 'Ship Date',
+        isMpl: 'Is MPL',
+        customer: 'Customer',
+        tenantName: 'Tenant Name',
+        mainLineItem: 'Main Line Item',
+        revSumDivision: 'RevSum Division',
+        segment: 'Segment',
+        billingType: 'Billing Type',
+        dealTranche: 'Deal $ Tranche',
+        revenue: 'Revenue ($)',
+        seats: 'Seats',
+        copilotEligible: 'Copilot Eligible',
+        status: 'Status',
+        stage: 'Stage',
+        campaign: 'Campaign',
+        team: 'Team Leader',
+        solutionFamily: 'Solution Family / LOB',
+        ss: 'Solution Sales (SS)',
+        profit: 'Gross Profit ($)',
+        marginPct: 'Margin %',
+        remarks: 'Remarks'
+      };
+      const titleText = colTitles[colKey] || (colKey.charAt(0).toUpperCase() + colKey.slice(1));
+
+      document.getElementById('popover-title').innerText = 'Filter: ' + titleText;
       document.getElementById('sort-asc-lbl').innerText = isNum ? 'Sort Smallest to Largest' : 'Sort A to Z';
       document.getElementById('sort-desc-lbl').innerText = isNum ? 'Sort Largest to Smallest' : 'Sort Z to A';
       document.getElementById('popover-search-input').value = '';
 
       renderPopoverCheckboxes(activePopover.values);
       pop.classList.add('show');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeExcelPopover() {
-      document.getElementById('excel-popover').classList.remove('show');
-      activePopover = { tracker: null, colKey: null, values: [] };
+      const pop = document.getElementById('excel-popover');
+      if (pop) pop.classList.remove('show');
+      activePopover = { tracker: null, colKey: null, values: [], blankLabel: null };
     }
 
     function renderPopoverCheckboxes(vals) {
       const container = document.getElementById('popover-val-list');
-      const { tracker, colKey } = activePopover;
+      const { tracker, colKey, blankLabel } = activePopover;
       const activeSet = colFilters[tracker][colKey];
 
       let html = `
-        <label class="val-item" style="font-weight:700; border-bottom:1px solid #f1f5f9; padding-bottom:3px;">
+        <label class="val-item" style="font-weight:700; border-bottom:1px solid #f1f5f9; padding-bottom:4px; margin-bottom:2px;">
           <input type="checkbox" id="pop-select-all" ${(!activeSet || activeSet.size === activePopover.values.length)?'checked':''} onchange="toggleSelectAllPop(this)">
           <span>(Select All)</span>
         </label>
@@ -3866,10 +3945,12 @@
 
       vals.forEach(v => {
         const isChecked = !activeSet || activeSet.has(v);
+        const isBlank = (blankLabel && v === blankLabel);
+        const labelStyle = isBlank ? 'background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:2px 4px;' : '';
         html += `
-          <label class="val-item">
+          <label class="val-item" style="${labelStyle}">
             <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked?'checked':''}>
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${v}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${v.replace(/"/g, '&quot;')}">${v}</span>
           </label>
         `;
       });
@@ -3903,7 +3984,7 @@
       const checked = [];
       document.querySelectorAll('.pop-val-chk').forEach(c => { if (c.checked) checked.push(c.value); });
 
-      if (checked.length === activePopover.values.length || checked.length === 0) {
+      if (checked.length === activePopover.values.length) {
         delete colFilters[tracker][colKey];
       } else {
         colFilters[tracker][colKey] = new Set(checked);
