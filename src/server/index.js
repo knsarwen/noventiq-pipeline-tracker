@@ -202,7 +202,7 @@ app.post('/api/deals/:type/:id/remarks', (req, res) => {
 });
 
 // 7. Opportunity Ingestion API (Phase 2 & Campaigns - Super Admin & Co-Admin Only)
-app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], (req, res) => {
+app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], async (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest opportunity renewal files.' });
   }
@@ -214,7 +214,7 @@ app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], (req, res) => {
   }
 
   try {
-    const result = db.ingestOpportunityRecords(records, req.currentUser, { campaign, campaignName: campaign });
+    const result = await db.ingestOpportunityRecords(records, req.currentUser, { campaign, campaignName: campaign });
     res.json({
       success: true,
       importedCount: result.importedCount,
@@ -228,7 +228,7 @@ app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], (req, res) => {
 });
 
 // 8. Pipeline Ingestion & Smart Creatio Reconciliation API (Super Admin & Co-Admin Only)
-app.post('/api/ingest/pipeline', (req, res) => {
+app.post('/api/ingest/pipeline', async (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest pipeline files.' });
   }
@@ -239,7 +239,7 @@ app.post('/api/ingest/pipeline', (req, res) => {
   }
 
   try {
-    const result = db.ingestPipelineRecords(records, req.currentUser);
+    const result = await db.ingestPipelineRecords(records, req.currentUser);
     res.json({ success: true, importedCount: result.importedCount, updatedCount: result.updatedCount });
   } catch (err) {
     res.status(400).json({ error: err.message });

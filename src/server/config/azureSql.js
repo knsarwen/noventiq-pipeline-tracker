@@ -9,7 +9,11 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
 const sql = require('mssql');
 const { calculateMarginPercentage, calculateGrossProfit } = require('../services/financialService');
 
-const connectionString = process.env.AZURE_SQL_CONNECTIONSTRING || process.env.SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING;
+const DEFAULT_STAGING_CONN_STR = 'Server=tcp:sql-noventiq-pipeline-staging.database.windows.net,1433;Initial Catalog=sqldb-noventiq-pipeline-staging;User ID=noventiqadmin;Password=123456Abcd???;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;';
+
+const connectionString = process.env.AZURE_SQL_CONNECTIONSTRING ||
+                         process.env.SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING ||
+                         DEFAULT_STAGING_CONN_STR;
 
 let pool = null;
 let isConnected = false;

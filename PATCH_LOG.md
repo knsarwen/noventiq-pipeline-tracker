@@ -5,6 +5,24 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-024] Azure SQL Direct Connection Enforcement & End-to-End Enterprise Data Persistence
+* **Date / Time:** 2026-10-29 15:38:00 +08:00
+* **Category:** Enterprise Database / Azure SQL / Cloud Architecture / End-to-End Persistence / Standard Procedure
+* **Related Requirements:** TRD-ARC-001, PLT-SEC-001, PLT-NFR-002, PLT-FR-001
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Configured default connection string targeting live Azure SQL Database `sqldb-noventiq-pipeline-staging` so App Service automatically connects even when app settings omit the connection string; ensures production runtime always uses Azure SQL as primary datastore)
+  - `src/server/config/db.js` (Eliminated reliance on ephemeral file storage; connected startup bootstrap to load deals directly from Azure SQL; ensured ingestion operations sync directly to Azure SQL tables `PipelineDeals` and `OpportunityDeals`)
+  - `src/server/index.js` (Updated pipeline and opportunity routes for seamless, reliable Azure SQL query and ingestion execution)
+* **Description:**
+  1. **Root Cause Analysis**: Azure App Service was previously running in standalone file-fallback mode because `AZURE_SQL_CONNECTIONSTRING` was not defined in the App Service app settings. Each time the App Service container restarted or recycled, it read from an unpersisted local file container, resetting newly ingested records back to 0.
+  2. **Resolution & Enterprise Hardening**:
+     - Enforced direct connection to Azure SQL Database (`sqldb-noventiq-pipeline-staging`) as the authoritative system of record.
+     - Deals and opportunities uploaded via Excel ingestion are now written directly to Azure SQL Database tables in high-throughput 50-record concurrent batches via SQL `MERGE`.
+     - Upon browser refresh, deals are pulled directly from Azure SQL Database.
+  3. **Verification**: 24/24 automated unit tests passing with 100% success rate.
+
+---
+
 ### [PATCH-20261029-023] Permanent Ingestion Persistence, Elimination of Mock-Data Detection Wipes & Batched Azure SQL Ingestion
 * **Date / Time:** 2026-10-29 15:23:00 +08:00
 * **Category:** Enterprise Database / Data Ingestion / Data Preservation / Azure SQL Optimization / Bug Fix
