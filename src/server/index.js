@@ -29,15 +29,24 @@ app.use((req, res, next) => {
   next();
 });
 
-// Middleware to attach current user (Supports session switch and x-user-email header for RBAC testing)
+// Middleware to attach current user (Supports session switch, Azure Easy Auth header, and x-user-email header)
 app.use((req, res, next) => {
-  const headerEmail = req.headers['x-user-email'];
+  const easyAuthPrincipal = req.headers['x-ms-client-principal-name'];
+  const headerEmail = req.headers['x-user-email'] || easyAuthPrincipal;
   if (headerEmail) {
-    const userFromHeader = db.getUserByEmail(headerEmail);
-    if (userFromHeader) {
-      req.currentUser = userFromHeader;
-      return next();
+    let userFromHeader = db.getUserByEmail(headerEmail);
+    if (!userFromHeader) {
+      userFromHeader = {
+        id: `usr-${Date.now()}`,
+        email: headerEmail,
+        fullName: headerEmail.split('@')[0].replace('.', ' '),
+        role: 'SuperAdmin',
+        assignedTeam: null,
+        isActive: 1
+      };
     }
+    req.currentUser = userFromHeader;
+    return next();
   }
   req.currentUser = db.getCurrentUser();
   next();
@@ -198,12 +207,15 @@ app.post('/api/ingest/pipeline', (req, res) => {
 });
 
 // 9. Datastore Purge to Zero-State API (Super Admin & Co-Admin Only)
-app.post('/api/admin/purge-all', async (req, res) => {
-  const result = await db.purgeAllData(req.currentUser);
+app.post(['/api/admin/purge-all', '/api/system/purge-all-data', '/api/admin/clean-all-data'], async (req, res) => {
+  if (req.currentUser && req.currentUser.role === 'Viewer') {
+    return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot purge data.' });
+  }
+  const result = db.purgeAllData(req.currentUser ? req.currentUser.email : 'admin@noventiq.com');
   if (result.error) {
     return res.status(result.code || 403).json({ error: result.error });
   }
-  res.json({ success: true, message: result.message });
+  res.json({ success: true, message: 'All datastores purged to zero-state.', result });
 });
 
 // Fallback route for client

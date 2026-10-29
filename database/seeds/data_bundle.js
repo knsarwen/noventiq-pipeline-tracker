@@ -1,0 +1,1 @@
+window.AppBundle = { "rawOpportunityData": [], "pipelineInitialData": [] };

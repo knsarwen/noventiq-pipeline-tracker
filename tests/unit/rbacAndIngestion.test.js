@@ -201,6 +201,9 @@ test('Smart UPSERT, Creatio Confirmation, Remarks Timeline & Purge', async () =>
   assert.equal(confirmResult.success, true);
   assert.equal(confirmResult.deal.id, 'APAC-88001');
   assert.equal(confirmResult.deal.revenue, 13000);
+  assert.equal(confirmResult.deal.profit, 0); // 0 GP per canonical guideline
+  assert.equal(confirmResult.deal.ss, ''); // SS remains empty by default in pipeline
+  assert.ok(confirmResult.deal.shipDate.includes('26')); // Ship Date set to 1 year after original date
   assert.equal(confirmResult.deal.campaign, 'Q1 Winback');
 
   // 4. Remarks Timeline

@@ -8,7 +8,6 @@ yarn-error.log*
 *.db
 *.sqlite
 *.sqlite3
-database/pipeline_store.json
 
 # Environment and secrets
 .env
@@ -25,7 +24,6 @@ legacy_archive/
 *.pdf
 *.zip
 *.tar.gz
-database/seeds/
 
 # OS and IDE files
 .vscode/

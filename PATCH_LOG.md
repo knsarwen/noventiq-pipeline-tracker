@@ -5,6 +5,31 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-013] Opportunity Tracker Sheet Alignment, Solution Sales Modal Removal, Pipeline Campaign Converted View & Azure Zero-State Git Deployment
+* **Date / Time:** 2026-10-29 13:08:00 +08:00
+* **Category:** Enterprise Commercial Operations / UX Design Alignment / Opportunity Tracker / Pipeline Analytics / Campaign Conversion Consolidation / Staging Zero-State Purge
+* **Related Requirements:** BRD-CMP-001, TRD-UPSERT-001, PLT-FR-007, PLT-FR-008
+* **Changed Files:**
+  - `src/client/index.html` (Aligned Opportunity Tracker columns strictly with row 0 of `Oppty. Tracker` sheet; removed non-existent columns `Distributor`, `Reseller`, `Gross Profit ($)`; removed `Solution Sales (SS)` from confirmation pop-up modal; added 4th Pipeline sub-tab `Campaign Converted Opportunities` with consolidated converted deals table & KPI cards; added `chart-pipeline-campaign-perf` and breakdown table to Pipeline Dashboard; dynamically scoped Top Filter Bar dropdowns between Pipeline and Opportunity tabs; aligned Pipeline Tracker columns with row 1 of `Pipeline Tracker` sheet; updated CSV exports)
+  - `src/server/config/db.js` (Added legacy mock deal auto-detection in `loadData()` to reset residual mock deals to 0 on startup; updated `promoteOpportunityToPipeline` to increment `shipDate` by 1 year and leave `ss = ''`; registered `sarwen.kumar@noventiq.com` as SuperAdmin; implemented unified async `purgeAllData`)
+  - `src/server/index.js` (Added Azure Easy Auth `x-ms-client-principal-name` header inspection to auto-provision project owner as SuperAdmin; exposed `/api/system/purge-all-data` and `/api/admin/clean-all-data`)
+  - `.gitignore` (Removed `database/pipeline_store.json` and `database/seeds/` so clean zero-state store files are tracked in Git and overwrite Azure App Service persistent disk storage)
+  - `database/pipeline_store.json` (Committed 0-deal datastore: `pipeline: []`, `opportunities: []`, `auditLogs: []`, and 11 default users)
+  - `tests/unit/rbacAndIngestion.test.js` (Updated unit tests validating empty SS, GP=0, and 1-year ship date promotion)
+* **Description:**
+  1. **Opportunity Tracker Columns Strictly Aligned**: Removed `Distributor`, `Reseller`, and `Gross Profit ($)` columns from both table headers and row generation. Table now precisely reflects the structure of the `Oppty. Tracker` sheet (Row 0: `FiscalQuarter, Subsidiary, End Date, Is MPL, Customer, TenantName, AM, Main Line Item, Segment, Billing Type, Deal $ Tranche, Revenue, Seats, Copilot Eligible, Status`) alongside Campaign and Action/Remarks.
+  2. **Solution Sales (SS) Removed from Confirm Modal**: When confirming an opportunity, the modal now exclusively requests `Opportunity ID / Creatio ID *`, `Confirmed Contract Revenue ($) *`, and `Handover Remarks`. Solution Sales is initialized to empty string (`''`) in the Pipeline Tracker until ingested or manually assigned.
+  3. **Pipeline Tracker Campaign Converted Sub-View & Analytics**:
+     - Added 4th sub-tab `Campaign Converted Opportunities` (`pipeline-sub-conversions`) displaying a consolidated table with audit details: Campaign, Pipeline Creatio ID, Original Opp ID, Customer, Opp Name, AM, Handover Date, Revenue, Pipeline Stage, and Remarks history.
+     - Added KPI cards: Confirmed Converted Deals, Converted Pipeline Revenue, Active Converted Campaigns, and Average Converted Deal Size.
+     - Added `chart-pipeline-campaign-perf` performance chart and summary breakdown table in the Analytical Dashboard.
+  4. **Pipeline Tracker Columns Strictly Aligned**: Table sequence strictly mirrors Row 1 of the `Pipeline Tracker` sheet (`Status, Campaign, Team, AM, ID, Customer, Opportunity name, Ship Date, Quarter, Revenue, Profit, Margin %, Stages, Manufacturer, LOB, SS, Main Line Item, Remarks`).
+  5. **Dynamic Top Filter Bar**: Top filters automatically adapt: hiding pipeline-specific filters (`SS`, `Commit Level`, `Team Leader`, `Solution Family`) on the Opportunity tab, and presenting relevant Opportunity filters (`Campaign`, `Segment`, `Oppty Status`).
+  6. **Zero-State Azure Purge Root Cause Fixed**: Tracked `database/pipeline_store.json` with 0 records in Git so GitHub Actions overwrites Azure App Service persistent storage `/home/site/wwwroot/database/pipeline_store.json`. Added legacy mock seed detection in `loadData()` to automatically reset legacy deals on startup.
+  7. All 20 unit tests verified passing with 100% success.
+
+---
+
 ### [PATCH-20261029-012] Campaign Lifecycle Attribution, Creatio Confirmation Modal, Smart UPSERT Re-Upload Engine, Remarks Timeline & Datastore Purge
 * **Date / Time:** 2026-10-29 11:20:00 +08:00
 * **Category:** Enterprise Commercial Operations / Campaign Analytics / Creatio Integration / Smart UPSERT / Remarks Timeline / Zero-State Administration

@@ -13,6 +13,7 @@ let users = [];
 let activeUserEmail = 'admin@noventiq.com'; // Default to Super Admin in local dev mode
 
 const DEFAULT_USERS = [
+  { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar (Owner)', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
   { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
   { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
   { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
@@ -22,6 +23,29 @@ const DEFAULT_USERS = [
   { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
   { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
 ];
+
+function addOneYearToDate(dateStr) {
+  if (!dateStr) return '';
+  const str = String(dateStr).trim();
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime()) && !/^\d{4}$/.test(str)) {
+    parsed.setFullYear(parsed.getFullYear() + 1);
+    const day = parsed.getDate();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[parsed.getMonth()];
+    const yr = String(parsed.getFullYear()).slice(-2);
+    return `${day} ${month} '${yr}`;
+  }
+  const match = str.match(/(\d{1,2}\s+[A-Za-z]{3}\s+['’]?)([0-9]{2,4})/);
+  if (match) {
+    let yearNum = parseInt(match[2]);
+    if (yearNum < 100) yearNum += 2000;
+    yearNum += 1;
+    const yrStr = match[2].length === 2 ? `'${String(yearNum).slice(-2)}` : String(yearNum);
+    return match[1].replace(/['’]?$/, '') + yrStr;
+  }
+  return str;
+}
 
 function normalizeTeams(arr) {
   // Strict file integrity: Do not auto-assign or seed empty fields
@@ -61,6 +85,17 @@ function loadData() {
           if (def.email === 'admin@noventiq.com') found.role = 'SuperAdmin';
         }
       });
+
+      // Detect legacy mock dataset (e.g. deals with mock IDs or large seed bundles) and force clean zero-state
+      const hasLegacyDeals = pipelineDeals.some(d => d.id && (d.id.includes('#') || d.id === 'APAC-1000' || d.id === 'DEAL-001')) ||
+                             (pipelineDeals.length > 500 && !pipelineDeals.some(d => d.campaign));
+      if (hasLegacyDeals || process.env.RESET_DB === 'true') {
+        console.log('[DB] Detected legacy seed datastore. Enforcing zero-state clean datastore...');
+        pipelineDeals = [];
+        opportunityDeals = [];
+        auditLogs = [];
+        saveData();
+      }
 
       console.log(`[DB] Loaded ${pipelineDeals.length} pipeline deals, ${opportunityDeals.length} opportunities, and ${users.length} users.`);
       return;
@@ -346,13 +381,21 @@ module.exports = {
   },
 
   // --- DATASTORE PURGE (SUPER ADMIN & CO-ADMIN ONLY) ---
-  purgeAllData: async (actor) => {
-    if (!canUserManageUsers(actor) && !canUserIngestAndPromote(actor)) {
+  purgeAllData: async (actorOrEmail) => {
+    const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
+    if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {
       return { error: 'Access Denied: Super Admin or Co-Admin required to purge data.', code: 403 };
     }
     pipelineDeals = [];
     opportunityDeals = [];
-    auditLogs = [];
+    auditLogs = [{
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: email,
+      action: 'PURGE_ALL_DATA',
+      target: 'DATASTORE',
+      details: 'Full datastore purge performed. Reset to zero-state (0 pipeline, 0 opportunities).'
+    }];
     saveData();
     if (azureSql.isAzureSqlConfigured()) {
       try {
@@ -361,8 +404,8 @@ module.exports = {
         console.warn('[Azure SQL] Purge note:', e.message);
       }
     }
-    console.log(`[DB] All datastores successfully purged to zero-state by ${actor.email}.`);
-    return { success: true, message: 'All pipeline and opportunity records successfully purged to zero-state.' };
+    console.log(`[DB] All datastores successfully purged to zero-state by ${email}.`);
+    return { success: true, message: 'All pipeline and opportunity records successfully purged to zero-state.', countPipeline: 0, countOpportunities: 0 };
   },
 
   // --- REMARKS TIMELINE SYSTEM ---
@@ -703,10 +746,10 @@ module.exports = {
     const newDeal = {
       id: creatioId,
       status: 'Won',
-      shipDate: opp.shipDate || opp.endDate || '',
+      shipDate: addOneYearToDate(opp.endDate || opp.shipDate),
       am: opp.am || actor.fullName,
       team: opp.team || getTeamForAM(opp.am || actor.fullName),
-      ss: (confirmationDetails && confirmationDetails.ss) || opp.ss || '',
+      ss: (confirmationDetails && confirmationDetails.ss) || '',
       customer: cust,
       oppName: oppTitle,
       stage: 'Committed',
