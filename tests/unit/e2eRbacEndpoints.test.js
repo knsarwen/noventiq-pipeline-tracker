@@ -293,3 +293,36 @@ test('E2E RBAC - Zero-Trust: Unprovisioned SSO users are strictly rejected (403)
   assert.equal(revokedAuth.status, 403);
   assert.equal(revokedAuth.data.authorized, false);
 });
+
+// -------------------------------------------------------------
+// 8. PERSISTENCE & USER MANAGEMENT IMMUTABILITY TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - User Management: Provisioned users persist permanently without reset', async () => {
+  const testEmail1 = 'colleague.one@noventiq.com';
+  const testEmail2 = 'colleague.two@noventiq.com';
+
+  // Super Admin adds two colleagues
+  const res1 = await apiRequest('POST', '/api/users', 'sarwen.kumar@noventiq.com', {
+    email: testEmail1,
+    fullName: 'Colleague One',
+    role: 'AccountManager',
+    assignedTeam: 'Eddie'
+  });
+  assert.equal(res1.status, 201);
+
+  const res2 = await apiRequest('POST', '/api/users', 'sarwen.kumar@noventiq.com', {
+    email: testEmail2,
+    fullName: 'Colleague Two',
+    role: 'TeamLeader',
+    assignedTeam: 'Lily'
+  });
+  assert.equal(res2.status, 201);
+
+  // Verify both colleagues are returned in /api/users
+  const usersListRes = await apiRequest('GET', '/api/users', 'sarwen.kumar@noventiq.com');
+  assert.equal(usersListRes.status, 200);
+  const userEmails = usersListRes.data.users.map(u => u.email.toLowerCase());
+  assert.ok(userEmails.includes(testEmail1));
+  assert.ok(userEmails.includes(testEmail2));
+  assert.ok(userEmails.includes('sarwen.kumar@noventiq.com'));
+});

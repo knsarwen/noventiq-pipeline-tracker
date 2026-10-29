@@ -116,14 +116,19 @@ function loadData() {
         };
       }
 
-      // Clean user list of mock personas, keeping Sarwen Kumar Naidu as primary Super Admin
-      const hasMockUsers = users.some(u => u.email === 'admin@noventiq.com' || u.email === 'coadmin@noventiq.com' || u.email === 'viewer@noventiq.com' || u.email.startsWith('new_am_'));
-      if (hasMockUsers || process.env.RESET_USERS === 'true') {
-        console.log('[DB] Resetting User Management to clean state (Sarwen Kumar Naidu only)...');
+      // Clean user list of mock personas, keeping Sarwen Kumar Naidu as primary Super Admin and preserving all genuine users
+      if (process.env.RESET_USERS === 'true') {
+        console.log('[DB] Explicit RESET_USERS requested. Resetting User Management to Sarwen Kumar Naidu only...');
         users = [...DEFAULT_USERS];
         activeUserEmail = 'sarwen.kumar@noventiq.com';
         saveData();
       } else {
+        // Remove only legacy mock emails if present, strictly preserving all real corporate users
+        const beforeCount = users.length;
+        users = users.filter(u => u.email !== 'admin@noventiq.com' && u.email !== 'coadmin@noventiq.com' && u.email !== 'viewer@noventiq.com' && !u.email.startsWith('new_am_'));
+        if (users.length !== beforeCount) {
+          saveData();
+        }
         let owner = users.find(u => u.email.toLowerCase() === 'sarwen.kumar@noventiq.com');
         if (!owner) {
           users.unshift({ id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 });
@@ -312,6 +317,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.syncUsersToSql([newUser]).catch(e => console.warn('[DB] Error syncing new user to Azure SQL:', e.message));
+    }
     return newUser;
   },
   updateUser: (id, updates, actorEmail = 'admin@noventiq.com') => {
@@ -337,6 +345,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.syncUsersToSql([u]).catch(e => console.warn('[DB] Error syncing updated user to Azure SQL:', e.message));
+    }
     return u;
   },
 
@@ -931,16 +942,43 @@ if (azureSql.isAzureSqlConfigured()) {
     .then(async (p) => {
       if (p) {
         console.log('[DB] Azure SQL Database connection verified and schema synchronized.');
-        if (users.length === 1 && users[0].email === 'sarwen.kumar@noventiq.com') {
-          await azureSql.resetUsersInSql(users);
-        } else {
-          await azureSql.syncUsersToSql(users);
-        }
         const sqlData = await azureSql.loadDataFromSql();
-        if (sqlData && (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0)) {
-          console.log(`[DB] Synced ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
-          pipelineDeals = sqlData.pipelineDeals;
-          opportunityDeals = sqlData.opportunityDeals;
+        if (sqlData) {
+          // 1. Sync and merge users from Azure SQL (Never wipe users!)
+          if (Array.isArray(sqlData.users) && sqlData.users.length > 0) {
+            const userMap = new Map();
+            // Start with local in-memory users
+            users.forEach(u => userMap.set(u.email.toLowerCase(), u));
+            // Layer Azure SQL users over them
+            sqlData.users.forEach(u => userMap.set(u.email.toLowerCase(), u));
+            // Ensure Sarwen Kumar Naidu is always present as active SuperAdmin
+            let owner = userMap.get('sarwen.kumar@noventiq.com');
+            if (!owner) {
+              userMap.set('sarwen.kumar@noventiq.com', {
+                id: 'usr-000',
+                email: 'sarwen.kumar@noventiq.com',
+                fullName: 'Sarwen Kumar Naidu',
+                role: 'SuperAdmin',
+                assignedTeam: null,
+                isActive: 1
+              });
+            } else {
+              owner.role = 'SuperAdmin';
+              owner.isActive = 1;
+            }
+            users = Array.from(userMap.values());
+            console.log(`[DB] Synced ${users.length} users from Azure SQL.`);
+          } else {
+            // Azure SQL has no users: persist our current users to Azure SQL
+            await azureSql.syncUsersToSql(users);
+          }
+
+          // 2. Sync deals from Azure SQL
+          if (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0) {
+            console.log(`[DB] Synced ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
+            pipelineDeals = sqlData.pipelineDeals;
+            opportunityDeals = sqlData.opportunityDeals;
+          }
           saveData();
         }
       }

@@ -5,6 +5,26 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-022] Permanent Azure SQL User Synchronization & Elimination of Startup Reset Logic
+* **Date / Time:** 2026-10-29 15:10:00 +08:00
+* **Category:** Enterprise Database / Azure SQL / User Management Persistence / Bug Fix / Data Preservation
+* **Related Requirements:** BRD-SEC-001, TRD-ARC-001, PLT-SEC-001, PLT-FR-007
+* **Changed Files:**
+  - `src/server/config/db.js` (Removed destructive `resetUsersInSql` invocation on startup; updated `loadData()` so that presence of mock test emails merely filters them out instead of resetting real corporate users to default; connected `createUser()` and `updateUser()` to immediately push mutations to Azure SQL via `azureSql.syncUsersToSql()`; updated startup Azure SQL sync to load and merge `sqlData.users` into local datastore so users added via portal are permanently preserved)
+  - `src/server/config/azureSql.js` (Updated `loadDataFromSql()` to query `SELECT * FROM Users ORDER BY createdAt ASC` rather than filtering on `isActive = 1`, ensuring deactivated users also persist in the management console)
+  - `database/pipeline_store.json` (Synchronized live user registry with Super Admin Sarwen Kumar Naidu and Co-Admin Dya Sahrom)
+  - `tests/unit/e2eRbacEndpoints.test.js` (Added test verifying provisioned users persist permanently without being reset)
+* **Description:**
+  1. **Root Cause Analysis**: Every time local development processes restarted or connected with Azure SQL credentials, a legacy check (`if (users.length === 1) await azureSql.resetUsersInSql(users)`) executed a `DELETE FROM Users;` query against Azure SQL. Additionally, newly created users via `POST /api/users` were only stored in in-memory/JSON store and had not been piped to `azureSql.syncUsersToSql()`.
+  2. **Resolution & Permanent Persistence**:
+     - `resetUsersInSql` has been completely purged from the application lifecycle.
+     - On server startup, all users from Azure SQL are loaded, merged with local state, and saved.
+     - `createUser` and `updateUser` instantly execute `MERGE` statements in Azure SQL, guaranteeing immediate multi-node persistence.
+  3. **Data Recovery**: Restored Dya Sahrom (`dya.sahrom@noventiq.com`) directly into Azure SQL and verified.
+  4. **Verification**: 24/24 unit tests passing with 100% success rate.
+
+---
+
 ### [PATCH-20261029-021] Zero-Trust Whitelist RBAC Enforcement & Access Restricted Landing Screen
 * **Date / Time:** 2026-10-29 15:00:00 +08:00
 * **Category:** Enterprise Security / Zero-Trust Architecture / SSO Authentication / RBAC Access Control

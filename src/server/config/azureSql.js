@@ -171,7 +171,7 @@ async function loadDataFromSql() {
     const [pipeRes, oppRes, userRes] = await Promise.all([
       p.request().query('SELECT * FROM PipelineDeals ORDER BY updatedAt DESC'),
       p.request().query('SELECT * FROM OpportunityDeals ORDER BY updatedAt DESC'),
-      p.request().query('SELECT * FROM Users WHERE isActive = 1')
+      p.request().query('SELECT * FROM Users ORDER BY createdAt ASC')
     ]);
     return {
       pipeline: pipeRes.recordset || [],

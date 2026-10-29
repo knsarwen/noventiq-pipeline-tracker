@@ -9,6 +9,14 @@
       "role": "SuperAdmin",
       "assignedTeam": null,
       "isActive": 1
+    },
+    {
+      "id": "usr-331926",
+      "email": "dya.sahrom@noventiq.com",
+      "fullName": "Dya Sahrom",
+      "role": "CoAdmin",
+      "assignedTeam": null,
+      "isActive": 1
     }
   ],
   "activeUserEmail": "sarwen.kumar@noventiq.com",
