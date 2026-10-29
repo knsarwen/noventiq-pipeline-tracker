@@ -15,9 +15,9 @@
     // RBAC PERMISSION & USER MANAGEMENT CONTROLLER (Corrected Permissions Matrix)
     // ========================================================================
     let currentUser = {
-      id: 'usr-001',
-      email: 'admin@noventiq.com',
-      fullName: 'Super Administrator',
+      id: 'usr-000',
+      email: 'sarwen.kumar@noventiq.com',
+      fullName: 'Sarwen Kumar Naidu',
       role: 'SuperAdmin',
       assignedTeam: null,
       isActive: 1
@@ -120,18 +120,7 @@
           const data = await res.json();
           if (data.user) currentUser = data.user;
         } else {
-          // Offline fallback mapping with all 8 roles
-          const mockUsers = {
-            'admin@noventiq.com': { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
-            'coadmin@noventiq.com': { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
-            'gm@noventiq.com': { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
-            'eddie@noventiq.com': { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
-            'lily@noventiq.com': { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
-            'edwin@noventiq.com': { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
-            'syafiq@noventiq.com': { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
-            'viewer@noventiq.com': { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
-          };
-          currentUser = mockUsers[email] || mockUsers['admin@noventiq.com'];
+          currentUser = { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 };
         }
 
         // 1. User Management Button (Super Admin Only)
@@ -209,6 +198,37 @@
       }
     }
 
+    function populatePersonaDropdownFromUsers(userList) {
+      const select = document.getElementById('persona-select');
+      if (!select || !Array.isArray(userList)) return;
+      select.innerHTML = userList.map(u => `
+        <option value="${u.email}">${u.role === 'SuperAdmin' ? '👑' : (u.role === 'CoAdmin' ? '🛡️' : (u.role === 'Management' ? '👔' : (u.role === 'TeamLeader' ? '👥' : (u.role === 'AccountManager' ? '💼' : '👁️'))))} ${u.fullName} (${u.role}${u.assignedTeam ? ' - ' + u.assignedTeam : ''})</option>
+      `).join('');
+      if (currentUser && currentUser.email) {
+        select.value = currentUser.email;
+      }
+    }
+
+    async function syncCurrentUserFromApi() {
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const [authRes, usersRes] = await Promise.all([
+            fetch('/api/auth/me').then(r => r.json()).catch(() => null),
+            fetch('/api/users').then(r => r.json()).catch(() => null)
+          ]);
+          if (authRes && authRes.user) {
+            currentUser = authRes.user;
+          }
+          if (usersRes && Array.isArray(usersRes.users)) {
+            populatePersonaDropdownFromUsers(usersRes.users);
+          }
+        }
+      } catch (e) {
+        console.warn('User sync error:', e);
+      }
+      syncRoleUI();
+    }
+
     async function openUserMgmtModal() {
       if (!canUserManageUsers(currentUser)) {
         showToast('Access Denied: Super Admin privileges required.');
@@ -240,16 +260,10 @@
 
       if (userList.length === 0) {
         userList = [
-          { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
-          { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
-          { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
-          { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
-          { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
-          { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
-          { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
-          { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
+          { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 }
         ];
       }
+      populatePersonaDropdownFromUsers(userList);
 
       document.getElementById('user-mgmt-count').innerText = userList.length;
       tbody.innerHTML = '';
@@ -623,14 +637,7 @@
         <div style="display:flex; flex-direction:column; text-align:right;">
           <span style="font-size:9px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">RBAC Role Simulation</span>
           <select id="persona-select" class="select-input" onchange="handlePersonaSwitch(this.value)" style="font-size:11px; padding:2px 6px; font-weight:700; color:var(--nv-navy); border-color:#93c5fd; background:white;">
-            <option value="admin@noventiq.com">👑 Super Admin (Full Control)</option>
-            <option value="coadmin@noventiq.com">🛡️ Co-Admin (All Deals & Ingest)</option>
-            <option value="gm@noventiq.com">👔 GM / Management (All Deals)</option>
-            <option value="eddie@noventiq.com">👥 Team Leader: Eddie (Team Eddie Deals)</option>
-            <option value="lily@noventiq.com">👥 Team Leader: Lily (Team Lily Deals)</option>
-            <option value="edwin@noventiq.com">👥 Team Leader: Edwin (Team Edwin Deals)</option>
-            <option value="syafiq@noventiq.com">💼 Account Manager: Syafiq (Assigned Deals)</option>
-            <option value="viewer@noventiq.com">👁️ Executive Viewer (Read-Only 🔒)</option>
+            <option value="sarwen.kumar@noventiq.com">👑 Sarwen Kumar Naidu (SuperAdmin)</option>
           </select>
         </div>
       </div>
@@ -653,7 +660,7 @@
         <span>Clean All Data</span>
       </button>
 
-      <div class="user-avatar" id="current-user-avatar" title="Active User">SA</div>
+      <div class="user-avatar" id="current-user-avatar" title="Sarwen Kumar Naidu (SuperAdmin)">SK</div>
     </div>
   </header>
 
@@ -1906,6 +1913,7 @@
     let activePopover = { tracker: null, colKey: null, values: [] };
 
     document.addEventListener('DOMContentLoaded', () => {
+      syncCurrentUserFromApi();
       syncRoleUI();
       populateDynamicFilterDropdowns();
       lucide.createIcons();

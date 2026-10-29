@@ -5,94 +5,12 @@
     {
       "id": "usr-000",
       "email": "sarwen.kumar@noventiq.com",
-      "fullName": "Sarwen Kumar (Owner)",
+      "fullName": "Sarwen Kumar Naidu",
       "role": "SuperAdmin",
-      "assignedTeam": null,
-      "isActive": 1
-    },
-    {
-      "id": "usr-001",
-      "email": "admin@noventiq.com",
-      "fullName": "Super Administrator",
-      "role": "SuperAdmin",
-      "assignedTeam": null,
-      "isActive": 1
-    },
-    {
-      "id": "usr-002",
-      "email": "eddie@noventiq.com",
-      "fullName": "Eddie Team Leader",
-      "role": "TeamLeader",
-      "assignedTeam": "Eddie",
-      "isActive": 1
-    },
-    {
-      "id": "usr-003",
-      "email": "lily@noventiq.com",
-      "fullName": "Lily Team Leader",
-      "role": "TeamLeader",
-      "assignedTeam": "Lily",
-      "isActive": 1
-    },
-    {
-      "id": "usr-004",
-      "email": "edwin@noventiq.com",
-      "fullName": "Edwin Team Leader",
-      "role": "TeamLeader",
-      "assignedTeam": "Edwin",
-      "isActive": 1
-    },
-    {
-      "id": "usr-005",
-      "email": "syafiq@noventiq.com",
-      "fullName": "Muhammad Syafiq Mahadzir",
-      "role": "AccountManager",
-      "assignedTeam": "Eddie",
-      "isActive": 1
-    },
-    {
-      "id": "usr-006",
-      "email": "viewer@noventiq.com",
-      "fullName": "Regional Executive Viewer",
-      "role": "Viewer",
-      "assignedTeam": null,
-      "isActive": 1
-    },
-    {
-      "id": "usr-084335",
-      "email": "new_am_1792558084335@noventiq.com",
-      "fullName": "Test Account Manager",
-      "role": "AccountManager",
-      "assignedTeam": "Edwin",
-      "isActive": 1,
-      "createdAt": "2026-10-21T04:48:04.335Z"
-    },
-    {
-      "id": "usr-245967",
-      "email": "new_am_1792558245967@noventiq.com",
-      "fullName": "Test Account Manager",
-      "role": "AccountManager",
-      "assignedTeam": "Edwin",
-      "isActive": 1,
-      "createdAt": "2026-10-21T04:50:45.967Z"
-    },
-    {
-      "id": "usr-002",
-      "email": "coadmin@noventiq.com",
-      "fullName": "Co-Administrator",
-      "role": "CoAdmin",
-      "assignedTeam": null,
-      "isActive": 1
-    },
-    {
-      "id": "usr-003",
-      "email": "gm@noventiq.com",
-      "fullName": "General Manager / Management",
-      "role": "Management",
       "assignedTeam": null,
       "isActive": 1
     }
   ],
-  "activeUserEmail": "admin@noventiq.com",
+  "activeUserEmail": "sarwen.kumar@noventiq.com",
   "auditLogs": []
 }

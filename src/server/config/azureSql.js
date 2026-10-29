@@ -314,6 +314,30 @@ async function purgeAllDataFromSql() {
   }
 }
 
+async function resetUsersInSql(userList) {
+  const p = await getPool();
+  if (!p || !userList || userList.length === 0) return;
+  try {
+    await p.request().query('DELETE FROM Users;');
+    for (const u of userList) {
+      await p.request()
+        .input('id', sql.NVarChar(50), u.id)
+        .input('email', sql.NVarChar(255), u.email)
+        .input('fullName', sql.NVarChar(255), u.fullName)
+        .input('role', sql.NVarChar(50), u.role)
+        .input('assignedTeam', sql.NVarChar(50), u.assignedTeam || null)
+        .input('isActive', sql.Int, u.isActive !== undefined ? u.isActive : 1)
+        .query(`
+          INSERT INTO Users (id, email, fullName, role, assignedTeam, isActive, createdAt)
+          VALUES (@id, @email, @fullName, @role, @assignedTeam, @isActive, SYSUTCDATETIME());
+        `);
+    }
+    console.log(`[Azure SQL] Successfully reset Users table to ${userList.length} user(s).`);
+  } catch (err) {
+    console.error('[Azure SQL] Error resetting users:', err.message);
+  }
+}
+
 async function syncUsersToSql(userList) {
   const p = await getPool();
   if (!p || !userList || userList.length === 0) return;
@@ -354,5 +378,6 @@ module.exports = {
   bulkSavePipelineDealsToSql,
   bulkSaveOpportunityDealsToSql,
   syncUsersToSql,
+  resetUsersInSql,
   purgeAllDataFromSql
 };

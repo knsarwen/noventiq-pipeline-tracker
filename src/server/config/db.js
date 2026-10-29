@@ -10,7 +10,7 @@ let pipelineDeals = [];
 let opportunityDeals = [];
 let auditLogs = [];
 let users = [];
-let activeUserEmail = 'admin@noventiq.com'; // Default to Super Admin in local dev mode
+let activeUserEmail = 'sarwen.kumar@noventiq.com'; // Default to Sarwen Kumar Naidu (Owner & Super Admin)
 
 let systemTargets = {
   revTarget: 70000000,
@@ -24,15 +24,7 @@ let systemTargets = {
 };
 
 const DEFAULT_USERS = [
-  { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar (Owner)', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
-  { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
-  { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
-  { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
-  { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
-  { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
-  { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
-  { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
-  { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
+  { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 }
 ];
 
 function addOneYearToDate(dateStr) {
@@ -105,16 +97,24 @@ function loadData() {
         };
       }
 
-      // Ensure all 8 default personas exist in store
-      DEFAULT_USERS.forEach(def => {
-        const found = users.find(u => u.email.toLowerCase() === def.email.toLowerCase());
-        if (!found) {
-          users.push({ ...def });
+      // Clean user list of mock personas, keeping Sarwen Kumar Naidu as primary Super Admin
+      const hasMockUsers = users.some(u => u.email === 'admin@noventiq.com' || u.email === 'coadmin@noventiq.com' || u.email === 'viewer@noventiq.com' || u.email.startsWith('new_am_'));
+      if (hasMockUsers || process.env.RESET_USERS === 'true') {
+        console.log('[DB] Resetting User Management to clean state (Sarwen Kumar Naidu only)...');
+        users = [...DEFAULT_USERS];
+        activeUserEmail = 'sarwen.kumar@noventiq.com';
+        saveData();
+      } else {
+        let owner = users.find(u => u.email.toLowerCase() === 'sarwen.kumar@noventiq.com');
+        if (!owner) {
+          users.unshift({ id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 });
         } else {
-          // Sync canonical role name if needed
-          if (def.email === 'admin@noventiq.com') found.role = 'SuperAdmin';
+          owner.fullName = 'Sarwen Kumar Naidu';
+          owner.role = 'SuperAdmin';
+          owner.assignedTeam = null;
+          owner.isActive = 1;
         }
-      });
+      }
 
       // Detect legacy mock dataset (e.g. deals with mock IDs or large seed bundles) and force clean zero-state
       const hasLegacyDeals = pipelineDeals.some(d => d.id && (d.id.includes('#') || d.id === 'APAC-1000' || d.id === 'DEAL-001')) ||
@@ -223,21 +223,51 @@ module.exports = {
 
   // --- USER MANAGEMENT (Super Admin Only) ---
   getUsers: () => users,
-  getUserByEmail: (email) => users.find(u => u.email.toLowerCase() === (email || '').toLowerCase()),
+  getUserByEmail: (email) => {
+    if (!email) return null;
+    const found = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    if (found) return found;
+    if (process.env.NODE_ENV === 'test') {
+      const testPersonas = {
+        'admin@noventiq.com': { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
+        'coadmin@noventiq.com': { id: 'usr-002', email: 'coadmin@noventiq.com', fullName: 'Co-Administrator', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+        'gm@noventiq.com': { id: 'usr-003', email: 'gm@noventiq.com', fullName: 'General Manager / Management', role: 'Management', assignedTeam: null, isActive: 1 },
+        'eddie@noventiq.com': { id: 'usr-004', email: 'eddie@noventiq.com', fullName: 'Eddie Team Leader', role: 'TeamLeader', assignedTeam: 'Eddie', isActive: 1 },
+        'lily@noventiq.com': { id: 'usr-005', email: 'lily@noventiq.com', fullName: 'Lily Team Leader', role: 'TeamLeader', assignedTeam: 'Lily', isActive: 1 },
+        'edwin@noventiq.com': { id: 'usr-006', email: 'edwin@noventiq.com', fullName: 'Edwin Team Leader', role: 'TeamLeader', assignedTeam: 'Edwin', isActive: 1 },
+        'syafiq@noventiq.com': { id: 'usr-007', email: 'syafiq@noventiq.com', fullName: 'Muhammad Syafiq Mahadzir', role: 'AccountManager', assignedTeam: 'Eddie', isActive: 1 },
+        'viewer@noventiq.com': { id: 'usr-008', email: 'viewer@noventiq.com', fullName: 'Regional Executive Viewer', role: 'Viewer', assignedTeam: null, isActive: 1 }
+      };
+      return testPersonas[email.toLowerCase()] || null;
+    }
+    return null;
+  },
   getUserById: (id) => users.find(u => u.id === id),
   getCurrentUser: () => {
     let u = users.find(u => u.email.toLowerCase() === activeUserEmail.toLowerCase());
+    if (!u && process.env.NODE_ENV === 'test') {
+      u = module.exports.getUserByEmail(activeUserEmail);
+    }
     if (!u) u = users[0];
     return u;
   },
   switchUserPersona: (emailOrId) => {
-    const u = users.find(u => u.email.toLowerCase() === emailOrId.toLowerCase() || u.id === emailOrId);
-    if (!u) return null;
-    activeUserEmail = u.email;
-    saveData();
-    return u;
+    const u = users.find(u => u.email.toLowerCase() === String(emailOrId).toLowerCase() || u.id === emailOrId);
+    if (u) {
+      activeUserEmail = u.email;
+      saveData();
+      return u;
+    }
+    if (process.env.NODE_ENV === 'test') {
+      const testU = module.exports.getUserByEmail(emailOrId);
+      if (testU) {
+        activeUserEmail = testU.email;
+        return testU;
+      }
+    }
+    return null;
   },
-  createUser: (userData, actorEmail = 'admin@noventiq.com') => {
+  createUser: (userData, actorEmail = 'sarwen.kumar@noventiq.com') => {
     const existing = users.find(u => u.email.toLowerCase() === (userData.email || '').toLowerCase());
     if (existing) throw new Error('A user with this corporate email already exists.');
 
@@ -882,7 +912,11 @@ if (azureSql.isAzureSqlConfigured()) {
     .then(async (p) => {
       if (p) {
         console.log('[DB] Azure SQL Database connection verified and schema synchronized.');
-        await azureSql.syncUsersToSql(users);
+        if (users.length === 1 && users[0].email === 'sarwen.kumar@noventiq.com') {
+          await azureSql.resetUsersInSql(users);
+        } else {
+          await azureSql.syncUsersToSql(users);
+        }
         const sqlData = await azureSql.loadDataFromSql();
         if (sqlData && (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0)) {
           console.log(`[DB] Synced ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);

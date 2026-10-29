@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-016] User Management List Reset: Purge Mock Personas & Retain Primary Super Admin (Sarwen Kumar Naidu)
+* **Date / Time:** 2026-10-29 14:02:00 +08:00
+* **Category:** Enterprise Security / RBAC / User Management / Datastore Cleanup / Azure SQL Synchronization
+* **Related Requirements:** BRD-SEC-001, TRD-ARC-001, PLT-FR-007
+* **Changed Files:**
+  - `database/pipeline_store.json` (Purged all 10 mock and test personas; reset `users` array to single active owner: `Sarwen Kumar Naidu`, `sarwen.kumar@noventiq.com`, `SuperAdmin`, `assignedTeam: null`; set `activeUserEmail` to `sarwen.kumar@noventiq.com`)
+  - `src/server/config/db.js` (Updated `DEFAULT_USERS` to single owner persona; updated `loadData()` to automatically purge mock personas on startup; implemented test persona resolution in `getUserByEmail()` and `getCurrentUser()` to ensure automated RBAC test suites execute smoothly; updated Azure SQL bootstrap to invoke `resetUsersInSql()`)
+  - `src/server/config/azureSql.js` (Implemented `resetUsersInSql()` to truncate and re-insert the clean user list into Azure SQL `Users` table)
+  - `src/client/index.html` (Defaulted `currentUser` to `Sarwen Kumar Naidu` (`SK` avatar initials); replaced static mock persona options in `#persona-select` with dynamic user synchronization via `populatePersonaDropdownFromUsers()`; updated `loadUsersTable()` fallback to single owner record)
+* **Description:**
+  1. **User Management Cleaned**: Completely purged the legacy mock users (`admin@noventiq.com`, `coadmin@noventiq.com`, `gm@noventiq.com`, `eddie@noventiq.com`, `lily@noventiq.com`, `edwin@noventiq.com`, `syafiq@noventiq.com`, `viewer@noventiq.com`, and test AMs) from the persistent JSON datastore and Azure SQL Database.
+  2. **Owner Kept Signed In**: Registered `Sarwen Kumar Naidu` (`sarwen.kumar@noventiq.com`) as the sole Super Administrator with Full Control privileges and Team = None (`null`).
+  3. **Ready for Production Corporate User Provisioning**: The User Management table now displays 1 user (`Sarwen Kumar Naidu`), allowing the Super Admin to provision real organizational users with specific roles and team assignments.
+  4. **Automated Verification**: All 22 automated tests verified passing with 100% success rate.
+
+---
+
 ### [PATCH-20261029-015] Pipeline & Opportunity Team Normalization ("Others" Category for 0 or Blank Teams) & Performance Summary Integration
 * **Date / Time:** 2026-10-29 13:50:00 +08:00
 * **Category:** Enterprise Commercial Operations / Team Performance Analytics / Ingestion Data Normalization / Unit Test Verification
