@@ -13,6 +13,7 @@ if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
 const express = require('express');
 const cors = require('cors');
 const db = require('./config/db');
+const azureSql = require('./config/azureSql');
 
 const app = express();
 const PORT = process.env.PORT || process.env.WEBSITES_PORT || 8080;

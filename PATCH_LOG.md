@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-027] Fix Missing `azureSql` Import in Server Entrypoint
+* **Date / Time:** 2026-10-29 20:34:00 +08:00
+* **Category:** Server / Bug Fix / Azure SQL / API Diagnostics
+* **Related Requirements:** TRD-ARC-001, PLT-SEC-001, PLT-FR-001, PLT-NFR-002
+* **Changed Files:**
+  - `src/server/index.js` (Added missing `const azureSql = require('./config/azureSql');` import at module top, resolving `ReferenceError: azureSql is not defined` on `GET /api/health` and `POST /api/admin/sync-to-sql`)
+* **Description:**
+  1. Resolved HTTP 500 error on `/api/health` and the client alert `azureSql is not defined` when triggering "Sync to Azure SQL".
+  2. Confirmed firewall rule `205.220.73.31` active on Azure SQL server `sql-noventiq-pipeline-staging` and validated live database connectivity.
+* **Verification:** 24/24 automated unit tests passing.
+
+---
+
 ### [PATCH-20261029-026] Azure SQL Ingestion Hardening & On-Demand Header Sync Engine
 * **Date / Time:** 2026-10-29 16:25:00 +08:00
 * **Category:** Enterprise Database / Azure SQL Ingestion / Resilient Batching / Super Admin UI
