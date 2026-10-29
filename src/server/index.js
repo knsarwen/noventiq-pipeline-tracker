@@ -307,6 +307,40 @@ app.post('/api/system/targets', (req, res) => {
   res.json(result);
 });
 
+// Synchronize all deals currently in memory/storage directly into Azure SQL Database
+app.post('/api/admin/sync-to-sql', async (req, res) => {
+  if (!db.canUserIngestAndPromote(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can trigger SQL sync.' });
+  }
+  try {
+    const pipeline = db.getAllPipelineDeals();
+    const opportunities = db.getAllOpportunities();
+    const users = db.getUsers();
+
+    if (azureSql.isAzureSqlConfigured()) {
+      if (users.length > 0) await azureSql.syncUsersToSql(users);
+      if (pipeline.length > 0) await azureSql.bulkSavePipelineDealsToSql(pipeline);
+      if (opportunities.length > 0) await azureSql.bulkSaveOpportunityDealsToSql(opportunities);
+      return res.json({
+        success: true,
+        message: 'Successfully pushed all records to Azure SQL Database.',
+        counts: {
+          pipeline: pipeline.length,
+          opportunities: opportunities.length,
+          users: users.length
+        }
+      });
+    } else {
+      return res.status(500).json({
+        success: false,
+        error: 'Azure SQL is not configured or connection pool is unavailable.'
+      });
+    }
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Fallback route for client
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/index.html'));
