@@ -12,6 +12,17 @@ let auditLogs = [];
 let users = [];
 let activeUserEmail = 'admin@noventiq.com'; // Default to Super Admin in local dev mode
 
+let systemTargets = {
+  revTarget: 70000000,
+  gpTarget: 5500000,
+  qTargets: {
+    Q1: 1303000,
+    Q2: 1438000,
+    Q3: 1429000,
+    Q4: 1330000
+  }
+};
+
 const DEFAULT_USERS = [
   { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar (Owner)', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
   { id: 'usr-001', email: 'admin@noventiq.com', fullName: 'Super Administrator', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
@@ -74,6 +85,18 @@ function loadData() {
       auditLogs = data.auditLogs || [];
       users = data.users && data.users.length > 0 ? data.users : [...DEFAULT_USERS];
       activeUserEmail = data.activeUserEmail || 'admin@noventiq.com';
+      if (data.targets && typeof data.targets === 'object') {
+        systemTargets = {
+          revTarget: parseFloat(data.targets.revTarget) || 70000000,
+          gpTarget: parseFloat(data.targets.gpTarget) || 5500000,
+          qTargets: {
+            Q1: data.targets.qTargets?.Q1 !== undefined ? parseFloat(data.targets.qTargets.Q1) : 1303000,
+            Q2: data.targets.qTargets?.Q2 !== undefined ? parseFloat(data.targets.qTargets.Q2) : 1438000,
+            Q3: data.targets.qTargets?.Q3 !== undefined ? parseFloat(data.targets.qTargets.Q3) : 1429000,
+            Q4: data.targets.qTargets?.Q4 !== undefined ? parseFloat(data.targets.qTargets.Q4) : 1330000
+          }
+        };
+      }
 
       // Ensure all 8 default personas exist in store
       DEFAULT_USERS.forEach(def => {
@@ -126,7 +149,8 @@ function saveData() {
       opportunities: opportunityDeals,
       users,
       activeUserEmail,
-      auditLogs
+      auditLogs,
+      targets: systemTargets
     }, null, 2), 'utf8');
   } catch (err) {
     console.error('[DB] Error saving store:', err.message);
@@ -786,6 +810,52 @@ module.exports = {
       azureSql.bulkSaveOpportunityDealsToSql([opp]).catch(err => console.error('[Azure SQL] Sync error on promote (opportunity):', err.message));
     }
     return { success: true, deal: newDeal, opportunity: opp };
+  },
+
+  // --- SYSTEM FORECAST TARGETS & QUOTAS ---
+  getTargets: () => {
+    return {
+      revTarget: systemTargets.revTarget,
+      gpTarget: systemTargets.gpTarget,
+      qTargets: { ...systemTargets.qTargets }
+    };
+  },
+  updateTargets: (newTargets, actor) => {
+    if (actor && actor.role && !canUserManageUsers(actor) && actor.role !== 'CoAdmin') {
+      return { error: 'Forbidden: Only Super Admin and Co-Admin can configure forecast targets.', code: 403 };
+    }
+    const rev = parseFloat(newTargets.revTarget);
+    const gp = parseFloat(newTargets.gpTarget);
+    if (isNaN(rev) || rev < 0) return { error: 'Invalid Full Year Revenue Target', code: 400 };
+    if (isNaN(gp) || gp < 0) return { error: 'Invalid Full Year Gross Profit Target', code: 400 };
+
+    const q1 = parseFloat(newTargets.qTargets?.Q1);
+    const q2 = parseFloat(newTargets.qTargets?.Q2);
+    const q3 = parseFloat(newTargets.qTargets?.Q3);
+    const q4 = parseFloat(newTargets.qTargets?.Q4);
+
+    systemTargets = {
+      revTarget: rev,
+      gpTarget: gp,
+      qTargets: {
+        Q1: isNaN(q1) ? (systemTargets.qTargets.Q1 || 0) : q1,
+        Q2: isNaN(q2) ? (systemTargets.qTargets.Q2 || 0) : q2,
+        Q3: isNaN(q3) ? (systemTargets.qTargets.Q3 || 0) : q3,
+        Q4: isNaN(q4) ? (systemTargets.qTargets.Q4 || 0) : q4
+      }
+    };
+
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: actor ? (actor.email || actor.fullName || 'admin@noventiq.com') : 'admin@noventiq.com',
+      action: 'UPDATE_FORECAST_TARGETS',
+      target: 'SYSTEM_SETTINGS',
+      details: `Updated forecast targets: Rev $${rev.toLocaleString()}, GP $${gp.toLocaleString()}`
+    });
+
+    saveData();
+    return { success: true, targets: systemTargets };
   }
 };
 

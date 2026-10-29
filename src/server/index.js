@@ -218,6 +218,22 @@ app.post(['/api/admin/purge-all', '/api/system/purge-all-data', '/api/admin/clea
   res.json({ success: true, message: 'All datastores purged to zero-state.', result });
 });
 
+// 10. Forecast Targets API (Super Admin & Co-Admin Configurable)
+app.get('/api/system/targets', (req, res) => {
+  res.json({ success: true, targets: db.getTargets() });
+});
+
+app.post('/api/system/targets', (req, res) => {
+  if (req.currentUser && req.currentUser.role === 'Viewer') {
+    return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot modify forecast targets.' });
+  }
+  const result = db.updateTargets(req.body, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json(result);
+});
+
 // Fallback route for client
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/index.html'));

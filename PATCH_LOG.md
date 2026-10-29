@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-014] Script Syntax Error Resolution, Zero-State HTML KPI Reset & Configurable Forecast Targets & Quotas Modal
+* **Date / Time:** 2026-10-29 13:40:00 +08:00
+* **Category:** Bug Fix / Enterprise UI/UX / Financial Quota Configuration / Zero-State Display / Automated Verification
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-FR-001, PLT-FR-007
+* **Changed Files:**
+  - `src/client/index.html` (Resolved JavaScript SyntaxError in Script 5 tooltip callback; converted all initial HTML text placeholders in Pipeline KPI cards and Attainment Banner from static mock figures `$20.43M`, `$1.56M`, `7.62%`, `98` to clean zero-state `$0.00`, `0.00%`, `0`; added "Set Forecast Targets" button `#btn-targets-trigger` to top action bar; added "Edit Quotas" button `#btn-edit-target-quota` to Attainment Banner; implemented `#targets-modal` modal dialog for Super Admin and Co-Admin to dynamically configure annual Revenue and GP targets as well as Q1-Q4 targets; bound target calculations dynamically across Attainment banner, quarterly charts, and opportunity gap planner; validated all 6 inline script blocks parse cleanly without errors)
+  - `src/server/config/db.js` (Added `systemTargets` store object with annual and quarterly defaults; added `getTargets()` and `updateTargets(newTargets, actor)` with RBAC enforcement for Super Admin & Co-Admin; persisted targets across file store and memory)
+  - `src/server/index.js` (Added `GET /api/system/targets` and `POST /api/system/targets` endpoints with Viewer role restriction)
+  - `tests/unit/forecastTargets.test.js` (Added unit tests verifying target retrieval, SuperAdmin update, Viewer restriction 403, and invalid target rejection)
+* **Description:**
+  1. **JavaScript SyntaxError Fixed**: Resolved truncated tooltip callback in `src/client/index.html` Script 5 (`label: (ctx) => 'Converted:` -> clean function callback with valid options closure). Restored complete script execution, enabling all button event listeners, tab navigation, modals, and dynamic data binding.
+  2. **Zero-State HTML Display Cleaned**: Replaced initial HTML placeholder text (`$20.43M`, `$1.56M`, `7.62%`, `98 Active Customers`, `$70.00M Target`, `$5.50M Target`) with clean zero-state `$0.00`, `0.00%`, `0`, and `$0.00 / Target`.
+  3. **Configurable Forecast Targets System**: Provided Super Admin and Co-Admin with an intuitive "Set Forecast Targets" modal to input custom Full Year Revenue Target ($), Full Year GP Target ($), and Q1-Q4 Quarterly GP targets ($). Dynamically recomputes revenue attainment, GP attainment, gap-to-go, quarterly performance chart, and opportunity planner totals in real time upon saving.
+  4. **Automated Verification**: Created `tests/unit/forecastTargets.test.js`. All 21 unit tests passing with 100% success.
+
+---
+
 ### [PATCH-20261029-013] Opportunity Tracker Sheet Alignment, Solution Sales Modal Removal, Pipeline Campaign Converted View & Azure Zero-State Git Deployment
 * **Date / Time:** 2026-10-29 13:08:00 +08:00
 * **Category:** Enterprise Commercial Operations / UX Design Alignment / Opportunity Tracker / Pipeline Analytics / Campaign Conversion Consolidation / Staging Zero-State Purge

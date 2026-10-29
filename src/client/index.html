@@ -88,6 +88,12 @@
       const btnMgmt = document.getElementById('btn-user-mgmt-trigger');
       if (btnMgmt) btnMgmt.style.setProperty('display', canManage ? 'flex' : 'none', 'important');
 
+      const btnTargets = document.getElementById('btn-targets-trigger');
+      if (btnTargets) btnTargets.style.setProperty('display', (canManage || canIngest) ? 'flex' : 'none', 'important');
+
+      const btnQuota = document.getElementById('btn-edit-target-quota');
+      if (btnQuota) btnQuota.style.setProperty('display', (canManage || canIngest) ? 'inline-flex' : 'none', 'important');
+
       // 3. User Avatar
       const avatar = document.getElementById('current-user-avatar');
       if (avatar && currentUser.fullName) {
@@ -134,9 +140,21 @@
           btnMgmt.style.display = canUserManageUsers(currentUser) ? 'flex' : 'none';
         }
 
+        const canAdmin = canUserManageUsers(currentUser) || (typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser));
+
+        const btnTargets = document.getElementById('btn-targets-trigger');
+        if (btnTargets) {
+          btnTargets.style.display = canAdmin ? 'flex' : 'none';
+        }
+
+        const btnQuota = document.getElementById('btn-edit-target-quota');
+        if (btnQuota) {
+          btnQuota.style.display = canAdmin ? 'inline-flex' : 'none';
+        }
+
         const btnPurge = document.getElementById('btn-purge-all-trigger');
         if (btnPurge) {
-          btnPurge.style.display = (canUserManageUsers(currentUser) || (typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) ? 'flex' : 'none';
+          btnPurge.style.display = canAdmin ? 'flex' : 'none';
         }
 
         // 2. Ingestion Dropzones (Super Admin & Co-Admin Only)
@@ -623,6 +641,12 @@
         <span>User Management</span>
       </button>
 
+      <!-- Super Admin / Co-Admin Forecast Targets Trigger -->
+      <button id="btn-targets-trigger" class="btn btn-outline" onclick="openTargetsModal()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#0b408b; border-color:#93c5fd; display:flex; align-items:center; gap:4px;" title="Configure Forecast Targets and Quotas">
+        <i data-lucide="target" style="width:13px;"></i>
+        <span>Set Forecast Targets</span>
+      </button>
+
       <!-- Super Admin / Co-Admin Clean All Data Trigger -->
       <button id="btn-purge-all-trigger" class="btn btn-outline" onclick="confirmPurgeAllData()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#ef4444; border-color:#fca5a5; display:flex; align-items:center; gap:4px;" title="Reset both Pipeline and Opportunity Trackers to 0 records">
         <i data-lucide="trash-2" style="width:13px;"></i>
@@ -806,22 +830,22 @@
         <div class="kpi-grid">
           <div class="kpi-card" onclick="showKPIModal('revenue')" style="cursor:pointer;" title="Click for details">
             <div class="kpi-label">Forecast Revenue</div>
-            <div class="kpi-val" id="kpi-rev">$20.43M</div>
+            <div class="kpi-val" id="kpi-rev">$0.00</div>
             <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Forecast Pipeline Revenue</div>
           </div>
           <div class="kpi-card cyan" onclick="showKPIModal('profit')" style="cursor:pointer;" title="Click for details">
             <div class="kpi-label">Forecast Gross Profit (GP)</div>
-            <div class="kpi-val" id="kpi-gp">$1.56M</div>
+            <div class="kpi-val" id="kpi-gp">$0.00</div>
             <div class="kpi-detail"><i data-lucide="dollar-sign" style="color:var(--nv-blue-dark); width:13px;"></i> Total Forecast Margin</div>
           </div>
           <div class="kpi-card orange">
             <div class="kpi-label">Forecast GP %</div>
-            <div class="kpi-val" id="kpi-gp-pct">7.62%</div>
+            <div class="kpi-val" id="kpi-gp-pct">0.00%</div>
             <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Gross Profit Margin Percentage</div>
           </div>
           <div class="kpi-card green">
             <div class="kpi-label">Active Customers</div>
-            <div class="kpi-val" id="kpi-clients">98</div>
+            <div class="kpi-val" id="kpi-clients">0</div>
             <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Unique Corporate Clients</div>
           </div>
         </div>
@@ -829,23 +853,28 @@
         <!-- Attainment vs Quota Banner -->
         <div class="attainment-banner">
           <div class="attain-col">
-            <span class="attain-lbl">REVENUE ATTAINMENT VS QUOTA</span>
-            <span class="attain-val" id="attain-rev-val">$20.43M / $70.00M Target</span>
-            <div class="bar-bg"><div class="bar-fill" id="attain-rev-bar" style="width: 29.2%;"></div></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="attain-lbl">REVENUE ATTAINMENT VS QUOTA</span>
+              <button id="btn-edit-target-quota" class="btn btn-outline" onclick="openTargetsModal()" style="font-size:10px; padding:2px 6px; display:none; border-color:#cbd5e1; cursor:pointer;" title="Configure Forecast Targets & Quotas">
+                <i data-lucide="settings" style="width:10px; height:10px;"></i> Edit Quotas
+              </button>
+            </div>
+            <span class="attain-val" id="attain-rev-val">$0.00 / $70.00M Target</span>
+            <div class="bar-bg"><div class="bar-fill" id="attain-rev-bar" style="width: 0%;"></div></div>
           </div>
           <div class="attain-col">
             <span class="attain-lbl">MARGIN ATTAINMENT VS QUOTA</span>
-            <span class="attain-val" id="attain-gp-val">$1.56M / $5.50M Target</span>
-            <div class="bar-bg"><div class="bar-fill" id="attain-gp-bar" style="width: 28.36%;"></div></div>
+            <span class="attain-val" id="attain-gp-val">$0.00 / $5.50M Target</span>
+            <div class="bar-bg"><div class="bar-fill" id="attain-gp-bar" style="width: 0%;"></div></div>
           </div>
           <div class="attain-col">
             <span class="attain-lbl">REVENUE GAP-TO-GO</span>
-            <span class="attain-val" style="color:var(--nv-red);" id="gap-rev-val">($49.57M)</span>
+            <span class="attain-val" style="color:var(--nv-red);" id="gap-rev-val">($0.00)</span>
             <span style="font-size:10px; color:var(--text-muted);">Remaining to meet FY Target</span>
           </div>
           <div class="attain-col">
             <span class="attain-lbl">MARGIN GAP-TO-GO</span>
-            <span class="attain-val" style="color:var(--nv-red);" id="gap-gp-val">($3.94M)</span>
+            <span class="attain-val" style="color:var(--nv-red);" id="gap-gp-val">($0.00)</span>
             <span style="font-size:10px; color:var(--text-muted);">Remaining to meet GP Target</span>
           </div>
         </div>
@@ -1318,6 +1347,74 @@
 
   
   <!-- ======================================================================
+       FORECAST TARGETS & QUOTA CONFIGURATION MODAL
+       ====================================================================== -->
+  <div id="targets-modal" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:white; border-radius:12px; width:95%; max-width:650px; max-height:90vh; overflow-y:auto; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; padding:24px;">
+      
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:36px; height:36px; border-radius:8px; background:#eff6ff; display:flex; align-items:center; justify-content:center; color:var(--nv-blue-dark);">
+            <i data-lucide="target" style="width:20px; height:20px;"></i>
+          </div>
+          <div>
+            <h3 style="font-size:16px; font-weight:800; color:var(--nv-navy); margin:0;">Configure Forecast Targets & Quotas</h3>
+            <p style="font-size:12px; color:var(--text-muted); margin:0;">Set annual quotas and quarterly profit targets to drive analytical attainment metrics.</p>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="closeTargetsModal()" style="padding:4px 8px; font-size:16px;">&times;</button>
+      </div>
+
+      <form id="targets-form" onsubmit="handleSaveTargets(event)">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 10px 0;">Annual Quota Targets</h4>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Year Revenue Target ($)</label>
+              <input type="number" id="target-input-rev" step="any" min="0" required placeholder="70000000" class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Used for Revenue Attainment & Gap-To-Go</span>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Year Gross Profit Target ($)</label>
+              <input type="number" id="target-input-gp" step="any" min="0" required placeholder="5500000" class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Used for Margin Attainment & Gap-To-Go</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:20px;">
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 10px 0;">Quarterly Gross Profit Targets ($)</h4>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q1 GP Target ($)</label>
+              <input type="number" id="target-input-q1" step="any" min="0" required placeholder="1303000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q2 GP Target ($)</label>
+              <input type="number" id="target-input-q2" step="any" min="0" required placeholder="1438000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q3 GP Target ($)</label>
+              <input type="number" id="target-input-q3" step="any" min="0" required placeholder="1429000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q4 GP Target ($)</label>
+              <input type="number" id="target-input-q4" step="any" min="0" required placeholder="1330000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeTargetsModal()" style="padding:7px 14px; font-size:12px;">Cancel</button>
+          <button type="submit" class="btn btn-primary" style="padding:7px 16px; font-size:12px; font-weight:700;">
+            <i data-lucide="check" style="width:14px;"></i> Save & Apply Targets
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
        SUPER ADMIN USER MANAGEMENT MODAL
        ====================================================================== -->
   <div id="user-mgmt-modal" class="modal-backdrop" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
@@ -1724,6 +1821,37 @@
     let pipelineData = [];
     let opportunityData = [];
 
+    // System Forecast Targets & Quotas (Configured by Super Admin & Co-Admin)
+    let systemTargets = {
+      revTarget: 70000000,
+      gpTarget: 5500000,
+      qTargets: {
+        Q1: 1303000,
+        Q2: 1438000,
+        Q3: 1429000,
+        Q4: 1330000
+      }
+    };
+
+    async function loadSystemTargets() {
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/system/targets');
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.targets) {
+              systemTargets = data.targets;
+              updatePipelineKPIs();
+              renderPipelineCharts();
+              if (typeof recalculatePlannerTotals === 'function') recalculatePlannerTotals();
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load system targets:', err);
+      }
+    }
+
     // Verified Noventiq Account Manager to Team Mapping from Official Dataset
     function getTeamForAM(am) {
       if (!am) return '';
@@ -1780,13 +1908,17 @@
       if (window.location.protocol.startsWith('http')) {
         Promise.all([
           fetch('/api/pipeline/deals?view=all').then(r => r.json()).catch(() => null),
-          fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null)
-        ]).then(([pipeRes, oppRes]) => {
+          fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null),
+          fetch('/api/system/targets').then(r => r.json()).catch(() => null)
+        ]).then(([pipeRes, oppRes, targetRes]) => {
           if (pipeRes && Array.isArray(pipeRes.data)) {
             pipelineData = pipeRes.data;
           }
           if (oppRes && Array.isArray(oppRes.data)) {
             opportunityData = oppRes.data;
+          }
+          if (targetRes && targetRes.targets) {
+            systemTargets = targetRes.targets;
           }
           populateDynamicFilterDropdowns();
           applyGlobalFilters();
@@ -2186,23 +2318,28 @@
        PIPELINE TRACKER LOGIC
        ====================================================================== */
     function updatePipelineKPIs() {
-      const totalRev = filteredPipeline.reduce((s, i) => s + (i.revenue || 0), 0);
-      const totalGP = filteredPipeline.reduce((s, i) => s + (i.profit || 0), 0);
+      const totalRev = filteredPipeline.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const totalGP = filteredPipeline.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
       const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
-      const clients = new Set(filteredPipeline.map(i => i.customer)).size;
+      const clients = new Set(filteredPipeline.map(i => i.customer).filter(Boolean)).size;
 
-      document.getElementById('kpi-rev').innerText = '$' + (totalRev / 1000000).toFixed(2) + 'M';
-      document.getElementById('kpi-gp').innerText = '$' + (totalGP / 1000000).toFixed(2) + 'M';
+      const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
+
+      document.getElementById('kpi-rev').innerText = formatM(totalRev);
+      document.getElementById('kpi-gp').innerText = formatM(totalGP);
       document.getElementById('kpi-gp-pct').innerText = marginPct.toFixed(2) + '%';
       document.getElementById('kpi-clients').innerText = clients;
 
-      const targetRev = 70000000;
-      const targetGP = 5500000;
-      document.getElementById('attain-rev-val').innerText = '$' + (totalRev / 1000000).toFixed(2) + 'M / $70.00M Target';
-      document.getElementById('attain-rev-bar').style.width = Math.min((totalRev / targetRev) * 100, 100).toFixed(1) + '%';
+      const targetRev = systemTargets.revTarget || 70000000;
+      const targetGP = systemTargets.gpTarget || 5500000;
+      const targetRevM = (targetRev / 1000000).toFixed(2) + 'M';
+      const targetGPM = (targetGP / 1000000).toFixed(2) + 'M';
 
-      document.getElementById('attain-gp-val').innerText = '$' + (totalGP / 1000000).toFixed(2) + 'M / $5.50M Target';
-      document.getElementById('attain-gp-bar').style.width = Math.min((totalProfit = totalGP) / targetGP * 100, 100).toFixed(1) + '%';
+      document.getElementById('attain-rev-val').innerText = formatM(totalRev) + ' / $' + targetRevM + ' Target';
+      document.getElementById('attain-rev-bar').style.width = targetRev > 0 ? Math.min((totalRev / targetRev) * 100, 100).toFixed(1) + '%' : '0%';
+
+      document.getElementById('attain-gp-val').innerText = formatM(totalGP) + ' / $' + targetGPM + ' Target';
+      document.getElementById('attain-gp-bar').style.width = targetGP > 0 ? Math.min((totalGP / targetGP) * 100, 100).toFixed(1) + '%' : '0%';
 
       const gapRev = totalRev - targetRev;
       const gapGP = totalGP - targetGP;
@@ -2320,7 +2457,7 @@
 
     function renderPipelineCharts() {
       const qData = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-      const qTarget = { Q1: 1303000, Q2: 1438000, Q3: 1429000, Q4: 1330000 };
+      const qTarget = systemTargets.qTargets || { Q1: 1303000, Q2: 1438000, Q3: 1429000, Q4: 1330000 };
 
       filteredPipeline.forEach(i => {
         if (qData[i.quarter] !== undefined) qData[i.quarter] += (i.profit || 0);
@@ -2494,7 +2631,45 @@
               legend: { display: false },
               tooltip: {
                 callbacks: {
-                  label: (ctx) => 'Converted: 
+                  label: function(ctx) {
+                    return 'Converted: $' + Number(ctx.raw || 0).toLocaleString();
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: function(v) {
+                    return '$' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v));
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Also update pipeline-campaign-summary-body
+      const campSummaryBody = document.getElementById('pipeline-campaign-summary-body');
+      if (campSummaryBody) {
+        if (campLabels.length === 0) {
+          campSummaryBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No campaign deals converted yet.</td></tr>';
+        } else {
+          campSummaryBody.innerHTML = campLabels.map(function(c) {
+            const data = campAgg[c];
+            const avg = data.count > 0 ? (data.rev / data.count) : 0;
+            return '<tr>' +
+              '<td style="font-weight:600;"><span class="campaign-badge badge-active">' + escapeHtml(c) + '</span></td>' +
+              '<td style="text-align:right;">' + data.count + '</td>' +
+              '<td style="text-align:right; font-family:monospace; font-weight:700;">$' + data.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+              '<td style="text-align:right; font-family:monospace;">$' + avg.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+    }
 
     /* ======================================================================
        OPPORTUNITY TRACKER LOGIC
@@ -3098,6 +3273,82 @@
         else renderOpportunityTable();
       } catch (err) {
         alert('Error submitting remark: ' + err.message);
+      }
+    }
+
+    /* FORECAST TARGETS MODAL SYSTEM (Super Admin & Co-Admin) */
+    function openTargetsModal() {
+      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
+        alert('Access Denied: Only Super Admin & Co-Admin can configure forecast targets.');
+        return;
+      }
+      document.getElementById('target-input-rev').value = systemTargets.revTarget || 70000000;
+      document.getElementById('target-input-gp').value = systemTargets.gpTarget || 5500000;
+      document.getElementById('target-input-q1').value = (systemTargets.qTargets && systemTargets.qTargets.Q1) || 1303000;
+      document.getElementById('target-input-q2').value = (systemTargets.qTargets && systemTargets.qTargets.Q2) || 1438000;
+      document.getElementById('target-input-q3').value = (systemTargets.qTargets && systemTargets.qTargets.Q3) || 1429000;
+      document.getElementById('target-input-q4').value = (systemTargets.qTargets && systemTargets.qTargets.Q4) || 1330000;
+      document.getElementById('targets-modal').style.display = 'flex';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeTargetsModal() {
+      document.getElementById('targets-modal').style.display = 'none';
+    }
+
+    async function handleSaveTargets(e) {
+      if (e) e.preventDefault();
+      const rev = parseFloat(document.getElementById('target-input-rev').value);
+      const gp = parseFloat(document.getElementById('target-input-gp').value);
+      const q1 = parseFloat(document.getElementById('target-input-q1').value);
+      const q2 = parseFloat(document.getElementById('target-input-q2').value);
+      const q3 = parseFloat(document.getElementById('target-input-q3').value);
+      const q4 = parseFloat(document.getElementById('target-input-q4').value);
+
+      if (isNaN(rev) || rev < 0) {
+        alert('Please enter a valid positive number for Full Year Revenue Target');
+        return;
+      }
+      if (isNaN(gp) || gp < 0) {
+        alert('Please enter a valid positive number for Full Year Gross Profit Target');
+        return;
+      }
+
+      const payload = {
+        revTarget: rev,
+        gpTarget: gp,
+        qTargets: {
+          Q1: isNaN(q1) ? 0 : q1,
+          Q2: isNaN(q2) ? 0 : q2,
+          Q3: isNaN(q3) ? 0 : q3,
+          Q4: isNaN(q4) ? 0 : q4
+        }
+      };
+
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/system/targets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.error) {
+            alert('Failed to save targets: ' + data.error);
+            return;
+          }
+          systemTargets = data.targets;
+        } else {
+          systemTargets = payload;
+        }
+
+        closeTargetsModal();
+        updatePipelineKPIs();
+        renderPipelineCharts();
+        if (typeof recalculatePlannerTotals === 'function') recalculatePlannerTotals();
+        showToast('🎯 <strong>Forecast Targets Updated:</strong> Quotas and quarterly targets successfully saved and applied.');
+      } catch (err) {
+        alert('Error saving targets: ' + err.message);
       }
     }
 
@@ -3851,7 +4102,7 @@
         }
       });
 
-      const totalTargetGP = 15500000;
+      const totalTargetGP = (systemTargets && systemTargets.gpTarget) ? systemTargets.gpTarget : 5500000;
       const activePipelineGP = (typeof filteredPipeline !== 'undefined' ? filteredPipeline : []).reduce((acc, d) => acc + (parseFloat(d.profit) || 0), 0);
       const origGap = Math.max(0, totalTargetGP - activePipelineGP);
 
