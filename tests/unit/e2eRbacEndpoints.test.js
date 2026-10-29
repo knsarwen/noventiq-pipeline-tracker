@@ -250,3 +250,46 @@ test('E2E RBAC - Executive Viewer (viewer@noventiq.com) is Strictly Read-Only (l
   });
   assert.equal(editRemarkRes.status, 403);
 });
+
+// -------------------------------------------------------------
+// 7. ZERO-TRUST WHITELIST REJECTION TESTS
+// -------------------------------------------------------------
+test('E2E RBAC - Zero-Trust: Unprovisioned SSO users are strictly rejected (403)', async () => {
+  const unlistedEmail = 'unlisted.colleague@noventiq.com';
+
+  // 1. /api/auth/me returns 403 with authorized: false
+  const authRes = await apiRequest('GET', '/api/auth/me', unlistedEmail);
+  assert.equal(authRes.status, 403);
+  assert.equal(authRes.data.authorized, false);
+  assert.match(authRes.data.message, /not authorized/i);
+
+  // 2. /api/pipeline/deals returns 403
+  const dealsRes = await apiRequest('GET', '/api/pipeline/deals', unlistedEmail);
+  assert.equal(dealsRes.status, 403);
+  assert.match(dealsRes.data.error, /Access Denied/i);
+
+  // 3. Super Admin provisions this colleague
+  const provisionRes = await apiRequest('POST', '/api/users', 'sarwen.kumar@noventiq.com', {
+    email: unlistedEmail,
+    fullName: 'Unlisted Colleague',
+    role: 'Viewer',
+    assignedTeam: null
+  });
+  assert.equal(provisionRes.status, 201);
+
+  // 4. Colleague now successfully passes auth
+  const postProvisionAuth = await apiRequest('GET', '/api/auth/me', unlistedEmail);
+  assert.equal(postProvisionAuth.status, 200);
+  assert.equal(postProvisionAuth.data.authorized, true);
+  assert.equal(postProvisionAuth.data.user.email, unlistedEmail);
+
+  // 5. If Super Admin deactivates this user, access is revoked immediately
+  const deactivateRes = await apiRequest('PUT', `/api/users/${provisionRes.data.user.id}`, 'sarwen.kumar@noventiq.com', {
+    isActive: 0
+  });
+  assert.equal(deactivateRes.status, 200);
+
+  const revokedAuth = await apiRequest('GET', '/api/auth/me', unlistedEmail);
+  assert.equal(revokedAuth.status, 403);
+  assert.equal(revokedAuth.data.authorized, false);
+});

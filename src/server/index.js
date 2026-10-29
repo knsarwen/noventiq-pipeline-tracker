@@ -47,22 +47,25 @@ app.use((req, res, next) => {
           isActive: 1
         };
       } else {
-        // Any other corporate SSO user not yet registered in Users table defaults to Viewer (Least Privilege)
-        const namePart = cleanEmail.split('@')[0].split('.').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
-        userFromHeader = {
-          id: `usr-${Date.now()}`,
-          email: cleanEmail,
-          fullName: namePart,
-          role: 'Viewer',
-          assignedTeam: null,
-          isActive: 1
-        };
+        // Zero-Trust Access Enforcement: Colleague is NOT in User Management -> REJECT
+        req.isRejected = true;
+        req.rejectedEmail = cleanEmail;
+        req.currentUser = null;
+        return next();
       }
+    } else if (userFromHeader.isActive === 0) {
+      // Deactivated user -> REJECT
+      req.isRejected = true;
+      req.rejectedEmail = cleanEmail;
+      req.currentUser = null;
+      return next();
     }
     req.currentUser = userFromHeader;
+    req.isAuthorized = true;
     return next();
   }
   req.currentUser = db.getCurrentUser();
+  req.isAuthorized = true;
   next();
 });
 
@@ -75,15 +78,23 @@ app.get('/api/health', (req, res) => {
     status: 'HEALTHY',
     service: 'Noventiq Pipeline Tracker App',
     runtime: process.version,
-    activeUser: req.currentUser.email,
-    activeRole: req.currentUser.role,
+    activeUser: req.currentUser ? req.currentUser.email : 'None',
+    activeRole: req.currentUser ? req.currentUser.role : 'None',
     timestamp: new Date().toISOString()
   });
 });
 
-// 2. Authentication (Returns authenticated SSO persona)
+// 2. Authentication (Returns authenticated SSO persona or rejection status)
 app.get('/api/auth/me', (req, res) => {
-  res.json({ user: req.currentUser });
+  if (req.isRejected || !req.currentUser) {
+    return res.status(403).json({
+      authorized: false,
+      error: 'Access Denied',
+      email: req.rejectedEmail || 'User',
+      message: 'Your Noventiq account is not authorized to access the Pipeline & Opportunity Tracker. Please contact the Super Administrator (Sarwen Kumar Naidu) to request access.'
+    });
+  }
+  res.json({ authorized: true, user: req.currentUser });
 });
 
 // Persona switch endpoint (Only active during automated unit tests)
@@ -95,6 +106,17 @@ app.post('/api/auth/switch-persona', (req, res) => {
   const switched = db.switchUserPersona(emailOrId);
   if (!switched) return res.status(404).json({ error: 'User persona not found.' });
   res.json({ success: true, user: switched });
+});
+
+// Global API Authorization Guard: Block any unprovisioned users from accessing deals, opportunities, or settings
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health' || req.path === '/auth/me') return next();
+  if (req.isRejected || !req.currentUser) {
+    return res.status(403).json({
+      error: 'Access Denied: Your account is not authorized in User Management. Please contact the Super Administrator (Sarwen Kumar Naidu).'
+    });
+  }
+  next();
 });
 
 // 3. User Management APIs (Super Admin Only)

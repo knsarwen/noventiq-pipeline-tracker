@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-021] Zero-Trust Whitelist RBAC Enforcement & Access Restricted Landing Screen
+* **Date / Time:** 2026-10-29 15:00:00 +08:00
+* **Category:** Enterprise Security / Zero-Trust Architecture / SSO Authentication / RBAC Access Control
+* **Related Requirements:** BRD-SEC-001, TRD-ARC-001, PLT-SEC-001, PLT-FR-007
+* **Changed Files:**
+  - `src/server/index.js` (Implemented strict Zero-Trust whitelist enforcement: unlisted Microsoft SSO users are marked `req.isRejected = true` with `403 Forbidden` on `/api/auth/me` and all `/api/*` data endpoints; only users explicitly listed and active in User Management or Super Admin `sarwen.kumar@noventiq.com` are granted access)
+  - `src/client/index.html` (Added `#access-denied-screen` overlay displaying Noventiq corporate branding, alert icon, the colleague's SSO email address, and instruction to contact Super Admin Sarwen Kumar Naidu; hides the dashboard and headers completely so zero data is leaked to unprovisioned users)
+  - `tests/unit/e2eRbacEndpoints.test.js` (Added end-to-end automated test suite verifying unprovisioned users receive 403, become authorized when added to User Management, and lose access immediately when deactivated)
+* **Description:**
+  1. **Zero-Trust Access Control**: Replaced the previous fallback viewer provisioning with a strict whitelist. If an employee logs in via Microsoft SSO and is not present in the active User Management registry, they are immediately denied access (`403 Forbidden`).
+  2. **Zero Data Leakage**: Unprovisioned users cannot query any deal, opportunity, user, or forecast metrics via the API or view the frontend interface.
+  3. **Self-Service Verification ("Check Again")**: When the Super Admin provisions a colleague in User Management, the colleague can click "Check Again" to immediately access the application with their designated role and team permissions.
+  4. **Automated Verification**: 23/23 unit tests passing with 100% success rate.
+
+---
+
 ### [PATCH-20261029-020] Persistent Azure Storage Architecture for Live Datastore Protection across CI/CD Deployments
 * **Date / Time:** 2026-10-29 14:43:00 +08:00
 * **Category:** Cloud Architecture / DevOps CI/CD / Azure App Service / Persistent Storage / Data Loss Prevention
