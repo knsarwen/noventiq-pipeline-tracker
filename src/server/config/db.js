@@ -32,6 +32,15 @@ function normalizeTeams(arr) {
   });
 }
 
+function getTeamForAM(am) {
+  if (!am) return '';
+  const a = am.toLowerCase().trim();
+  if (a.includes('effa') || a.includes('sharul') || a.includes('eddie') || a.includes('ameer') || a.includes('shukri') || a.includes('amirul')) return 'Eddie';
+  if (a.includes('lily') || a.includes('syafiq') || a.includes('yvonne') || a.includes('aqilah') || a.includes('shum')) return 'Lily';
+  if (a.includes('edwin') || a.includes('isabel') || a.includes('zulia') || a.includes('ryugi') || a.includes('wong') || a.includes('wailun') || a.includes('will')) return 'Edwin';
+  return '';
+}
+
 function loadData() {
   if (fs.existsSync(DB_FILE)) {
     try {
@@ -336,11 +345,61 @@ module.exports = {
     return { opp };
   },
 
-  // --- PHASE 2: COMPETITOR INGESTION ENGINE ---
-  ingestOpportunityRecords: (records, actor) => {
-    return module.exports.ingestCompetitorRecords(records, actor);
+  // --- DATASTORE PURGE (SUPER ADMIN & CO-ADMIN ONLY) ---
+  purgeAllData: async (actor) => {
+    if (!canUserManageUsers(actor) && !canUserIngestAndPromote(actor)) {
+      return { error: 'Access Denied: Super Admin or Co-Admin required to purge data.', code: 403 };
+    }
+    pipelineDeals = [];
+    opportunityDeals = [];
+    auditLogs = [];
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      try {
+        await azureSql.purgeAllDataFromSql();
+      } catch (e) {
+        console.warn('[Azure SQL] Purge note:', e.message);
+      }
+    }
+    console.log(`[DB] All datastores successfully purged to zero-state by ${actor.email}.`);
+    return { success: true, message: 'All pipeline and opportunity records successfully purged to zero-state.' };
   },
-  ingestCompetitorRecords: (records, actor) => {
+
+  // --- REMARKS TIMELINE SYSTEM ---
+  addDealRemark: (dealType, id, text, actor) => {
+    const list = dealType === 'opportunity' ? opportunityDeals : pipelineDeals;
+    const deal = list.find(d => d.id === id);
+    if (!deal) return { error: 'Deal not found', code: 404 };
+
+    if (!canUserEditDeal(actor, deal, 'remarks')) {
+      return { error: 'Forbidden: You do not have permission to add remarks to this deal.', code: 403 };
+    }
+
+    if (!deal.remarksHistory) deal.remarksHistory = [];
+    const entry = {
+      timestamp: new Date().toISOString(),
+      author: actor.fullName,
+      authorEmail: actor.email,
+      role: actor.role,
+      text: String(text || '').trim()
+    };
+    deal.remarksHistory.push(entry);
+    deal.remarks = entry.text;
+    deal.updatedAt = new Date().toISOString();
+
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      if (dealType === 'opportunity') {
+        azureSql.bulkSaveOpportunityDealsToSql([deal]).catch(e => console.warn(e.message));
+      } else {
+        azureSql.bulkSavePipelineDealsToSql([deal]).catch(e => console.warn(e.message));
+      }
+    }
+    return { success: true, deal, remarksHistory: deal.remarksHistory };
+  },
+
+  // --- PHASE 2: COMPETITOR INGESTION & SMART UPSERT ENGINE ---
+  ingestOpportunityRecords: (records, actor, options = {}) => {
     if (!canUserIngestAndPromote(actor)) {
       throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest competitor files.');
     }
@@ -397,60 +456,115 @@ module.exports = {
       return parts.join(' - ');
     }
 
-    let importedCount = 0;
+    const campaign = (options && (options.campaign || options.campaignName)) || 'General';
     const batchId = 'batch-' + Date.now().toString().slice(-6);
+    let importedCount = 0;
+    let updatedCount = 0;
+
+    // Composite key map: (TenantName + Main Line Item + FiscalQuarter)
+    const oppMap = new Map();
+    opportunityDeals.forEach(o => {
+      const t = (o.tenantName || o.customer || '').toLowerCase().trim();
+      const m = (o.mainLineItem || o.revSumDivision || '').toLowerCase().trim();
+      const f = (o.fiscalQuarter || '').toLowerCase().trim();
+      oppMap.set(`${t}|${m}|${f}`, o);
+    });
 
     records.forEach(rec => {
       const customer = String(rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.TenantName || '').trim();
-      const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
+      const tenant = String(rec.TenantName || rec['Tenant Name'] || rec.tenantName || customer).trim();
       const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || rec.fiscalQuarter || '').trim();
       const billing = String(rec['Billing Type'] || rec.billingType || '').trim();
-      const revSumDiv = String(rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim();
+      const lineItem = String(rec['Main Line Item'] || rec.MainLineItem || rec.mainLineItem || rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim();
       const origEndDate = String(rec.EndDate || rec['End Date'] || rec.endDate || '').trim();
       const shipDate = rec.shipDate || calcShipDate(origEndDate);
-      const oppName = rec.oppName || buildOppName(fq, billing, revSumDiv, customer);
+      const oppName = rec.oppName || buildOppName(fq, billing, lineItem, customer);
+      const rawAm = String(rec.AM || rec.Owner || rec.am || '').trim();
+      const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
+      const seats = rec.Seats !== undefined ? rec.Seats : (rec.seats !== undefined ? rec.seats : '');
+      const copilot = String(rec['Copilot Eligible'] || rec.copilotEligible || '').trim();
+      const status = String(rec.Status || rec.status || 'Open').trim();
 
-      const newOpp = {
-        id: rec.id || ('OPP-COMP-' + (opportunityDeals.length + importedCount + 100)),
-        fiscalQuarter: fq,
-        oppName: oppName,
-        subsidiary: String(rec.Subsidiary || rec.subsidiary || '').trim(),
-        endDate: origEndDate,
-        shipDate: shipDate,
-        isMpl: String(rec['Is MPL'] || rec.isMpl || '').trim(),
-        distributor: String(rec.Distributor || rec.distributor || '').trim(),
-        reseller: String(rec.Reseller || rec.reseller || '').trim(),
-        customer: customer,
-        tenantName: String(rec.TenantName || rec['Tenant Name'] || rec.tenantName || '').trim(),
-        am: String(rec.AM || rec.Owner || rec.am || '').trim(),
-        revSumDivision: revSumDiv,
-        segment: String(rec.Segment || rec.segment || '').trim(),
-        billingType: billing,
-        dealTranche: String(rec['Deal $ Tranche'] || rec.dealTranche || '').trim(),
-        revenue: rev,
-        profit: 0,
-        marginPct: 0,
-        seats: rec.Seats !== undefined ? rec.Seats : (rec.seats !== undefined ? rec.seats : ''),
-        copilotEligible: String(rec['Copilot Eligible'] || rec.copilotEligible || '').trim(),
-        stage: rec.stage || 'Open',
-        status: rec.status || 'Open',
-        isPromoted: false,
-        importBatchId: batchId,
-        createdAt: new Date().toISOString()
-      };
+      const compositeKey = `${tenant.toLowerCase()}|${lineItem.toLowerCase()}|${fq.toLowerCase()}`;
 
-      opportunityDeals.unshift(newOpp);
-      importedCount++;
+      if (oppMap.has(compositeKey)) {
+        // Smart UPSERT: Update existing row without losing promotion state, remarks, or campaign
+        const existing = oppMap.get(compositeKey);
+        if (rawAm && (!existing.am || existing.am.trim() === '')) {
+          existing.am = rawAm;
+          existing.team = getTeamForAM(rawAm);
+        } else if (rawAm && rawAm !== existing.am) {
+          existing.am = rawAm;
+          existing.team = getTeamForAM(rawAm);
+        }
+
+        if (status && status !== existing.status) {
+          existing.status = status;
+        }
+
+        if (rev > 0) existing.revenue = rev;
+        if (seats) existing.seats = seats;
+        if (copilot) existing.copilotEligible = copilot;
+        if (origEndDate && !existing.endDate) existing.endDate = origEndDate;
+        if (shipDate && !existing.shipDate) existing.shipDate = shipDate;
+
+        existing.updatedAt = new Date().toISOString();
+        updatedCount++;
+      } else {
+        // Insert new Opportunity
+        const newId = rec.id || ('OPP-' + (Math.floor(10000 + Math.random() * 90000)));
+        const newOpp = {
+          id: newId,
+          fiscalQuarter: fq,
+          oppName: oppName,
+          subsidiary: String(rec.Subsidiary || rec.subsidiary || 'Malaysia').trim(),
+          endDate: origEndDate,
+          shipDate: shipDate,
+          isMpl: String(rec['Is MPL'] || rec.isMpl || '').trim(),
+          distributor: String(rec.Distributor || rec.distributor || '').trim(),
+          reseller: String(rec.Reseller || rec.reseller || '').trim(),
+          customer: customer,
+          tenantName: tenant,
+          am: rawAm,
+          team: getTeamForAM(rawAm),
+          mainLineItem: lineItem,
+          revSumDivision: lineItem,
+          segment: String(rec.Segment || rec.segment || '').trim(),
+          billingType: billing,
+          dealTranche: String(rec['Deal $ Tranche'] || rec.dealTranche || '').trim(),
+          revenue: rev,
+          profit: 0,
+          marginPct: 0,
+          seats: seats,
+          copilotEligible: copilot,
+          stage: rec.stage || 'Open',
+          status: status,
+          isPromoted: false,
+          campaign: campaign,
+          importBatchId: batchId,
+          remarks: rec.remarks || '',
+          remarksHistory: rec.remarks ? [{ timestamp: new Date().toISOString(), author: actor.fullName, authorEmail: actor.email, text: rec.remarks }] : [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+
+        oppMap.set(compositeKey, newOpp);
+        opportunityDeals.unshift(newOpp);
+        importedCount++;
+      }
     });
 
     saveData();
     if (azureSql.isAzureSqlConfigured()) {
       azureSql.bulkSaveOpportunityDealsToSql(opportunityDeals).catch(e => console.warn('[Azure SQL] Ingestion sync note:', e.message));
     }
-    return { success: true, importedCount, batchId };
+    return { success: true, importedCount, updatedCount, batchId, campaignName: campaign };
+  },
+  ingestCompetitorRecords: (records, actor, options) => {
+    return module.exports.ingestOpportunityRecords(records, actor, options);
   },
 
-  // --- PIPELINE INGESTION ENGINE ---
+  // --- PIPELINE INGESTION & SMART CREATIO RECONCILIATION ENGINE ---
   ingestPipelineRecords: (records, actor) => {
     if (!canUserIngestAndPromote(actor)) {
       throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest pipeline files.');
@@ -464,34 +578,61 @@ module.exports = {
     records.forEach(rec => {
       const id = String(rec.ID || rec.id || ('APAC-' + (pipelineDeals.length + importedCount + 1000))).trim();
       const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
-      const cost = parseFloat(rec.Cost || rec.cost || (rev > 0 ? rev - (parseFloat(rec.Profit || rec.profit || 0)) : 0)) || 0;
       const profit = parseFloat(rec.Profit || rec.profit || 0) || 0;
+      const cost = parseFloat(rec.Cost || rec.cost || (rev > 0 ? rev - profit : 0)) || 0;
       const marginPct = rev > 0 ? parseFloat(((profit / rev) * 100).toFixed(1)) : 0.0;
-
-      const deal = {
-        id,
-        status: rec.Status || rec.status || 'Won',
-        shipDate: rec.ShipDate || rec['Ship Date'] || rec.shipDate || '',
-        am: String(rec.AM || rec.am || rec.Owner || '').trim(),
-        team: rec.Team || rec.team || '',
-        ss: String(rec.SS || rec['Solution Sales'] || rec.ss || '').trim(),
-        customer: String(rec.Customer || rec['Customer Name'] || rec.customer || '').trim(),
-        oppName: String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || '').trim(),
-        stage: rec.Stage || rec.stage || '',
-        solutionFamily: rec.SolutionFamily || rec['Solution Family'] || rec.LOB || rec.solutionFamily || '',
-        quarter: rec.Quarter || rec.quarter || '',
-        revenue: rev,
-        cost,
-        profit,
-        marginPct,
-        remarks: rec.Remarks || rec.remarks || '',
-        updatedAt: new Date().toISOString()
-      };
+      const am = String(rec.AM || rec.am || rec.Owner || '').trim();
+      const team = rec.Team || rec.team || getTeamForAM(am);
 
       if (idMap.has(id)) {
-        Object.assign(idMap.get(id), deal);
+        // Smart Re-Upload: Update Creatio financials while preserving in-app remarks, campaign & promotion links
+        const existing = idMap.get(id);
+        existing.status = rec.Status || rec.status || existing.status;
+        existing.shipDate = rec.ShipDate || rec['Ship Date'] || rec.shipDate || existing.shipDate;
+        existing.am = am || existing.am;
+        existing.team = team || existing.team;
+        existing.ss = String(rec.SS || rec['Solution Sales'] || rec.ss || existing.ss).trim();
+        existing.customer = String(rec.Customer || rec['Customer Name'] || rec.customer || existing.customer).trim();
+        existing.oppName = String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || existing.oppName).trim();
+        existing.stage = rec.Stages || rec.Stage || rec.stage || existing.stage;
+        existing.manufacturer = rec.Manufacturer || rec.manufacturer || existing.manufacturer || 'Microsoft';
+        existing.lob = rec.LOB || rec.lob || existing.lob || 'Software & Cloud';
+        existing.solutionFamily = existing.lob;
+        existing.mainLineItem = rec['Main Line Item'] || rec.mainLineItem || existing.mainLineItem || '';
+        existing.quarter = rec.Quarter || rec.quarter || existing.quarter;
+        existing.revenue = rev;
+        existing.cost = cost;
+        existing.profit = profit;
+        existing.marginPct = marginPct;
+        existing.updatedAt = new Date().toISOString();
         updatedCount++;
       } else {
+        // Add new Creatio Deal
+        const deal = {
+          id,
+          status: rec.Status || rec.status || 'Won',
+          shipDate: rec.ShipDate || rec['Ship Date'] || rec.shipDate || '',
+          am: am,
+          team: team,
+          ss: String(rec.SS || rec['Solution Sales'] || rec.ss || '').trim(),
+          customer: String(rec.Customer || rec['Customer Name'] || rec.customer || '').trim(),
+          oppName: String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || '').trim(),
+          stage: rec.Stages || rec.Stage || rec.stage || 'Committed',
+          manufacturer: rec.Manufacturer || rec.manufacturer || 'Microsoft',
+          lob: rec.LOB || rec.lob || 'Software & Cloud',
+          solutionFamily: rec.LOB || rec.lob || 'Software & Cloud',
+          mainLineItem: rec['Main Line Item'] || rec.mainLineItem || '',
+          quarter: rec.Quarter || rec.quarter || '',
+          revenue: rev,
+          cost,
+          profit,
+          marginPct,
+          campaign: rec.Campaign || rec.campaign || '',
+          remarks: rec.Remarks || rec.remarks || '',
+          remarksHistory: rec.Remarks ? [{ timestamp: new Date().toISOString(), author: actor.fullName, authorEmail: actor.email, text: rec.Remarks }] : [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
         idMap.set(id, deal);
         pipelineDeals.unshift(deal);
         importedCount++;
@@ -506,44 +647,93 @@ module.exports = {
     return { success: true, importedCount, updatedCount };
   },
 
-  // --- PROMOTE OPPORTUNITY TO PIPELINE ---
-  promoteOpportunityToPipeline: (oppId, actor) => {
-    if (!canUserIngestAndPromote(actor)) {
-      return { error: 'Access Denied: Only Super Admin and Co-Admin can promote opportunities.', code: 403 };
+  // --- PROMOTE OPPORTUNITY TO PIPELINE WITH CREATIO ID & REVENUE ---
+  promoteOpportunityToPipeline: (oppId, confirmationDetailsOrActor, maybeActor) => {
+    let confirmationDetails = {};
+    let actor = maybeActor;
+    if (!maybeActor && confirmationDetailsOrActor && confirmationDetailsOrActor.email) {
+      actor = confirmationDetailsOrActor;
+      confirmationDetails = {};
+    } else {
+      confirmationDetails = confirmationDetailsOrActor || {};
+      if (!actor) actor = { fullName: 'Super Administrator', email: 'admin@noventiq.com', role: 'SuperAdmin' };
     }
 
     const opp = opportunityDeals.find(o => o.id === oppId);
     if (!opp) return { error: 'Opportunity not found', code: 404 };
-    if (opp.isPromoted) return { error: 'Opportunity is already promoted', code: 400 };
+    if (opp.isPromoted) return { error: 'Opportunity is already confirmed and transferred to Pipeline.', code: 400 };
+
+    if (!canUserIngestAndPromote(actor) && !canUserEditDeal(actor, opp)) {
+      return { error: 'Access Denied: Only Super Admin, Co-Admin or assigned deal owner can confirm opportunities.', code: 403 };
+    }
+
+    let creatioId = (confirmationDetails && confirmationDetails.creatioId ? String(confirmationDetails.creatioId).trim() : '');
+    if (!creatioId) {
+      creatioId = opp.creatioId || ('APAC-' + (pipelineDeals.length + 35000));
+    }
+
+    const existingDeal = pipelineDeals.find(d => d.id.toLowerCase() === creatioId.toLowerCase());
+    if (existingDeal) {
+      return { error: `A deal with Creatio ID '${creatioId}' already exists in Pipeline Tracker.`, code: 400 };
+    }
+
+    const confirmedRev = confirmationDetails && confirmationDetails.confirmedRevenue !== undefined && confirmationDetails.confirmedRevenue !== null && confirmationDetails.confirmedRevenue !== ''
+      ? parseFloat(confirmationDetails.confirmedRevenue)
+      : (parseFloat(opp.revenue) || 0);
 
     opp.isPromoted = true;
     opp.stage = 'Confirmed';
     opp.status = 'Won';
+    opp.creatioId = creatioId;
+    opp.revenue = confirmedRev;
+    opp.updatedAt = new Date().toISOString();
 
-    const newDealId = 'APAC-' + (pipelineDeals.length + 35000);
-    const rev = parseFloat(opp.revenue) || 0;
+    if (!opp.remarksHistory) opp.remarksHistory = [];
+    opp.remarksHistory.push({
+      timestamp: new Date().toISOString(),
+      author: actor.fullName,
+      authorEmail: actor.email,
+      role: actor.role,
+      text: `Confirmed & Transferred to Pipeline Tracker under Creatio ID: ${creatioId} (Confirmed Rev: $${confirmedRev.toLocaleString()})`
+    });
+
     const cust = opp.customer || opp.tenantName || 'Opportunity Customer';
-    const oppTitle = opp.oppName || ((opp.fiscalQuarter ? opp.fiscalQuarter + ' - ' : '') + cust + (opp.revSumDivision ? ' - ' + opp.revSumDivision : ''));
+    const oppTitle = opp.oppName || `${opp.fiscalQuarter || 'FY27'} - ${cust}`;
 
     const newDeal = {
-      id: newDealId,
+      id: creatioId,
       status: 'Won',
-      shipDate: opp.endDate || opp.shipDate || '',
-      am: opp.am || '',
-      team: opp.team || '',
-      ss: opp.ss || '',
+      shipDate: opp.shipDate || opp.endDate || '',
+      am: opp.am || actor.fullName,
+      team: opp.team || getTeamForAM(opp.am || actor.fullName),
+      ss: (confirmationDetails && confirmationDetails.ss) || opp.ss || '',
       customer: cust,
       oppName: oppTitle,
       stage: 'Committed',
-      solutionFamily: opp.revSumDivision || opp.solutionFamily || 'Software & Cloud',
-      quarter: opp.fiscalQuarter || opp.quarter || 'Q3',
-      revenue: rev,
-      cost: rev,
+      solutionFamily: opp.mainLineItem || opp.revSumDivision || 'Software & Cloud',
+      manufacturer: 'Microsoft',
+      lob: 'Software & Cloud',
+      mainLineItem: opp.mainLineItem || opp.revSumDivision || '',
+      quarter: opp.fiscalQuarter || 'Q3',
+      revenue: confirmedRev,
+      cost: confirmedRev,
       profit: 0,
       marginPct: 0,
-      remarks: opp.remarks || 'Promoted from Competitor Opportunity',
+      campaign: opp.campaign || 'General',
       promotedFromOppId: opp.id,
-      createdAt: new Date().toISOString()
+      remarks: (confirmationDetails && confirmationDetails.remarks) || `Promoted from Opportunity ${opp.id} (Campaign: ${opp.campaign || 'General'})`,
+      remarksHistory: [
+        ...(opp.remarksHistory ? opp.remarksHistory.map(r => ({ ...r })) : []),
+        ...(confirmationDetails && confirmationDetails.remarks ? [{
+          timestamp: new Date().toISOString(),
+          author: actor.fullName,
+          authorEmail: actor.email,
+          role: actor.role,
+          text: confirmationDetails.remarks
+        }] : [])
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
     };
 
     pipelineDeals.unshift(newDeal);
@@ -552,7 +742,7 @@ module.exports = {
       azureSql.bulkSavePipelineDealsToSql([newDeal]).catch(err => console.error('[Azure SQL] Sync error on promote (pipeline):', err.message));
       azureSql.bulkSaveOpportunityDealsToSql([opp]).catch(err => console.error('[Azure SQL] Sync error on promote (opportunity):', err.message));
     }
-    return { success: true, deal: newDeal };
+    return { success: true, deal: newDeal, opportunity: opp };
   }
 };
 

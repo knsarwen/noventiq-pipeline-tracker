@@ -132,7 +132,110 @@ test('Phase 2 Competitor Ingestion & Promotion by Authorized Roles', () => {
   const targetOpp = opps.find(o => o.customer === 'Petronas Digital Lab');
   assert.ok(targetOpp);
 
-  const promoted = db.promoteOpportunityToPipeline(targetOpp.id, coAdmin);
+  const promoted = db.promoteOpportunityToPipeline(targetOpp.id, { creatioId: 'APAC-99001', confirmedRevenue: 160000 }, coAdmin);
   assert.equal(promoted.success, true);
+  assert.equal(promoted.deal.id, 'APAC-99001');
+  assert.equal(promoted.deal.revenue, 160000);
   assert.equal(promoted.deal.customer, 'Petronas Digital Lab');
+});
+
+test('Smart UPSERT, Creatio Confirmation, Remarks Timeline & Purge', async () => {
+  const superAdmin = db.getUserByEmail('admin@noventiq.com');
+
+  // 1. Ingest unassigned Opportunity
+  const unassignedRow = [
+    {
+      FiscalQuarter: 'FY27_Q1',
+      'Billing Type': '1YR Annual Term w/ Annual Billing',
+      'Main Line Item': 'M365 Business Standard Commercial',
+      EndDate: '2025-10-31',
+      Revenue: 12000,
+      AM: '', // To Be Assigned
+      TenantName: 'Smart Upsert Corp',
+      Customer: 'Smart Upsert Corp'
+    }
+  ];
+
+  const ingest1 = db.ingestOpportunityRecords(unassignedRow, superAdmin, { campaignName: 'Q1 Winback' });
+  assert.equal(ingest1.importedCount, 1);
+
+  let opps = db.getOpportunities(superAdmin, { all: true });
+  let opp = opps.find(o => o.tenantName === 'Smart Upsert Corp');
+  assert.ok(opp);
+  assert.equal(opp.am, '');
+  assert.equal(opp.campaign, 'Q1 Winback');
+  assert.ok(opp.oppName.includes('AT w/ AB - M365 Business Standard Commercial'));
+
+  // 2. Re-upload with assigned AM (Muhammad Syafiq Mahadzir)
+  const updatedRow = [
+    {
+      FiscalQuarter: 'FY27_Q1',
+      'Billing Type': '1YR Annual Term w/ Annual Billing',
+      'Main Line Item': 'M365 Business Standard Commercial',
+      EndDate: '2025-10-31',
+      Revenue: 12500,
+      AM: 'Muhammad Syafiq Mahadzir',
+      TenantName: 'Smart Upsert Corp',
+      Customer: 'Smart Upsert Corp',
+      Status: 'Quoted'
+    }
+  ];
+
+  const ingest2 = db.ingestOpportunityRecords(updatedRow, superAdmin, { campaignName: 'Q1 Winback' });
+  assert.equal(ingest2.updatedCount, 1);
+  assert.equal(ingest2.importedCount, 0); // No duplicate created
+
+  opp = db.getOpportunities(superAdmin, { all: true }).find(o => o.tenantName === 'Smart Upsert Corp');
+  assert.equal(opp.am, 'Muhammad Syafiq Mahadzir');
+  assert.equal(opp.team, 'Lily');
+  assert.equal(opp.status, 'Quoted');
+  assert.equal(opp.revenue, 12500);
+
+  // 3. Confirm with Creatio ID
+  const confirmResult = db.promoteOpportunityToPipeline(opp.id, {
+    creatioId: 'APAC-88001',
+    confirmedRevenue: 13000,
+    remarks: 'Customer accepted quotation'
+  }, superAdmin);
+
+  assert.equal(confirmResult.success, true);
+  assert.equal(confirmResult.deal.id, 'APAC-88001');
+  assert.equal(confirmResult.deal.revenue, 13000);
+  assert.equal(confirmResult.deal.campaign, 'Q1 Winback');
+
+  // 4. Remarks Timeline
+  const remarkRes1 = db.addDealRemark('pipeline', 'APAC-88001', 'Dispatched PO to distributor', superAdmin);
+  assert.equal(remarkRes1.success, true);
+  assert.ok(remarkRes1.remarksHistory.length >= 2);
+
+  // 5. Smart Pipeline Ingestion (Creatio Re-upload preserves remarks)
+  const creatioExport = [
+    {
+      ID: 'APAC-88001',
+      Status: 'Won',
+      'Ship Date': '2026-10-31',
+      AM: 'Muhammad Syafiq Mahadzir',
+      Team: 'Eddie',
+      Customer: 'Smart Upsert Corp',
+      Revenue: 13500,
+      Profit: 1350,
+      Stages: 'Committed'
+    }
+  ];
+
+  const pipeIngest = db.ingestPipelineRecords(creatioExport, superAdmin);
+  assert.equal(pipeIngest.updatedCount, 1);
+  assert.equal(pipeIngest.importedCount, 0);
+
+  const updatedDeal = db.getPipelineDeals(superAdmin, { all: true }).find(d => d.id === 'APAC-88001');
+  assert.equal(updatedDeal.revenue, 13500);
+  assert.equal(updatedDeal.profit, 1350);
+  assert.equal(updatedDeal.campaign, 'Q1 Winback');
+  assert.ok(updatedDeal.remarksHistory.length >= 2); // In-app remarks preserved!
+
+  // 6. Zero-state Purge
+  const purgeRes = await db.purgeAllData(superAdmin);
+  assert.equal(purgeRes.success, true);
+  assert.equal(db.getPipelineDeals(superAdmin, { all: true }).length, 0);
+  assert.equal(db.getOpportunities(superAdmin, { all: true }).length, 0);
 });

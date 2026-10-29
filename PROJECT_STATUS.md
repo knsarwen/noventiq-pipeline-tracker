@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261023-011` (feat(azure-sql): connect live staging database, sync schema and tables, verify clean zero-state)
+* **Active Git Commit:** `PATCH-20261029-012` (feat: campaign lifecycle, creatio confirmation modal, smart upsert reconciliation, remarks timeline & zero-state purge)
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Azure SQL Database (`sqldb-noventiq-pipeline-staging`) connected and schema verified. Pipeline & Opportunity Trackers in clean zero-state (0 deals); 19/19 unit tests passing. |
+| **Overall Health** | 🟢 **GREEN** | Azure SQL Database (`sqldb-noventiq-pipeline-staging`) connected and schema verified. Campaign Lifecycle, Creatio Confirmation, Smart UPSERT & Remarks Timeline operational. Pipeline & Opportunity Trackers in clean zero-state (0 deals); 20/20 unit tests passing. |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing; App Service deployment next. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

@@ -5,6 +5,30 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-012] Campaign Lifecycle Attribution, Creatio Confirmation Modal, Smart UPSERT Re-Upload Engine, Remarks Timeline & Datastore Purge
+* **Date / Time:** 2026-10-29 11:20:00 +08:00
+* **Category:** Enterprise Commercial Operations / Campaign Analytics / Creatio Integration / Smart UPSERT / Remarks Timeline / Zero-State Administration
+* **Related Requirements:** BRD-CMP-001, TRD-UPSERT-001, TRD-ARC-001, PLT-FR-007, PLT-FR-008
+* **Changed Files:**
+  - `src/client/index.html` (Added Campaign Conversion & Assignment strip, Unassigned AM badge `<span class="badge-unassigned">To Be Assigned</span>`, 4 interactive enterprise modals: `#campaign-upload-modal`, `#confirm-opportunity-modal`, `#remarks-history-modal`, `#purge-confirm-modal`, zero-cache meta tags, table header & cell alignment for 17 pipeline and 23 opportunity columns)
+  - `src/server/config/azureSql.js` (Added table schema migrations for `campaign`, `manufacturer`, `lob`, `mainLineItem`, `promotedFromOppId`, `creatioId`, `remarksHistory`; updated SQL `MERGE` statements; implemented `purgeAllDataFromSql()`)
+  - `src/server/config/db.js` (Implemented `purgeAllData(actor)`, `addDealRemark(dealType, id, text, actor)`, updated `ingestOpportunityRecords` with composite key `(TenantName + Main Line Item + FiscalQuarter)` and campaign attribution, updated `ingestPipelineRecords` with Smart UPSERT preserving user remarks and campaign, updated `promoteOpportunityToPipeline` with Creatio ID validation, confirmed revenue, and remarks timeline carry-over)
+  - `src/server/index.js` (Added `/api/admin/purge-all`, `/api/deals/:type/:id/remarks`, `/api/opportunities/:id/confirm`, zero-cache headers `Cache-Control: no-cache, no-store, must-revalidate`)
+  - `tests/unit/rbacAndIngestion.test.js` (Added comprehensive unit tests for Smart UPSERT, Creatio Confirmation, Remarks Timeline, and Purge)
+  - `scripts/verify_e2e_excel_and_flow.js` (Created end-to-end integration test validating the exact structure of `Details of Pipeline & Oppurtunities Tracker.xlsx`)
+* **Description:**
+  1. **Clean Zero-State Administration**: Added administrative purge trigger (`btn-purge-all-trigger`) in the header and `/api/admin/purge-all` endpoint that securely wipes `PipelineDeals`, `OpportunityDeals`, and `AuditLogs` from both live Azure SQL Database and local storage, ensuring both trackers sit cleanly at 0 records.
+  2. **Campaign Lifecycle Attribution**: Uploading opportunities prompts for campaign attribution (supporting existing dropdown and new campaign text). Ingested opportunities carry campaign tags, and confirming deals transfers the campaign directly into the Pipeline Tracker.
+  3. **Creatio Confirmation Modal**: Transitioning an opportunity to "Confirmed" (or clicking the Confirm button) opens a dedicated modal requiring user entry of **Opportunity ID / Creatio ID** (e.g. `APAC-36001`), confirmed contract revenue ($), Solution Sales (SS), and handover remarks before creating/updating the record in the Pipeline Tracker.
+  4. **Smart UPSERT Reconciliation on Re-Upload**: Re-uploading Excel (or Creatio raw export) matches by `(TenantName + Main Line Item + FiscalQuarter)` for opportunities, and `ID` for pipeline deals. Only updates changed CRM attributes (e.g., newly assigned AMs, status, revenue) while strictly preserving in-app custom remarks, campaign attribution, and existing pipeline promotions.
+  5. **Remarks History Timeline**: Added collaborative remarks history timeline modal with author, role, timestamp, and visual card layout for both trackers, preserving complete chronological audit trails.
+  6. **Unassigned AM Pool & Canonical Conversion Rate Formula**: Unassigned AMs are displayed with `<span class="badge-unassigned">To Be Assigned</span>` badge and tracked in a dedicated Unassigned Pool KPI card. Implemented user-specified campaign conversion rate formula:
+     $$\text{Conversion Rate} = \left(\frac{\text{Promoted to Pipeline}}{\text{Total Opportunities with Assigned AM in Campaign}}\right) \times 100$$
+  7. **Strict Separation of Uploaders**: Maintained distinct tab-separated upload workflows for pipeline and opportunity spreadsheets.
+  8. Verified all 20 automated tests pass cleanly with 100% success. Database and Azure SQL live counts verified at strictly 0 records.
+
+---
+
 ### [PATCH-20261023-011] Azure SQL Live Staging Connection, Schema Sync, MERGE Persistence & Zero-State Verification
 * **Date / Time:** 2026-10-23 14:28:00 +08:00
 * **Category:** Database Architecture / Azure SQL Integration / Relational Persistence / Environment Configuration

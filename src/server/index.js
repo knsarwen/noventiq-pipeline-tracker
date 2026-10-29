@@ -18,8 +18,16 @@ const app = express();
 const PORT = process.env.PORT || process.env.WEBSITES_PORT || 8080;
 
 app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// Prevent browser/proxy caching for real-time datastore synchronization
+app.use((req, res, next) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
 
 // Middleware to attach current user (Supports session switch and x-user-email header for RBAC testing)
 app.use((req, res, next) => {
@@ -35,8 +43,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve Static Frontend Assets
-app.use(express.static(path.join(__dirname, '../client')));
+// Serve Static Frontend Assets with zero-cache policy
+app.use(express.static(path.join(__dirname, '../client'), { etag: false, maxAge: 0 }));
 
 // 1. Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -121,37 +129,56 @@ app.put('/api/opportunities/:id', (req, res) => {
   res.json({ success: true, opportunity: result.opp });
 });
 
-app.post('/api/opportunities/:id/promote', (req, res) => {
-  if (!db.canUserIngestAndPromote(req.currentUser)) {
-    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can promote deals.' });
-  }
-  const result = db.promoteOpportunityToPipeline(req.params.id, req.currentUser);
+// Confirmation & Creatio Transition to Pipeline
+app.post(['/api/opportunities/:id/confirm', '/api/opportunities/:id/promote'], (req, res) => {
+  const result = db.promoteOpportunityToPipeline(req.params.id, req.body, req.currentUser);
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
   }
   res.json({ success: true, promoted: result });
 });
 
-// 6. Competitor Ingestion API (Phase 2 - Super Admin & Co-Admin Only)
+// 6. Remarks Timeline API (Append new remark with author & timestamp)
+app.post('/api/deals/:type/:id/remarks', (req, res) => {
+  const { type, id } = req.params;
+  const { text } = req.body;
+  if (!text || !text.trim()) {
+    return res.status(400).json({ error: 'Remark text cannot be empty.' });
+  }
+  const result = db.addDealRemark(type, id, text, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json({ success: true, deal: result.deal, remarksHistory: result.remarksHistory });
+});
+
+// 7. Opportunity Ingestion API (Phase 2 & Campaigns - Super Admin & Co-Admin Only)
 app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest opportunity renewal files.' });
   }
 
+  const campaign = req.body.campaign || req.body.campaignName || 'General';
   const { records } = req.body;
   if (!records || !Array.isArray(records) || records.length === 0) {
     return res.status(400).json({ error: 'Invalid or empty spreadsheet records.' });
   }
 
   try {
-    const result = db.ingestCompetitorRecords(records, req.currentUser);
-    res.json({ success: true, importedCount: result.importedCount, batchId: result.batchId });
+    const result = db.ingestOpportunityRecords(records, req.currentUser, { campaign, campaignName: campaign });
+    res.json({
+      success: true,
+      importedCount: result.importedCount,
+      updatedCount: result.updatedCount,
+      batchId: result.batchId,
+      campaignName: result.campaignName
+    });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 });
 
-// 7. Pipeline Ingestion API (Super Admin & Co-Admin Only)
+// 8. Pipeline Ingestion & Smart Creatio Reconciliation API (Super Admin & Co-Admin Only)
 app.post('/api/ingest/pipeline', (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can ingest pipeline files.' });
@@ -168,6 +195,15 @@ app.post('/api/ingest/pipeline', (req, res) => {
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
+});
+
+// 9. Datastore Purge to Zero-State API (Super Admin & Co-Admin Only)
+app.post('/api/admin/purge-all', async (req, res) => {
+  const result = await db.purgeAllData(req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 403).json({ error: result.error });
+  }
+  res.json({ success: true, message: result.message });
 });
 
 // Fallback route for client

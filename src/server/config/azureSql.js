@@ -133,6 +133,31 @@ async function initSchema(p) {
       );
     `);
 
+    // 5. Schema Migrations (Campaign, Creatio, Line Items & Remarks History)
+    await p.request().query(`
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'campaign')
+        ALTER TABLE PipelineDeals ADD campaign NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'manufacturer')
+        ALTER TABLE PipelineDeals ADD manufacturer NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'lob')
+        ALTER TABLE PipelineDeals ADD lob NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'mainLineItem')
+        ALTER TABLE PipelineDeals ADD mainLineItem NVARCHAR(255);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'promotedFromOppId')
+        ALTER TABLE PipelineDeals ADD promotedFromOppId NVARCHAR(50);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'remarksHistory')
+        ALTER TABLE PipelineDeals ADD remarksHistory NVARCHAR(MAX);
+
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'campaign')
+        ALTER TABLE OpportunityDeals ADD campaign NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'mainLineItem')
+        ALTER TABLE OpportunityDeals ADD mainLineItem NVARCHAR(255);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'creatioId')
+        ALTER TABLE OpportunityDeals ADD creatioId NVARCHAR(50);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'remarksHistory')
+        ALTER TABLE OpportunityDeals ADD remarksHistory NVARCHAR(MAX);
+    `);
+
     console.log('[Azure SQL] Database schema verified and initialized.');
   } catch (err) {
     console.error('[Azure SQL] Schema initialization error:', err.message);
@@ -167,6 +192,7 @@ async function bulkSavePipelineDealsToSql(deals) {
 
   try {
     for (const d of deals) {
+      const remarksHistStr = typeof d.remarksHistory === 'string' ? d.remarksHistory : JSON.stringify(d.remarksHistory || []);
       await p.request()
         .input('id', sql.NVarChar(50), d.id)
         .input('status', sql.NVarChar(50), d.status || 'Won')
@@ -185,6 +211,11 @@ async function bulkSavePipelineDealsToSql(deals) {
         .input('marginPct', sql.Float, d.marginPct || 0)
         .input('remarks', sql.NVarChar(sql.MAX), d.remarks || '')
         .input('promotedFromOppId', sql.NVarChar(50), d.promotedFromOppId || null)
+        .input('campaign', sql.NVarChar(100), d.campaign || '')
+        .input('manufacturer', sql.NVarChar(100), d.manufacturer || '')
+        .input('lob', sql.NVarChar(100), d.lob || '')
+        .input('mainLineItem', sql.NVarChar(255), d.mainLineItem || '')
+        .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
         .query(`
           MERGE PipelineDeals AS target
           USING (SELECT @id AS id) AS source
@@ -193,10 +224,12 @@ async function bulkSavePipelineDealsToSql(deals) {
             UPDATE SET status=@status, shipDate=@shipDate, am=@am, ss=@ss, team=@team,
                        customer=@customer, oppName=@oppName, stage=@stage, solutionFamily=@solutionFamily,
                        quarter=@quarter, revenue=@revenue, cost=@cost, profit=@profit, marginPct=@marginPct,
-                       remarks=@remarks, promotedFromOppId=@promotedFromOppId, updatedAt=SYSUTCDATETIME()
+                       remarks=@remarks, promotedFromOppId=@promotedFromOppId,
+                       campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
+                       remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
           WHEN NOT MATCHED THEN
-            INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, updatedAt)
-            VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, SYSUTCDATETIME());
+            INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, updatedAt)
+            VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, SYSUTCDATETIME());
         `);
     }
   } catch (err) {
@@ -210,6 +243,7 @@ async function bulkSaveOpportunityDealsToSql(opps) {
 
   try {
     for (const o of opps) {
+      const remarksHistStr = typeof o.remarksHistory === 'string' ? o.remarksHistory : JSON.stringify(o.remarksHistory || []);
       await p.request()
         .input('id', sql.NVarChar(50), o.id)
         .input('fiscalQuarter', sql.NVarChar(50), o.fiscalQuarter || '')
@@ -237,6 +271,10 @@ async function bulkSaveOpportunityDealsToSql(opps) {
         .input('isPromoted', sql.Bit, o.isPromoted ? 1 : 0)
         .input('importBatchId', sql.NVarChar(50), o.importBatchId || '')
         .input('remarks', sql.NVarChar(sql.MAX), o.remarks || '')
+        .input('campaign', sql.NVarChar(100), o.campaign || '')
+        .input('mainLineItem', sql.NVarChar(255), o.mainLineItem || o.revSumDivision || '')
+        .input('creatioId', sql.NVarChar(50), o.creatioId || '')
+        .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
         .query(`
           MERGE OpportunityDeals AS target
           USING (SELECT @id AS id) AS source
@@ -248,14 +286,31 @@ async function bulkSaveOpportunityDealsToSql(opps) {
                        revSumDivision=@revSumDivision, segment=@segment, billingType=@billingType,
                        dealTranche=@dealTranche, revenue=@revenue, profit=@profit, marginPct=@marginPct,
                        seats=@seats, copilotEligible=@copilotEligible, stage=@stage, status=@status,
-                       isPromoted=@isPromoted, remarks=@remarks, updatedAt=SYSUTCDATETIME()
+                       isPromoted=@isPromoted, remarks=@remarks,
+                       campaign=@campaign, mainLineItem=@mainLineItem, creatioId=@creatioId,
+                       remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
           WHEN NOT MATCHED THEN
-            INSERT (id, fiscalQuarter, oppName, subsidiary, endDate, shipDate, isMpl, distributor, reseller, customer, tenantName, am, revSumDivision, segment, billingType, dealTranche, revenue, profit, marginPct, seats, copilotEligible, stage, status, isPromoted, importBatchId, remarks, createdAt, updatedAt)
-            VALUES (@id, @fiscalQuarter, @oppName, @subsidiary, @endDate, @shipDate, @isMpl, @distributor, @reseller, @customer, @tenantName, @am, @revSumDivision, @segment, @billingType, @dealTranche, @revenue, @profit, @marginPct, @seats, @copilotEligible, @stage, @status, @isPromoted, @importBatchId, @remarks, SYSUTCDATETIME(), SYSUTCDATETIME());
+            INSERT (id, fiscalQuarter, oppName, subsidiary, endDate, shipDate, isMpl, distributor, reseller, customer, tenantName, am, revSumDivision, segment, billingType, dealTranche, revenue, profit, marginPct, seats, copilotEligible, stage, status, isPromoted, importBatchId, remarks, campaign, mainLineItem, creatioId, remarksHistory, createdAt, updatedAt)
+            VALUES (@id, @fiscalQuarter, @oppName, @subsidiary, @endDate, @shipDate, @isMpl, @distributor, @reseller, @customer, @tenantName, @am, @revSumDivision, @segment, @billingType, @dealTranche, @revenue, @profit, @marginPct, @seats, @copilotEligible, @stage, @status, @isPromoted, @importBatchId, @remarks, @campaign, @mainLineItem, @creatioId, @remarksHistory, SYSUTCDATETIME(), SYSUTCDATETIME());
         `);
     }
   } catch (err) {
     console.error('[Azure SQL] Error bulk saving opportunity deals:', err.message);
+  }
+}
+
+async function purgeAllDataFromSql() {
+  const p = await getPool();
+  if (!p) return;
+  try {
+    await p.request().query(`
+      DELETE FROM PipelineDeals;
+      DELETE FROM OpportunityDeals;
+      DELETE FROM AuditLogs;
+    `);
+    console.log('[Azure SQL] Successfully purged PipelineDeals, OpportunityDeals, and AuditLogs.');
+  } catch (err) {
+    console.error('[Azure SQL] Error purging datastore:', err.message);
   }
 }
 
@@ -298,5 +353,6 @@ module.exports = {
   loadDataFromSql,
   bulkSavePipelineDealsToSql,
   bulkSaveOpportunityDealsToSql,
-  syncUsersToSql
+  syncUsersToSql,
+  purgeAllDataFromSql
 };

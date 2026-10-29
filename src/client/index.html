@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Noventiq Pipeline & Opportunity Dashboard</title>
   
   <!-- Chart.js CDN -->
@@ -129,6 +132,11 @@
         const btnMgmt = document.getElementById('btn-user-mgmt-trigger');
         if (btnMgmt) {
           btnMgmt.style.display = canUserManageUsers(currentUser) ? 'flex' : 'none';
+        }
+
+        const btnPurge = document.getElementById('btn-purge-all-trigger');
+        if (btnPurge) {
+          btnPurge.style.display = (canUserManageUsers(currentUser) || (typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) ? 'flex' : 'none';
         }
 
         // 2. Ingestion Dropzones (Super Admin & Co-Admin Only)
@@ -615,6 +623,12 @@
         <span>User Management</span>
       </button>
 
+      <!-- Super Admin / Co-Admin Clean All Data Trigger -->
+      <button id="btn-purge-all-trigger" class="btn btn-outline" onclick="confirmPurgeAllData()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#ef4444; border-color:#fca5a5; display:flex; align-items:center; gap:4px;" title="Reset both Pipeline and Opportunity Trackers to 0 records">
+        <i data-lucide="trash-2" style="width:13px;"></i>
+        <span>Clean All Data</span>
+      </button>
+
       <div class="user-avatar" id="current-user-avatar" title="Active User">SA</div>
     </div>
   </header>
@@ -883,6 +897,7 @@
               <thead>
                 <tr>
                   <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>ID</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Ship Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Owner / AM</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -892,10 +907,12 @@
                   <th><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Commit Level</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'stage')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Solution Family</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Main Line Item</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'mainLineItem')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>\n                  <th style="min-width:140px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:180px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                 </tr>
               </thead>
               <tbody id="pipeline-table-body">
@@ -989,6 +1006,43 @@
 
       <!-- Opportunity Sub-View 1: Analytical Dashboard -->
       <div id="opportunity-sub-dashboard" class="view-section active">
+        <!-- Campaign Conversion & Assignment Analytics Strip -->
+        <div class="panel-card" style="margin-bottom:16px; background:linear-gradient(to right, #ffffff, #f8fafc); border-left:4px solid var(--nv-blue-dark);">
+          <div class="panel-header" style="padding-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title" style="font-size:13px;"><i data-lucide="target" style="color:var(--nv-red);"></i> Campaign Conversion & Assignment Analytics</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:11px; font-weight:700; color:var(--text-muted);">Active Campaign:</span>
+              <select id="filter-campaign-opp" class="select-input" onchange="applyGlobalFilters()" style="font-size:11px; padding:3px 10px; font-weight:700;">
+                <option value="all">🎯 All Campaigns Combined</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; padding-top:6px;">
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px;">
+              <div style="font-size:11px; font-weight:700; color:#1e40af;">Assigned AM Conversion Rate</div>
+              <div style="font-size:22px; font-weight:800; color:#1d4ed8; margin-top:2px;" id="opp-campaign-conv-rate">0.0%</div>
+              <div style="font-size:10px; color:#3b82f6; margin-top:3px;">(Promoted / Assigned AM in Campaign) &times; 100</div>
+            </div>
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
+              <div style="font-size:11px; font-weight:700; color:#166534;">Promoted to Pipeline</div>
+              <div style="font-size:22px; font-weight:800; color:#15803d; margin-top:2px;" id="opp-campaign-promoted-count">0 Deals</div>
+              <div style="font-size:10px; color:#22c55e; margin-top:3px;" id="opp-campaign-promoted-rev">$0.00 Converted Pipeline Rev</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+              <div style="font-size:11px; font-weight:700; color:#334155;">Assigned Opportunities</div>
+              <div style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;" id="opp-campaign-assigned-count">0 Deals</div>
+              <div style="font-size:10px; color:#64748b; margin-top:3px;" id="opp-campaign-assigned-rev">$0.00 Assigned Volume</div>
+            </div>
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px;">
+              <div style="font-size:11px; font-weight:700; color:#92400e;">Unassigned Pool ("To Be Assigned")</div>
+              <div style="font-size:22px; font-weight:800; color:#b45309; margin-top:2px;" id="opp-campaign-unassigned-count">0 Deals</div>
+              <div style="font-size:10px; color:#d97706; margin-top:3px;" id="opp-campaign-unassigned-rev">$0.00 Pending Assignment</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Opportunity KPI Cards -->
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -1090,6 +1144,7 @@
             <table class="grid-table" id="opportunity-data-table">
               <thead>
                 <tr>
+                  <th style="background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Fiscal Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'fiscalQuarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width: 280px;"><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Subsidiary</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'subsidiary')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -1101,7 +1156,7 @@
                   <th><div class="th-flex"><span>Customer</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Tenant Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'tenantName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>RevSum Division</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'revSumDivision')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Main Line Item</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'mainLineItem')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Segment</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'segment')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Billing Type</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'billingType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Deal $ Tranche</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'dealTranche')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -1109,6 +1164,8 @@
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Gross Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Seats</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'seats')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Copilot Eligible</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'copilotEligible')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:180px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:center;">Promote</th>
                 </tr>
               </thead>
@@ -1394,6 +1451,136 @@
     </div>
   </div>
 
+  <!-- CAMPAIGN SELECTION MODAL FOR OPPORTUNITY UPLOAD -->
+  <div class="modal-overlay" id="campaign-upload-modal">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-head">
+        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="tag" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Assign Campaign to Opportunity Upload</span>
+        <button onclick="closeCampaignUploadModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="background:#f1f5f9; padding:12px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px;">
+          <div style="font-weight:700; color:var(--nv-navy); margin-bottom:4px;" id="camp-modal-file-title">File Details</div>
+          <div id="camp-modal-summary" style="color:var(--text-muted);">Scanning rows...</div>
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Select Existing Campaign</label>
+          <select id="camp-existing-select" class="select-input" style="width:100%; margin-top:3px;" onchange="handleCampaignSelectChange()">
+            <!-- Dynamic list of existing campaigns -->
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Or Enter New Campaign Name</label>
+          <input type="text" id="camp-new-name" class="text-input" placeholder="e.g. Q4 Competitor Winback" style="width:100%; margin-top:3px; font-weight:600;">
+          <span style="font-size:11px; color:var(--text-muted);">All opportunities in this file will be attributed to this campaign for conversion tracking.</span>
+        </div>
+      </div>
+      <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closeCampaignUploadModal()">Cancel</button>
+        <button class="btn btn-red" onclick="executeOpportunityUploadWithCampaign()"><i data-lucide="check" style="width:12px;"></i> Upload & Smart UPSERT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM OPPORTUNITY / CREATIO PROMOTION MODAL -->
+  <div class="modal-overlay" id="confirm-opportunity-modal">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-head">
+        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="check-circle" style="width:16px; display:inline; color:#16a34a;"></i> Confirm Opportunity & Transfer to Pipeline</span>
+        <button onclick="closeConfirmCreatioModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:12px; font-size:12px;">
+          <div style="font-weight:700; color:#065f46;" id="confirm-modal-cust">Customer Name</div>
+          <div style="color:#047857; margin-top:2px;" id="confirm-modal-oppname">Opportunity Name</div>
+          <div style="font-size:11px; color:#059669; margin-top:4px;" id="confirm-modal-camp">Campaign: General</div>
+        </div>
+
+        <input type="hidden" id="confirm-target-oppid">
+
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Opportunity ID / Creatio ID <span style="color:#ef4444;">*</span></label>
+          <input type="text" id="confirm-creatio-id" class="text-input" placeholder="e.g. APAC-36001" style="width:100%; margin-top:3px; font-weight:700;">
+          <span style="font-size:11px; color:var(--text-muted);">Required CRM Creatio ID for pipeline identification and smart reconciliation.</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Confirmed Contract Revenue ($) <span style="color:#ef4444;">*</span></label>
+            <input type="number" id="confirm-revenue" class="text-input" placeholder="150000" style="width:100%; margin-top:3px; font-weight:700;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Solution Sales (SS)</label>
+            <input type="text" id="confirm-ss" class="text-input" placeholder="e.g. Nur Ayuni Said" style="width:100%; margin-top:3px;">
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Confirmation Notes / Handover Remarks</label>
+          <textarea id="confirm-remarks" class="text-input" rows="2" placeholder="e.g. Customer approved PO. Handing over to operations." style="width:100%; margin-top:3px; resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closeConfirmCreatioModal()">Cancel</button>
+        <button class="btn btn-red" onclick="executeConfirmOpportunity()"><i data-lucide="arrow-right-circle" style="width:13px;"></i> Transfer to Pipeline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMARKS TIMELINE MODAL -->
+  <div class="modal-overlay" id="remarks-history-modal">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-head">
+        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="message-square" style="width:15px; display:inline; color:var(--nv-blue-dark);"></i> Deal Remarks & Historical Timeline</span>
+        <button onclick="closeRemarksHistoryModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; font-size:12px;">
+          <div style="font-weight:700; color:var(--nv-navy);" id="remarks-modal-title">Deal Title</div>
+          <div style="color:var(--text-muted);" id="remarks-modal-subtitle">Customer & ID</div>
+        </div>
+
+        <input type="hidden" id="remarks-target-type">
+        <input type="hidden" id="remarks-target-id">
+
+        <div style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;" id="remarks-timeline-list">
+          <!-- Timeline entries -->
+        </div>
+
+        <div id="remarks-add-box" style="border-top:1px solid #e2e8f0; padding-top:10px;">
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Add New Remark</label>
+          <textarea id="new-remark-text" class="text-input" rows="2" placeholder="Type collaborative update, meeting notes, or follow-up action..." style="width:100%; margin-top:3px; resize:vertical;"></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+            <button class="btn btn-primary" onclick="submitNewRemark()" style="font-size:11px; padding:4px 12px;"><i data-lucide="send" style="width:12px;"></i> Post Remark</button>
+          </div>
+        </div>
+      </div>
+      <div style="padding:10px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeRemarksHistoryModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PURGE CONFIRM MODAL -->
+  <div class="modal-overlay" id="purge-confirm-modal">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-head" style="background:#fef2f2; border-bottom:1px solid #fee2e2;">
+        <span style="font-size:14px; font-weight:700; color:#dc2626;"><i data-lucide="alert-triangle" style="width:16px; display:inline;"></i> Purge Datastore to Clean Zero-State</span>
+        <button onclick="closePurgeConfirmModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="font-size:13px; color:#334155; line-height:1.5;">
+        <p><strong>Warning:</strong> You are about to permanently purge all <strong>Pipeline Deals</strong>, <strong>Opportunity Deals</strong>, and <strong>Audit Logs</strong> from both the live Azure SQL Database and local storage.</p>
+        <p style="margin-top:8px; font-size:12px; color:#64748b;">This will reset all tables and metrics to strictly <strong>0 records</strong>, allowing you to ingest clean spreadsheets.</p>
+      </div>
+      <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closePurgeConfirmModal()">Cancel</button>
+        <button class="btn btn-red" onclick="executePurgeAllData()" style="background:#dc2626;"><i data-lucide="trash-2" style="width:12px;"></i> Yes, Purge All Data to 0</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div class="toast-msg" id="toast-banner">
     <i data-lucide="check-circle" style="width:18px; color:var(--nv-lime);"></i>
@@ -1621,6 +1808,24 @@
       if (fams.length > 0 || hasEmptyFam) {
         document.getElementById('menu-family').innerHTML = famHtml;
       }
+
+      // Campaign Dropdown Filter for Opportunity Tracker
+      const campSelect = document.getElementById('filter-campaign-opp');
+      if (campSelect) {
+        const curCamp = campSelect.value || 'all';
+        const campSet = new Set();
+        opportunityData.forEach(i => {
+          if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim());
+        });
+        pipelineData.forEach(i => {
+          if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim());
+        });
+        let html = '<option value="all">🎯 All Campaigns Combined</option>';
+        Array.from(campSet).sort().forEach(c => {
+          html += `<option value="${c.replace(/"/g, '&quot;')}" ${c === curCamp ? 'selected' : ''}>📣 ${c}</option>`;
+        });
+        campSelect.innerHTML = html;
+      }
     }
 
     function toggleMenu(id) {
@@ -1707,7 +1912,11 @@
 
             if (!isAllFamilies && !families.includes(item.solutionFamily || '')) return false;
           } else {
-            // Opportunity Tracker filtering (FiscalQuarter, Team, RevSumDivision)
+            // Opportunity Tracker filtering (Campaign, FiscalQuarter, Team, RevSumDivision)
+            const campFilterVal = document.getElementById('filter-campaign-opp') ? document.getElementById('filter-campaign-opp').value : 'all';
+            if (campFilterVal && campFilterVal !== 'all') {
+              if ((item.campaign || '').toLowerCase() !== campFilterVal.toLowerCase()) return false;
+            }
             const oppQ = item.fiscalQuarter || item.quarter || '';
             if (!isAllQuarters && !quarters.includes(oppQ)) return false;
             const oppTeam = item.team || getTeamForAM(item.am) || '';
@@ -1818,6 +2027,10 @@
       const end = Math.min(start + size, filteredPipeline.length);
       const rows = filteredPipeline.slice(start, end);
 
+      function safeVal(v) {
+        return (v !== undefined && v !== null) ? String(v).replace(/"/g, '&quot;') : '';
+      }
+
       rows.forEach(item => {
         const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const isRisk = (item.stage || '').toLowerCase().includes('risk');
@@ -1828,6 +2041,9 @@
 
         const canEditRemarks = canCurrentUserEdit(item, 'remarks');
         const remarksDis = canEditRemarks ? '' : 'disabled title="🔒 Read-only for Executive Viewer" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const remarksHistoryCount = (item.remarksHistory && Array.isArray(item.remarksHistory)) ? item.remarksHistory.length : (item.remarks ? 1 : 0);
+        const campName = item.campaign || 'General';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -1840,9 +2056,12 @@
               <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
             </select>
           </td>
-          <td><strong style="color:var(--nv-navy);">${item.displayId || item.id || '-'}</strong></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.shipDate || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.am || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
+          <td style="background:#eff6ff;">
+            <span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(campName)}">${safeVal(campName)}</span>
+          </td>
+          <td><strong style="color:var(--nv-navy);">${safeVal(item.displayId || item.id || '-')}</strong></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.shipDate)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td style="background:#f8fafc;">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
               <option value="" ${!teamVal?'selected':''}>-</option>
@@ -1851,9 +2070,9 @@
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.ss || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.customer || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${(item.oppName || '').replace(/"/g, '&quot;')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="width:160px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:200px; width:220px;" title="${safeVal(item.oppName)}"></td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'stage', this.value)" style="font-weight:700;">
               <option value="" ${!item.stage?'selected':''}>-</option>
@@ -1861,7 +2080,7 @@
               <option value="Committed At Risk" ${isRisk?'selected':''}>Committed At Risk</option>
               <option value="Upside" ${item.stage==='Upside'?'selected':''}>Upside</option>
               <option value="Uncommitted" ${item.stage==='Uncommitted'?'selected':''}>Uncommitted</option>
-              ${item.stage && !['Committed', 'Committed At Risk', 'Upside', 'Uncommitted'].includes(item.stage) ? `<option value="${item.stage.replace(/"/g, '&quot;')}" selected>${item.stage}</option>` : ''}
+              ${item.stage && !['Committed', 'Committed At Risk', 'Upside', 'Uncommitted'].includes(item.stage) ? `<option value="${safeVal(item.stage)}" selected>${safeVal(item.stage)}</option>` : ''}
             </select>
           </td>
           <td>
@@ -1872,9 +2091,10 @@
               <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
               <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
               <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
-              ${item.solutionFamily && !['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'].includes(item.solutionFamily) ? `<option value="${item.solutionFamily.replace(/"/g, '&quot;')}" selected>${item.solutionFamily}</option>` : ''}
+              ${item.solutionFamily && !['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'].includes(item.solutionFamily) ? `<option value="${safeVal(item.solutionFamily)}" selected>${safeVal(item.solutionFamily)}</option>` : ''}
             </select>
           </td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.mainLineItem || item.revSumDivision || '')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'mainLineItem', this.value)" style="width:140px;" title="${safeVal(item.mainLineItem || '')}"></td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'quarter', this.value)">
               <option value="" ${!item.quarter?'selected':''}>-</option>
@@ -1882,18 +2102,26 @@
               <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
               <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
               <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
-              ${item.quarter && !['Q1', 'Q2', 'Q3', 'Q4'].includes(item.quarter) ? `<option value="${item.quarter.replace(/"/g, '&quot;')}" selected>${item.quarter}</option>` : ''}
+              ${item.quarter && !['Q1', 'Q2', 'Q3', 'Q4'].includes(item.quarter) ? `<option value="${safeVal(item.quarter)}" selected>${safeVal(item.quarter)}</option>` : ''}
             </select>
           </td>
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
           <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${item.profit || 0}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
           <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-pipe-${item.id}" value="${marginPct}" onchange="updateCell('pipeline', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
-          <td><input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${(item.remarks || item.comment || '').replace(/"/g, '&quot;')}" onchange="updateCell('pipeline', '${item.id}', 'remarks', this.value)" style="min-width:130px;"></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(item.remarks || item.comment || '')}" onchange="updateCell('pipeline', '${item.id}', 'remarks', this.value)" style="min-width:130px;">
+              <button class="btn btn-outline" style="padding:2px 6px; font-size:11px; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View historical notes & timeline">
+                <i data-lucide="message-square" style="width:11px;"></i> <span>${remarksHistoryCount}</span>
+              </button>
+            </div>
+          </td>
         `;
         tbody.appendChild(tr);
       });
 
       document.getElementById('pipeline-page-info').innerText = `Showing ${filteredPipeline.length > 0 ? start + 1 : 0} to ${end} of ${filteredPipeline.length.toLocaleString()} entries`;
+      if (window.lucide) lucide.createIcons();
     }
 
     function renderPipelineCharts() {
@@ -2083,14 +2311,29 @@
         const canEditDeal = canCurrentUserEdit(item);
         const dis = canEditDeal ? '' : 'disabled title="🔒 Locked" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
 
-        const promoteButtonHtml = item.stage === 'Confirmed'
-          ? '<span class="status-badge badge-committed">Confirmed &#10003;</span>'
+        const canEditRemarks = canCurrentUserEdit(item, 'remarks');
+        const remarksDis = canEditRemarks ? '' : 'disabled title="🔒 Read-only for Executive Viewer" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
+
+        const isUnassigned = !item.am || item.am.trim() === '' || item.am === 'To Be Assigned';
+        const amCellHtml = isUnassigned
+          ? `<div style="display:flex; align-items:center; gap:4px;"><span class="badge-unassigned" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:2px 6px; border-radius:4px; font-weight:700; font-size:10px; white-space:nowrap;">To Be Assigned</span><input type="text" class="inline-edit-input" ${dis} value="" placeholder="Assign" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:70px; font-weight:700;"></div>`
+          : `<input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;">`;
+
+        const isConfirmed = item.stage === 'Confirmed' || item.status === 'Won';
+        const promoteButtonHtml = isConfirmed
+          ? `<span class="status-badge badge-committed" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-weight:700; font-size:10px; padding:3px 8px;">Confirmed &#10003; ${safeVal(item.creatioId ? '(' + item.creatioId + ')' : '')}</span>`
           : (canPromote
-              ? `<button class="btn btn-outline" style="padding:2px 8px; font-size:10px; color:#059669; border-color:#86efac;" onclick="promoteToPipeline('${item.id}')" title="Promote to Pipeline Tracker"><i data-lucide="check" style="width:11px;"></i> Confirm</button>`
-              : `<button class="btn btn-outline" disabled style="padding:2px 8px; font-size:10px; opacity:0.4; cursor:not-allowed;" title="🔒 Only Super Admin & Co-Admin can promote deals"><i data-lucide="lock" style="width:11px;"></i> Confirm</button>`);
+              ? `<button class="btn btn-outline" style="padding:3px 8px; font-size:10px; color:#059669; border-color:#86efac; font-weight:700; display:inline-flex; align-items:center; gap:3px;" onclick="openConfirmCreatioModal('${item.id}')" title="Confirm deal & transfer to Pipeline Tracker"><i data-lucide="check" style="width:11px;"></i> Confirm</button>`
+              : `<button class="btn btn-outline" disabled style="padding:3px 8px; font-size:10px; opacity:0.4; cursor:not-allowed;" title="🔒 Super Admin & Co-Admin only"><i data-lucide="lock" style="width:11px;"></i> Confirm</button>`);
+
+        const remarksHistoryCount = (item.remarksHistory && Array.isArray(item.remarksHistory)) ? item.remarksHistory.length : (item.remarks ? 1 : 0);
+        const campName = item.campaign || 'General';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
+          <td style="background:#eff6ff;">
+            <span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(campName)}">${safeVal(campName)}</span>
+          </td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.fiscalQuarter)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'fiscalQuarter', this.value)" style="width:75px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="min-width:280px; width:320px; font-weight:600; color:var(--nv-navy);" title="${safeVal(item.oppName)}"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.subsidiary)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'subsidiary', this.value)" style="width:90px;"></td>
@@ -2101,8 +2344,8 @@
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.reseller)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'reseller', this.value)" style="width:115px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px; font-weight:600;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.tenantName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'tenantName', this.value)" style="width:130px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.revSumDivision)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'revSumDivision', this.value)" style="width:125px;"></td>
+          <td>${amCellHtml}</td>
+          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.mainLineItem || item.revSumDivision || '')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'mainLineItem', this.value)" style="width:130px;" title="${safeVal(item.mainLineItem || '')}"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.segment)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'segment', this.value)" style="width:85px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.billingType)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'billingType', this.value)" style="width:120px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.dealTranche)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'dealTranche', this.value)" style="width:90px;"></td>
@@ -2110,6 +2353,23 @@
           <td style="text-align:right;">$<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${item.profit !== undefined && item.profit !== null && item.profit !== '' ? item.profit : 0}" placeholder="0" onchange="updateCell('opportunity', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right;"></td>
           <td style="text-align:right;"><input type="number" class="inline-edit-input" ${dis} value="${item.seats !== undefined && item.seats !== null && item.seats !== '' ? item.seats : ''}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'seats', this.value)" style="width:65px; text-align:right;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.copilotEligible)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'copilotEligible', this.value)" style="width:80px;"></td>
+          <td>
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+              <option value="" ${!item.status?'selected':''}>-</option>
+              <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
+              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
+              <option value="Lost" ${item.status==='Lost'?'selected':''}>Lost</option>
+              <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
+            </select>
+          </td>
+          <td>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(item.remarks || item.comment || '')}" onchange="updateCell('opportunity', '${item.id}', 'remarks', this.value)" style="min-width:120px;">
+              <button class="btn btn-outline" style="padding:2px 6px; font-size:11px; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('opportunity', '${item.id}')" title="View historical notes & timeline">
+                <i data-lucide="message-square" style="width:11px;"></i> <span>${remarksHistoryCount}</span>
+              </button>
+            </div>
+          </td>
           <td style="text-align:center;">${promoteButtonHtml}</td>
         `;
         tbody.appendChild(tr);
@@ -2120,7 +2380,55 @@
     }
 
     function renderOpportunityCharts() {
-      // Stage Distribution Bar Chart
+      // 1. Campaign Conversion & Assignment Strip (User canonical formula)
+      const campSelect = document.getElementById('filter-campaign-opp');
+      const activeCampaign = campSelect ? campSelect.value : 'all';
+      const campaignSubset = (activeCampaign === 'all' || !activeCampaign)
+        ? opportunityData
+        : opportunityData.filter(i => (i.campaign || '').toLowerCase() === activeCampaign.toLowerCase());
+
+      const assignedOpps = campaignSubset.filter(i => i.am && i.am.trim() !== '' && i.am !== 'To Be Assigned');
+      const unassignedOpps = campaignSubset.filter(i => !i.am || i.am.trim() === '' || i.am === 'To Be Assigned');
+      const promotedOpps = campaignSubset.filter(i => i.stage === 'Confirmed' || i.status === 'Won');
+
+      const assignedCount = assignedOpps.length;
+      const unassignedCount = unassignedOpps.length;
+      const promotedCount = promotedOpps.length;
+
+      // Formula: Conversion rate = (promoted to pipeline / total opportunities assigned AM in campaign) * 100
+      const convRatePct = assignedCount > 0 ? ((promotedCount / assignedCount) * 100).toFixed(1) + '%' : '0.0%';
+
+      const convEl = document.getElementById('opp-campaign-conv-rate');
+      if (convEl) convEl.innerText = convRatePct;
+
+      const promCountEl = document.getElementById('opp-campaign-promoted-count');
+      if (promCountEl) promCountEl.innerText = promotedCount.toLocaleString() + ' Deals';
+
+      const promRevEl = document.getElementById('opp-campaign-promoted-rev');
+      if (promRevEl) {
+        const promRev = promotedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+        promRevEl.innerText = formatMoney(promRev) + ' Converted Pipeline Rev';
+      }
+
+      const assCountEl = document.getElementById('opp-campaign-assigned-count');
+      if (assCountEl) assCountEl.innerText = assignedCount.toLocaleString() + ' Deals';
+
+      const assRevEl = document.getElementById('opp-campaign-assigned-rev');
+      if (assRevEl) {
+        const assRev = assignedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+        assRevEl.innerText = formatMoney(assRev) + ' Assigned Volume';
+      }
+
+      const unassCountEl = document.getElementById('opp-campaign-unassigned-count');
+      if (unassCountEl) unassCountEl.innerText = unassignedCount.toLocaleString() + ' Deals';
+
+      const unassRevEl = document.getElementById('opp-campaign-unassigned-rev');
+      if (unassRevEl) {
+        const unassRev = unassignedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+        unassRevEl.innerText = formatMoney(unassRev) + ' Pending Assignment';
+      }
+
+      // 2. Stage Distribution Bar Chart
       const stages = { 'Open': 0, 'Committed at Risk': 0, 'Committed': 0, 'Confirmed': 0 };
       const counts = { 'Open': 0, 'Committed at Risk': 0, 'Committed': 0, 'Confirmed': 0 };
 
@@ -2264,8 +2572,8 @@
       } else if (field === 'stage') {
         item.stage = newVal;
         payload.stage = newVal;
-        if (tracker === 'opportunity' && newVal === 'Confirmed') {
-          promoteToPipeline(id);
+        if (tracker === 'opportunity' && (newVal === 'Confirmed' || newVal === 'Won')) {
+          openConfirmCreatioModal(id);
           return;
         }
       } else {
@@ -2297,48 +2605,295 @@
       applyGlobalFilters();
     }
 
-    /* PROMOTION LOGIC: OPPORTUNITY -> PIPELINE TRACKER */
+    /* ESCAPE HTML HELPER */
+    function escapeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* CONFIRM / PROMOTION TO PIPELINE MODAL ENGINE */
     function promoteToPipeline(oppId) {
+      openConfirmCreatioModal(oppId);
+    }
+
+    function openConfirmCreatioModal(oppId) {
       const opp = opportunityData.find(i => i.id === oppId);
       if (!opp) return;
 
-      opp.stage = 'Confirmed';
-      const existingInPipe = pipelineData.find(i => i.id === opp.id);
-      if (!existingInPipe) {
-        const cust = opp.customer || opp.tenantName || 'Opportunity Customer';
-        const oppTitle = (opp.fiscalQuarter ? opp.fiscalQuarter + ' - ' : '') + cust + (opp.revSumDivision ? ' - ' + opp.revSumDivision : '');
-        pipelineData.unshift({
-          status: 'Won',
-          id: opp.id,
-          displayId: opp.id,
-          shipDate: opp.endDate || opp.shipDate || '',
-          am: opp.am || '',
-          team: opp.team || getTeamForAM(opp.am) || '',
-          ss: '',
-          customer: cust,
-          oppName: oppTitle,
-          stage: 'Committed',
-          solutionFamily: opp.revSumDivision || 'Software & Cloud',
-          quarter: opp.fiscalQuarter || 'Q3',
-          revenue: parseFloat(opp.revenue) || 0,
-          cost: parseFloat(opp.revenue) || 0,
-          profit: 0
-        });
+      document.getElementById('confirm-target-oppid').value = opp.id;
+      document.getElementById('confirm-modal-cust').innerText = opp.customer || opp.tenantName || 'Customer';
+      document.getElementById('confirm-modal-oppname').innerText = opp.oppName || opp.id;
+      document.getElementById('confirm-modal-camp').innerText = `Campaign: ${opp.campaign || 'General / Organic'}`;
+
+      document.getElementById('confirm-creatio-id').value = opp.creatioId || '';
+      document.getElementById('confirm-revenue').value = opp.revenue !== undefined && opp.revenue !== null ? opp.revenue : 0;
+      document.getElementById('confirm-ss').value = opp.ss || '';
+      document.getElementById('confirm-remarks').value = '';
+
+      document.getElementById('confirm-opportunity-modal').classList.add('active');
+      setTimeout(() => {
+        const inp = document.getElementById('confirm-creatio-id');
+        if (inp) inp.focus();
+      }, 100);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeConfirmCreatioModal() {
+      document.getElementById('confirm-opportunity-modal').classList.remove('active');
+    }
+
+    async function executeConfirmOpportunity() {
+      const oppId = document.getElementById('confirm-target-oppid').value;
+      const creatioId = document.getElementById('confirm-creatio-id').value.trim();
+      const revVal = document.getElementById('confirm-revenue').value;
+      const confirmedRev = parseFloat(revVal);
+      const ss = document.getElementById('confirm-ss').value.trim();
+      const remarks = document.getElementById('confirm-remarks').value.trim();
+
+      if (!creatioId) {
+        alert('Please enter Opportunity ID / Creatio ID (e.g. APAC-36001)');
+        document.getElementById('confirm-creatio-id').focus();
+        return;
+      }
+      if (isNaN(confirmedRev) || confirmedRev < 0) {
+        alert('Please enter a valid confirmed revenue amount.');
+        document.getElementById('confirm-revenue').focus();
+        return;
       }
 
-      showToast(`🎉 <strong>Opportunity Confirmed!</strong> ${opp.id} (${opp.customer || opp.tenantName}) auto-promoted to <strong>Pipeline Tracker</strong>.`);
-      applyGlobalFilters();
+      const opp = opportunityData.find(i => i.id === oppId);
+      if (!opp) return;
 
-      // Persist to backend over HTTP
-      if (window.location.protocol.startsWith('http')) {
-        fetch(`/api/opportunities/${encodeURIComponent(oppId)}/promote`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' }
-        }).catch(err => console.warn('Promote backend sync error:', err));
+      try {
+        let result = null;
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch(`/api/opportunities/${encodeURIComponent(oppId)}/confirm`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ creatioId, confirmedRevenue: confirmedRev, ss, remarks })
+          });
+          result = await res.json();
+          if (result.error) {
+            alert('Confirmation failed: ' + result.error);
+            return;
+          }
+        }
+
+        // Update in-memory Opportunity
+        opp.stage = 'Confirmed';
+        opp.status = 'Won';
+        opp.creatioId = creatioId;
+        opp.revenue = confirmedRev;
+        if (ss) opp.ss = ss;
+        if (remarks) {
+          if (!opp.remarksHistory) opp.remarksHistory = [];
+          opp.remarksHistory.push({ text: remarks, author: currentUser.name || 'User', timestamp: new Date().toISOString() });
+          opp.remarks = remarks;
+        }
+
+        // Upsert to Pipeline in-memory
+        const pipeDeal = (result && result.pipelineDeal) ? result.pipelineDeal : {
+          status: 'Won',
+          id: creatioId,
+          displayId: creatioId,
+          shipDate: opp.shipDate || opp.endDate || '',
+          am: opp.am || '',
+          team: opp.team || getTeamForAM(opp.am) || '',
+          ss: ss || opp.ss || '',
+          customer: opp.customer || opp.tenantName || 'Customer',
+          oppName: opp.oppName || (opp.fiscalQuarter + ' - ' + (opp.customer || '') + ' - ' + (opp.mainLineItem || '')),
+          stage: 'Committed',
+          solutionFamily: opp.revSumDivision || 'Software & Cloud',
+          mainLineItem: opp.mainLineItem || opp.revSumDivision || '',
+          quarter: opp.fiscalQuarter || 'Q3',
+          revenue: confirmedRev,
+          cost: confirmedRev,
+          profit: 0,
+          campaign: opp.campaign || 'General',
+          promotedFromOppId: opp.id,
+          remarks: remarks || '',
+          remarksHistory: remarks ? [{ text: remarks, author: currentUser.name || 'User', timestamp: new Date().toISOString() }] : []
+        };
+
+        const exIdx = pipelineData.findIndex(p => p.id === creatioId || p.displayId === creatioId);
+        if (exIdx >= 0) {
+          pipelineData[exIdx] = { ...pipelineData[exIdx], ...pipeDeal };
+        } else {
+          pipelineData.unshift(pipeDeal);
+        }
+
+        closeConfirmCreatioModal();
+        showToast(`🎉 <strong>Opportunity Confirmed!</strong> ID <strong>${creatioId}</strong> (${opp.customer || opp.tenantName}) transferred to <strong>Pipeline Tracker</strong>.`);
+        populateDynamicFilterDropdowns();
+        applyGlobalFilters();
+      } catch (err) {
+        alert('Error confirming opportunity: ' + err.message);
       }
     }
 
-    /* UPLOAD ENGINES */
+    /* REMARKS TIMELINE MODAL ENGINE */
+    function openRemarksHistoryModal(tracker, id) {
+      const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
+      const deal = dataArr.find(i => i.id === id);
+      if (!deal) return;
+
+      document.getElementById('remarks-target-type').value = tracker;
+      document.getElementById('remarks-target-id').value = id;
+      document.getElementById('remarks-modal-title').innerText = deal.oppName || deal.customer || id;
+      document.getElementById('remarks-modal-subtitle').innerText = `${deal.customer || ''} • ID: ${deal.displayId || deal.id || id} • ${tracker.toUpperCase()}`;
+
+      renderRemarksTimelineList(deal);
+
+      const canEditRemarks = canCurrentUserEdit(deal, 'remarks');
+      const addBox = document.getElementById('remarks-add-box');
+      if (addBox) {
+        addBox.style.display = canEditRemarks ? 'block' : 'none';
+      }
+      document.getElementById('new-remark-text').value = '';
+
+      document.getElementById('remarks-history-modal').classList.add('active');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeRemarksHistoryModal() {
+      document.getElementById('remarks-history-modal').classList.remove('active');
+    }
+
+    function renderRemarksTimelineList(deal) {
+      const container = document.getElementById('remarks-timeline-list');
+      const history = Array.isArray(deal.remarksHistory) ? [...deal.remarksHistory] : [];
+      if (history.length === 0 && deal.remarks && deal.remarks.trim()) {
+        history.push({ text: deal.remarks, author: 'Note', timestamp: new Date().toISOString() });
+      }
+
+      if (history.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:24px 12px; color:var(--text-muted); font-size:12px;">
+            <i data-lucide="message-square" style="width:24px; height:24px; opacity:0.35; margin:0 auto 8px; display:block;"></i>
+            <span>No previous remarks recorded yet. Add collaborative notes below.</span>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      history.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+
+      let html = '';
+      history.forEach(item => {
+        const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recent';
+        const authorStr = item.author || 'User';
+        html += `
+          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
+              <span style="font-weight:700; color:var(--nv-navy); display:inline-flex; align-items:center; gap:4px;">
+                <i data-lucide="user" style="width:12px; color:var(--nv-blue-dark);"></i> ${escapeHtml(authorStr)}
+              </span>
+              <span style="color:var(--text-muted); font-size:10px;">${timeStr}</span>
+            </div>
+            <div style="font-size:12px; color:#334155; line-height:1.4; white-space:pre-wrap;">${escapeHtml(item.text)}</div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function submitNewRemark() {
+      const tracker = document.getElementById('remarks-target-type').value;
+      const id = document.getElementById('remarks-target-id').value;
+      const text = document.getElementById('new-remark-text').value.trim();
+
+      if (!text) {
+        alert('Please enter a remark.');
+        return;
+      }
+
+      const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
+      const deal = dataArr.find(i => i.id === id);
+      if (!deal) return;
+
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch(`/api/deals/${tracker}/${encodeURIComponent(id)}/remarks`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          const data = await res.json();
+          if (data.error) {
+            alert('Failed to post remark: ' + data.error);
+            return;
+          }
+          if (data.deal && data.deal.remarksHistory) {
+            deal.remarksHistory = data.deal.remarksHistory;
+          }
+        }
+
+        if (!deal.remarksHistory) deal.remarksHistory = [];
+        const alreadyPresent = deal.remarksHistory.some(r => r.text === text && Math.abs(new Date(r.timestamp) - new Date()) < 2000);
+        if (!alreadyPresent) {
+          deal.remarksHistory.push({ text, author: currentUser.name || 'User', timestamp: new Date().toISOString() });
+        }
+        deal.remarks = text;
+
+        document.getElementById('new-remark-text').value = '';
+        renderRemarksTimelineList(deal);
+        showToast(`Remark added for <strong>${deal.displayId || deal.id}</strong>.`);
+        if (tracker === 'pipeline') renderPipelineTable();
+        else renderOpportunityTable();
+      } catch (err) {
+        alert('Error submitting remark: ' + err.message);
+      }
+    }
+
+    /* PURGE ALL DATA ENGINE */
+    function confirmPurgeAllData() {
+      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
+        alert('Access Denied: Only Super Admin & Co-Admin can purge all data.');
+        return;
+      }
+      document.getElementById('purge-confirm-modal').classList.add('active');
+    }
+
+    function closePurgeConfirmModal() {
+      document.getElementById('purge-confirm-modal').classList.remove('active');
+    }
+
+    async function executePurgeAllData() {
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/admin/purge-all', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+          if (data.error) {
+            alert('Purge failed: ' + data.error);
+            return;
+          }
+        }
+
+        pipelineData = [];
+        opportunityData = [];
+        filteredPipeline = [];
+        filteredOpportunity = [];
+
+        closePurgeConfirmModal();
+        populateDynamicFilterDropdowns();
+        applyGlobalFilters();
+        showToast('🧹 <strong>Datastore Purged:</strong> Pipeline and Opportunity Trackers reset cleanly to 0 records in both Azure SQL and local storage.');
+      } catch (err) {
+        alert('Error purging datastore: ' + err.message);
+      }
+    }
+
+    /* UPLOAD ENGINES (TAB-SEPARATED WITH CAMPAIGN ATTRIBUTION) */
     function handlePipelineFileUpload(evt) {
       const file = evt.target.files[0];
       if (!file) return;
@@ -2348,7 +2903,8 @@
         try {
           const data = new Uint8Array(e.target.result);
           const wb = XLSX.read(data, { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const sheetName = wb.Sheets['Pipeline Tracker'] ? 'Pipeline Tracker' : wb.SheetNames[0];
+          const sheet = wb.Sheets[sheetName];
 
           // Smart Header Detection: scan first 10 rows for headers
           const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
@@ -2367,13 +2923,11 @@
             let added = 0;
 
             rawJson.forEach((rawR, idx) => {
-              // Trim all keys
               const r = {};
               for (const k in rawR) {
                 r[k.trim()] = rawR[k];
               }
 
-              // Must have at least ID or Opportunity name or Customer or Revenue
               if (!r['ID'] && !r['Opportunity name'] && !r['Customer'] && !r['Revenue']) return;
 
               const rawId = (r['ID'] || r['Oppty ID'] || ('APAC-' + (idx + 1000))).toString().trim();
@@ -2383,6 +2937,7 @@
 
               let am = (r['AM'] || r['Owner'] || '').trim();
               let team = (r['Team'] !== undefined && r['Team'] !== null && r['Team'] !== 0 && r['Team'] !== '0') ? String(r['Team']).trim() : '';
+              if (!team) team = getTeamForAM(am);
 
               let ss = (r['SS'] || r['Solution Sales'] || '').trim();
               let cust = (r['Customer'] || r['Customer Name'] || '').trim();
@@ -2391,38 +2946,70 @@
                 cust = oppName.split('-')[0].trim();
               }
 
-              // Unique identifier per line item so multi-month delivery rows are all preserved
-              const uniqueLineId = `${rawId}#${r['Ship Date'] || ''}#${idx + 1}`;
+              const mfr = (r['Manufacturer'] || '').trim();
+              const lob = (r['LOB'] || r['Solution Family'] || '').trim();
+              const mainLineItem = (r['Main Line Item'] || '').trim();
+              const camp = (r['Campaign'] || 'General').trim();
 
               const obj = {
                 status: r['Status'] || '',
-                id: uniqueLineId,
+                id: rawId,
                 displayId: rawId,
-                shipDate: r['Ship Date'] || '',
+                shipDate: formatExcelDate(r['Ship Date']) || r['Ship Date'] || '',
                 am: am,
                 team: team,
                 ss: ss,
                 customer: cust,
                 oppName: oppName,
-                stage: r['Stage'] || r['Commit Level'] || '',
-                solutionFamily: r['Solution Family'] || r['LOB'] || '',
+                stage: r['Stages'] || r['Stage'] || r['Commit Level'] || 'Committed',
+                solutionFamily: lob || 'Software & Cloud',
+                manufacturer: mfr,
+                lob: lob,
+                mainLineItem: mainLineItem,
                 quarter: r['Quarter'] || '',
                 revenue: rev,
                 cost: cost,
-                profit: profit
+                profit: profit,
+                campaign: camp
               };
 
               newPipeline.push(obj);
               added++;
             });
 
-            pipelineData = newPipeline;
+            // Smart Client-side UPSERT: preserve existing remarks, campaign, and promotions
+            newPipeline.forEach(np => {
+              const existing = pipelineData.find(p => p.id === np.id || p.displayId === np.id);
+              if (existing) {
+                existing.status = np.status || existing.status;
+                existing.shipDate = np.shipDate || existing.shipDate;
+                existing.am = np.am || existing.am;
+                existing.team = np.team || existing.team;
+                existing.ss = np.ss || existing.ss;
+                existing.customer = np.customer || existing.customer;
+                existing.oppName = np.oppName || existing.oppName;
+                existing.stage = np.stage || existing.stage;
+                existing.manufacturer = np.manufacturer || existing.manufacturer;
+                existing.lob = np.lob || existing.lob;
+                existing.solutionFamily = np.solutionFamily || existing.solutionFamily;
+                existing.mainLineItem = np.mainLineItem || existing.mainLineItem;
+                existing.quarter = np.quarter || existing.quarter;
+                existing.revenue = np.revenue;
+                existing.cost = np.cost;
+                existing.profit = np.profit;
+                if (!existing.campaign || existing.campaign === 'General') {
+                  existing.campaign = np.campaign || existing.campaign;
+                }
+              } else {
+                pipelineData.push(np);
+              }
+            });
+
             normalizeTeams(pipelineData);
-            showToast(`🎉 <strong>Pipeline Ingested:</strong> Loaded all ${added} deals (${formatMoney(pipelineData.reduce((s,i)=>s+i.revenue,0))} Revenue, ${formatMoney(pipelineData.reduce((s,i)=>s+i.profit,0))} Profit).`);
+            showToast(`🎉 <strong>Pipeline Ingested:</strong> Reconciled ${added} deals (${formatMoney(pipelineData.reduce((s,i)=>s+i.revenue,0))} Revenue). Remarks & campaigns preserved.`);
             populateDynamicFilterDropdowns();
             applyGlobalFilters();
 
-            // Sync with backend if available
             if (window.location.protocol.startsWith('http') && newPipeline.length > 0) {
               fetch('/api/ingest/pipeline', {
                 method: 'POST',
@@ -2433,6 +3020,8 @@
           }
         } catch (err) {
           alert('Error processing Pipeline file: ' + err.message);
+        } finally {
+          evt.target.value = '';
         }
       };
       reader.readAsArrayBuffer(file);
@@ -2447,6 +3036,9 @@
       return String(val).trim();
     }
 
+    // Temporary storage for opportunity upload before campaign assignment
+    window.pendingOpportunityUpload = null;
+
     function handleOpportunityFileUpload(evt) {
       const file = evt.target.files[0];
       if (!file) return;
@@ -2456,7 +3048,8 @@
         try {
           const data = new Uint8Array(e.target.result);
           const wb = XLSX.read(data, { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const sheetName = wb.Sheets['Oppty. Tracker'] ? 'Oppty. Tracker' : (wb.Sheets['Opportunity Tracker'] ? 'Opportunity Tracker' : wb.SheetNames[0]);
+          const sheet = wb.Sheets[sheetName];
 
           // Smart Header Detection: scan first 10 rows for headers
           const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
@@ -2531,7 +3124,6 @@
               r[k.trim()] = rawR[k];
             }
 
-            // Skip empty spacer rows if any (must have at least one identifying property)
             if (!r['FiscalQuarter'] && !r['Customer'] && !r['TenantName'] && !r['AM'] && !r['Revenue']) return;
 
             const fq = r['FiscalQuarter'] !== undefined && r['FiscalQuarter'] !== null ? String(r['FiscalQuarter']).trim() : '';
@@ -2541,6 +3133,7 @@
             const origEndDate = formatExcelDate(r['EndDate']);
             const shipDate = calcShipDate(r['EndDate']) || calcShipDate(origEndDate);
             const oppName = buildOppName(fq, billing, revDiv, cust);
+            const amVal = (r['AM'] !== undefined && r['AM'] !== null) ? String(r['AM']).trim() : '';
 
             const oppObj = {
               id: 'OPP-' + (opportunityData.length + added + 1000),
@@ -2554,8 +3147,10 @@
               reseller: r['Reseller'] !== undefined && r['Reseller'] !== null ? String(r['Reseller']).trim() : '',
               customer: cust,
               tenantName: r['TenantName'] !== undefined && r['TenantName'] !== null ? String(r['TenantName']).trim() : '',
-              am: r['AM'] !== undefined && r['AM'] !== null ? String(r['AM']).trim() : '',
+              am: amVal,
+              team: getTeamForAM(amVal),
               revSumDivision: revDiv,
+              mainLineItem: revDiv,
               segment: r['Segment'] !== undefined && r['Segment'] !== null ? String(r['Segment']).trim() : '',
               billingType: billing,
               dealTranche: r['Deal $ Tranche'] !== undefined && r['Deal $ Tranche'] !== null ? String(r['Deal $ Tranche']).trim() : '',
@@ -2564,31 +3159,112 @@
               marginPct: 0,
               seats: r['Seats'] !== undefined && r['Seats'] !== null && r['Seats'] !== '' ? (parseInt(r['Seats']) || 0) : '',
               copilotEligible: r['Copilot Eligible'] !== undefined && r['Copilot Eligible'] !== null ? String(r['Copilot Eligible']).trim() : '',
+              status: r['Status'] || 'Open',
               stage: 'Open'
             };
 
-            opportunityData.unshift(oppObj);
             oppsToIngest.push(oppObj);
             added++;
           });
 
-          showToast(`🎉 <strong>Processed Competitor List:</strong> Ingested ${added} renewal opportunities matching exact source columns.`);
-          populateDynamicFilterDropdowns();
-          applyGlobalFilters();
+          // Store pending rows and prompt user for campaign selection
+          window.pendingOpportunityUpload = {
+            fileName: file.name,
+            records: oppsToIngest
+          };
 
-          // Sync with backend if available
-          if (window.location.protocol.startsWith('http') && oppsToIngest.length > 0) {
-            fetch('/api/ingest/opportunity', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ records: oppsToIngest })
-            }).catch(err => console.warn('Opportunity backend sync note:', err));
+          // Populate campaign modal options
+          const campExistingSelect = document.getElementById('camp-existing-select');
+          if (campExistingSelect) {
+            const campSet = new Set();
+            opportunityData.forEach(i => { if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim()); });
+            pipelineData.forEach(i => { if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim()); });
+            let html = '<option value="">-- Choose Existing Campaign --</option>';
+            Array.from(campSet).sort().forEach(c => {
+              html += `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`;
+            });
+            campExistingSelect.innerHTML = html;
           }
+
+          document.getElementById('camp-modal-file-title').innerText = `File: ${file.name}`;
+          document.getElementById('camp-modal-summary').innerText = `Scanned ${oppsToIngest.length.toLocaleString()} opportunity rows ready for campaign attribution & Smart UPSERT.`;
+          document.getElementById('camp-new-name').value = '';
+
+          document.getElementById('campaign-upload-modal').classList.add('active');
+          if (window.lucide) lucide.createIcons();
         } catch (err) {
           alert('Error processing Opportunity file: ' + err.message);
+        } finally {
+          evt.target.value = '';
         }
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    function handleCampaignSelectChange() {
+      const sel = document.getElementById('camp-existing-select');
+      const inp = document.getElementById('camp-new-name');
+      if (sel && sel.value && inp) {
+        inp.value = sel.value;
+      }
+    }
+
+    function closeCampaignUploadModal() {
+      window.pendingOpportunityUpload = null;
+      document.getElementById('campaign-upload-modal').classList.remove('active');
+    }
+
+    function executeOpportunityUploadWithCampaign() {
+      if (!window.pendingOpportunityUpload || !window.pendingOpportunityUpload.records) {
+        closeCampaignUploadModal();
+        return;
+      }
+
+      const inpName = document.getElementById('camp-new-name').value.trim();
+      const selName = document.getElementById('camp-existing-select').value.trim();
+      const campaignName = inpName || selName || 'General Renewals';
+
+      const opps = window.pendingOpportunityUpload.records;
+      opps.forEach(o => { o.campaign = campaignName; });
+
+      // Client-side Smart UPSERT: Key: (TenantName + Main Line Item + FiscalQuarter)
+      opps.forEach(newOpp => {
+        const key = `${(newOpp.tenantName || '').trim().toLowerCase()}|${(newOpp.mainLineItem || newOpp.revSumDivision || '').trim().toLowerCase()}|${(newOpp.fiscalQuarter || '').trim().toLowerCase()}`;
+        const existing = opportunityData.find(o => {
+          const oKey = `${(o.tenantName || '').trim().toLowerCase()}|${(o.mainLineItem || o.revSumDivision || '').trim().toLowerCase()}|${(o.fiscalQuarter || '').trim().toLowerCase()}`;
+          return oKey === key && key !== '||';
+        });
+
+        if (existing) {
+          // Reconcile AM assignment and status, preserving remarks and confirmed promotions
+          if (newOpp.am && newOpp.am.trim() !== '') {
+            existing.am = newOpp.am;
+            existing.team = newOpp.team || getTeamForAM(newOpp.am) || existing.team;
+          }
+          if (newOpp.status && !['Won', 'Confirmed'].includes(existing.stage)) {
+            existing.status = newOpp.status;
+          }
+          if (newOpp.revenue) existing.revenue = newOpp.revenue;
+          if (newOpp.seats) existing.seats = newOpp.seats;
+          if (newOpp.copilotEligible) existing.copilotEligible = newOpp.copilotEligible;
+          if (!existing.campaign || existing.campaign === 'General') existing.campaign = campaignName;
+        } else {
+          opportunityData.unshift(newOpp);
+        }
+      });
+
+      closeCampaignUploadModal();
+      showToast(`🎉 <strong>Opportunities Ingested:</strong> Successfully attributed ${opps.length.toLocaleString()} deals to Campaign: <strong>${campaignName}</strong>.`);
+      populateDynamicFilterDropdowns();
+      applyGlobalFilters();
+
+      if (window.location.protocol.startsWith('http')) {
+        fetch('/api/ingest/opportunity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ records: opps, campaign: campaignName })
+        }).catch(err => console.warn('Opportunity backend sync note:', err));
+      }
     }
 
     /* EXCEL COLUMN FILTER SYSTEM */
