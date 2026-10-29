@@ -3,7 +3,26 @@ const path = require('path');
 const { calculateMarginPercentage, calculateGrossProfit } = require('../services/financialService');
 const azureSql = require('./azureSql');
 
-const DB_FILE = path.join(__dirname, '../../../database/pipeline_store.json');
+function getDbFilePath() {
+  // If running on Azure App Service, store in persistent storage outside wwwroot
+  // so automated GitHub Actions CI/CD deployments never overwrite live uploaded operational data!
+  if (process.env.WEBSITE_SITE_NAME || process.env.WEBSITE_INSTANCE_ID) {
+    const homeDir = process.env.HOME || process.env.USERPROFILE || 'D:\\home';
+    const persistentDir = path.join(homeDir, 'data');
+    if (!fs.existsSync(persistentDir)) {
+      try { fs.mkdirSync(persistentDir, { recursive: true }); } catch (e) {}
+    }
+    const persistentFile = path.join(persistentDir, 'pipeline_store.json');
+    const templateFile = path.join(__dirname, '../../../database/pipeline_store.json');
+    if (!fs.existsSync(persistentFile) && fs.existsSync(templateFile)) {
+      try { fs.copyFileSync(templateFile, persistentFile); } catch (e) {}
+    }
+    return persistentFile;
+  }
+  return path.join(__dirname, '../../../database/pipeline_store.json');
+}
+
+const DB_FILE = getDbFilePath();
 const SEED_FILE = path.join(__dirname, '../../../database/seeds/data_bundle.js');
 
 let pipelineDeals = [];

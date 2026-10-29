@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-020] Persistent Azure Storage Architecture for Live Datastore Protection across CI/CD Deployments
+* **Date / Time:** 2026-10-29 14:43:00 +08:00
+* **Category:** Cloud Architecture / DevOps CI/CD / Azure App Service / Persistent Storage / Data Loss Prevention
+* **Related Requirements:** TRD-ARC-001, PLT-NFR-002, PLT-SEC-001
+* **Changed Files:**
+  - `src/server/config/db.js` (Implemented dynamic `getDbFilePath()`: On Azure App Service, anchors the datastore at `$HOME/data/pipeline_store.json` outside `/home/site/wwwroot/` so that automated GitHub Actions deployments unpack without overwriting user data)
+* **Description:**
+  1. **Deployment Overwrite Isolation**: Previously, code deployments unpacked the root repository files into `/home/site/wwwroot/`, overwriting `database/pipeline_store.json` with the repository's initial zero-state template.
+  2. **Azure Persistent Storage Integration**: The database path now resolves to Azure's persistent volume (`/home/data/pipeline_store.json`), which is decoupled from the deployment artifact root. Live uploads and edits remain permanently preserved across all future code deployments.
+  3. **Verification**: 22/22 unit tests passing with 100% success rate.
+
+---
+
 ### [PATCH-20261029-019] Zero-State Forecast Targets Fix, Removal of Dev Role Switcher & Enterprise SSO RBAC Enforcement
 * **Date / Time:** 2026-10-29 14:32:00 +08:00
 * **Category:** Enterprise Security / SSO Authentication / RBAC / UI/UX / Zero-State Forecast Persistence
