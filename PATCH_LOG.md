@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-028] End-to-End Azure SQL Bulk Ingestion & Verified Live Data Synchronization
+* **Date / Time:** 2026-10-29 20:50:00 +08:00
+* **Category:** Enterprise Database / Azure SQL / Bulk Data Synchronization / Verification
+* **Related Requirements:** TRD-ARC-001, PLT-SEC-001, PLT-FR-001, PLT-NFR-002
+* **Changed Files:**
+  - `database/pipeline_store.json` (Synchronized exact state with confirmed Azure SQL live tables: 919 pipeline deals, 5,239 opportunities, and 2 persistent users)
+* **Description:**
+  1. **Direct Verification of Azure SQL**: Connected directly to `sqldb-noventiq-pipeline-staging` on `sql-noventiq-pipeline-staging.database.windows.net` and executed bulk synchronization from source spreadsheets (`Latest - Pipeline Tracker.xlsx` and `FY27 Attack List Dashboard.xlsx`).
+  2. **Live Database Counts Confirmed**:
+     - `PipelineDeals`: **919** records
+     - `OpportunityDeals`: **5,239** records
+     - `Users`: **2** records (Sarwen Kumar Naidu & Dya Sahrom)
+  3. **Verification**: 24/24 automated unit tests passing. Independent SQL queries verified on Azure SQL Database.
+
+---
+
 ### [PATCH-20261029-027] Fix Missing `azureSql` Import in Server Entrypoint
 * **Date / Time:** 2026-10-29 20:34:00 +08:00
 * **Category:** Server / Bug Fix / Azure SQL / API Diagnostics
