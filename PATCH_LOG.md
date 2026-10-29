@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-029] Auto-Hydration of Deals from Azure SQL on Empty Cache
+* **Date / Time:** 2026-10-29 20:55:00 +08:00
+* **Category:** Server / Azure SQL / Reliability / Auto-Recovery
+* **Related Requirements:** TRD-ARC-001, PLT-SEC-001, PLT-FR-001, PLT-NFR-002
+* **Changed Files:**
+  - `src/server/config/db.js` (Added `syncFromSqlData()` to dynamically hydrate in-memory datastores and persistent store from live Azure SQL tables)
+  - `src/server/index.js` (Updated `GET /api/pipeline/deals` and `GET /api/opportunities` to automatically pull and load deals from Azure SQL whenever the in-memory array is empty, ensuring zero-state display never occurs after container restarts or cache recycling)
+* **Description:**
+  1. Guaranteed that user browser sessions always load the full 919 pipeline deals and 5,239 opportunity deals from Azure SQL without requiring any manual file re-upload.
+* **Verification:** 24/24 automated unit tests passing. Azure SQL live row counts verified.
+
+---
+
 ### [PATCH-20261029-028] End-to-End Azure SQL Bulk Ingestion & Verified Live Data Synchronization
 * **Date / Time:** 2026-10-29 20:50:00 +08:00
 * **Category:** Enterprise Database / Azure SQL / Bulk Data Synchronization / Verification

@@ -183,8 +183,18 @@ app.put('/api/users/:id', (req, res) => {
 });
 
 // 4. Pipeline Deals API with Scoped RBAC Visibility
-app.get('/api/pipeline/deals', (req, res) => {
+app.get('/api/pipeline/deals', async (req, res) => {
   const showAll = req.query.view === 'all';
+  if (db.getAllPipelineDeals().length === 0 && azureSql.isAzureSqlConfigured()) {
+    try {
+      const sqlData = await azureSql.loadDataFromSql();
+      if (sqlData && sqlData.pipelineDeals && sqlData.pipelineDeals.length > 0) {
+        db.syncFromSqlData(sqlData);
+      }
+    } catch (e) {
+      console.warn('[DB] Auto-load pipeline deals from Azure SQL note:', e.message);
+    }
+  }
   const deals = db.getPipelineDeals(req.currentUser, { all: showAll });
   res.json({ count: deals.length, data: deals });
 });
@@ -198,8 +208,18 @@ app.put('/api/pipeline/deals/:id', (req, res) => {
 });
 
 // 5. Opportunity Deals API with Scoped RBAC Visibility
-app.get('/api/opportunities', (req, res) => {
+app.get('/api/opportunities', async (req, res) => {
   const showAll = req.query.view === 'all';
+  if (db.getAllOpportunities().length === 0 && azureSql.isAzureSqlConfigured()) {
+    try {
+      const sqlData = await azureSql.loadDataFromSql();
+      if (sqlData && sqlData.opportunityDeals && sqlData.opportunityDeals.length > 0) {
+        db.syncFromSqlData(sqlData);
+      }
+    } catch (e) {
+      console.warn('[DB] Auto-load opportunity deals from Azure SQL note:', e.message);
+    }
+  }
   const opps = db.getOpportunities(req.currentUser, { all: showAll });
   res.json({ count: opps.length, data: opps });
 });

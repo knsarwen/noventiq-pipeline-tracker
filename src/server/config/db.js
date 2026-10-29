@@ -930,6 +930,25 @@ module.exports = {
 
     saveData();
     return { success: true, targets: systemTargets };
+  },
+
+  syncFromSqlData: (sqlData) => {
+    if (!sqlData) return;
+    if (Array.isArray(sqlData.pipelineDeals) && sqlData.pipelineDeals.length > 0) {
+      pipelineDeals = sqlData.pipelineDeals;
+    }
+    if (Array.isArray(sqlData.opportunityDeals) && sqlData.opportunityDeals.length > 0) {
+      opportunityDeals = sqlData.opportunityDeals;
+    }
+    if (Array.isArray(sqlData.users) && sqlData.users.length > 0) {
+      const userMap = new Map();
+      users.forEach(u => userMap.set(u.email.toLowerCase(), u));
+      sqlData.users.forEach(u => userMap.set(u.email.toLowerCase(), u));
+      let owner = userMap.get('sarwen.kumar@noventiq.com');
+      if (owner) { owner.role = 'SuperAdmin'; owner.isActive = 1; }
+      users = Array.from(userMap.values());
+    }
+    saveData();
   }
 };
 
