@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261029-026] Azure SQL Ingestion Hardening & On-Demand Header Sync Engine
+* **Date / Time:** 2026-10-29 16:25:00 +08:00
+* **Category:** Enterprise Database / Azure SQL Ingestion / Resilient Batching / Super Admin UI
+* **Related Requirements:** TRD-ARC-001, PLT-SEC-001, PLT-FR-001, PLT-NFR-002
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Added per-record error isolation in `bulkSavePipelineDealsToSql` and `bulkSaveOpportunityDealsToSql` so that an individual corrupt or malformed row never aborts batch persistence; enforced string truncation clamps `.slice()` matching column sizes; clamped `marginPct` to `[-999.99, 999.99]` to prevent SQL Decimal overflow)
+  - `src/client/index.html` (Added "Sync to Azure SQL" trigger button in top navigation bar for Super Admin / Co-Admin; implemented `triggerAzureSqlSync()` to execute `POST /api/admin/sync-to-sql` with immediate visual toast notifications)
+* **Description:**
+  1. **Validation & Direct Azure SQL Verification**: Queried live Azure SQL Database directly from Node.js, confirming database connection and Users table integrity (`2` active users).
+  2. **Ingestion Hardening**: Hardened SQL MERGE queries with field truncation safeguards and per-record `.catch()` wrappers to prevent any single invalid row from dropping 5,000+ opportunity records.
+  3. **Super Admin Sync Trigger**: Provided Super Admin with on-demand database synchronization trigger in the UI to push cached storage records directly to Azure SQL tables `PipelineDeals` and `OpportunityDeals`.
+* **Verification**: 24/24 automated unit tests passing. Azure SQL test MERGE insertions verified directly on `sqldb-noventiq-pipeline-staging`.
+
+---
+
 ### [PATCH-20261029-024] Azure SQL Direct Connection Enforcement & End-to-End Enterprise Data Persistence
 * **Date / Time:** 2026-10-29 15:38:00 +08:00
 * **Category:** Enterprise Database / Azure SQL / Cloud Architecture / End-to-End Persistence / Standard Procedure

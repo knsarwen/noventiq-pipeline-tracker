@@ -94,6 +94,12 @@
       const btnQuota = document.getElementById('btn-edit-target-quota');
       if (btnQuota) btnQuota.style.setProperty('display', (canManage || canIngest) ? 'inline-flex' : 'none', 'important');
 
+      const btnPurge = document.getElementById('btn-purge-all-trigger');
+      if (btnPurge) btnPurge.style.setProperty('display', (canManage || canIngest) ? 'flex' : 'none', 'important');
+
+      const btnSyncSql = document.getElementById('btn-sync-sql-trigger');
+      if (btnSyncSql) btnSyncSql.style.setProperty('display', (canManage || canIngest) ? 'flex' : 'none', 'important');
+
       // 3. User Avatar & Authenticated SSO Header Badge
       const nameEl = document.getElementById('user-display-name');
       if (nameEl && currentUser.fullName) nameEl.innerText = currentUser.fullName;
@@ -161,6 +167,11 @@
         const btnPurge = document.getElementById('btn-purge-all-trigger');
         if (btnPurge) {
           btnPurge.style.display = canAdmin ? 'flex' : 'none';
+        }
+
+        const btnSyncSql = document.getElementById('btn-sync-sql-trigger');
+        if (btnSyncSql) {
+          btnSyncSql.style.display = canAdmin ? 'flex' : 'none';
         }
 
         // 2. Ingestion Dropzones (Super Admin & Co-Admin Only)
@@ -723,6 +734,12 @@
       <button id="btn-purge-all-trigger" class="btn btn-outline" onclick="confirmPurgeAllData()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#ef4444; border-color:#fca5a5; display:flex; align-items:center; gap:4px;" title="Reset both Pipeline and Opportunity Trackers to 0 records">
         <i data-lucide="trash-2" style="width:13px;"></i>
         <span>Clean All Data</span>
+      </button>
+
+      <!-- Super Admin / Co-Admin Azure SQL Sync Trigger -->
+      <button id="btn-sync-sql-trigger" class="btn btn-outline" onclick="triggerAzureSqlSync()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#0284c7; border-color:#7dd3fc; display:flex; align-items:center; gap:4px;" title="Push all current records directly to Azure SQL Database">
+        <i data-lucide="database" style="width:13px;"></i>
+        <span>Sync to Azure SQL</span>
       </button>
 
       <div class="user-avatar" id="current-user-avatar" title="Sarwen Kumar Naidu (SuperAdmin)">SK</div>
@@ -3502,6 +3519,25 @@
         showToast('🧹 <strong>Datastore Purged:</strong> Pipeline and Opportunity Trackers reset cleanly to 0 records in both Azure SQL and local storage.');
       } catch (err) {
         alert('Error purging datastore: ' + err.message);
+      }
+    }
+
+    async function triggerAzureSqlSync() {
+      const btn = document.getElementById('btn-sync-sql-trigger');
+      if (btn) btn.disabled = true;
+      showToast('⏳ Synchronizing records directly to Azure SQL Database... Please wait.');
+      try {
+        const res = await fetch('/api/admin/sync-to-sql', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`✅ <strong>Azure SQL Synchronized:</strong> ${data.counts.pipeline} pipeline deals and ${data.counts.opportunities} opportunities committed to Azure SQL!`);
+        } else {
+          alert('Sync note: ' + (data.error || 'Failed to sync to Azure SQL'));
+        }
+      } catch (err) {
+        alert('Network error syncing to Azure SQL: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
