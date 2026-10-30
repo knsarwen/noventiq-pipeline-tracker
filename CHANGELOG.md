@@ -14,6 +14,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.3] - 2026-10-30
+
+### Added
+- **Excel-Style Multi-Select Filter Dropdowns:** Integrated a sticky header with an interactive `(Select All)` checkbox and dedicated `Select All` / `Deselect All` text action buttons across all filter dropdowns in both **Pipeline Tracker** and **Opportunity Tracker** (AM Owner, Solution Sales, Quarter, Team Leader, Commit Level, Solution Family, Campaign, Segment, and Oppty Status).
+- **True Tri-State Synchronization:** Checkboxes mirror Microsoft Excel desktop/web behavior: fully checked when all items are selected, unchecked when none are selected, and indeterminate dash (`[-]`) when a subset of options is active.
+- **Enhanced Column Filter Popover:** Added `Select All` and `Deselect All` one-click controls and dynamic master checkbox synchronization to table column header filters (`#excel-popover`).
+- **Targeted Opportunity Purge:** Dedicated "Reset Opportunity Records" engine allowing Super Admin & Co-Admin to reset Opportunity Tracker to 0 records before uploading new spreadsheets, completely safeguarding the 919 Pipeline deals and corporate Users.
+
+---
+
 ## [0.5.0] - 2026-10-23
 
 ### Added

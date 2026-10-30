@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261030-032] Excel-Style Multi-Select Filter Dropdowns with (Select All) & Deselect All
+* **Date / Time:** 2026-10-30 11:30:00 +08:00
+* **Category:** Enterprise Frontend / UX / Filtering Engine / Usability
+* **Related Requirements:** BRD-UI-001, TRD-FE-001, PLT-FR-001, PLT-FR-002
+* **Changed Files:**
+  - `src/client/index.html` (Added sticky `.filter-menu-header` with tri-state `(Select All)` checkbox and `Select All` / `Deselect All` quick action buttons across all 9 top filter dropdowns and the table column filter popover; unified dynamic population via `renderFilterDropdownMenu()`; updated `getCheckedValues()`, `toggleDropdownSelectAll()`, `setDropdownAll()`, `updateDropdownSelectAllState()`, and `applyGlobalFilters()`)
+  - `tests/unit/excelFilterDropdowns.test.js` (Added 3 unit test suites verifying all 9 dropdown menu containers, select all/deselect all JS functions, and CSS layout)
+* **Description:**
+  1. Enhanced all multi-select filter dropdown menus in both **Pipeline Tracker** and **Opportunity Tracker** (AM Owner, Solution Sales, Quarter, Team Leader, Commit Level, Solution Family, Campaign, Segment, Oppty Status) to behave exactly like Microsoft Excel.
+  2. Integrated a sticky top header with an interactive `(Select All)` checkbox displaying true Excel tri-state behavior (checked when all are selected, unchecked when none are selected, and indeterminate dash `[-]` when partially selected).
+  3. Added one-click `Select All` and `Deselect All` text action buttons for swift selection workflows.
+  4. Preserved user selections dynamically across dataset reloads and tab switches.
+  5. Enhanced the column header filter popover (`#excel-popover`) with identical `Select All` / `Deselect All` action buttons and dynamic tri-state synchronization.
+* **Verification:** 28/28 automated unit tests passing with 100% success rate (`node --test tests/unit/*.test.js`).
+
+---
+
 ### [PATCH-20261030-031] Targeted Opportunity Tracker Purge & Pipeline Protection Engine
 * **Date / Time:** 2026-10-30 11:05:00 +08:00
 * **Category:** Enterprise Feature / Data Ingestion / Data Isolation / Safety

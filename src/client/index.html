@@ -501,9 +501,19 @@
     .filter-menu {
       position: absolute; top: 100%; left: 0; margin-top: 4px; background: #ffffff;
       border: 1px solid var(--border-color); border-radius: 8px; box-shadow: var(--shadow-md);
-      padding: 8px; min-width: 220px; max-height: 250px; overflow-y: auto; z-index: 500; display: none;
+      padding: 8px; min-width: 230px; max-height: 270px; overflow-y: auto; z-index: 500; display: none;
     }
     .filter-menu.show { display: block; }
+    .filter-menu-header {
+      position: sticky; top: -8px; background: #ffffff; margin: -8px -8px 6px -8px;
+      padding: 8px 10px 6px 10px; border-bottom: 1px solid var(--border-color);
+      z-index: 10; display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .filter-menu-header .filter-option { padding: 0; }
+    .filter-select-all { width: 14px; height: 14px; accent-color: var(--nv-blue-cyan); cursor: pointer; }
+    .filter-action-btn { background: none; border: none; cursor: pointer; font-size: 11px; font-weight: 600; padding: 0; }
+    .filter-action-btn:hover { text-decoration: underline; }
     .filter-option { display: flex; align-items: center; gap: 8px; padding: 5px 6px; font-size: 12px; font-weight: 500; color: var(--text-main); cursor: pointer; border-radius: 4px; }
     .filter-option:hover { background: #f1f5f9; }
     .filter-option input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--nv-blue-cyan); cursor: pointer; }
@@ -798,12 +808,7 @@
         <span>Quarter: <strong id="lbl-quarter">All Quarters</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-quarter">
-        <label class="filter-option"><input type="checkbox" value="Q1" checked onchange="applyGlobalFilters()"> Quarter 1 (Q1)</label>
-        <label class="filter-option"><input type="checkbox" value="Q2" checked onchange="applyGlobalFilters()"> Quarter 2 (Q2)</label>
-        <label class="filter-option"><input type="checkbox" value="Q3" checked onchange="applyGlobalFilters()"> Quarter 3 (Q3)</label>
-        <label class="filter-option"><input type="checkbox" value="Q4" checked onchange="applyGlobalFilters()"> Quarter 4 (Q4)</label>
-      </div>
+      <div class="filter-menu" id="menu-quarter"></div>
     </div>
 
     <!-- Team Leader Filter (Pipeline Only) -->
@@ -812,11 +817,7 @@
         <span>Team Leader: <strong id="lbl-team">All Teams</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-team">
-        <label class="filter-option"><input type="checkbox" value="Eddie" checked onchange="applyGlobalFilters()"> Eddie</label>
-        <label class="filter-option"><input type="checkbox" value="Lily" checked onchange="applyGlobalFilters()"> Lily</label>
-        <label class="filter-option"><input type="checkbox" value="Edwin" checked onchange="applyGlobalFilters()"> Edwin</label>
-      </div>
+      <div class="filter-menu" id="menu-team"></div>
     </div>
 
     <!-- Commit Level Filter (Pipeline Only) -->
@@ -825,12 +826,7 @@
         <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-commit">
-        <label class="filter-option"><input type="checkbox" value="Committed" checked onchange="applyGlobalFilters()"> Committed</label>
-        <label class="filter-option"><input type="checkbox" value="Committed At Risk" checked onchange="applyGlobalFilters()"> Committed At Risk</label>
-        <label class="filter-option"><input type="checkbox" value="Upside" checked onchange="applyGlobalFilters()"> Upside</label>
-        <label class="filter-option"><input type="checkbox" value="Uncommitted" checked onchange="applyGlobalFilters()"> Uncommitted</label>
-      </div>
+      <div class="filter-menu" id="menu-commit"></div>
     </div>
 
     <!-- Solution Family Filter (Pipeline Only) -->
@@ -839,13 +835,7 @@
         <span>Solution Family (LOB): <strong id="lbl-family">All Families</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-family">
-        <label class="filter-option"><input type="checkbox" value="Software & Cloud" checked onchange="applyGlobalFilters()"> Software & Cloud</label>
-        <label class="filter-option"><input type="checkbox" value="License (LSP)" checked onchange="applyGlobalFilters()"> License (LSP)</label>
-        <label class="filter-option"><input type="checkbox" value="MS Services (Cust-Paid)" checked onchange="applyGlobalFilters()"> MS Services</label>
-        <label class="filter-option"><input type="checkbox" value="AWS Services" checked onchange="applyGlobalFilters()"> AWS Services</label>
-        <label class="filter-option"><input type="checkbox" value="Services" checked onchange="applyGlobalFilters()"> Services</label>
-      </div>
+      <div class="filter-menu" id="menu-family"></div>
     </div>
 
     <!-- Campaign Filter (Shared & Opportunity Focused) -->
@@ -872,12 +862,8 @@
         <span>Oppty Status: <strong id="lbl-opp-status">All Statuses</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-opp-status">
-        <label class="filter-option"><input type="checkbox" value="Open" checked onchange="applyGlobalFilters()"> Open</label>
-        <label class="filter-option"><input type="checkbox" value="Won" checked onchange="applyGlobalFilters()"> Won (Confirmed)</label>
-        <label class="filter-option"><input type="checkbox" value="In Progress" checked onchange="applyGlobalFilters()"> In Progress</label>
-        <label class="filter-option"><input type="checkbox" value="Lost" checked onchange="applyGlobalFilters()"> Lost</label>
-      </div>
+      <div class="filter-menu" id="menu-opp-status"></div>
+    </div>
     </div>
 
     <!-- Search Input Bar -->
@@ -2147,10 +2133,112 @@
     }
 
     /* TOP HIGH-LEVEL FILTER BAR LOGIC */
+    function renderFilterDropdownMenu(menuId, items, emptyOptionText = null) {
+      const container = document.getElementById(menuId);
+      if (!container) return;
+
+      // Preserve existing checked items if menu was already populated
+      const existingInputs = container.querySelectorAll('input[type="checkbox"]:not(.filter-select-all)');
+      const hasExisting = existingInputs.length > 0;
+      const checkedSet = new Set();
+      if (hasExisting) {
+        existingInputs.forEach(cb => { if (cb.checked) checkedSet.add(cb.value); });
+      }
+
+      let optionsHtml = '';
+      if (items.length === 0 && !emptyOptionText) {
+        optionsHtml = '<div style="padding:6px; font-size:11px; color:#94a3b8;">No items loaded</div>';
+      } else {
+        items.forEach(item => {
+          const isChecked = hasExisting ? checkedSet.has(item.value) : true;
+          optionsHtml += `
+            <label class="filter-option">
+              <input type="checkbox" value="${item.value.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} onchange="onFilterItemChange('${menuId}')">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${item.label.replace(/"/g, '&quot;')}">${item.label}</span>
+            </label>
+          `;
+        });
+
+        if (emptyOptionText) {
+          const isChecked = hasExisting ? checkedSet.has('') : true;
+          optionsHtml += `
+            <label class="filter-option" style="background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:3px 6px; margin-top:2px;">
+              <input type="checkbox" value="" ${isChecked ? 'checked' : ''} onchange="onFilterItemChange('${menuId}')">
+              <span>${emptyOptionText}</span>
+            </label>
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="filter-menu-header">
+          <label class="filter-option" style="font-weight:700; margin:0; padding:0; cursor:pointer; user-select:none;">
+            <input type="checkbox" class="filter-select-all" data-menu="${menuId}" checked onchange="toggleDropdownSelectAll('${menuId}', this.checked)">
+            <span>(Select All)</span>
+          </label>
+          <div style="display:flex; gap:6px; font-size:10px; align-items:center;">
+            <button type="button" class="filter-action-btn" onclick="setDropdownAll('${menuId}', true)" style="color:var(--nv-blue-cyan);">Select All</button>
+            <span style="color:#cbd5e1;">|</span>
+            <button type="button" class="filter-action-btn" onclick="setDropdownAll('${menuId}', false)" style="color:#64748b;">Deselect All</button>
+          </div>
+        </div>
+        <div class="filter-options-container" style="display:flex; flex-direction:column; gap:2px;">
+          ${optionsHtml}
+        </div>
+      `;
+
+      updateDropdownSelectAllState(menuId);
+    }
+
+    function updateDropdownSelectAllState(menuId) {
+      const master = document.querySelector(`#${menuId} .filter-select-all`);
+      if (!master) return;
+      const items = Array.from(document.querySelectorAll(`#${menuId} input[type="checkbox"]:not(.filter-select-all)`));
+      if (items.length === 0) {
+        master.checked = false;
+        master.indeterminate = false;
+        return;
+      }
+      const checkedCount = items.filter(i => i.checked).length;
+      if (checkedCount === items.length) {
+        master.checked = true;
+        master.indeterminate = false;
+      } else if (checkedCount === 0) {
+        master.checked = false;
+        master.indeterminate = false;
+      } else {
+        master.checked = false;
+        master.indeterminate = true; // Excel tri-state indicator
+      }
+    }
+
+    function toggleDropdownSelectAll(menuId, isChecked) {
+      const items = document.querySelectorAll(`#${menuId} input[type="checkbox"]:not(.filter-select-all)`);
+      items.forEach(cb => {
+        if (!cb.disabled) cb.checked = isChecked;
+      });
+      updateDropdownSelectAllState(menuId);
+      applyGlobalFilters();
+    }
+
+    function setDropdownAll(menuId, selectAll) {
+      const master = document.querySelector(`#${menuId} .filter-select-all`);
+      if (master) {
+        master.checked = selectAll;
+        master.indeterminate = false;
+      }
+      toggleDropdownSelectAll(menuId, selectAll);
+    }
+
+    function onFilterItemChange(menuId) {
+      updateDropdownSelectAllState(menuId);
+      applyGlobalFilters();
+    }
+
     function populateDynamicFilterDropdowns() {
       const activeData = activeTracker === 'pipeline' ? pipelineData : opportunityData;
 
-      // AM Filter
+      // 1. AM Filter
       const amSet = new Set();
       let hasEmptyAM = false;
       activeData.forEach(i => {
@@ -2158,15 +2246,9 @@
         else hasEmptyAM = true;
       });
       const ams = Array.from(amSet).sort();
-      let amHtml = ams.map(am => `
-        <label class="filter-option"><input type="checkbox" value="${am.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${am}</label>
-      `).join('');
-      if (hasEmptyAM) {
-        amHtml += `<label class="filter-option" style="background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:3px 6px; margin-top:2px;"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> To Be Assigned / (No AM)</label>`;
-      }
-      document.getElementById('menu-am').innerHTML = amHtml;
+      renderFilterDropdownMenu('menu-am', ams.map(a => ({ value: a, label: a })), hasEmptyAM ? 'To Be Assigned / (No AM)' : null);
 
-      // SS Filter
+      // 2. SS Filter
       const ssSet = new Set();
       let hasEmptySS = false;
       activeData.forEach(i => {
@@ -2174,15 +2256,9 @@
         else hasEmptySS = true;
       });
       const sss = Array.from(ssSet).sort();
-      let ssHtml = sss.map(ss => `
-        <label class="filter-option"><input type="checkbox" value="${ss.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${ss}</label>
-      `).join('');
-      if (hasEmptySS) {
-        ssHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No SS)</em></label>`;
-      }
-      document.getElementById('menu-ss').innerHTML = ssHtml;
+      renderFilterDropdownMenu('menu-ss', sss.map(s => ({ value: s, label: s })), hasEmptySS ? '(No SS)' : null);
 
-      // Quarter Filter (Dynamically populated from data so Q1'28, FY26_Q1 etc. are automatically included)
+      // 3. Quarter Filter
       const qSet = new Set();
       let hasEmptyQ = false;
       activeData.forEach(i => {
@@ -2191,29 +2267,33 @@
         else hasEmptyQ = true;
       });
       const qs = Array.from(qSet).sort();
-      let qHtml = qs.map(q => `
-        <label class="filter-option"><input type="checkbox" value="${q.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${q}</label>
-      `).join('');
-      if (hasEmptyQ) {
-        qHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No Quarter)</em></label>`;
-      }
-      if (qs.length > 0 || hasEmptyQ) {
-        document.getElementById('menu-quarter').innerHTML = qHtml;
-      }
+      const defaultQs = ['Q1', 'Q2', 'Q3', 'Q4'];
+      const quartersList = qs.length > 0 ? qs : defaultQs;
+      renderFilterDropdownMenu(
+        'menu-quarter',
+        quartersList.map(q => ({ value: q, label: q.length === 2 && q.startsWith('Q') ? `Quarter ${q[1]} (${q})` : q })),
+        hasEmptyQ ? '(No Quarter)' : null
+      );
 
-      // Team Leader Filter (Includes Eddie, Lily, Edwin, and Others)
+      // 4. Team Leader Filter
       const teamSet = new Set(['Eddie', 'Lily', 'Edwin', 'Others']);
       activeData.forEach(i => {
         let tVal = (i.team || getTeamForAM(i.am) || '').trim();
         if (!tVal || tVal === '0') tVal = 'Others';
         teamSet.add(tVal);
       });
-      let teamHtml = Array.from(teamSet).map(tm => `
-        <label class="filter-option"><input type="checkbox" value="${tm.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${tm}</label>
-      `).join('');
-      document.getElementById('menu-team').innerHTML = teamHtml;
+      renderFilterDropdownMenu('menu-team', Array.from(teamSet).map(tm => ({ value: tm, label: tm })));
 
-      // Solution Family Filter (or RevSumDivision)
+      // 5. Commit Level Filter
+      const commitItems = [
+        { value: 'Committed', label: 'Committed' },
+        { value: 'Committed At Risk', label: 'Committed At Risk' },
+        { value: 'Upside', label: 'Upside' },
+        { value: 'Uncommitted', label: 'Uncommitted' }
+      ];
+      renderFilterDropdownMenu('menu-commit', commitItems);
+
+      // 6. Solution Family Filter
       const famSet = new Set();
       let hasEmptyFam = false;
       activeData.forEach(i => {
@@ -2222,17 +2302,14 @@
         else hasEmptyFam = true;
       });
       const fams = Array.from(famSet).sort();
-      let famHtml = fams.map(fam => `
-        <label class="filter-option"><input type="checkbox" value="${fam.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${fam}</label>
-      `).join('');
-      if (hasEmptyFam) {
-        famHtml += `<label class="filter-option"><input type="checkbox" value="" checked onchange="applyGlobalFilters()"> <em>(No Family)</em></label>`;
-      }
-      if (fams.length > 0 || hasEmptyFam) {
-        document.getElementById('menu-family').innerHTML = famHtml;
-      }
+      const defaultFams = ['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'];
+      renderFilterDropdownMenu(
+        'menu-family',
+        (fams.length > 0 ? fams : defaultFams).map(f => ({ value: f, label: f })),
+        hasEmptyFam ? '(No Family)' : null
+      );
 
-      // Campaign Dropdown Filter for Opportunity & Pipeline Trackers
+      // 7. Campaign Filter
       const campSet = new Set();
       opportunityData.forEach(i => {
         if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim());
@@ -2241,30 +2318,26 @@
         if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim());
       });
       const camps = Array.from(campSet).sort();
+      renderFilterDropdownMenu('menu-campaign', camps.map(c => ({ value: c, label: c })));
 
-      // Update Top Filter Bar Campaign menu
-      const campMenu = document.getElementById('menu-campaign');
-      if (campMenu) {
-        let cHtml = camps.map(c => `
-          <label class="filter-option"><input type="checkbox" value="${c.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${c}</label>
-        `).join('');
-        campMenu.innerHTML = cHtml || '<div style="padding:6px; font-size:11px; color:#94a3b8;">No campaigns loaded</div>';
-      }
-
-      // Update Segment menu for Opportunity Tracker
+      // 8. Segment Filter (Opportunity Tracker)
       const segSet = new Set();
       opportunityData.forEach(i => {
         if (i.segment && i.segment.trim()) segSet.add(i.segment.trim());
       });
       const segs = Array.from(segSet).sort();
-      const segMenu = document.getElementById('menu-segment');
-      if (segMenu) {
-        let sHtml = segs.map(s => `
-          <label class="filter-option"><input type="checkbox" value="${s.replace(/"/g, '&quot;')}" checked onchange="applyGlobalFilters()"> ${s}</label>
-        `).join('');
-        segMenu.innerHTML = sHtml || '<div style="padding:6px; font-size:11px; color:#94a3b8;">No segments loaded</div>';
-      }
+      renderFilterDropdownMenu('menu-segment', segs.map(s => ({ value: s, label: s })));
 
+      // 9. Opportunity Status Filter
+      const oppStatusItems = [
+        { value: 'Open', label: 'Open' },
+        { value: 'Won', label: 'Won (Confirmed)' },
+        { value: 'In Progress', label: 'In Progress' },
+        { value: 'Lost', label: 'Lost' }
+      ];
+      renderFilterDropdownMenu('menu-opp-status', oppStatusItems);
+
+      // Synced Select element in header banner
       const campSelect = document.getElementById('filter-campaign-opp');
       if (campSelect) {
         const curCamp = campSelect.value || 'all';
@@ -2282,17 +2355,21 @@
     }
 
     function getCheckedValues(id) {
-      const inputs = document.querySelectorAll('#' + id + ' input[type="checkbox"]');
+      const inputs = document.querySelectorAll('#' + id + ' input[type="checkbox"]:not(.filter-select-all)');
       const vals = [];
       inputs.forEach(i => { if (i.checked) vals.push(i.value); });
       return vals;
     }
 
     function resetFilters() {
-      document.querySelectorAll('.filter-menu input[type="checkbox"]').forEach(c => c.checked = true);
+      document.querySelectorAll('.filter-menu input[type="checkbox"]').forEach(c => {
+        c.checked = true;
+        c.indeterminate = false;
+      });
       document.getElementById('filter-search').value = '';
       resetColumnFilters('pipeline');
       resetColumnFilters('opportunity');
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status'].forEach(updateDropdownSelectAllState);
       applyGlobalFilters();
     }
 
@@ -2308,15 +2385,15 @@
       const oppStatuses = getCheckedValues('menu-opp-status');
       const search = document.getElementById('filter-search').value.toLowerCase().trim();
 
-      const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]').length;
-      const totalSS = document.querySelectorAll('#menu-ss input[type="checkbox"]').length;
-      const totalQuarter = document.querySelectorAll('#menu-quarter input[type="checkbox"]').length;
-      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]').length;
-      const totalCommit = document.querySelectorAll('#menu-commit input[type="checkbox"]').length;
-      const totalFamily = document.querySelectorAll('#menu-family input[type="checkbox"]').length;
-      const totalCamp = document.querySelectorAll('#menu-campaign input[type="checkbox"]').length;
-      const totalSeg = document.querySelectorAll('#menu-segment input[type="checkbox"]').length;
-      const totalOppStat = document.querySelectorAll('#menu-opp-status input[type="checkbox"]').length;
+      const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalSS = document.querySelectorAll('#menu-ss input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalQuarter = document.querySelectorAll('#menu-quarter input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalCommit = document.querySelectorAll('#menu-commit input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalFamily = document.querySelectorAll('#menu-family input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalCamp = document.querySelectorAll('#menu-campaign input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalSeg = document.querySelectorAll('#menu-segment input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalOppStat = document.querySelectorAll('#menu-opp-status input[type="checkbox"]:not(.filter-select-all)').length;
 
       const isAllAM = totalAM === 0 || ams.length === totalAM;
       const isAllSS = totalSS === 0 || sss.length === totalSS;
@@ -2328,15 +2405,19 @@
       const isAllSegs = totalSeg === 0 || segments.length === totalSeg;
       const isAllOppStats = totalOppStat === 0 || oppStatuses.length === totalOppStat;
 
-      document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : ams.length + ' selected');
-      document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : sss.length + ' selected');
-      document.getElementById('lbl-quarter').innerText = isAllQuarters ? 'All Quarters' : (quarters.length === 0 ? 'None' : quarters.join(', '));
-      document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : teams.join(', '));
-      document.getElementById('lbl-commit').innerText = isAllCommits ? 'All Levels' : (commits.length === 0 ? 'None' : commits.length + ' selected');
-      document.getElementById('lbl-family').innerText = isAllFamilies ? 'All Families' : (families.length === 0 ? 'None' : families.length + ' selected');
-      if (document.getElementById('lbl-campaign')) document.getElementById('lbl-campaign').innerText = isAllCamps ? 'All Campaigns' : (campaigns.length === 0 ? 'None' : campaigns.length + ' selected');
-      if (document.getElementById('lbl-segment')) document.getElementById('lbl-segment').innerText = isAllSegs ? 'All Segments' : (segments.length === 0 ? 'None' : segments.length + ' selected');
-      if (document.getElementById('lbl-opp-status')) document.getElementById('lbl-opp-status').innerText = isAllOppStats ? 'All Statuses' : (oppStatuses.length === 0 ? 'None' : oppStatuses.length + ' selected');
+      // Update dropdown button label texts
+      document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : (ams.length === 1 ? ams[0] : ams.length + ' selected'));
+      document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : (sss.length === 1 ? sss[0] : sss.length + ' selected'));
+      document.getElementById('lbl-quarter').innerText = isAllQuarters ? 'All Quarters' : (quarters.length === 0 ? 'None' : (quarters.length <= 2 ? quarters.join(', ') : quarters.length + ' selected'));
+      document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : (teams.length <= 2 ? teams.join(', ') : teams.length + ' selected'));
+      document.getElementById('lbl-commit').innerText = isAllCommits ? 'All Levels' : (commits.length === 0 ? 'None' : (commits.length === 1 ? commits[0] : commits.length + ' selected'));
+      document.getElementById('lbl-family').innerText = isAllFamilies ? 'All Families' : (families.length === 0 ? 'None' : (families.length === 1 ? families[0] : families.length + ' selected'));
+      if (document.getElementById('lbl-campaign')) document.getElementById('lbl-campaign').innerText = isAllCamps ? 'All Campaigns' : (campaigns.length === 0 ? 'None' : (campaigns.length === 1 ? campaigns[0] : campaigns.length + ' selected'));
+      if (document.getElementById('lbl-segment')) document.getElementById('lbl-segment').innerText = isAllSegs ? 'All Segments' : (segments.length === 0 ? 'None' : (segments.length === 1 ? segments[0] : segments.length + ' selected'));
+      if (document.getElementById('lbl-opp-status')) document.getElementById('lbl-opp-status').innerText = isAllOppStats ? 'All Statuses' : (oppStatuses.length === 0 ? 'None' : (oppStatuses.length === 1 ? oppStatuses[0] : oppStatuses.length + ' selected'));
+
+      // Keep master (Select All) checkbox states visually synchronized
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status'].forEach(updateDropdownSelectAllState);
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -2358,7 +2439,8 @@
             if (!isAllTeams && !teams.includes(item.team || '')) return false;
             if (!isAllCamps && !campaigns.includes(item.campaign || '')) return false;
 
-            if (!isAllCommits && commits.length > 0) {
+            if (!isAllCommits) {
+              if (commits.length === 0) return false;
               const stLower = (item.stage || '').toLowerCase();
               const match = commits.some(c => {
                 const cl = c.toLowerCase();
@@ -4141,11 +4223,20 @@
       const { tracker, colKey, blankLabel } = activePopover;
       const activeSet = colFilters[tracker][colKey];
 
+      const allChecked = !activeSet || (activePopover.values && activeSet.size === activePopover.values.length);
+
       let html = `
-        <label class="val-item" style="font-weight:700; border-bottom:1px solid #f1f5f9; padding-bottom:4px; margin-bottom:2px;">
-          <input type="checkbox" id="pop-select-all" ${(!activeSet || activeSet.size === activePopover.values.length)?'checked':''} onchange="toggleSelectAllPop(this)">
-          <span>(Select All)</span>
-        </label>
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:5px; margin-bottom:4px; position:sticky; top:0; background:#ffffff; z-index:2;">
+          <label class="val-item" style="font-weight:700; margin:0; cursor:pointer; user-select:none;">
+            <input type="checkbox" id="pop-select-all" ${allChecked ? 'checked' : ''} onchange="toggleSelectAllPop(this)">
+            <span>(Select All)</span>
+          </label>
+          <div style="display:flex; gap:6px; font-size:10px; align-items:center;">
+            <button type="button" class="filter-action-btn" onclick="setPopAll(true)" style="color:var(--nv-blue-cyan);">Select All</button>
+            <span style="color:#cbd5e1;">|</span>
+            <button type="button" class="filter-action-btn" onclick="setPopAll(false)" style="color:#64748b;">Deselect All</button>
+          </div>
+        </div>
       `;
 
       vals.forEach(v => {
@@ -4154,16 +4245,50 @@
         const labelStyle = isBlank ? 'background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:2px 4px;' : '';
         html += `
           <label class="val-item" style="${labelStyle}">
-            <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked?'checked':''}>
+            <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked?'checked':''} onchange="updatePopSelectAllMaster()">
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${v.replace(/"/g, '&quot;')}">${v}</span>
           </label>
         `;
       });
       container.innerHTML = html;
+      updatePopSelectAllMaster();
     }
 
     function toggleSelectAllPop(master) {
       document.querySelectorAll('.pop-val-chk').forEach(c => c.checked = master.checked);
+      updatePopSelectAllMaster();
+    }
+
+    function setPopAll(selectAll) {
+      const master = document.getElementById('pop-select-all');
+      if (master) {
+        master.checked = selectAll;
+        master.indeterminate = false;
+      }
+      document.querySelectorAll('.pop-val-chk').forEach(c => c.checked = selectAll);
+      updatePopSelectAllMaster();
+    }
+
+    function updatePopSelectAllMaster() {
+      const master = document.getElementById('pop-select-all');
+      if (!master) return;
+      const items = Array.from(document.querySelectorAll('.pop-val-chk'));
+      if (items.length === 0) {
+        master.checked = false;
+        master.indeterminate = false;
+        return;
+      }
+      const checkedCount = items.filter(c => c.checked).length;
+      if (checkedCount === items.length) {
+        master.checked = true;
+        master.indeterminate = false;
+      } else if (checkedCount === 0) {
+        master.checked = false;
+        master.indeterminate = false;
+      } else {
+        master.checked = false;
+        master.indeterminate = true;
+      }
     }
 
     function onPopoverSearch() {
