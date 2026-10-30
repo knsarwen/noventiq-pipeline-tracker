@@ -3500,8 +3500,7 @@
           tbody.appendChild(tr);
         });
       }
-      lucide.createIcons();
-    }
+      if (window.lucide) lucide.createIcons();
     }
 
     /* INLINE EDITING ENGINE FOR BOTH TRACKERS */
@@ -3694,29 +3693,36 @@
         }
 
         // Upsert to Pipeline in-memory
-        const pipeDeal = (result && result.promoted && result.promoted.deal) ? result.promoted.deal : ((result && result.pipelineDeal) ? result.pipelineDeal : {
-          status: 'Won',
-          id: creatioId,
-          displayId: creatioId,
-          shipDate: addOneYearToDate(opp.endDate || opp.shipDate),
-          am: opp.am || '',
-          team: opp.team || getTeamForAM(opp.am) || '',
-          ss: '', // Empty by default until updated in pipeline or manually
-          customer: opp.customer || opp.tenantName || 'Customer',
-          oppName: opp.oppName || (opp.fiscalQuarter + ' - ' + (opp.customer || '') + ' - ' + (opp.mainLineItem || '')),
-          stage: 'Committed',
-          solutionFamily: opp.revSumDivision || 'Software & Cloud',
-          mainLineItem: opp.mainLineItem || opp.revSumDivision || '',
-          quarter: opp.fiscalQuarter || 'Q3',
-          revenue: confirmedRev,
-          cost: confirmedRev,
-          profit: 0,
-          marginPct: 0,
-          campaign: opp.campaign || 'General',
-          promotedFromOppId: opp.id,
-          remarks: remarks || '',
-          remarksHistory: remarks ? [{ text: remarks, author: currentUser.name || 'User', timestamp: new Date().toISOString() }] : []
-        };
+        let pipeDeal;
+        if (result && result.promoted && result.promoted.deal) {
+          pipeDeal = result.promoted.deal;
+        } else if (result && result.pipelineDeal) {
+          pipeDeal = result.pipelineDeal;
+        } else {
+          pipeDeal = {
+            status: 'Won',
+            id: creatioId,
+            displayId: creatioId,
+            shipDate: addOneYearToDate(opp.endDate || opp.shipDate),
+            am: opp.am || '',
+            team: opp.team || getTeamForAM(opp.am) || '',
+            ss: '', // Empty by default until updated in pipeline or manually
+            customer: opp.customer || opp.tenantName || 'Customer',
+            oppName: opp.oppName || (opp.fiscalQuarter + ' - ' + (opp.customer || '') + ' - ' + (opp.mainLineItem || '')),
+            stage: 'Committed',
+            solutionFamily: opp.revSumDivision || 'Software & Cloud',
+            mainLineItem: opp.mainLineItem || opp.revSumDivision || '',
+            quarter: opp.fiscalQuarter || 'Q3',
+            revenue: confirmedRev,
+            cost: confirmedRev,
+            profit: 0,
+            marginPct: 0,
+            campaign: opp.campaign || 'General',
+            promotedFromOppId: opp.id,
+            remarks: remarks || '',
+            remarksHistory: remarks ? [{ text: remarks, author: currentUser.name || 'User', timestamp: new Date().toISOString() }] : []
+          };
+        }
 
         const exIdx = pipelineData.findIndex(p => p.id === creatioId || p.displayId === creatioId);
         if (exIdx >= 0) {
