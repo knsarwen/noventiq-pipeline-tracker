@@ -235,6 +235,18 @@ function canUserEditDeal(user, deal, field) {
   return false;
 }
 
+function safeRemarksArray(val, defaultAuthor = 'System') {
+  if (Array.isArray(val)) return val;
+  if (typeof val === 'string' && val.trim()) {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) {}
+    return [{ timestamp: new Date().toISOString(), author: defaultAuthor, text: val }];
+  }
+  return [];
+}
+
 module.exports = {
   // Permission checks
   isSuperAdmin,
@@ -532,7 +544,7 @@ module.exports = {
       return { error: 'Forbidden: You do not have permission to add remarks to this deal.', code: 403 };
     }
 
-    if (!deal.remarksHistory) deal.remarksHistory = [];
+    deal.remarksHistory = safeRemarksArray(deal.remarksHistory, actor.fullName);
     const entry = {
       timestamp: new Date().toISOString(),
       author: actor.fullName,
@@ -855,7 +867,7 @@ module.exports = {
     opp.revenue = confirmedRev;
     opp.updatedAt = new Date().toISOString();
 
-    if (!opp.remarksHistory) opp.remarksHistory = [];
+    opp.remarksHistory = safeRemarksArray(opp.remarksHistory, actor.fullName);
     opp.remarksHistory.push({
       timestamp: new Date().toISOString(),
       author: actor.fullName,
@@ -890,7 +902,7 @@ module.exports = {
       promotedFromOppId: opp.id,
       remarks: (confirmationDetails && confirmationDetails.remarks) || `Promoted from Opportunity ${opp.id} (Campaign: ${opp.campaign || 'General'})`,
       remarksHistory: [
-        ...(opp.remarksHistory ? opp.remarksHistory.map(r => ({ ...r })) : []),
+        ...(safeRemarksArray(opp.remarksHistory, actor.fullName).map(r => ({ ...r }))),
         ...(confirmationDetails && confirmationDetails.remarks ? [{
           timestamp: new Date().toISOString(),
           author: actor.fullName,

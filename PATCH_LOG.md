@@ -615,3 +615,26 @@ All architectural, code, schema, and configuration updates are systematically re
 - Team Leaders can ONLY add remarks to deals in their own team.
 - Account Managers can ONLY add remarks to deals assigned to them.
 - Attempts to edit or add remarks to deals outside their authorized scope are blocked at both the API and client UI layers.
+
+---
+
+### [PATCH-20261030-033] Opportunity Dashboard Redesign (Screenshot 5), Filter Default Reset & Interactive Drilldowns
+* **Date / Time:** 2026-10-30 13:00:00 +08:00
+* **Category:** UI/UX Redesign / Analytics / Drilldown Engine / Bugfix
+* **Related Requirements:** PLT-FR-014, PLT-FR-018, PLT-NFR-001, PLT-SEC-002
+* **Changed Files:**
+  - `src/client/index.html` (Screenshot 5 operational layout, multi-select default logic, interactive drilldowns, Excel filters)
+  - `src/server/config/db.js` (Fixed `safeRemarksArray` for promotion/remarks string/array reconciliation)
+  - `src/server/index.js` (Added robust `/api/opportunities/confirm` endpoint with try/catch JSON handling)
+  - `tests/unit/oppDashboardAndDrilldown.test.js` (Comprehensive automated test suite for dashboard & drilldown elements)
+* **Description & Rationale:**
+  - **Filter Default Hydration (Item 1):** Eliminated preset/partial filter selections on initial load. Introduced `userCustomFilters` state ensuring all filter dropdowns default to "All Selected" across AM Owner, Quarter, Campaign, Segment, and Status.
+  - **Opportunities by Status Chart (Item 2):** X-axis status mapping updated to match Opportunity Tracker statuses (`Open`, `In Progress`, `Won (Confirmed)`, `Lost`). Connected to table edits so status updates immediately recalculate and re-render the chart.
+  - **Removed Redundant Charts (Item 3):** Removed mismatched "Opportunity Pipeline by Solution Family" and "% Breakdown" charts.
+  - **Full Interactive Drilldown Modals (Item 4):** All 4 Opportunity KPI cards and each row in "Opportunity Pipeline by Team Leader" now launch a responsive drilldown modal with live in-modal search, CSV export, revenue/GP/seat totals, and "Open in Full Table" navigation.
+  - **Screenshot 5 Dashboard Integration (Item 5):** Added Converted and Remaining Doughnut Gauges, Quarter Opportunity Comparison Bar Chart, 3 Color Highlight Status Cards (Blue=Open, Orange=In Progress, Green=Won/Converted), and Priority Campaign Accounts Table.
+  - **Transfer to Pipeline Error Fixed:** Resolved unexpected HTML 500 error when transferring opportunities to Pipeline Tracker by introducing `safeRemarksArray` in `db.js`.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): 32/32 tests passing.
+  - Verified `/api/opportunities/confirm` with live sample deal (`OPP-103152` -> `APAC-38568-23`).
+* **Status:** ✅ Completed & Verified.

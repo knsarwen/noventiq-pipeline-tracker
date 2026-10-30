@@ -45,3 +45,4 @@ test('Excel Filter Dropdowns - CSS styles provide sticky header and action butto
   assert.ok(html.includes('.filter-action-btn'), 'Missing .filter-action-btn CSS');
   assert.ok(html.includes('position: sticky'), 'Header should be sticky for scrolling');
 });
+

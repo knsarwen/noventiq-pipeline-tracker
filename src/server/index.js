@@ -233,12 +233,21 @@ app.put('/api/opportunities/:id', (req, res) => {
 });
 
 // Confirmation & Creatio Transition to Pipeline
-app.post(['/api/opportunities/:id/confirm', '/api/opportunities/:id/promote'], (req, res) => {
-  const result = db.promoteOpportunityToPipeline(req.params.id, req.body, req.currentUser);
-  if (result.error) {
-    return res.status(result.code || 400).json({ error: result.error });
+app.post(['/api/opportunities/confirm', '/api/opportunities/:id/confirm', '/api/opportunities/:id/promote'], (req, res) => {
+  try {
+    const oppId = req.params.id || req.body.id || req.body.oppId;
+    if (!oppId) {
+      return res.status(400).json({ error: 'Opportunity ID is required for confirmation.' });
+    }
+    const result = db.promoteOpportunityToPipeline(oppId, req.body, req.currentUser);
+    if (result.error) {
+      return res.status(result.code || 400).json({ error: result.error });
+    }
+    res.json({ success: true, promoted: result });
+  } catch (err) {
+    console.error('Error confirming opportunity:', err);
+    res.status(500).json({ error: 'Server error confirming opportunity: ' + err.message });
   }
-  res.json({ success: true, promoted: result });
 });
 
 // 6. Remarks Timeline API (Append new remark with author & timestamp)

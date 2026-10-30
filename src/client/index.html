@@ -1288,38 +1288,146 @@
           </div>
         </div>
 
-        <!-- Opportunity KPI Cards -->
+        <!-- Opportunity KPI Cards (Screenshot 4 with drilldown) -->
         <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">Total Opportunities</div>
+          <div class="kpi-card interactive" onclick="openOppDrilldown('all')" title="Click to drill down into all qualified opportunities" style="cursor:pointer;">
+            <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Total Opportunities</span>
+              <i data-lucide="external-link" style="width:12px; color:var(--text-muted);"></i>
+            </div>
             <div class="kpi-val" id="opp-kpi-count">0 Deals</div>
-            <div class="kpi-detail"><i data-lucide="layers" style="color:var(--nv-blue-dark); width:13px;"></i> Qualified Prospect Deals</div>
+            <div class="kpi-detail"><i data-lucide="layers" style="color:var(--nv-blue-dark); width:13px;"></i> Qualified Prospect Deals &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong></div>
           </div>
-          <div class="kpi-card cyan">
-            <div class="kpi-label">Total Opportunity Revenue</div>
+          <div class="kpi-card cyan interactive" onclick="openOppDrilldown('revenue')" title="Click to drill down into opportunity revenue breakdown" style="cursor:pointer;">
+            <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Total Opportunity Revenue</span>
+              <i data-lucide="external-link" style="width:12px; color:var(--text-muted);"></i>
+            </div>
             <div class="kpi-val" id="opp-kpi-rev">$0.00</div>
-            <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Potential Opportunity Value</div>
+            <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Potential Opportunity Value &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong></div>
           </div>
-          <div class="kpi-card orange">
-            <div class="kpi-label">Total Tracked Seats</div>
+          <div class="kpi-card orange interactive" onclick="openOppDrilldown('seats')" title="Click to drill down into tracked license seats" style="cursor:pointer;">
+            <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Total Tracked Seats</span>
+              <i data-lucide="external-link" style="width:12px; color:var(--text-muted);"></i>
+            </div>
             <div class="kpi-val" id="opp-kpi-seats">0 Seats</div>
-            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Total License Seats</div>
+            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Total License Seats &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong></div>
           </div>
-          <div class="kpi-card green">
-            <div class="kpi-label">Copilot Eligible Opportunities</div>
+          <div class="kpi-card green interactive" onclick="openOppDrilldown('copilot')" title="Click to drill down into Copilot eligible accounts" style="cursor:pointer;">
+            <div class="kpi-label" style="display:flex; justify-content:space-between; align-items:center;">
+              <span>Copilot Eligible Opportunities</span>
+              <i data-lucide="external-link" style="width:12px; color:var(--text-muted);"></i>
+            </div>
             <div class="kpi-val" id="opp-kpi-copilot">0 Deals</div>
-            <div class="kpi-detail"><i data-lucide="sparkles" style="width:13px;"></i> Copilot Enabled Accounts</div>
+            <div class="kpi-detail"><i data-lucide="sparkles" style="width:13px;"></i> Copilot Enabled Accounts &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong></div>
           </div>
         </div>
 
-        <!-- Opportunity Charts Grid -->
+        <!-- Attack List & Campaign Operations Grid (Screenshot 5) -->
+        <div class="panel-card" style="margin-bottom:18px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="gauge"></i> Attack List & Operational Campaign Dashboard</span>
+            </div>
+            <div style="display:flex; gap:12px; font-size:11px;">
+              <span style="background:#eff6ff; color:#1e40af; font-weight:700; padding:3px 8px; border-radius:4px; border:1px solid #bfdbfe;" id="sc5-assigned-badge">0 Accounts Assigned</span>
+              <span style="background:#ecfdf5; color:#065f46; font-weight:700; padding:3px 8px; border-radius:4px; border:1px solid #a7f3d0;" id="sc5-converted-badge">0 Converted</span>
+            </div>
+          </div>
+
+          <!-- Gauges & Quarter Comparison Grid -->
+          <div style="display:grid; grid-template-columns: 240px 240px 1fr; gap:16px; padding:12px 6px;">
+            <!-- Gauge 1: Converted (Screenshot 5) -->
+            <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <div style="font-size:12px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Converted</div>
+              <div style="position:relative; width:130px; height:130px;">
+                <canvas id="chart-opp-gauge-conv"></canvas>
+                <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                  <span id="sc5-gauge-conv-val" style="font-size:16px; font-weight:800; color:#1e3a8a;">$0</span>
+                  <span style="font-size:10px; color:#64748b; font-weight:600;">Converted</span>
+                </div>
+              </div>
+              <div id="sc5-gauge-conv-pct" style="font-size:11px; font-weight:700; color:#059669; margin-top:6px;">0.0% Attained</div>
+            </div>
+
+            <!-- Gauge 2: Remaining (Screenshot 5) -->
+            <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <div style="font-size:12px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Remaining</div>
+              <div style="position:relative; width:130px; height:130px;">
+                <canvas id="chart-opp-gauge-rem"></canvas>
+                <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                  <span id="sc5-gauge-rem-val" style="font-size:16px; font-weight:800; color:#c2410c;">$0</span>
+                  <span style="font-size:10px; color:#64748b; font-weight:600;">Pending</span>
+                </div>
+              </div>
+              <div id="sc5-gauge-rem-count" style="font-size:11px; font-weight:700; color:#d97706; margin-top:6px;">0 Deals Open</div>
+            </div>
+
+            <!-- Quarter Comparison Bar Chart (Screenshot 5) -->
+            <div style="background:#ffffff; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px; display:flex; flex-direction:column;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:12px; font-weight:700; color:var(--nv-navy);"><i data-lucide="calendar" style="width:13px; display:inline;"></i> Quarter Opportunity Volume</span>
+                <span style="font-size:10px; color:var(--text-muted);">Quarterly Distribution</span>
+              </div>
+              <div style="flex:1; min-height:140px; position:relative;">
+                <canvas id="chart-opp-quarters"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: 3 Highlight Cards (Screenshot 5) + Priority Table -->
+          <div style="display:grid; grid-template-columns: 220px 1fr; gap:16px; padding:12px 6px; border-top:1px solid var(--border-color); margin-top:8px;">
+            <!-- Left: 3 Colored Value Blocks -->
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="interactive" onclick="openOppDrilldown('status', 'Open')" style="background:#2563eb; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Open opportunities">
+                <div id="sc5-card-open-rev" style="font-size:18px; font-weight:800;">$0</div>
+                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Total Open Revenue</div>
+              </div>
+              <div class="interactive" onclick="openOppDrilldown('status', 'In Progress')" style="background:#ea580c; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view In Progress / Contacted opportunities">
+                <div id="sc5-card-prog-rev" style="font-size:18px; font-weight:800;">$0</div>
+                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Contacted / In Progress</div>
+              </div>
+              <div class="interactive" onclick="openOppDrilldown('status', 'Won')" style="background:#16a34a; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Converted / Won opportunities">
+                <div id="sc5-card-won-rev" style="font-size:18px; font-weight:800;">$0</div>
+                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Converted / Confirmed</div>
+              </div>
+            </div>
+
+            <!-- Right: Priority Accounts Table (Screenshot 5) -->
+            <div style="border:1px solid var(--border-color); border-radius:8px; overflow:hidden;">
+              <div style="background:#f8fafc; padding:8px 12px; font-size:11px; font-weight:700; color:var(--nv-navy); border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+                <span>Priority Campaign Accounts (Top 6)</span>
+                <button class="btn btn-outline" onclick="switchSubTab('opportunity', 'table', document.querySelectorAll('#module-opportunity .sub-tab-btn')[1])" style="font-size:10px; padding:2px 8px;">View All &rarr;</button>
+              </div>
+              <div class="table-container" style="max-height:190px;">
+                <table class="grid-table" id="sc5-priority-table" style="font-size:11px;">
+                  <thead>
+                    <tr>
+                      <th>Tenant / Customer</th>
+                      <th>Revenue ($)</th>
+                      <th>End Date</th>
+                      <th>Quarter</th>
+                      <th>AM</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody><!-- Dynamic --></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Opportunity Charts Grid: Opportunities by Status + Team Leader -->
         <div class="grid-2">
           <div class="panel-card">
             <div class="panel-header">
-              <span class="panel-title"><i data-lucide="bar-chart-2"></i> Opportunities by Stage (Revenue & Count)</span>
+              <span class="panel-title"><i data-lucide="bar-chart-2"></i> Opportunities by Status (Revenue & Count)</span>
             </div>
             <div class="chart-box">
-              <canvas id="chart-opp-stages"></canvas>
+              <canvas id="chart-opp-statuses"></canvas>
             </div>
           </div>
 
@@ -1334,24 +1442,14 @@
                     <th>Team</th>
                     <th>Deals Count</th>
                     <th>Open ($)</th>
-                    <th>Committed ($)</th>
+                    <th>In Progress ($)</th>
+                    <th>Won ($)</th>
                     <th>Total Potential ($)</th>
                   </tr>
                 </thead>
-                <tbody><!-- Dynamic --></tbody>
+                <tbody><!-- Dynamic with drilldown --></tbody>
               </table>
             </div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="panel-card">
-            <div class="panel-header"><span class="panel-title"><i data-lucide="pie-chart"></i> Opportunity Value by Stage (% Breakdown)</span></div>
-            <div class="chart-box"><canvas id="chart-opp-stage-donut"></canvas></div>
-          </div>
-          <div class="panel-card">
-            <div class="panel-header"><span class="panel-title"><i data-lucide="layers"></i> Opportunity Pipeline by Solution Family</span></div>
-            <div class="chart-box"><canvas id="chart-opp-family-bar"></canvas></div>
           </div>
         </div>
       </div>
@@ -1753,14 +1851,34 @@
     </div>
   </div>
 
-  <!-- 2-TIER DRILLDOWN MODAL -->
+  <!-- DRILLDOWN MODAL (PIPELINE & OPPORTUNITY) -->
   <div class="modal-overlay" id="drilldown-modal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <span id="modal-drill-title" style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="search" style="width:14px; display:inline;"></i> Opportunity Drilldown</span>
-        <button onclick="closeDrilldownModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+    <div class="modal-box" style="max-width:980px; width:95%; max-height:88vh;">
+      <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <span id="modal-drill-title" style="font-size:15px; font-weight:800; color:var(--nv-navy); display:flex; align-items:center; gap:6px;">
+            <i data-lucide="layers" style="width:16px; color:var(--nv-blue-dark);"></i> Opportunity Drilldown
+          </span>
+          <div id="modal-drill-subtitle" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn btn-outline" onclick="exportDrilldownCsv()" style="font-size:11px; padding:4px 10px;">
+            <i data-lucide="download" style="width:12px;"></i> Export CSV
+          </button>
+          <button class="btn btn-primary" onclick="viewDrilldownInMainTable()" style="font-size:11px; padding:4px 10px;">
+            <i data-lucide="table" style="width:12px;"></i> Open in Full Table
+          </button>
+          <button onclick="closeDrilldownModal()" style="background:none; border:none; cursor:pointer; font-size:20px; color:#64748b; line-height:1;">&times;</button>
+        </div>
       </div>
-      <div class="modal-body" id="modal-drill-body"></div>
+      <div style="padding:8px 18px; background:#f8fafc; border-bottom:1px solid var(--border-color); display:flex; gap:10px; align-items:center;">
+        <div class="search-input-box" style="flex:1;">
+          <i data-lucide="search" style="width:13px; color:var(--text-muted);"></i>
+          <input type="text" id="drilldown-search-input" placeholder="Search within this drilldown..." oninput="onDrilldownSearch()">
+        </div>
+        <span id="drilldown-count-badge" style="font-size:11px; font-weight:700; color:var(--nv-blue-dark); background:#dbeafe; padding:4px 10px; border-radius:6px; white-space:nowrap;">0 Records</span>
+      </div>
+      <div class="modal-body" id="modal-drill-body" style="padding:16px; overflow-y:auto; max-height:calc(88vh - 150px);"></div>
     </div>
   </div>
 
@@ -2013,7 +2131,11 @@
 
     // Charts references
     let chPipeQuarterly, chPipeProdType, chPipeRevType, chPipeSolFam;
-    let chOppStages, chOppStageDonut, chOppFamBar;
+    let chOppStatuses, chOppQuarters, chOppGaugeConv, chOppGaugeRem;
+    let currentDrilldownItems = [];
+    let drilldownSearchQuery = '';
+    let currentDrilldownMeta = { type: 'all', title: 'Opportunities', count: 0, revenue: 0 };
+    let userCustomFilters = {};
 
     // Popover state
     let activePopover = { tracker: null, colKey: null, values: [] };
@@ -2137,11 +2259,14 @@
       const container = document.getElementById(menuId);
       if (!container) return;
 
-      // Preserve existing checked items if menu was already populated
+      const isCustomized = !!userCustomFilters[menuId];
+      const master = container.querySelector('.filter-select-all');
+      const isMasterAllChecked = master && master.checked && !master.indeterminate;
+
+      // Preserve existing checked items ONLY if user explicitly customized this menu and unselected some items
       const existingInputs = container.querySelectorAll('input[type="checkbox"]:not(.filter-select-all)');
-      const hasExisting = existingInputs.length > 0;
       const checkedSet = new Set();
-      if (hasExisting) {
+      if (isCustomized && !isMasterAllChecked) {
         existingInputs.forEach(cb => { if (cb.checked) checkedSet.add(cb.value); });
       }
 
@@ -2150,7 +2275,8 @@
         optionsHtml = '<div style="padding:6px; font-size:11px; color:#94a3b8;">No items loaded</div>';
       } else {
         items.forEach(item => {
-          const isChecked = hasExisting ? checkedSet.has(item.value) : true;
+          // Default to true (All Selected) unless user explicitly unselected items in this menu
+          const isChecked = (isCustomized && !isMasterAllChecked) ? checkedSet.has(item.value) : true;
           optionsHtml += `
             <label class="filter-option">
               <input type="checkbox" value="${item.value.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} onchange="onFilterItemChange('${menuId}')">
@@ -2160,7 +2286,7 @@
         });
 
         if (emptyOptionText) {
-          const isChecked = hasExisting ? checkedSet.has('') : true;
+          const isChecked = (isCustomized && !isMasterAllChecked) ? checkedSet.has('') : true;
           optionsHtml += `
             <label class="filter-option" style="background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:3px 6px; margin-top:2px;">
               <input type="checkbox" value="" ${isChecked ? 'checked' : ''} onchange="onFilterItemChange('${menuId}')">
@@ -2213,6 +2339,7 @@
     }
 
     function toggleDropdownSelectAll(menuId, isChecked) {
+      userCustomFilters[menuId] = true;
       const items = document.querySelectorAll(`#${menuId} input[type="checkbox"]:not(.filter-select-all)`);
       items.forEach(cb => {
         if (!cb.disabled) cb.checked = isChecked;
@@ -2222,6 +2349,7 @@
     }
 
     function setDropdownAll(menuId, selectAll) {
+      userCustomFilters[menuId] = true;
       const master = document.querySelector(`#${menuId} .filter-select-all`);
       if (master) {
         master.checked = selectAll;
@@ -2231,6 +2359,7 @@
     }
 
     function onFilterItemChange(menuId) {
+      userCustomFilters[menuId] = true;
       updateDropdownSelectAllState(menuId);
       applyGlobalFilters();
     }
@@ -2362,6 +2491,7 @@
     }
 
     function resetFilters() {
+      userCustomFilters = {};
       document.querySelectorAll('.filter-menu input[type="checkbox"]').forEach(c => {
         c.checked = true;
         c.indeterminate = false;
@@ -3030,7 +3160,7 @@
 
       const assignedOpps = campaignSubset.filter(i => i.am && i.am.trim() !== '' && i.am !== 'To Be Assigned');
       const unassignedOpps = campaignSubset.filter(i => !i.am || i.am.trim() === '' || i.am === 'To Be Assigned');
-      const promotedOpps = campaignSubset.filter(i => i.stage === 'Confirmed' || i.status === 'Won');
+      const promotedOpps = campaignSubset.filter(i => i.stage === 'Confirmed' || i.status === 'Won' || i.isPromoted);
 
       const assignedCount = assignedOpps.length;
       const unassignedCount = unassignedOpps.length;
@@ -3069,44 +3199,258 @@
         unassRevEl.innerText = formatMoney(unassRev) + ' Pending Assignment';
       }
 
-      // 2. Stage Distribution Bar Chart
-      const stages = { 'Open': 0, 'Committed at Risk': 0, 'Committed': 0, 'Confirmed': 0 };
-      const counts = { 'Open': 0, 'Committed at Risk': 0, 'Committed': 0, 'Confirmed': 0 };
-
-      filteredOpportunity.forEach(i => {
-        let st = i.stage || 'Open';
-        if (st.includes('Risk') || st.includes('risk')) st = 'Committed at Risk';
-        if (stages[st] !== undefined) {
-          stages[st] += (i.revenue || 0);
-          counts[st]++;
-        } else {
-          stages['Open'] += (i.revenue || 0);
-          counts['Open']++;
-        }
+      // 2. Operational Overview & Attack List Gauges (Screenshot 5)
+      const totalFilteredRev = filteredOpportunity.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const convertedFiltered = filteredOpportunity.filter(i => {
+        const s = String(i.status || i.stage || '').toLowerCase();
+        return s.includes('won') || s.includes('confirm') || i.isPromoted;
+      });
+      const progressFiltered = filteredOpportunity.filter(i => {
+        const s = String(i.status || i.stage || '').toLowerCase();
+        return s.includes('progress') || s.includes('contacted');
+      });
+      const openFiltered = filteredOpportunity.filter(i => {
+        const s = String(i.status || i.stage || '').toLowerCase();
+        return !s.includes('won') && !s.includes('confirm') && !s.includes('lost') && !i.isPromoted;
       });
 
-      const ctxStage = document.getElementById('chart-opp-stages');
-      if (ctxStage) {
-        if (chOppStages) chOppStages.destroy();
-        chOppStages = new Chart(ctxStage.getContext('2d'), {
-          type: 'bar',
+      const convertedRev = convertedFiltered.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const progressRev = progressFiltered.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const openRev = openFiltered.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+
+      // Top badges & highlight cards (Screenshot 5)
+      const sc5AssBadge = document.getElementById('sc5-assigned-badge');
+      if (sc5AssBadge) sc5AssBadge.innerText = `${filteredOpportunity.filter(i => i.am && i.am.trim() !== '' && i.am !== 'To Be Assigned').length.toLocaleString()} Accounts Assigned`;
+
+      const sc5ConvBadge = document.getElementById('sc5-converted-badge');
+      if (sc5ConvBadge) sc5ConvBadge.innerText = `${convertedFiltered.length.toLocaleString()} Converted`;
+
+      const sc5CardOpen = document.getElementById('sc5-card-open-rev');
+      if (sc5CardOpen) sc5CardOpen.innerText = formatMoney(openRev);
+
+      const sc5CardProg = document.getElementById('sc5-card-prog-rev');
+      if (sc5CardProg) sc5CardProg.innerText = formatMoney(progressRev);
+
+      const sc5CardWon = document.getElementById('sc5-card-won-rev');
+      if (sc5CardWon) sc5CardWon.innerText = formatMoney(convertedRev);
+
+      // Converted Doughnut Gauge
+      const ctxGaugeConv = document.getElementById('chart-opp-gauge-conv');
+      if (ctxGaugeConv) {
+        if (chOppGaugeConv) chOppGaugeConv.destroy();
+        const convPct = totalFilteredRev > 0 ? (convertedRev / totalFilteredRev) * 100 : 0;
+        const convValEl = document.getElementById('sc5-gauge-conv-val');
+        if (convValEl) convValEl.innerText = formatMoney(convertedRev);
+        const convPctEl = document.getElementById('sc5-gauge-conv-pct');
+        if (convPctEl) convPctEl.innerText = `${convPct.toFixed(1)}% Converted`;
+
+        chOppGaugeConv = new Chart(ctxGaugeConv.getContext('2d'), {
+          type: 'doughnut',
           data: {
-            labels: Object.keys(stages),
-            datasets: [{ label: 'Revenue ($)', data: Object.values(stages), backgroundColor: ['#94a3b8', '#FF8809', '#25aadd', '#10b981'], borderRadius: 4 }]
+            datasets: [{
+              data: [convertedRev, Math.max(0, totalFilteredRev - convertedRev)],
+              backgroundColor: ['#1e3a8a', '#e2e8f0'],
+              borderWidth: 0
+            }]
           },
           options: {
+            cutout: '76%',
             responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false }, datalabels: { display: false } }
+            plugins: { legend: { display: false }, tooltip: { enabled: false }, datalabels: { display: false } }
           }
         });
       }
 
-      // Opportunity Team Table
+      // Remaining Doughnut Gauge
+      const ctxGaugeRem = document.getElementById('chart-opp-gauge-rem');
+      if (ctxGaugeRem) {
+        if (chOppGaugeRem) chOppGaugeRem.destroy();
+        const remValEl = document.getElementById('sc5-gauge-rem-val');
+        if (remValEl) remValEl.innerText = formatMoney(openRev);
+        const remCountEl = document.getElementById('sc5-gauge-rem-count');
+        if (remCountEl) remCountEl.innerText = `${openFiltered.length.toLocaleString()} Deals Open`;
+
+        chOppGaugeRem = new Chart(ctxGaugeRem.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            datasets: [{
+              data: [openRev, Math.max(0, totalFilteredRev - openRev)],
+              backgroundColor: ['#ea580c', '#e2e8f0'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            cutout: '76%',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false }, datalabels: { display: false } }
+          }
+        });
+      }
+
+      // Quarter Comparison Bar Chart (Screenshot 5)
+      const ctxQuarters = document.getElementById('chart-opp-quarters');
+      if (ctxQuarters) {
+        if (chOppQuarters) chOppQuarters.destroy();
+        const qMap = {};
+        filteredOpportunity.forEach(i => {
+          const q = (i.fiscalQuarter || i.quarter || 'Other').trim();
+          qMap[q] = (qMap[q] || 0) + (parseFloat(i.revenue) || 0);
+        });
+        const qLabels = Object.keys(qMap).sort();
+        const qData = qLabels.map(q => qMap[q]);
+
+        chOppQuarters = new Chart(ctxQuarters.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: qLabels,
+            datasets: [{
+              label: 'Quarter Revenue ($)',
+              data: qData,
+              backgroundColor: '#2563eb',
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `Revenue: ${formatMoney(ctx.raw)}`
+                }
+              },
+              datalabels: { display: false }
+            },
+            scales: {
+              y: {
+                ticks: {
+                  callback: (v) => formatMoney(v)
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Priority Accounts Breakdown Table (Screenshot 5)
+      const sc5Tbody = document.querySelector('#sc5-priority-table tbody');
+      if (sc5Tbody) {
+        sc5Tbody.innerHTML = '';
+        const topAccounts = [...filteredOpportunity].sort((a,b) => (parseFloat(b.revenue)||0) - (parseFloat(a.revenue)||0)).slice(0, 6);
+        if (topAccounts.length === 0) {
+          sc5Tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:12px;">No matching accounts in current filter</td></tr>';
+        } else {
+          topAccounts.forEach(i => {
+            const tr = document.createElement('tr');
+            const cust = i.customer || i.tenantName || 'Customer';
+            const rev = parseFloat(i.revenue) || 0;
+            const endD = i.endDate || i.shipDate || '-';
+            const q = i.fiscalQuarter || i.quarter || '-';
+            const am = i.am || 'Unassigned';
+            const st = i.status || 'Open';
+            const isWon = (st.toLowerCase().includes('won') || st.toLowerCase().includes('confirm') || i.isPromoted);
+
+            let statusPill = `<span class="status-badge" style="background:#eff6ff; color:#1d4ed8; font-size:10px;">Open</span>`;
+            if (isWon) {
+              statusPill = `<span class="status-badge badge-confirmed" style="font-size:10px;">Won &#10003;</span>`;
+            } else if (st.toLowerCase().includes('progress')) {
+              statusPill = `<span class="status-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:10px;">In Progress</span>`;
+            } else if (st.toLowerCase().includes('lost')) {
+              statusPill = `<span class="status-badge" style="background:#f1f5f9; color:#64748b; font-size:10px;">Lost</span>`;
+            }
+
+            const actionBtn = isWon
+              ? `<span style="color:#059669; font-weight:700; font-size:10px;">Transferred</span>`
+              : `<button class="btn btn-outline" style="padding:2px 6px; font-size:10px; color:#059669; border-color:#86efac; font-weight:700;" onclick="openConfirmCreatioModal('${i.id}')">Confirm</button>`;
+
+            tr.innerHTML = `
+              <td><strong title="${escapeHtml(cust)}">${escapeHtml(cust.slice(0, 24))}${cust.length > 24 ? '...' : ''}</strong></td>
+              <td style="font-weight:700; color:var(--nv-navy);">${formatMoney(rev)}</td>
+              <td style="color:var(--text-muted); font-size:10px;">${escapeHtml(endD)}</td>
+              <td><span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:600;">${escapeHtml(q)}</span></td>
+              <td style="font-weight:600;">${escapeHtml(am)}</td>
+              <td>${statusPill}</td>
+              <td>${actionBtn}</td>
+            `;
+            sc5Tbody.appendChild(tr);
+          });
+        }
+      }
+
+      // 3. Status Distribution Bar Chart (Open, In Progress, Won, Lost)
+      const statusMap = {
+        'Open': { rev: 0, count: 0 },
+        'In Progress': { rev: 0, count: 0 },
+        'Won': { rev: 0, count: 0 },
+        'Lost': { rev: 0, count: 0 }
+      };
+
+      filteredOpportunity.forEach(i => {
+        const raw = String(i.status || i.stage || 'Open').toLowerCase().trim();
+        let cat = 'Open';
+        if (raw.includes('won') || raw.includes('confirm') || i.isPromoted) cat = 'Won';
+        else if (raw.includes('progress') || raw.includes('contacted')) cat = 'In Progress';
+        else if (raw.includes('lost')) cat = 'Lost';
+        else cat = 'Open';
+
+        const rev = parseFloat(i.revenue) || 0;
+        statusMap[cat].rev += rev;
+        statusMap[cat].count++;
+      });
+
+      const ctxStatuses = document.getElementById('chart-opp-statuses');
+      if (ctxStatuses) {
+        if (chOppStatuses) chOppStatuses.destroy();
+        const cats = ['Open', 'In Progress', 'Won', 'Lost'];
+        chOppStatuses = new Chart(ctxStatuses.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Open', 'In Progress', 'Won (Confirmed)', 'Lost'],
+            datasets: [{
+              label: 'Revenue ($)',
+              data: cats.map(c => statusMap[c].rev),
+              backgroundColor: ['#2563eb', '#ea580c', '#16a34a', '#94a3b8'],
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            onClick: (evt, elements) => {
+              if (elements && elements.length > 0) {
+                const idx = elements[0].index;
+                const clickedCat = cats[idx];
+                openOppDrilldown('status', clickedCat);
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const c = cats[ctx.dataIndex];
+                    return `Revenue: ${formatMoney(ctx.raw)} (${statusMap[c].count.toLocaleString()} Deals)`;
+                  }
+                }
+              },
+              datalabels: { display: false }
+            },
+            scales: {
+              y: {
+                ticks: {
+                  callback: (v) => formatMoney(v)
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 4. Opportunity Team Table with interactive drilldown
       const teamAgg = {
-        Eddie: { count: 0, open: 0, committed: 0, total: 0 },
-        Lily: { count: 0, open: 0, committed: 0, total: 0 },
-        Edwin: { count: 0, open: 0, committed: 0, total: 0 },
-        Others: { count: 0, open: 0, committed: 0, total: 0 }
+        Eddie: { count: 0, open: 0, inprogress: 0, won: 0, total: 0 },
+        Lily: { count: 0, open: 0, inprogress: 0, won: 0, total: 0 },
+        Edwin: { count: 0, open: 0, inprogress: 0, won: 0, total: 0 },
+        Others: { count: 0, open: 0, inprogress: 0, won: 0, total: 0 }
       };
 
       filteredOpportunity.forEach(i => {
@@ -3121,10 +3465,15 @@
           else t = 'Others';
         }
         teamAgg[t].count++;
-        const rev = i.revenue || 0;
-        const s = (i.stage || '').toLowerCase();
-        if (s === 'committed' || s === 'confirmed') teamAgg[t].committed += rev;
-        else teamAgg[t].open += rev;
+        const rev = parseFloat(i.revenue) || 0;
+        const s = String(i.status || i.stage || '').toLowerCase();
+        if (s.includes('won') || s.includes('confirm') || i.isPromoted) {
+          teamAgg[t].won += rev;
+        } else if (s.includes('progress') || s.includes('contacted')) {
+          teamAgg[t].inprogress += rev;
+        } else {
+          teamAgg[t].open += rev;
+        }
         teamAgg[t].total += rev;
       });
 
@@ -3134,55 +3483,25 @@
         ['Eddie', 'Lily', 'Edwin', 'Others'].forEach(team => {
           const a = teamAgg[team];
           const tr = document.createElement('tr');
+          tr.style.cursor = 'pointer';
+          tr.title = `Click to drill down into Team ${team} opportunities`;
+          tr.onclick = () => openOppDrilldown('team', team);
           tr.innerHTML = `
-            <td><strong style="color:var(--nv-navy);">${team}</strong></td>
-            <td>${a.count} Deals</td>
-            <td style="color:var(--text-muted); font-weight:600;">${formatMoney(a.open)}</td>
-            <td style="color:var(--nv-blue-dark); font-weight:600;">${formatMoney(a.committed)}</td>
+            <td>
+              <strong style="color:var(--nv-navy);">${team}</strong>
+              <i data-lucide="chevron-right" style="width:11px; display:inline; color:var(--nv-blue-cyan); margin-left:4px;"></i>
+            </td>
+            <td><strong>${a.count.toLocaleString()}</strong> Deals</td>
+            <td style="color:#2563eb; font-weight:600;">${formatMoney(a.open)}</td>
+            <td style="color:#ea580c; font-weight:600;">${formatMoney(a.inprogress)}</td>
+            <td style="color:#16a34a; font-weight:700;">${formatMoney(a.won)}</td>
             <td style="font-weight:800; color:var(--nv-navy);">${formatMoney(a.total)}</td>
           `;
           tbody.appendChild(tr);
         });
       }
-
-      // Donut: Stage Value %
-      const ctxDonut = document.getElementById('chart-opp-stage-donut');
-      if (ctxDonut) {
-        if (chOppStageDonut) chOppStageDonut.destroy();
-        chOppStageDonut = new Chart(ctxDonut.getContext('2d'), {
-          type: 'doughnut',
-          data: {
-            labels: Object.keys(stages),
-            datasets: [{ data: Object.values(stages), backgroundColor: ['#94a3b8', '#FF8809', '#25aadd', '#10b981'] }]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: {
-              legend: { position: 'bottom' },
-              datalabels: {
-                color: '#fff', font: { weight: 'bold', size: 10 },
-                formatter: (val, ctx) => {
-                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
-                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
-                }
-              }
-            }
-          }
-        });
-      }
-
-      // Bar: Solution Family
-      const fams = {};
-      filteredOpportunity.forEach(i => { const f = i.solutionFamily || 'Other'; fams[f] = (fams[f] || 0) + (i.revenue || 0); });
-      const ctxFam = document.getElementById('chart-opp-family-bar');
-      if (ctxFam) {
-        if (chOppFamBar) chOppFamBar.destroy();
-        chOppFamBar = new Chart(ctxFam.getContext('2d'), {
-          type: 'bar',
-          data: { labels: Object.keys(fams).slice(0, 5), datasets: [{ label: 'Revenue ($)', data: Object.values(fams).slice(0, 5), backgroundColor: '#25aadd', borderRadius: 4 }] },
-          options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { display: false } } }
-        });
-      }
+      lucide.createIcons();
+    }
     }
 
     /* INLINE EDITING ENGINE FOR BOTH TRACKERS */
@@ -3344,12 +3663,18 @@
       try {
         let result = null;
         if (window.location.protocol.startsWith('http')) {
-          const res = await fetch(`/api/opportunities/${encodeURIComponent(oppId)}/confirm`, {
+          const res = await fetch('/api/opportunities/confirm', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ creatioId, confirmedRevenue: confirmedRev, ss, remarks })
+            body: JSON.stringify({ id: oppId, creatioId, confirmedRevenue: confirmedRev, ss, remarks })
           });
-          result = await res.json();
+          const text = await res.text();
+          try {
+            result = JSON.parse(text);
+          } catch (parseErr) {
+            alert('Confirmation failed (HTTP ' + res.status + '): ' + text.slice(0, 150));
+            return;
+          }
           if (result.error) {
             alert('Confirmation failed: ' + result.error);
             return;
@@ -3369,7 +3694,7 @@
         }
 
         // Upsert to Pipeline in-memory
-        const pipeDeal = (result && result.pipelineDeal) ? result.pipelineDeal : {
+        const pipeDeal = (result && result.promoted && result.promoted.deal) ? result.promoted.deal : ((result && result.pipelineDeal) ? result.pipelineDeal : {
           status: 'Won',
           id: creatioId,
           displayId: creatioId,
@@ -4378,19 +4703,328 @@
       return '$' + val.toFixed(0);
     }
 
-    /* 2-TIER DRILLDOWN MODAL */
-    function showDrilldownModal(title, items) {
-      document.getElementById('modal-drill-title').innerText = title;
+    /* DRILLDOWN MODAL SYSTEM (PIPELINE & OPPORTUNITY) */
+    function openOppDrilldown(type, param) {
+      let title = 'Opportunity Drilldown';
+      let subtitle = 'Filtered opportunities';
+      let items = [];
+
+      const all = filteredOpportunity || [];
+
+      if (type === 'all') {
+        title = 'Total Opportunities';
+        subtitle = 'All qualified prospect opportunities matching current filters';
+        items = [...all];
+      } else if (type === 'revenue') {
+        title = 'Total Opportunity Revenue Breakdown';
+        subtitle = 'All opportunities sorted by highest pipeline revenue value';
+        items = [...all].sort((a, b) => (parseFloat(b.revenue) || 0) - (parseFloat(a.revenue) || 0));
+      } else if (type === 'seats') {
+        title = 'Total Tracked Seats Breakdown';
+        subtitle = 'Opportunities with license seats quantified';
+        items = all.filter(i => (parseFloat(i.seats) || 0) > 0)
+                   .sort((a, b) => (parseFloat(b.seats) || 0) - (parseFloat(a.seats) || 0));
+      } else if (type === 'copilot') {
+        title = 'Copilot Eligible Opportunities';
+        subtitle = 'Accounts identified for Microsoft 365 Copilot qualification';
+        items = all.filter(i => {
+          const c = String(i.copilotEligible || '').toLowerCase();
+          return c === 'yes' || c === 'true' || c === '1' || c === 'eligible';
+        });
+      } else if (type === 'team') {
+        const teamName = param || 'Others';
+        title = `Opportunity Pipeline: Team ${teamName}`;
+        subtitle = `Opportunities assigned to ${teamName} team`;
+        items = all.filter(i => {
+          let t = i.team;
+          if (!t || t === '0' || t === 0 || !String(t).trim()) {
+            t = getTeamForAM(i.am) || 'Others';
+          }
+          return t === teamName;
+        });
+      } else if (type === 'status') {
+        const st = param || 'Open';
+        title = `Opportunities by Status: ${st}`;
+        subtitle = `Deals currently in status '${st}'`;
+        items = all.filter(i => {
+          const s = (i.status || 'Open').toLowerCase();
+          const target = st.toLowerCase();
+          if (target.includes('won') || target.includes('confirmed')) {
+            return s.includes('won') || s.includes('confirmed') || i.stage === 'Confirmed';
+          }
+          if (target.includes('prog')) return s.includes('prog');
+          if (target.includes('lost')) return s.includes('lost');
+          if (target.includes('open')) return s === 'open' || s === 'prospect' || !i.status;
+          return s === target;
+        });
+      } else if (type === 'quarter') {
+        const q = param || '';
+        title = `Opportunities: Fiscal Quarter ${q}`;
+        subtitle = `Deals scheduled for ${q}`;
+        items = all.filter(i => (i.fiscalQuarter || '').trim() === q);
+      } else {
+        title = `Opportunities: ${type}`;
+        subtitle = `Matching ${param || ''}`;
+        items = [...all];
+      }
+
+      currentDrilldownMeta = { tracker: 'opportunity', type, param, title, subtitle };
+      currentDrilldownItems = items;
+      drilldownSearchQuery = '';
+
+      const searchInput = document.getElementById('drilldown-search-input');
+      if (searchInput) searchInput.value = '';
+
+      const titleEl = document.getElementById('modal-drill-title');
+      if (titleEl) {
+        titleEl.innerHTML = `<i data-lucide="layers" style="width:16px; color:var(--nv-blue-dark);"></i> ${title}`;
+      }
+      const subtitleEl = document.getElementById('modal-drill-subtitle');
+      if (subtitleEl) subtitleEl.innerText = subtitle;
+
+      renderDrilldownTable();
+      document.getElementById('drilldown-modal').classList.add('active');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function onDrilldownSearch() {
+      const inp = document.getElementById('drilldown-search-input');
+      drilldownSearchQuery = (inp ? inp.value : '').toLowerCase().trim();
+      renderDrilldownTable();
+    }
+
+    function renderDrilldownTable() {
       const body = document.getElementById('modal-drill-body');
+      if (!body) return;
+
+      let list = currentDrilldownItems || [];
+      if (drilldownSearchQuery) {
+        list = list.filter(i => {
+          const haystack = `${i.id || ''} ${i.tenantName || ''} ${i.customer || ''} ${i.am || ''} ${i.team || ''} ${i.oppName || ''} ${i.mainLineItem || ''} ${i.fiscalQuarter || ''} ${i.quarter || ''} ${i.status || ''} ${i.stage || ''} ${i.campaign || ''}`.toLowerCase();
+          return haystack.includes(drilldownSearchQuery);
+        });
+      }
+
+      const totalRev = list.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const totalGP = list.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
+      const totalSeats = list.reduce((s, i) => s + (parseFloat(i.seats) || 0), 0);
+
+      const countBadge = document.getElementById('drilldown-count-badge');
+      if (countBadge) {
+        countBadge.innerHTML = `<strong>${list.length.toLocaleString()}</strong> Records &bull; <strong>$${totalRev.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</strong>`;
+      }
+
+      const isOpportunity = currentDrilldownMeta.tracker === 'opportunity';
+
+      let html = `
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div class="panel-card" style="padding:10px;"><div class="kpi-label">Filtered Deals</div><div class="kpi-val" style="font-size:18px;">${list.length.toLocaleString()}</div></div>
+          <div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:18px; color:var(--nv-navy);">$${totalRev.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>
+          ${isOpportunity ? `<div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Seats</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">${totalSeats.toLocaleString()}</div></div>` : `<div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">$${totalGP.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>`}
+        </div>
+      `;
+
+      if (list.length === 0) {
+        html += `<div style="text-align:center; padding:30px; color:var(--text-muted); font-size:13px;"><i data-lucide="info" style="width:24px; margin-bottom:6px; display:inline-block;"></i><br>No matching records found in this drilldown.</div>`;
+        body.innerHTML = html;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (isOpportunity) {
+        html += `
+          <div class="table-container" style="max-height:calc(88vh - 240px); overflow-y:auto;">
+            <table class="grid-table" style="font-size:11px;">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Customer / Tenant</th>
+                  <th style="min-width:160px;">Main Line Item / Details</th>
+                  <th style="min-width:90px;">Owner (AM)</th>
+                  <th style="min-width:60px;">Team</th>
+                  <th style="min-width:65px;">Quarter</th>
+                  <th style="min-width:90px; text-align:right;">Revenue ($)</th>
+                  <th style="min-width:55px; text-align:right;">Seats</th>
+                  <th style="min-width:60px;">Copilot</th>
+                  <th style="min-width:85px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(i => {
+                  const s = i.status || 'Open';
+                  let badgeBg = '#f1f5f9';
+                  let badgeCol = '#475569';
+                  if (s === 'Won' || s === 'Confirmed' || i.stage === 'Confirmed') {
+                    badgeBg = '#dcfce7'; badgeCol = '#166534';
+                  } else if (s === 'In Progress') {
+                    badgeBg = '#ffedd5'; badgeCol = '#c2410c';
+                  } else if (s === 'Lost') {
+                    badgeBg = '#fee2e2'; badgeCol = '#991b1b';
+                  } else if (s === 'Open') {
+                    badgeBg = '#dbeafe'; badgeCol = '#1e40af';
+                  }
+                  const isCopilot = ['yes', 'true', '1', 'eligible'].includes(String(i.copilotEligible || '').toLowerCase());
+                  return `
+                    <tr>
+                      <td>
+                        <strong>${safeHtml(i.customer || i.tenantName || 'Unknown')}</strong>
+                        ${(i.tenantName && i.customer && i.tenantName !== i.customer) ? `<div style="font-size:10px; color:var(--text-muted);">${safeHtml(i.tenantName)}</div>` : ''}
+                      </td>
+                      <td>
+                        <span title="${safeHtml(i.oppName || i.mainLineItem || '')}">${safeHtml(i.mainLineItem || i.oppName || '-')}</span>
+                        ${i.campaign ? `<div style="font-size:9px; color:#1d4ed8;"><span style="background:#eff6ff; padding:1px 4px; border-radius:3px;">${safeHtml(i.campaign)}</span></div>` : ''}
+                      </td>
+                      <td><strong>${safeHtml(i.am || 'Unassigned')}</strong></td>
+                      <td><span style="font-weight:600; color:var(--nv-blue-dark);">${safeHtml(i.team || getTeamForAM(i.am) || '-')}</span></td>
+                      <td><span style="background:#f1f5f9; padding:2px 5px; border-radius:3px; font-weight:600;">${safeHtml(i.fiscalQuarter || '-')}</span></td>
+                      <td style="text-align:right; font-weight:700; color:var(--nv-navy);">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                      <td style="text-align:right;">${(i.seats !== undefined && i.seats !== null && i.seats !== '') ? Number(i.seats).toLocaleString() : '-'}</td>
+                      <td>${isCopilot ? '<span style="color:#16a34a; font-weight:700;">&#10003; Yes</span>' : '<span style="color:#94a3b8;">-</span>'}</td>
+                      <td>
+                        <span style="background:${badgeBg}; color:${badgeCol}; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap;">${safeHtml(s)}</span>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="table-container" style="max-height:calc(88vh - 240px); overflow-y:auto;">
+            <table class="grid-table" style="font-size:11px;">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Owner / AM</th>
+                  <th>Team</th>
+                  <th>Customer</th>
+                  <th>Opportunity Name</th>
+                  <th style="text-align:right;">Revenue ($)</th>
+                  <th style="text-align:right;">Gross Profit ($)</th>
+                  <th>Stage</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(i => `
+                  <tr>
+                    <td><strong>${safeHtml(i.displayId || i.id || '')}</strong></td>
+                    <td>${safeHtml(i.am || '')}</td>
+                    <td><strong style="color:var(--nv-blue-dark);">${safeHtml(i.team || '')}</strong></td>
+                    <td><strong>${safeHtml(i.customer || '')}</strong></td>
+                    <td>${safeHtml(i.oppName || '')}</td>
+                    <td style="text-align:right; font-weight:600;">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                    <td style="text-align:right; font-weight:700; color:var(--nv-blue-dark);">$${(parseFloat(i.profit) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                    <td><span class="status-badge badge-${(i.stage || 'open').toLowerCase().replace(/\s+/g, '-')}">${safeHtml(i.stage || '')}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      body.innerHTML = html;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function safeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function exportDrilldownCsv() {
+      const items = currentDrilldownItems || [];
+      if (!items.length) {
+        alert('No records available to export.');
+        return;
+      }
+
+      const isOpp = currentDrilldownMeta.tracker === 'opportunity';
+      let headers, rows;
+
+      if (isOpp) {
+        headers = ['ID', 'Campaign', 'Customer', 'Tenant Name', 'Owner (AM)', 'Team', 'Fiscal Quarter', 'Main Line Item', 'Revenue ($)', 'Seats', 'Copilot Eligible', 'Status', 'License End Date'];
+        rows = items.map(i => [
+          `"${(i.id || '').replace(/"/g, '""')}"`,
+          `"${(i.campaign || '').replace(/"/g, '""')}"`,
+          `"${(i.customer || '').replace(/"/g, '""')}"`,
+          `"${(i.tenantName || '').replace(/"/g, '""')}"`,
+          `"${(i.am || '').replace(/"/g, '""')}"`,
+          `"${(i.team || '').replace(/"/g, '""')}"`,
+          `"${(i.fiscalQuarter || '').replace(/"/g, '""')}"`,
+          `"${(i.mainLineItem || i.oppName || '').replace(/"/g, '""')}"`,
+          i.revenue || 0,
+          i.seats || '',
+          `"${(i.copilotEligible || '').replace(/"/g, '""')}"`,
+          `"${(i.status || 'Open').replace(/"/g, '""')}"`,
+          `"${(i.endDate || '').replace(/"/g, '""')}"`
+        ]);
+      } else {
+        headers = ['ID', 'Customer', 'Owner (AM)', 'Team', 'Opportunity Name', 'Revenue ($)', 'Gross Profit ($)', 'Margin %', 'Stage', 'Quarter', 'Ship Date'];
+        rows = items.map(i => [
+          `"${(i.displayId || i.id || '').replace(/"/g, '""')}"`,
+          `"${(i.customer || '').replace(/"/g, '""')}"`,
+          `"${(i.am || '').replace(/"/g, '""')}"`,
+          `"${(i.team || '').replace(/"/g, '""')}"`,
+          `"${(i.oppName || '').replace(/"/g, '""')}"`,
+          i.revenue || 0,
+          i.profit || 0,
+          i.marginPct || 0,
+          `"${(i.stage || '').replace(/"/g, '""')}"`,
+          `"${(i.quarter || '').replace(/"/g, '""')}"`,
+          `"${(i.shipDate || '').replace(/"/g, '""')}"`
+        ]);
+      }
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `Drilldown_${currentDrilldownMeta.type || 'export'}_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function viewDrilldownInMainTable() {
+      closeDrilldownModal();
+      if (currentDrilldownMeta.tracker === 'opportunity') {
+        switchTracker('opportunity');
+        const tbl = document.getElementById('opportunity-data-table') || document.getElementById('opportunity-table-body');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        switchTracker('pipeline');
+        const tbl = document.getElementById('pipeline-data-table') || document.getElementById('pipeline-table-body');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* 2-TIER DRILLDOWN MODAL FOR PIPELINE */
+    function showDrilldownModal(title, items) {
+      currentDrilldownMeta = { tracker: 'pipeline', type: 'pipeline', title, subtitle: `Detailed pipeline records (${(items || []).length} Deals)` };
+      currentDrilldownItems = items || [];
+      drilldownSearchQuery = '';
+
+      const searchInput = document.getElementById('drilldown-search-input');
+      if (searchInput) searchInput.value = '';
+
+      const titleEl = document.getElementById('modal-drill-title');
+      if (titleEl) {
+        titleEl.innerHTML = `<i data-lucide="layers" style="width:16px; color:var(--nv-blue-dark);"></i> ${title}`;
+      }
+      const subtitleEl = document.getElementById('modal-drill-subtitle');
+      if (subtitleEl) subtitleEl.innerText = `${(items || []).length} Deals`;
 
       const isTeam = title.startsWith('Team Leader:');
-      const totalRev = items.reduce((s, i) => s + (i.revenue || 0), 0);
-      const totalGP = items.reduce((s, i) => s + (i.profit || 0), 0);
-
       if (isTeam) {
         const teamName = title.replace('Team Leader:', '').trim();
         const amMap = {};
-        items.forEach(i => {
+        (items || []).forEach(i => {
           const am = i.am || 'Unassigned';
           if (!amMap[am]) amMap[am] = { deals: 0, rev: 0, profit: 0 };
           amMap[am].deals++;
@@ -4398,9 +5032,13 @@
           amMap[am].profit += (i.profit || 0);
         });
 
+        const totalRev = (items || []).reduce((s, i) => s + (i.revenue || 0), 0);
+        const totalGP = (items || []).reduce((s, i) => s + (i.profit || 0), 0);
+
+        const body = document.getElementById('modal-drill-body');
         body.innerHTML = `
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:14px;">
-            <div class="panel-card"><div class="kpi-label">Total Deals</div><div class="kpi-val" style="font-size:18px;">${items.length}</div></div>
+            <div class="panel-card"><div class="kpi-label">Total Deals</div><div class="kpi-val" style="font-size:18px;">${(items || []).length}</div></div>
             <div class="panel-card"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:18px;">${formatMoney(totalRev)}</div></div>
             <div class="panel-card"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">${formatMoney(totalGP)}</div></div>
           </div>
@@ -4418,7 +5056,7 @@
               <tbody>
                 ${Object.keys(amMap).map(am => `
                   <tr style="cursor:pointer;" onclick="showAMDrilldown('${teamName}', '${am.replace(/'/g, "\\'")}')">
-                    <td><strong>${am}</strong> <i data-lucide="chevron-right" style="width:11px; display:inline; color:var(--nv-blue-cyan);"></i></td>
+                    <td><strong>${safeHtml(am)}</strong> <i data-lucide="chevron-right" style="width:11px; display:inline; color:var(--nv-blue-cyan);"></i></td>
                     <td>${amMap[am].deals}</td>
                     <td style="font-weight:600;">$${amMap[am].rev.toLocaleString()}</td>
                     <td style="color:var(--nv-blue-dark); font-weight:700;">$${amMap[am].profit.toLocaleString()}</td>
@@ -4428,41 +5066,13 @@
             </table>
           </div>
         `;
+        document.getElementById('drilldown-modal').classList.add('active');
+        if (window.lucide) lucide.createIcons();
       } else {
-        body.innerHTML = `
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Detailed Opportunities (${items.length} Deals)</h4>
-          <div class="table-container">
-            <table class="grid-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Owner / AM</th>
-                  <th>Team</th>
-                  <th>Customer</th>
-                  <th>Opportunity Name</th>
-                  <th>Revenue ($)</th>
-                  <th>Profit ($)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${items.slice(0, 100).map(i => `
-                  <tr>
-                    <td><strong>${i.id}</strong></td>
-                    <td>${i.am}</td>
-                    <td><strong style="color:var(--nv-blue-dark);">${i.team}</strong></td>
-                    <td>${i.customer}</td>
-                    <td>${i.oppName}</td>
-                    <td style="font-weight:600;">$${(i.revenue || 0).toLocaleString()}</td>
-                    <td style="color:var(--nv-blue-dark); font-weight:700;">$${(i.profit || 0).toLocaleString()}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
+        renderDrilldownTable();
+        document.getElementById('drilldown-modal').classList.add('active');
+        if (window.lucide) lucide.createIcons();
       }
-      document.getElementById('drilldown-modal').classList.add('active');
-      lucide.createIcons();
     }
 
     function showAMDrilldown(teamName, amName) {
@@ -4490,11 +5100,11 @@
             <tbody>
               ${amItems.map(i => `
                 <tr>
-                  <td><strong>${i.id}</strong></td>
-                  <td>${i.shipDate}</td>
-                  <td><strong>${i.customer}</strong></td>
-                  <td>${i.oppName}</td>
-                  <td>${i.stage}</td>
+                  <td><strong>${safeHtml(i.id)}</strong></td>
+                  <td>${safeHtml(i.shipDate)}</td>
+                  <td><strong>${safeHtml(i.customer)}</strong></td>
+                  <td>${safeHtml(i.oppName)}</td>
+                  <td>${safeHtml(i.stage)}</td>
                   <td style="font-weight:600;">$${(i.revenue || 0).toLocaleString()}</td>
                   <td style="color:var(--nv-blue-dark); font-weight:700;">$${(i.profit || 0).toLocaleString()}</td>
                 </tr>
@@ -4503,7 +5113,7 @@
           </table>
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeDrilldownModal() {

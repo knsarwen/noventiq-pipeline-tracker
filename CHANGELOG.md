@@ -14,6 +14,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.4] - 2026-10-30
+
+### Added
+- **Screenshot 5 Operational Dashboard Integration:** Replaced legacy opportunity charts with an enterprise operational dashboard featuring Converted vs. Remaining target Doughnut Gauges, Quarter Opportunity Comparison Bar Chart, 3 Color Highlight Status Cards (Blue=Open, Orange=In Progress, Green=Won/Converted), Priority Campaign Accounts Breakdown Table, and Opportunities by Status Chart.
+- **Interactive Multi-Level Drilldowns:** Added interactive drilldown capabilities to all 4 Opportunity KPI Cards (`Total Opportunities`, `Total Opportunity Revenue`, `Total Tracked Seats`, `Copilot Eligible Opportunities`) and each row in `Opportunity Pipeline by Team Leader`. Includes live search, count badge, revenue/GP totals, CSV export, and main table navigation.
+- **Dynamic Status Chart Synchronization:** Updated the Opportunities by Status chart to accurately reflect Opportunity Tracker statuses (`Open`, `In Progress`, `Won (Confirmed)`, `Lost`), updating in real time when status is modified inline.
+
+### Fixed
+- **Filter Default Hydration:** Corrected filter dropdown logic so all global multi-select filters default to "All Selected" on initial page load and data hydration, resolving the issue where AM showed "10 selected" and Quarter showed "None".
+- **Creatio Pipeline Transfer Exception:** Fixed `TypeError: opp.remarksHistory.push is not a function` in `src/server/config/db.js` by introducing `safeRemarksArray` helper, and wrapped `/api/opportunities/confirm` with structured JSON error responses.
+
+---
+
 ## [0.5.3] - 2026-10-30
 
 ### Added
