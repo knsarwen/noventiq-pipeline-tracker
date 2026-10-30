@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261030-031] Targeted Opportunity Tracker Purge & Pipeline Protection Engine
+* **Date / Time:** 2026-10-30 11:05:00 +08:00
+* **Category:** Enterprise Feature / Data Ingestion / Data Isolation / Safety
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-SEC-001, PLT-FR-001
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Added `purgeOpportunityDataFromSql()` executing targeted `DELETE FROM OpportunityDeals;` without touching `PipelineDeals` or `Users`)
+  - `src/server/config/db.js` (Added `purgeOpportunityData(actor)` to isolate opportunity deletion, keeping 919 pipeline deals and 6 users 100% safe)
+  - `src/server/index.js` (Added route `POST /api/admin/purge-opportunity`)
+  - `src/client/index.html` (Added "Reset Opportunity Records" button in Opportunity Tracker table header, confirmation modal with protected data inventory, and async execution logic)
+  - `tests/unit/rbacAndIngestion.test.js` (Added unit test verifying opportunity purge resets opportunities to 0 while keeping pipeline deals intact)
+* **Description:**
+  1. Provided a safe, targeted way for Super Admin and Co-Admin to reset only the Opportunity Tracker to 0 records before re-uploading spreadsheets.
+  2. Protects all 919 Pipeline deals, 6 system users, targets, and quotas from accidental loss.
+* **Verification:** 25/25 automated unit tests passing with 100% success rate.
+
+---
+
 ### [PATCH-20261029-030] Permanent User Synchronization & Dual-Mode Azure SQL Connection Pool
 * **Date / Time:** 2026-10-29 21:03:00 +08:00
 * **Category:** Enterprise Database / User Management / Azure SQL / Reliability

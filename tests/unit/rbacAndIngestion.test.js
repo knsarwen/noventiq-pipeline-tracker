@@ -270,3 +270,26 @@ test('Team Categorization - 0 or Blank Team categorized as Others', () => {
   assert.equal(d5.team, 'Eddie');
   assert.equal(d6.team, 'Lily');
 });
+
+test('Targeted Purge - purgeOpportunityData clears opportunities while preserving Pipeline Deals and Users', async () => {
+  const superAdmin = db.getUserByEmail('admin@noventiq.com');
+  const viewer = db.getUserByEmail('viewer@noventiq.com');
+
+  // Seed 1 pipeline deal and 1 opportunity deal
+  db.ingestPipelineRecords([{ ID: 'APAC-KEEP-1', Status: 'Won', Team: 'Lily', AM: 'Lee Yvonne', Revenue: 5000 }], superAdmin);
+  db.ingestOpportunityRecords([{ Customer: 'Keep Corp', TenantName: 'Keep Corp', FiscalQuarter: 'FY27_Q1', Revenue: 10000 }], superAdmin);
+
+  assert.ok(db.getAllPipelineDeals().length > 0);
+  assert.ok(db.getAllOpportunities().length > 0);
+  const initialPipelineCount = db.getAllPipelineDeals().length;
+
+  // Viewer blocked
+  const viewerRes = await db.purgeOpportunityData(viewer);
+  assert.equal(viewerRes.code, 403);
+
+  // SuperAdmin executes targeted purge
+  const purgeRes = await db.purgeOpportunityData(superAdmin);
+  assert.equal(purgeRes.success, true);
+  assert.equal(db.getAllOpportunities().length, 0); // Opportunities reset to 0!
+  assert.equal(db.getAllPipelineDeals().length, initialPipelineCount); // Pipeline deals strictly preserved!
+});

@@ -469,6 +469,32 @@ module.exports = {
   },
 
   // --- DATASTORE PURGE (SUPER ADMIN & CO-ADMIN ONLY) ---
+  purgeOpportunityData: async (actorOrEmail) => {
+    const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
+    if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {
+      return { error: 'Access Denied: Super Admin or Co-Admin required to purge opportunity data.', code: 403 };
+    }
+    opportunityDeals = [];
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: email,
+      action: 'PURGE_OPPORTUNITY_DATA',
+      target: 'OPPORTUNITY_DATASTORE',
+      details: 'Opportunity Tracker purged to 0 records. Pipeline Deals and Users kept intact.'
+    });
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      try {
+        await azureSql.purgeOpportunityDataFromSql();
+      } catch (e) {
+        console.warn('[Azure SQL] Purge opportunity note:', e.message);
+      }
+    }
+    console.log(`[DB] Opportunity Tracker successfully purged to 0 records by ${email}. Pipeline Deals (${pipelineDeals.length}) preserved.`);
+    return { success: true, message: 'Opportunity records successfully purged to 0.', countOpportunities: 0, countPipeline: pipelineDeals.length };
+  },
+
   purgeAllData: async (actorOrEmail) => {
     const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
     if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {

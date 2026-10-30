@@ -305,11 +305,23 @@ app.post(['/api/admin/purge-all', '/api/system/purge-all-data', '/api/admin/clea
   if (req.currentUser && req.currentUser.role === 'Viewer') {
     return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot purge data.' });
   }
-  const result = db.purgeAllData(req.currentUser ? req.currentUser.email : 'admin@noventiq.com');
+  const result = await db.purgeAllData(req.currentUser ? req.currentUser.email : 'admin@noventiq.com');
   if (result.error) {
     return res.status(result.code || 403).json({ error: result.error });
   }
   res.json({ success: true, message: 'All datastores purged to zero-state.', result });
+});
+
+// 9b. Purge ONLY Opportunity Tracker to Zero-State API (Super Admin & Co-Admin Only)
+app.post(['/api/admin/purge-opportunity', '/api/opportunities/purge'], async (req, res) => {
+  if (req.currentUser && req.currentUser.role === 'Viewer') {
+    return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot purge data.' });
+  }
+  const result = await db.purgeOpportunityData(req.currentUser ? req.currentUser : 'admin@noventiq.com');
+  if (result.error) {
+    return res.status(result.code || 403).json({ error: result.error });
+  }
+  res.json({ success: true, message: 'Opportunity tracker successfully purged to 0 records.', result });
 });
 
 // 10. Forecast Targets API (Super Admin & Co-Admin Configurable)

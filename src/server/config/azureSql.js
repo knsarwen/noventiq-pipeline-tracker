@@ -334,6 +334,18 @@ async function bulkSaveOpportunityDealsToSql(opps) {
   }
 }
 
+async function purgeOpportunityDataFromSql() {
+  const p = await getPool();
+  if (!p) return;
+  try {
+    await p.request().query('DELETE FROM OpportunityDeals;');
+    console.log('[Azure SQL] Successfully purged OpportunityDeals.');
+  } catch (err) {
+    console.error('[Azure SQL] Error purging OpportunityDeals:', err.message);
+    throw err;
+  }
+}
+
 async function purgeAllDataFromSql() {
   const p = await getPool();
   if (!p) return;
@@ -414,5 +426,6 @@ module.exports = {
   bulkSaveOpportunityDealsToSql,
   syncUsersToSql,
   resetUsersInSql,
+  purgeOpportunityDataFromSql,
   purgeAllDataFromSql
 };

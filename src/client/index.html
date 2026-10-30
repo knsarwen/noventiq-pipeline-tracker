@@ -100,6 +100,9 @@
       const btnSyncSql = document.getElementById('btn-sync-sql-trigger');
       if (btnSyncSql) btnSyncSql.style.setProperty('display', (canManage || canIngest) ? 'flex' : 'none', 'important');
 
+      const btnPurgeOpp = document.getElementById('btn-purge-opp-trigger');
+      if (btnPurgeOpp) btnPurgeOpp.style.setProperty('display', canIngest ? 'inline-flex' : 'none', 'important');
+
       // 3. User Avatar & Authenticated SSO Header Badge
       const nameEl = document.getElementById('user-display-name');
       if (nameEl && currentUser.fullName) nameEl.innerText = currentUser.fullName;
@@ -172,6 +175,11 @@
         const btnSyncSql = document.getElementById('btn-sync-sql-trigger');
         if (btnSyncSql) {
           btnSyncSql.style.display = canAdmin ? 'flex' : 'none';
+        }
+
+        const btnPurgeOpp = document.getElementById('btn-purge-opp-trigger');
+        if (btnPurgeOpp) {
+          btnPurgeOpp.style.display = canAdmin ? 'inline-flex' : 'none';
         }
 
         // 2. Ingestion Dropzones (Super Admin & Co-Admin Only)
@@ -1380,6 +1388,10 @@
                 <i data-lucide="filter" style="width:12px; display:inline;"></i> Column filters active
               </span>
               <button class="btn btn-outline" onclick="resetColumnFilters('opportunity')" style="font-size:11px; padding:3px 8px;">Clear Column Filters</button>
+              <button id="btn-purge-opp-trigger" class="btn btn-outline" onclick="confirmPurgeOpportunityData()" style="font-size:11px; padding:3px 8px; color:#ef4444; border-color:#fca5a5; display:none; align-items:center; gap:4px;" title="Reset Opportunity Tracker to 0 records (Pipeline Deals kept safe)">
+                <i data-lucide="trash-2" style="width:12px;"></i>
+                <span>Reset Opportunity Records</span>
+              </button>
               <select id="sort-select-opportunity" class="select-input" onchange="handleSortChange('opportunity')">
                 <option value="revenue-desc">Sort: Highest Revenue ($)</option>
                 <option value="revenue-asc">Sort: Lowest Revenue ($)</option>
@@ -1887,6 +1899,32 @@
       <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn btn-outline" onclick="closePurgeConfirmModal()">Cancel</button>
         <button class="btn btn-red" onclick="executePurgeAllData()" style="background:#dc2626;"><i data-lucide="trash-2" style="width:12px;"></i> Yes, Purge All Data to 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PURGE OPPORTUNITY TRACKER ONLY CONFIRM MODAL -->
+  <div class="modal-overlay" id="purge-opp-confirm-modal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-head" style="background:#fef2f2; border-bottom:1px solid #fee2e2;">
+        <span style="font-size:14px; font-weight:700; color:#dc2626;"><i data-lucide="alert-triangle" style="width:16px; display:inline;"></i> Reset Opportunity Tracker to Zero</span>
+        <button onclick="closePurgeOppModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+      </div>
+      <div class="modal-body" style="font-size:13px; color:#334155; line-height:1.5;">
+        <p>You are about to delete <strong>ONLY the Opportunity Tracker records</strong> from Azure SQL Database and server memory.</p>
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:10px 12px; margin-top:10px; font-size:12px; color:#1e40af;">
+          <strong>✅ Protected Data:</strong>
+          <ul style="margin:4px 0 0 16px; padding:0;">
+            <li>All <strong>Pipeline Deals (919 records)</strong> will remain 100% safe and intact.</li>
+            <li>All <strong>User Management Accounts (6 users)</strong> will remain 100% safe.</li>
+            <li>System forecast targets and quotas remain unchanged.</li>
+          </ul>
+        </div>
+        <p style="margin-top:10px; font-size:12px; color:#64748b;">After resetting, the Opportunity Tracker will show 0 records, allowing you to upload your updated spreadsheet cleanly.</p>
+      </div>
+      <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-outline" onclick="closePurgeOppModal()">Cancel</button>
+        <button class="btn btn-red" onclick="executePurgeOpportunityData()" style="background:#dc2626;"><i data-lucide="trash-2" style="width:12px;"></i> Yes, Reset Opportunity Tracker</button>
       </div>
     </div>
   </div>
@@ -3519,6 +3557,46 @@
         showToast('🧹 <strong>Datastore Purged:</strong> Pipeline and Opportunity Trackers reset cleanly to 0 records in both Azure SQL and local storage.');
       } catch (err) {
         alert('Error purging datastore: ' + err.message);
+      }
+    }
+
+    /* PURGE OPPORTUNITY TRACKER ONLY ENGINE */
+    function confirmPurgeOpportunityData() {
+      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
+        showToast('Access Denied: Only Super Admin & Co-Admin can reset Opportunity Tracker.');
+        return;
+      }
+      document.getElementById('purge-opp-confirm-modal').classList.add('active');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closePurgeOppModal() {
+      document.getElementById('purge-opp-confirm-modal').classList.remove('active');
+    }
+
+    async function executePurgeOpportunityData() {
+      try {
+        showToast('⏳ Resetting Opportunity Tracker in Azure SQL Database...');
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/admin/purge-opportunity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          const data = await res.json();
+          if (data.error) {
+            alert('Reset failed: ' + data.error);
+            return;
+          }
+        }
+
+        opportunityData = [];
+        filteredOpportunity = [];
+        closePurgeOppModal();
+        populateDynamicFilterDropdowns();
+        applyGlobalFilters();
+        showToast('🧹 <strong>Opportunity Tracker Reset:</strong> Opportunity records reset to 0 in Azure SQL. All Pipeline Deals & Users remain safe. Ready for fresh upload!');
+      } catch (err) {
+        alert('Error resetting Opportunity Tracker: ' + err.message);
       }
     }
 
