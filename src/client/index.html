@@ -1075,6 +1075,10 @@
                 <i data-lucide="filter" style="width:12px; display:inline;"></i> Column filters active
               </span>
               <button class="btn btn-outline" onclick="resetColumnFilters('pipeline')" style="font-size:11px; padding:3px 8px;">Clear Column Filters</button>
+              <button class="btn btn-outline admin-only" onclick="confirmPurgePipelineGeneral()" style="font-size:11px; padding:3px 8px; color:#ef4444; border-color:#fca5a5;" title="Clean only pipeline deals with campaign 'General'. Other pipeline campaigns and all Opportunity Tracker deals remain safe.">
+                <i data-lucide="trash-2" style="width:12px; display:inline;"></i>
+                <span>Clean 'General' Pipeline Deals</span>
+              </button>
               <select id="sort-select-pipeline" class="select-input" onchange="handleSortChange('pipeline')">
                 <option value="profit-desc">Sort: Highest Gross Profit ($)</option>
                 <option value="revenue-desc">Sort: Highest Revenue ($)</option>
@@ -4098,6 +4102,39 @@
         showToast('🎯 <strong>Forecast Targets Updated:</strong> Quotas and quarterly targets successfully saved and applied.');
       } catch (err) {
         alert('Error saving targets: ' + err.message);
+      }
+    }
+
+    /* PURGE PIPELINE GENERAL CAMPAIGN ONLY ENGINE */
+    async function confirmPurgePipelineGeneral() {
+      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
+        alert("Access Denied: Only Super Admin & Co-Admin can clean pipeline deals.");
+        return;
+      }
+      if (!confirm("⚠️ CONFIRM PIPELINE TARGETED CLEANUP:\n\nAre you sure you want to clean ONLY the Pipeline Tracker deals attached to campaign 'General'?\n\n• Exactly all deals with campaign 'General' will be removed.\n• All other pipeline campaigns (e.g. converted deals) remain safe.\n• ALL Opportunity Tracker deals (5,200+ deals) remain 100% UNTOUCHED.\n\nProceed?")) {
+        return;
+      }
+      showToast("⏳ Cleaning 'General' pipeline deals... Please wait.");
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/admin/purge-pipeline-general', { method: 'POST' });
+          const data = await res.json();
+          if (data.error) {
+            alert('Purge error: ' + data.error);
+            return;
+          }
+          showToast(`✅ <strong>Pipeline Cleaned:</strong> ${data.result.deletedCount} 'General' deals cleaned. Remaining pipeline: ${data.result.remainingPipeline}. Opportunity Tracker untouched (${data.result.preservedOpportunities} deals safe)!`);
+        } else {
+          const beforeCount = pipelineData.length;
+          pipelineData = pipelineData.filter(d => String(d.campaign || 'General').trim().toLowerCase() !== 'general');
+          const deleted = beforeCount - pipelineData.length;
+          showToast(`✅ Cleaned ${deleted} 'General' pipeline deals locally. Opportunity Tracker safe!`);
+        }
+        pipelineData = pipelineData.filter(d => String(d.campaign || 'General').trim().toLowerCase() !== 'general');
+        populateDynamicFilterDropdowns();
+        applyGlobalFilters();
+      } catch (err) {
+        alert('Network error cleaning General pipeline deals: ' + err.message);
       }
     }
 

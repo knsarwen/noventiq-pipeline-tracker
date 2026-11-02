@@ -682,3 +682,26 @@ All architectural, code, schema, and configuration updates are systematically re
   - Automated unit test suite executed (`npm test`): **43/43 tests passing** across 9 test suites.
   - Full syntax and script guards verified.
 * **Status:** ✅ Completed & Verified.
+
+
+---
+
+### [PATCH-20261102-037] Targeted Cleanup of 'General' Campaign Pipeline Deals
+* **Date / Time:** 2026-11-02 12:08:00 +08:00
+* **Category:** Data Governance / Targeted Cleanup / Datastore Isolation
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-SEC-001, PLT-FR-001
+* **Changed Files:**
+  - `database/pipeline_store.json` (Executed targeted purge of 919 pipeline deals with campaign 'General', strictly preserving all 5,239 opportunity deals and 6 corporate users)
+  - `src/server/config/azureSql.js` (Added `purgePipelineGeneralCampaignFromSql()` to delete only `PipelineDeals` where `campaign = 'General'`)
+  - `src/server/config/db.js` (Added `purgePipelineGeneralCampaign(actor)` with RBAC validation and audit log recording)
+  - `src/server/index.js` (Added endpoint `POST /api/admin/purge-pipeline-general`)
+  - `src/client/index.html` (Added "Clean 'General' Pipeline Deals" button and async confirmation handler in Pipeline Tracker table header)
+  - `tests/unit/targetedPipelinePurge.test.js` (Added automated test suite verifying targeted deletion of General deals while preserving non-General pipeline deals, all 5,239 opportunities, and enforcing RBAC)
+* **Description & Rationale:**
+  - Executed a safe, isolated purge of all 919 Pipeline Tracker deals attached to campaign `'General'`.
+  - Non-General pipeline deals (e.g. converted deals) remain safe.
+  - Zero modifications to the Opportunity Tracker: all 5,239 deals and 6 corporate users remain 100% intact.
+  - Created safety backup at `database/backups/pipeline_store_pre_general_purge_2026-11-02T04-06-16-303Z.json`.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **46/46 tests passing** across 10 test suites.
+* **Status:** ✅ Completed & Verified.

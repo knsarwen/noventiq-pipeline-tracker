@@ -519,6 +519,48 @@ module.exports = {
   },
 
   // --- DATASTORE PURGE (SUPER ADMIN & CO-ADMIN ONLY) ---
+  purgePipelineGeneralCampaign: async (actorOrEmail) => {
+    const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
+    if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {
+      return { error: 'Access Denied: Super Admin or Co-Admin required to purge pipeline records.', code: 403 };
+    }
+    const initialPipeCount = pipelineDeals.length;
+    
+    // Filter out ONLY deals where campaign is 'General' or blank/null
+    pipelineDeals = pipelineDeals.filter(d => {
+      const camp = String(d.campaign || 'General').trim().toLowerCase();
+      return camp !== 'general';
+    });
+
+    const deletedCount = initialPipeCount - pipelineDeals.length;
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: email,
+      action: 'PURGE_PIPELINE_GENERAL_CAMPAIGN',
+      target: 'PIPELINE_DATASTORE',
+      details: `Purged ${deletedCount} pipeline deals associated with campaign 'General'. Preserved ${pipelineDeals.length} pipeline deals of other campaigns, and strictly preserved all ${opportunityDeals.length} opportunities.`
+    });
+
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      try {
+        await azureSql.purgePipelineGeneralCampaignFromSql();
+      } catch (e) {
+        console.warn('[Azure SQL] Purge pipeline general campaign note:', e.message);
+      }
+    }
+
+    console.log(`[DB] Cleaned ${deletedCount} General pipeline deals by ${email}. Remaining pipeline deals: ${pipelineDeals.length}. Opportunities strictly preserved: ${opportunityDeals.length}.`);
+    return {
+      success: true,
+      message: `Successfully cleaned ${deletedCount} pipeline deals under campaign 'General'.`,
+      deletedCount,
+      remainingPipeline: pipelineDeals.length,
+      preservedOpportunities: opportunityDeals.length
+    };
+  },
+
   purgeOpportunityData: async (actorOrEmail) => {
     const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
     if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {

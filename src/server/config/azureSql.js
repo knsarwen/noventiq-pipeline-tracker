@@ -370,6 +370,23 @@ async function bulkSaveOpportunityDealsToSql(opps) {
   }
 }
 
+async function purgePipelineGeneralCampaignFromSql() {
+  const p = await getPool();
+  if (!p) return 0;
+  try {
+    const res = await p.request().query(`
+      DELETE FROM PipelineDeals
+      WHERE LOWER(TRIM(ISNULL(campaign, 'General'))) = 'general';
+    `);
+    const count = res.rowsAffected ? res.rowsAffected[0] : 0;
+    console.log(`[Azure SQL] Successfully purged ${count} Pipeline deals with campaign 'General'.`);
+    return count;
+  } catch (err) {
+    console.error('[Azure SQL] Error purging General pipeline deals:', err.message);
+    throw err;
+  }
+}
+
 async function purgeOpportunityDataFromSql() {
   const p = await getPool();
   if (!p) return;
@@ -496,6 +513,7 @@ module.exports = {
   syncUsersToSql,
   resetUsersInSql,
   purgeOpportunityDataFromSql,
+  purgePipelineGeneralCampaignFromSql,
   purgeAllDataFromSql,
   recoverAuditLogUpdates
 };

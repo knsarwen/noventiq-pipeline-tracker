@@ -14,6 +14,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.7] - 2026-11-02
+
+### Changed
+- **Targeted Pipeline 'General' Campaign Purge:** Cleaned all 919 Pipeline Tracker deals attached to campaign `'General'`, while strictly preserving all 5,239 Opportunity Tracker deals, 6 corporate users, and non-General pipeline deals.
+- **Dedicated General Purge Controls:** Added `purgePipelineGeneralCampaignFromSql()`, `db.purgePipelineGeneralCampaign()`, `POST /api/admin/purge-pipeline-general`, and an in-table cleanup button in Pipeline Tracker.
+
+---
+
 ## [0.5.6] - 2026-11-02
 
 ### Added

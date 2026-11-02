@@ -337,6 +337,18 @@ app.post(['/api/admin/purge-opportunity', '/api/opportunities/purge'], async (re
   res.json({ success: true, message: 'Opportunity tracker successfully purged to 0 records.', result });
 });
 
+// 9c. Purge ONLY Pipeline Tracker deals under campaign 'General' (Super Admin & Co-Admin Only)
+app.post(['/api/admin/purge-pipeline-general', '/api/pipeline/purge-general'], async (req, res) => {
+  if (req.currentUser && req.currentUser.role === 'Viewer') {
+    return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot purge data.' });
+  }
+  const result = await db.purgePipelineGeneralCampaign(req.currentUser ? req.currentUser : 'admin@noventiq.com');
+  if (result.error) {
+    return res.status(result.code || 403).json({ error: result.error });
+  }
+  res.json({ success: true, message: 'Pipeline deals with campaign General successfully purged.', result });
+});
+
 // 10. Forecast Targets API (Super Admin & Co-Admin Configurable)
 app.get('/api/system/targets', (req, res) => {
   res.json({ success: true, targets: db.getTargets() });
