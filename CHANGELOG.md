@@ -14,6 +14,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.6] - 2026-11-02
+
+### Added
+- **Remarks & Status Normalization System:** Safely parses JSON-stringified `remarksHistory` and aligns `remarks` across Azure SQL Database, local storage, and client UI.
+- **Startup SQL Synchronization:** Guarantees that upon App Service startup or deployment, any deal updates in Azure SQL are immediately synchronized before serving web requests.
+- **On-Demand Azure SQL Pull & Recovery:** Added "Sync from DB" and "Recover Remarks" action buttons in the admin navigation bar to pull fresh data from Azure SQL and replay historical AuditLogs on demand.
+- **Won Status Persistence Fix:** Fixed inline status change for "Won" to immediately persist changes to the backend datastore before prompting the Creatio confirmation modal.
+
+---
+
 ## [0.5.5] - 2026-11-02
 
 ### Added

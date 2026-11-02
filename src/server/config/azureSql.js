@@ -18,8 +18,12 @@ const connectionString = process.env.AZURE_SQL_CONNECTIONSTRING ||
 let pool = null;
 let isConnected = false;
 
+function isTestMode() {
+  return process.env.NODE_ENV === 'test' || process.argv.some(arg => String(arg).includes('test'));
+}
+
 async function getPool() {
-  if (process.env.NODE_ENV === 'test' && !process.env.TEST_ENABLE_AZURE_SQL) return null;
+  if (isTestMode() && !process.env.TEST_ENABLE_AZURE_SQL) return null;
   if (pool && isConnected) return pool;
 
   const candidates = [
@@ -176,6 +180,36 @@ async function initSchema(p) {
   }
 }
 
+function normalizeDealRecord(row) {
+  if (!row) return row;
+  const d = { ...row };
+  if (typeof d.remarksHistory === 'string') {
+    try {
+      d.remarksHistory = JSON.parse(d.remarksHistory);
+    } catch (e) {
+      d.remarksHistory = [];
+    }
+  }
+  if (!Array.isArray(d.remarksHistory)) {
+    d.remarksHistory = [];
+  }
+  if ((!d.remarks || !String(d.remarks).trim()) && d.remarksHistory.length > 0) {
+    const last = d.remarksHistory[d.remarksHistory.length - 1];
+    d.remarks = (last && last.text) ? last.text : '';
+  }
+  if (d.remarks && String(d.remarks).trim() && d.remarksHistory.length === 0) {
+    d.remarksHistory = [{
+      timestamp: d.updatedAt ? new Date(d.updatedAt).toISOString() : new Date().toISOString(),
+      author: 'User',
+      text: String(d.remarks).trim()
+    }];
+  }
+  if (d.isPromoted !== undefined) {
+    d.isPromoted = Boolean(d.isPromoted);
+  }
+  return d;
+}
+
 async function loadDataFromSql() {
   const p = await getPool();
   if (!p) return null;
@@ -185,11 +219,13 @@ async function loadDataFromSql() {
       p.request().query('SELECT * FROM OpportunityDeals ORDER BY updatedAt DESC'),
       p.request().query('SELECT * FROM Users ORDER BY createdAt ASC')
     ]);
+    const pipeList = (pipeRes.recordset || []).map(normalizeDealRecord);
+    const oppList = (oppRes.recordset || []).map(normalizeDealRecord);
     return {
-      pipeline: pipeRes.recordset || [],
-      pipelineDeals: pipeRes.recordset || [],
-      opportunities: oppRes.recordset || [],
-      opportunityDeals: oppRes.recordset || [],
+      pipeline: pipeList,
+      pipelineDeals: pipeList,
+      opportunities: oppList,
+      opportunityDeals: oppList,
       users: userRes.recordset || []
     };
   } catch (err) {
@@ -413,19 +449,53 @@ async function syncUsersToSql(userList) {
   }
 }
 
+async function recoverAuditLogUpdates() {
+  const p = await getPool();
+  if (!p) return [];
+  try {
+    const res = await p.request().query(`
+      SELECT auditId, entityType, entityId, action, oldValues, newValues, changedBy, timestamp
+      FROM AuditLogs
+      ORDER BY auditId ASC
+    `);
+    const logs = res.recordset || [];
+    return logs.map(l => {
+      let parsedOld = null;
+      let parsedNew = null;
+      try { parsedOld = typeof l.oldValues === 'string' ? JSON.parse(l.oldValues) : l.oldValues; } catch (e) {}
+      try { parsedNew = typeof l.newValues === 'string' ? JSON.parse(l.newValues) : l.newValues; } catch (e) {}
+      return {
+        auditId: l.auditId,
+        entityType: l.entityType,
+        entityId: l.entityId,
+        action: l.action,
+        oldValues: parsedOld,
+        newValues: parsedNew,
+        changedBy: l.changedBy,
+        timestamp: l.timestamp
+      };
+    });
+  } catch (err) {
+    console.error('[Azure SQL] Failed to query AuditLogs for recovery:', err.message);
+    return [];
+  }
+}
+
 module.exports = {
   isAzureSqlConfigured: () => {
-    if (process.env.NODE_ENV === 'test' && !process.env.TEST_ENABLE_AZURE_SQL) return false;
+    if (isTestMode() && !process.env.TEST_ENABLE_AZURE_SQL) return false;
     return Boolean(connectionString);
   },
   getPool,
   closePool,
   initSchema,
+  normalizeDealRecord,
   loadDataFromSql,
   bulkSavePipelineDealsToSql,
   bulkSaveOpportunityDealsToSql,
   syncUsersToSql,
   resetUsersInSql,
   purgeOpportunityDataFromSql,
-  purgeAllDataFromSql
+  purgeAllDataFromSql,
+  recoverAuditLogUpdates
 };

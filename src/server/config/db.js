@@ -395,6 +395,25 @@ module.exports = {
     const oldValues = { ...deal };
     Object.assign(deal, updates);
 
+    // If remarks was updated, synchronize remarksHistory timeline
+    if (updates.remarks !== undefined) {
+      deal.remarks = String(updates.remarks || '').trim();
+      deal.remarksHistory = safeRemarksArray(deal.remarksHistory, currentUser.fullName || 'User');
+      if (deal.remarks) {
+        const alreadyHas = deal.remarksHistory.some(r => r.text === deal.remarks);
+        if (!alreadyHas) {
+          deal.remarksHistory.push({
+            timestamp: new Date().toISOString(),
+            author: currentUser.fullName || 'User',
+            authorEmail: currentUser.email,
+            role: currentUser.role,
+            text: deal.remarks
+          });
+        }
+      }
+    }
+    deal.updatedAt = new Date().toISOString();
+
     // Auto-recalculate profit/margin if financial fields changed
     if (updates.revenue !== undefined || updates.cost !== undefined) {
       const rev = parseFloat(deal.revenue) || 0;
@@ -454,6 +473,25 @@ module.exports = {
 
     const oldValues = { ...opp };
     Object.assign(opp, updates);
+
+    // If remarks was updated, synchronize remarksHistory timeline
+    if (updates.remarks !== undefined) {
+      opp.remarks = String(updates.remarks || '').trim();
+      opp.remarksHistory = safeRemarksArray(opp.remarksHistory, currentUser.fullName || 'User');
+      if (opp.remarks) {
+        const alreadyHas = opp.remarksHistory.some(r => r.text === opp.remarks);
+        if (!alreadyHas) {
+          opp.remarksHistory.push({
+            timestamp: new Date().toISOString(),
+            author: currentUser.fullName || 'User',
+            authorEmail: currentUser.email,
+            role: currentUser.role,
+            text: opp.remarks
+          });
+        }
+      }
+    }
+    opp.updatedAt = new Date().toISOString();
 
     if (updates.revenue !== undefined || updates.cost !== undefined) {
       const rev = parseFloat(opp.revenue) || 0;
@@ -971,13 +1009,74 @@ module.exports = {
   },
 
   syncFromSqlData: (sqlData) => {
-    if (!sqlData) return;
+    if (!sqlData) return { pipelineCount: pipelineDeals.length, opportunityCount: opportunityDeals.length };
+
+    // 1. Process pipeline deals with ID-based smart merge and remarks normalization
     if (Array.isArray(sqlData.pipelineDeals) && sqlData.pipelineDeals.length > 0) {
-      pipelineDeals = sqlData.pipelineDeals;
+      if (pipelineDeals.length === 0) {
+        pipelineDeals = sqlData.pipelineDeals.map(d => ({
+          ...d,
+          remarksHistory: safeRemarksArray(d.remarksHistory, 'User')
+        }));
+      } else {
+        const pipeMap = new Map();
+        pipelineDeals.forEach(d => pipeMap.set(String(d.id || d.displayId).trim(), d));
+        sqlData.pipelineDeals.forEach(sqlD => {
+          const id = String(sqlD.id || sqlD.displayId).trim();
+          const normHist = safeRemarksArray(sqlD.remarksHistory, 'User');
+          const existing = pipeMap.get(id);
+          if (existing) {
+            if (sqlD.status) existing.status = sqlD.status;
+            if (sqlD.stage) existing.stage = sqlD.stage;
+            if (sqlD.remarks) existing.remarks = sqlD.remarks;
+            if (normHist.length > 0) {
+              existing.remarksHistory = normHist;
+              if (!existing.remarks) existing.remarks = normHist[normHist.length - 1].text;
+            }
+            if (sqlD.updatedAt) existing.updatedAt = sqlD.updatedAt;
+            if (sqlD.promotedFromOppId) existing.promotedFromOppId = sqlD.promotedFromOppId;
+          } else {
+            pipeMap.set(id, { ...sqlD, remarksHistory: normHist });
+          }
+        });
+        pipelineDeals = Array.from(pipeMap.values());
+      }
     }
+
+    // 2. Process opportunity deals with ID-based smart merge and remarks normalization
     if (Array.isArray(sqlData.opportunityDeals) && sqlData.opportunityDeals.length > 0) {
-      opportunityDeals = sqlData.opportunityDeals;
+      if (opportunityDeals.length === 0) {
+        opportunityDeals = sqlData.opportunityDeals.map(o => ({
+          ...o,
+          remarksHistory: safeRemarksArray(o.remarksHistory, 'User')
+        }));
+      } else {
+        const oppMap = new Map();
+        opportunityDeals.forEach(o => oppMap.set(String(o.id).trim(), o));
+        sqlData.opportunityDeals.forEach(sqlO => {
+          const id = String(sqlO.id).trim();
+          const normHist = safeRemarksArray(sqlO.remarksHistory, 'User');
+          const existing = oppMap.get(id);
+          if (existing) {
+            if (sqlO.status) existing.status = sqlO.status;
+            if (sqlO.stage) existing.stage = sqlO.stage;
+            if (sqlO.remarks) existing.remarks = sqlO.remarks;
+            if (normHist.length > 0) {
+              existing.remarksHistory = normHist;
+              if (!existing.remarks) existing.remarks = normHist[normHist.length - 1].text;
+            }
+            if (sqlO.updatedAt) existing.updatedAt = sqlO.updatedAt;
+            if (sqlO.creatioId) existing.creatioId = sqlO.creatioId;
+            if (sqlO.isPromoted !== undefined) existing.isPromoted = Boolean(sqlO.isPromoted);
+          } else {
+            oppMap.set(id, { ...sqlO, remarksHistory: normHist });
+          }
+        });
+        opportunityDeals = Array.from(oppMap.values());
+      }
     }
+
+    // 3. Process users (always preserving Sarwen Kumar Naidu as SuperAdmin)
     if (Array.isArray(sqlData.users) && sqlData.users.length > 0) {
       const userMap = new Map();
       users.forEach(u => userMap.set(u.email.toLowerCase(), u));
@@ -986,7 +1085,57 @@ module.exports = {
       if (owner) { owner.role = 'SuperAdmin'; owner.isActive = 1; }
       users = Array.from(userMap.values());
     }
+
     saveData();
+    return {
+      pipelineCount: pipelineDeals.length,
+      opportunityCount: opportunityDeals.length,
+      userCount: users.length
+    };
+  },
+
+  recoverFromAuditLogs: (logs) => {
+    if (!Array.isArray(logs) || logs.length === 0) return { recoveredCount: 0 };
+    let recoveredCount = 0;
+    logs.forEach(l => {
+      const entityId = String(l.entityId || '').trim();
+      const newVals = l.newValues;
+      if (!entityId || !newVals || typeof newVals !== 'object') return;
+
+      if (l.entityType === 'Opportunity' || l.entityType === 'opportunity') {
+        const opp = opportunityDeals.find(o => o.id === entityId);
+        if (opp) {
+          let modified = false;
+          if (newVals.status && opp.status !== newVals.status) { opp.status = newVals.status; modified = true; }
+          if (newVals.stage && opp.stage !== newVals.stage) { opp.stage = newVals.stage; modified = true; }
+          if (newVals.remarks && opp.remarks !== newVals.remarks) { opp.remarks = newVals.remarks; modified = true; }
+          if (newVals.creatioId && opp.creatioId !== newVals.creatioId) { opp.creatioId = newVals.creatioId; modified = true; }
+          if (newVals.remarksHistory) {
+            const hist = safeRemarksArray(newVals.remarksHistory, l.changedBy || 'User');
+            if (hist.length > 0) { opp.remarksHistory = hist; modified = true; }
+          }
+          if (modified) recoveredCount++;
+        }
+      } else if (l.entityType === 'PipelineDeal' || l.entityType === 'Pipeline' || l.entityType === 'pipeline') {
+        const deal = pipelineDeals.find(d => d.id === entityId || d.displayId === entityId);
+        if (deal) {
+          let modified = false;
+          if (newVals.status && deal.status !== newVals.status) { deal.status = newVals.status; modified = true; }
+          if (newVals.stage && deal.stage !== newVals.stage) { deal.stage = newVals.stage; modified = true; }
+          if (newVals.remarks && deal.remarks !== newVals.remarks) { deal.remarks = newVals.remarks; modified = true; }
+          if (newVals.remarksHistory) {
+            const hist = safeRemarksArray(newVals.remarksHistory, l.changedBy || 'User');
+            if (hist.length > 0) { deal.remarksHistory = hist; modified = true; }
+          }
+          if (modified) recoveredCount++;
+        }
+      }
+    });
+
+    if (recoveredCount > 0) {
+      saveData();
+    }
+    return { recoveredCount };
   }
 };
 
@@ -1027,11 +1176,10 @@ if (azureSql.isAzureSqlConfigured()) {
             await azureSql.syncUsersToSql(users);
           }
 
-          // 2. Sync deals from Azure SQL
+          // 2. Sync deals from Azure SQL with smart merge
           if (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0) {
-            console.log(`[DB] Synced ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
-            pipelineDeals = sqlData.pipelineDeals;
-            opportunityDeals = sqlData.opportunityDeals;
+            module.exports.syncFromSqlData(sqlData);
+            console.log(`[DB] Smart merged ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
           } else if (pipelineDeals.length > 0 || opportunityDeals.length > 0) {
             // Azure SQL is currently empty; sync existing deals up to Azure SQL
             if (pipelineDeals.length > 0) await azureSql.bulkSavePipelineDealsToSql(pipelineDeals);

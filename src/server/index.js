@@ -182,19 +182,32 @@ app.put('/api/users/:id', (req, res) => {
   res.json({ success: true, user: updated });
 });
 
+let initialSqlSyncDone = false;
+let initialSqlSyncPromise = null;
+async function ensureSqlSynced() {
+  if (initialSqlSyncDone || !azureSql.isAzureSqlConfigured()) return;
+  if (!initialSqlSyncPromise) {
+    initialSqlSyncPromise = (async () => {
+      try {
+        const sqlData = await azureSql.loadDataFromSql();
+        if (sqlData) {
+          db.syncFromSqlData(sqlData);
+          console.log('[Azure SQL] Startup synchronization successfully completed.');
+        }
+      } catch (err) {
+        console.warn('[Azure SQL] Startup synchronization notice:', err.message);
+      } finally {
+        initialSqlSyncDone = true;
+      }
+    })();
+  }
+  await initialSqlSyncPromise;
+}
+
 // 4. Pipeline Deals API with Scoped RBAC Visibility
 app.get('/api/pipeline/deals', async (req, res) => {
   const showAll = req.query.view === 'all';
-  if (db.getAllPipelineDeals().length === 0 && azureSql.isAzureSqlConfigured()) {
-    try {
-      const sqlData = await azureSql.loadDataFromSql();
-      if (sqlData && sqlData.pipelineDeals && sqlData.pipelineDeals.length > 0) {
-        db.syncFromSqlData(sqlData);
-      }
-    } catch (e) {
-      console.warn('[DB] Auto-load pipeline deals from Azure SQL note:', e.message);
-    }
-  }
+  await ensureSqlSynced();
   const deals = db.getPipelineDeals(req.currentUser, { all: showAll });
   res.json({ count: deals.length, data: deals });
 });
@@ -210,16 +223,7 @@ app.put('/api/pipeline/deals/:id', (req, res) => {
 // 5. Opportunity Deals API with Scoped RBAC Visibility
 app.get('/api/opportunities', async (req, res) => {
   const showAll = req.query.view === 'all';
-  if (db.getAllOpportunities().length === 0 && azureSql.isAzureSqlConfigured()) {
-    try {
-      const sqlData = await azureSql.loadDataFromSql();
-      if (sqlData && sqlData.opportunityDeals && sqlData.opportunityDeals.length > 0) {
-        db.syncFromSqlData(sqlData);
-      }
-    } catch (e) {
-      console.warn('[DB] Auto-load opportunity deals from Azure SQL note:', e.message);
-    }
-  }
+  await ensureSqlSynced();
   const opps = db.getOpportunities(req.currentUser, { all: showAll });
   res.json({ count: opps.length, data: opps });
 });
@@ -381,6 +385,88 @@ app.post('/api/admin/sync-to-sql', async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+// Pull and synchronize records directly from Azure SQL Database into local memory and persistent storage
+app.all('/api/admin/sync-from-sql', async (req, res) => {
+  if (req.method === 'POST' && req.currentUser && !db.canUserIngestAndPromote(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can trigger SQL sync.' });
+  }
+  try {
+    if (!azureSql.isAzureSqlConfigured()) {
+      return res.status(500).json({ success: false, error: 'Azure SQL is not configured.' });
+    }
+    const sqlData = await azureSql.loadDataFromSql();
+    if (!sqlData) {
+      return res.status(500).json({ success: false, error: 'Unable to query Azure SQL database.' });
+    }
+    const result = db.syncFromSqlData(sqlData);
+    res.json({
+      success: true,
+      message: 'Successfully synchronized data from Azure SQL Database.',
+      counts: {
+        pipeline: result.pipelineCount,
+        opportunities: result.opportunityCount,
+        users: result.userCount
+      }
+    });
+  } catch (err) {
+    console.error('Error in sync-from-sql:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Recover historical remarks and status changes by replaying Azure SQL AuditLogs
+app.all('/api/admin/recover-data', async (req, res) => {
+  if (req.method === 'POST' && req.currentUser && !db.canUserIngestAndPromote(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Only Super Admin and Co-Admin can recover data.' });
+  }
+  try {
+    if (!azureSql.isAzureSqlConfigured()) {
+      return res.status(500).json({ success: false, error: 'Azure SQL is not configured.' });
+    }
+    // 1. First sync any deals in SQL tables
+    const sqlData = await azureSql.loadDataFromSql();
+    if (sqlData) db.syncFromSqlData(sqlData);
+
+    // 2. Query and replay audit log entries to recover any modified remarks and statuses
+    const auditLogs = await azureSql.recoverAuditLogUpdates();
+    const { recoveredCount } = db.recoverFromAuditLogs(auditLogs);
+
+    res.json({
+      success: true,
+      message: `Data recovery completed. Replayed audit entries and restored deals.`,
+      recoveredCount,
+      totalAuditEntries: auditLogs.length,
+      currentCounts: {
+        pipeline: db.getAllPipelineDeals().length,
+        opportunities: db.getAllOpportunities().length
+      }
+    });
+  } catch (err) {
+    console.error('Error in recover-data:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Diagnostics endpoint to view datastore integrity
+app.get('/api/admin/db-diagnostics', (req, res) => {
+  const pipeline = db.getAllPipelineDeals();
+  const opportunities = db.getAllOpportunities();
+  const oppWithRemarks = opportunities.filter(o => (o.remarks && o.remarks.trim()) || (Array.isArray(o.remarksHistory) && o.remarksHistory.length > 0));
+  const pipeWithRemarks = pipeline.filter(p => (p.remarks && p.remarks.trim()) || (Array.isArray(p.remarksHistory) && p.remarksHistory.length > 0));
+  const oppNonOpen = opportunities.filter(o => o.status && o.status !== 'Open');
+
+  res.json({
+    timestamp: new Date().toISOString(),
+    azureSqlConfigured: azureSql.isAzureSqlConfigured(),
+    pipelineTotal: pipeline.length,
+    pipelineWithRemarks: pipeWithRemarks.length,
+    opportunitiesTotal: opportunities.length,
+    opportunitiesWithRemarks: oppWithRemarks.length,
+    opportunitiesNonOpenStatus: oppNonOpen.length,
+    userCount: db.getUsers().length
+  });
 });
 
 // Fallback route for client

@@ -760,6 +760,18 @@
         <span>Sync to Azure SQL</span>
       </button>
 
+      <!-- Super Admin / Co-Admin Pull from Azure SQL Trigger -->
+      <button id="btn-pull-sql-trigger" class="btn btn-outline" onclick="syncFromAzureSql()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#0d9488; border-color:#99f6e4; display:flex; align-items:center; gap:4px;" title="Pull all deals, remarks, and latest statuses from Azure SQL Database">
+        <i data-lucide="cloud-download" style="width:13px;"></i>
+        <span>Sync from DB</span>
+      </button>
+
+      <!-- Super Admin / Co-Admin Recover Audit Remarks Trigger -->
+      <button id="btn-recover-sql-trigger" class="btn btn-outline" onclick="recoverFromAuditLogs()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#059669; border-color:#86efac; display:flex; align-items:center; gap:4px;" title="Scan Azure SQL Audit Logs to recover any edited remarks or statuses">
+        <i data-lucide="history" style="width:13px;"></i>
+        <span>Recover Remarks</span>
+      </button>
+
       <div class="user-avatar" id="current-user-avatar" title="Sarwen Kumar Naidu (SuperAdmin)">SK</div>
     </div>
   </header>
@@ -2154,6 +2166,36 @@
       'Won'
     ];
 
+    function safeGetRemarks(item) {
+      if (!item) return [];
+      if (Array.isArray(item.remarksHistory) && item.remarksHistory.length > 0) {
+        return item.remarksHistory;
+      }
+      if (typeof item.remarksHistory === 'string' && item.remarksHistory.trim()) {
+        try {
+          const parsed = JSON.parse(item.remarksHistory);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch (e) {}
+      }
+      if (item.remarks && String(item.remarks).trim()) {
+        return [{ text: String(item.remarks).trim(), author: 'User', timestamp: item.updatedAt || new Date().toISOString() }];
+      }
+      return [];
+    }
+
+    function safeGetRemarksCount(item) {
+      return safeGetRemarks(item).length;
+    }
+
+    function safeGetLatestRemarkText(item) {
+      if (item && item.remarks && String(item.remarks).trim()) return String(item.remarks).trim();
+      const hist = safeGetRemarks(item);
+      if (hist.length > 0 && hist[hist.length - 1] && hist[hist.length - 1].text) {
+        return String(hist[hist.length - 1].text).trim();
+      }
+      return '';
+    }
+
     function getOppMacroCategory(status, isPromoted) {
       if (isPromoted) return 'Won';
       const s = String(status || 'Open').trim().toLowerCase();
@@ -2210,14 +2252,28 @@
           fetch('/api/system/targets').then(r => r.json()).catch(() => null)
         ]).then(([pipeRes, oppRes, targetRes]) => {
           if (pipeRes && Array.isArray(pipeRes.data)) {
-            pipelineData = pipeRes.data;
+            pipelineData = pipeRes.data.map(d => {
+              d.remarksHistory = safeGetRemarks(d);
+              if (!d.remarks && d.remarksHistory.length > 0) {
+                d.remarks = d.remarksHistory[d.remarksHistory.length - 1].text || '';
+              }
+              return d;
+            });
           }
           if (oppRes && Array.isArray(oppRes.data)) {
-            opportunityData = oppRes.data;
+            opportunityData = oppRes.data.map(o => {
+              o.remarksHistory = safeGetRemarks(o);
+              if (!o.remarks && o.remarksHistory.length > 0) {
+                o.remarks = o.remarksHistory[o.remarksHistory.length - 1].text || '';
+              }
+              return o;
+            });
           }
           if (targetRes && targetRes.targets) {
             systemTargets = targetRes.targets;
           }
+          normalizeTeams(pipelineData);
+          normalizeTeams(opportunityData);
           populateDynamicFilterDropdowns();
           applyGlobalFilters();
         });
@@ -2784,7 +2840,7 @@
         const canEditRemarks = canCurrentUserEdit(item, 'remarks');
         const remarksDis = canEditRemarks ? '' : 'disabled title="🔒 Read-only for Executive Viewer" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
 
-        const remarksHistoryCount = (item.remarksHistory && Array.isArray(item.remarksHistory)) ? item.remarksHistory.length : (item.remarks ? 1 : 0);
+        const remarksHistoryCount = safeGetRemarksCount(item);
         const campName = item.campaign || 'General';
 
         const tr = document.createElement('tr');
@@ -2853,7 +2909,7 @@
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.mainLineItem || item.revSumDivision || '')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'mainLineItem', this.value)" style="width:140px;" title="${safeVal(item.mainLineItem || '')}"></td>
           <td>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(item.remarks || item.comment || '')}" onchange="updateCell('pipeline', '${item.id}', 'remarks', this.value)" style="min-width:130px;">
+              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(safeGetLatestRemarkText(item))}" onchange="updateCell('pipeline', '${item.id}', 'remarks', this.value)" style="min-width:130px;">
               <button class="btn btn-outline" style="padding:2px 6px; font-size:11px; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View historical notes & timeline">
                 <i data-lucide="message-square" style="width:11px;"></i> <span>${remarksHistoryCount}</span>
               </button>
@@ -3155,7 +3211,7 @@
               ? `<button class="btn btn-outline" style="padding:3px 8px; font-size:10px; color:#059669; border-color:#86efac; font-weight:700; display:inline-flex; align-items:center; gap:3px;" onclick="openConfirmCreatioModal('${item.id}')" title="Confirm deal & transfer to Pipeline Tracker"><i data-lucide="check" style="width:11px;"></i> Confirm</button>`
               : `<button class="btn btn-outline" disabled style="padding:3px 8px; font-size:10px; opacity:0.4; cursor:not-allowed;" title="🔒 Super Admin & Co-Admin only"><i data-lucide="lock" style="width:11px;"></i> Confirm</button>`);
 
-        const remarksHistoryCount = (item.remarksHistory && Array.isArray(item.remarksHistory)) ? item.remarksHistory.length : (item.remarks ? 1 : 0);
+        const remarksHistoryCount = safeGetRemarksCount(item);
         const campName = item.campaign || 'General';
 
         const curStatus = item.status || '';
@@ -3193,7 +3249,7 @@
           </td>
           <td>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(item.remarks || item.comment || '')}" onchange="updateCell('opportunity', '${item.id}', 'remarks', this.value)" style="min-width:120px;">
+              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(safeGetLatestRemarkText(item))}" onchange="updateCell('opportunity', '${item.id}', 'remarks', this.value)" style="min-width:120px;">
               <button class="btn btn-outline" style="padding:2px 6px; font-size:11px; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('opportunity', '${item.id}')" title="View historical notes & timeline">
                 <i data-lucide="message-square" style="width:11px;"></i> <span>${remarksHistoryCount}</span>
               </button>
@@ -3581,6 +3637,20 @@
       if (field === 'remarks') {
         item.remarks = newVal.trim ? newVal.trim() : newVal;
         payload.remarks = item.remarks;
+        // Synchronize local remarksHistory immediately for UI responsiveness
+        if (!Array.isArray(item.remarksHistory)) {
+          item.remarksHistory = safeGetRemarks(item);
+        }
+        if (item.remarks) {
+          const already = item.remarksHistory.some(r => r.text === item.remarks);
+          if (!already) {
+            item.remarksHistory.push({
+              timestamp: new Date().toISOString(),
+              author: (currentUser && (currentUser.fullName || currentUser.name)) || 'User',
+              text: item.remarks
+            });
+          }
+        }
         showToast(`Remarks updated for <strong>${id}</strong>.`);
       } else if (field === 'revenue') {
         item.revenue = parseFloat(newVal) || 0;
@@ -3612,7 +3682,15 @@
           if (newVal === 'Won') {
             item.stage = 'Confirmed';
             payload.stage = 'Confirmed';
+            if (window.location.protocol.startsWith('http')) {
+              fetch(`/api/opportunities/${encodeURIComponent(id)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              }).catch(e => console.warn('Persistence sync notice:', e));
+            }
             openConfirmCreatioModal(id);
+            applyGlobalFilters();
             return;
           } else if (macro === 'Lost') {
             item.stage = 'Lost';
@@ -3627,7 +3705,15 @@
         item.stage = newVal;
         payload.stage = newVal;
         if (tracker === 'opportunity' && (newVal === 'Confirmed' || newVal === 'Won')) {
+          if (window.location.protocol.startsWith('http')) {
+            fetch(`/api/opportunities/${encodeURIComponent(id)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }).catch(e => console.warn('Persistence sync notice:', e));
+          }
           openConfirmCreatioModal(id);
+          applyGlobalFilters();
           return;
         }
       } else {
@@ -3856,10 +3942,7 @@
 
     function renderRemarksTimelineList(deal) {
       const container = document.getElementById('remarks-timeline-list');
-      const history = Array.isArray(deal.remarksHistory) ? [...deal.remarksHistory] : [];
-      if (history.length === 0 && deal.remarks && deal.remarks.trim()) {
-        history.push({ text: deal.remarks, author: 'Note', timestamp: new Date().toISOString() });
-      }
+      const history = [...safeGetRemarks(deal)];
 
       if (history.length === 0) {
         container.innerHTML = `
@@ -4113,6 +4196,90 @@
         }
       } catch (err) {
         alert('Network error syncing to Azure SQL: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function syncFromAzureSql() {
+      if (!confirm('Pull all deals, remarks, and latest statuses from Azure SQL Database?')) return;
+      const btn = document.getElementById('btn-pull-sql-trigger');
+      if (btn) btn.disabled = true;
+      showToast('⏳ Pulling latest data from Azure SQL Database... Please wait.');
+      try {
+        const res = await fetch('/api/admin/sync-from-sql', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`✅ <strong>Azure SQL Restored:</strong> Synced ${data.counts.pipeline} pipeline deals and ${data.counts.opportunities} opportunities from Azure SQL!`);
+          const [pipeRes, oppRes] = await Promise.all([
+            fetch('/api/pipeline/deals?view=all').then(r => r.json()).catch(() => null),
+            fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null)
+          ]);
+          if (pipeRes && Array.isArray(pipeRes.data)) {
+            pipelineData = pipeRes.data.map(d => {
+              d.remarksHistory = safeGetRemarks(d);
+              if (!d.remarks && d.remarksHistory.length > 0) d.remarks = d.remarksHistory[d.remarksHistory.length - 1].text || '';
+              return d;
+            });
+          }
+          if (oppRes && Array.isArray(oppRes.data)) {
+            opportunityData = oppRes.data.map(o => {
+              o.remarksHistory = safeGetRemarks(o);
+              if (!o.remarks && o.remarksHistory.length > 0) o.remarks = o.remarksHistory[o.remarksHistory.length - 1].text || '';
+              return o;
+            });
+          }
+          normalizeTeams(pipelineData);
+          normalizeTeams(opportunityData);
+          populateDynamicFilterDropdowns();
+          applyGlobalFilters();
+        } else {
+          alert('Sync failed: ' + (data.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Error pulling from Azure SQL: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function recoverFromAuditLogs() {
+      if (!confirm('Scan Azure SQL Audit Logs to recover any historical remarks and statuses?')) return;
+      const btn = document.getElementById('btn-recover-sql-trigger');
+      if (btn) btn.disabled = true;
+      showToast('🔍 Scanning Azure SQL Audit Logs to recover remarks & statuses...');
+      try {
+        const res = await fetch('/api/admin/recover-data', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`✅ <strong>Data Recovered:</strong> Replayed ${data.totalAuditEntries} audit entries. Restored ${data.recoveredCount} modified deals!`);
+          const [pipeRes, oppRes] = await Promise.all([
+            fetch('/api/pipeline/deals?view=all').then(r => r.json()).catch(() => null),
+            fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null)
+          ]);
+          if (pipeRes && Array.isArray(pipeRes.data)) {
+            pipelineData = pipeRes.data.map(d => {
+              d.remarksHistory = safeGetRemarks(d);
+              if (!d.remarks && d.remarksHistory.length > 0) d.remarks = d.remarksHistory[d.remarksHistory.length - 1].text || '';
+              return d;
+            });
+          }
+          if (oppRes && Array.isArray(oppRes.data)) {
+            opportunityData = oppRes.data.map(o => {
+              o.remarksHistory = safeGetRemarks(o);
+              if (!o.remarks && o.remarksHistory.length > 0) o.remarks = o.remarksHistory[o.remarksHistory.length - 1].text || '';
+              return o;
+            });
+          }
+          normalizeTeams(pipelineData);
+          normalizeTeams(opportunityData);
+          populateDynamicFilterDropdowns();
+          applyGlobalFilters();
+        } else {
+          alert('Recovery failed: ' + (data.error || 'Unknown error'));
+        }
+      } catch (err) {
+        alert('Error recovering data: ' + err.message);
       } finally {
         if (btn) btn.disabled = false;
       }

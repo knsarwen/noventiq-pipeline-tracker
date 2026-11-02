@@ -659,3 +659,26 @@ All architectural, code, schema, and configuration updates are systematically re
   - Automated unit test suite executed (`npm test`): **39/39 tests passing** across 8 test suites.
   - Zero syntax errors verified via `tests/unit/scriptSyntaxGuard.test.js`.
 * **Status:** ✅ Completed & Verified.
+
+
+---
+
+### [PATCH-20261102-036] Enterprise Remarks & Status Resilience, Normalization & Azure SQL Recovery Engine
+* **Date / Time:** 2026-11-02 11:50:00 +08:00
+* **Category:** Datastore Resilience / Recovery / Remarks Normalization / Data Integrity
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, PLT-SEC-001, PLT-FR-001, PLT-NFR-001
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Added `normalizeDealRecord()` to safely parse JSON-stringified `remarksHistory` and align `remarks`, updated `loadDataFromSql()` to return normalized records, added `recoverAuditLogUpdates()` to query and parse historical update logs)
+  - `src/server/config/db.js` (Updated `updateOpportunity` and `updatePipelineDeal` to synchronize `remarksHistory` on inline remark updates; upgraded `syncFromSqlData()` with smart ID-based merge so SQL updates are never dropped; added `recoverFromAuditLogs()` to replay historical deal mutations)
+  - `src/server/index.js` (Added `ensureSqlSynced()` on `GET /api/pipeline/deals` and `GET /api/opportunities` to guarantee latest SQL data loads on startup; added `POST /api/admin/sync-from-sql`, `POST /api/admin/recover-data`, and `GET /api/admin/db-diagnostics`)
+  - `src/client/index.html` (Added `safeGetRemarks()`, `safeGetRemarksCount()`, and `safeGetLatestRemarkText()` to prevent missing remarks when stringified; fixed `updateCell` status 'Won' flow to persist to backend before opening confirmation modal; added "Sync from DB" and "Recover Remarks" action buttons in the admin header)
+  - `tests/unit/remarksPersistenceAndRecovery.test.js` (Added comprehensive test suite verifying normalization, smart SQL merge, and audit log recovery)
+* **Description & Rationale:**
+  - **Root Cause Resolution for Disappearing Remarks on Refresh:** Azure SQL stores `remarksHistory` as `NVARCHAR(MAX)` (JSON string). When returned from SQL, `Array.isArray()` evaluated to `false`, causing the timeline modal to show empty and the counter badge to show 0. All layers now strictly normalize `remarksHistory` into a JavaScript Array.
+  - **Startup Synchronization:** Previously, `loadDataFromSql` was skipped on GET requests if local deals had already loaded. The server now executes `ensureSqlSynced()` at startup, guaranteeing that any updates committed to Azure SQL are reflected in memory and on disk.
+  - **Status 'Won' Premature Return Fix:** Fixed `updateCell` where selecting status 'Won' previously returned before dispatching the `PUT` request to persist the status.
+  - **On-Demand Recovery & Sync:** Added "Sync from DB" and "Recover Remarks" buttons in the admin toolbar allowing administrators to pull from Azure SQL or replay historical audit logs with a single click.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **43/43 tests passing** across 9 test suites.
+  - Full syntax and script guards verified.
+* **Status:** ✅ Completed & Verified.
