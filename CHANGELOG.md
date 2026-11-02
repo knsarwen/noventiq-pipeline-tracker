@@ -14,6 +14,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.5] - 2026-11-02
+
+### Added
+- **13 Corporate Opportunity Statuses:** Implemented all 13 authoritative corporate sales stages across the Opportunity Tracker: `Active-existing`, `Appointment`, `Call attempt`, `Email sent`, `Follow Up`, `In Progress`, `Lost`, `No remarks yet`, `Open`, `Quoted`, `Rejected`, `Unreachable`, and `Won`.
+- **Opportunities by Status Bar Chart Expansion:** Updated chart to display all 13 statuses with distinct colors and responsive angled labels, updating immediately when a deal status is changed in the table.
+- **Global Filter Dropdown Synchronization:** The `Oppty Status` multi-select menu now allows selecting or deselecting any combination of the 13 statuses with Excel-style master controls.
+- **Operational Macrofunnel Aggregation:** Built `getOppMacroCategory` mapping all 13 statuses into Open, In Progress, Won, and Lost for consistent summary cards, gauges, and team summaries.
+- **Status Badges & Drilldown:** Added color-coded badges and drilldown support for all 13 statuses in both the Priority Accounts table and the drilldown modal.
+
+---
+
 ## [0.5.4] - 2026-10-30
 
 ### Added

@@ -638,3 +638,24 @@ All architectural, code, schema, and configuration updates are systematically re
   - Automated unit test suite executed (`npm test`): 32/32 tests passing.
   - Verified `/api/opportunities/confirm` with live sample deal (`OPP-103152` -> `APAC-38568-23`).
 * **Status:** ✅ Completed & Verified.
+
+
+---
+
+### [PATCH-20261102-035] Opportunity Tracker 13 Authoritative Corporate Sales Statuses & Dashboard Synchronization
+* **Date / Time:** 2026-11-02 11:05:00 +08:00
+* **Category:** Feature Enhancement / Pipeline Lifecycle / Analytics Synchronization
+* **Related Requirements:** PLT-FR-014, PLT-FR-018, PLT-NFR-001, PLT-SEC-002
+* **Changed Files:**
+  - `src/client/index.html` (Implemented 13 corporate statuses in table dropdowns, filter menus, analytical bar chart, priority table badges, and drilldowns)
+  - `tests/unit/opportunity13Statuses.test.js` (Created dedicated test suite verifying 13 statuses across all UI layers and charts)
+* **Description & Rationale:**
+  - **Expanded Table Dropdown:** Expanded the Opportunity Tracker inline status dropdown from 4 options to all 13 corporate sales statuses: `Active-existing`, `Appointment`, `Call attempt`, `Email sent`, `Follow Up`, `In Progress`, `Lost`, `No remarks yet`, `Open`, `Quoted`, `Rejected`, `Unreachable`, and `Won`. Legacy or custom status values are safely preserved to ensure 100% data integrity without data loss.
+  - **Global Filter Dropdown Synchronization:** Updated the `Oppty Status` filter dropdown to display all 13 statuses with Excel-style `(Select All)` and `Deselect All` controls.
+  - **Analytical Dashboard Synchronization:** Updated the "Opportunities by Status (Revenue & Count)" Bar Chart to dynamically map and display all 13 statuses with distinct color coding. Editing an opportunity inline immediately recalculates and reflects the revenue and deal count on the chart.
+  - **Operational Macrofunnel Mapping:** Implemented `getOppMacroCategory` mapping all 13 statuses cleanly to Open (Blue Card & Remaining Gauge), In Progress (Orange Card & Active Funnel), Won (Green Card & Converted Gauge), and Lost.
+  - **Interactive Drilldowns & Badges:** Updated `openOppDrilldown` to support filtering by any of the 13 statuses, with color-themed badges in both the Priority Accounts table and the drilldown modal.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **39/39 tests passing** across 8 test suites.
+  - Zero syntax errors verified via `tests/unit/scriptSyntaxGuard.test.js`.
+* **Status:** ✅ Completed & Verified.

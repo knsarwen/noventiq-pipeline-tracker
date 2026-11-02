@@ -1380,11 +1380,11 @@
           <div style="display:grid; grid-template-columns: 220px 1fr; gap:16px; padding:12px 6px; border-top:1px solid var(--border-color); margin-top:8px;">
             <!-- Left: 3 Colored Value Blocks -->
             <div style="display:flex; flex-direction:column; gap:10px;">
-              <div class="interactive" onclick="openOppDrilldown('status', 'Open')" style="background:#2563eb; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Open opportunities">
+              <div class="interactive" onclick="openOppDrilldown('status', 'Open (Funnel)')" style="background:#2563eb; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Open opportunities">
                 <div id="sc5-card-open-rev" style="font-size:18px; font-weight:800;">$0</div>
                 <div style="font-size:11px; opacity:0.9; margin-top:2px;">Total Open Revenue</div>
               </div>
-              <div class="interactive" onclick="openOppDrilldown('status', 'In Progress')" style="background:#ea580c; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view In Progress / Contacted opportunities">
+              <div class="interactive" onclick="openOppDrilldown('status', 'In Progress (Active)')" style="background:#ea580c; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view In Progress / Contacted opportunities">
                 <div id="sc5-card-prog-rev" style="font-size:18px; font-weight:800;">$0</div>
                 <div style="font-size:11px; opacity:0.9; margin-top:2px;">Contacted / In Progress</div>
               </div>
@@ -2137,6 +2137,61 @@
     let currentDrilldownMeta = { type: 'all', title: 'Opportunities', count: 0, revenue: 0 };
     let userCustomFilters = {};
 
+    // Authoritative 13 Opportunity Statuses
+    const OPPORTUNITY_STATUS_LIST = [
+      'Active-existing',
+      'Appointment',
+      'Call attempt',
+      'Email sent',
+      'Follow Up',
+      'In Progress',
+      'Lost',
+      'No remarks yet',
+      'Open',
+      'Quoted',
+      'Rejected',
+      'Unreachable',
+      'Won'
+    ];
+
+    function getOppMacroCategory(status, isPromoted) {
+      if (isPromoted) return 'Won';
+      const s = String(status || 'Open').trim().toLowerCase();
+      if (s === 'won' || s === 'confirmed') return 'Won';
+      if (s === 'lost' || s === 'rejected' || s === 'unreachable') return 'Lost';
+      if (['in progress', 'appointment', 'call attempt', 'email sent', 'follow up', 'quoted', 'active-existing'].includes(s)) {
+        return 'In Progress';
+      }
+      return 'Open'; // 'Open', 'No remarks yet', blank, etc.
+    }
+
+    function getOppStatusBadge(status) {
+      const st = String(status || 'Open').trim();
+      const lower = st.toLowerCase();
+      if (lower === 'won' || lower === 'confirmed') {
+        return `<span class="status-badge badge-confirmed" style="font-size:10px; font-weight:700; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">Won &#10003;</span>`;
+      }
+      if (lower === 'appointment' || lower === 'quoted') {
+        return `<span class="status-badge" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; font-size:10px; font-weight:700;">${safeHtml(st)}</span>`;
+      }
+      if (['call attempt', 'email sent', 'follow up'].includes(lower)) {
+        return `<span class="status-badge" style="background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd; font-size:10px; font-weight:700;">${safeHtml(st)}</span>`;
+      }
+      if (lower === 'active-existing') {
+        return `<span class="status-badge" style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; font-size:10px; font-weight:700;">Active-existing</span>`;
+      }
+      if (lower === 'in progress') {
+        return `<span class="status-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:10px; font-weight:700;">In Progress</span>`;
+      }
+      if (lower === 'lost' || lower === 'rejected' || lower === 'unreachable') {
+        return `<span class="status-badge" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca; font-size:10px; font-weight:700;">${safeHtml(st)}</span>`;
+      }
+      if (lower === 'no remarks yet') {
+        return `<span class="status-badge" style="background:#f8fafc; color:#64748b; border:1px solid #e2e8f0; font-size:10px; font-weight:700;">No remarks yet</span>`;
+      }
+      return `<span class="status-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:10px; font-weight:700;">${safeHtml(st || 'Open')}</span>`;
+    }
+
     // Popover state
     let activePopover = { tracker: null, colKey: null, values: [] };
 
@@ -2457,13 +2512,8 @@
       const segs = Array.from(segSet).sort();
       renderFilterDropdownMenu('menu-segment', segs.map(s => ({ value: s, label: s })));
 
-      // 9. Opportunity Status Filter
-      const oppStatusItems = [
-        { value: 'Open', label: 'Open' },
-        { value: 'Won', label: 'Won (Confirmed)' },
-        { value: 'In Progress', label: 'In Progress' },
-        { value: 'Lost', label: 'Lost' }
-      ];
+      // 9. Opportunity Status Filter (Authoritative 13 Statuses)
+      const oppStatusItems = OPPORTUNITY_STATUS_LIST.map(st => ({ value: st, label: st }));
       renderFilterDropdownMenu('menu-opp-status', oppStatusItems);
 
       // Synced Select element in header banner
@@ -2588,7 +2638,11 @@
             // Opportunity Tracker filtering (Campaign, Segment, Status, FiscalQuarter)
             if (!isAllCamps && !campaigns.includes(item.campaign || '')) return false;
             if (!isAllSegs && !segments.includes(item.segment || '')) return false;
-            if (!isAllOppStats && !oppStatuses.includes(item.status || 'Open')) return false;
+            if (!isAllOppStats) {
+              const curSt = (item.status || 'Open').trim();
+              const match = oppStatuses.some(os => os.toLowerCase() === curSt.toLowerCase());
+              if (!match) return false;
+            }
 
             const campFilterVal = document.getElementById('filter-campaign-opp') ? document.getElementById('filter-campaign-opp').value : 'all';
             if (campFilterVal && campFilterVal !== 'all') {
@@ -3104,6 +3158,14 @@
         const remarksHistoryCount = (item.remarksHistory && Array.isArray(item.remarksHistory)) ? item.remarksHistory.length : (item.remarks ? 1 : 0);
         const campName = item.campaign || 'General';
 
+        const curStatus = item.status || '';
+        const isCustomOrLegacy = curStatus && !OPPORTUNITY_STATUS_LIST.includes(curStatus);
+        const statusOptionsHtml = [
+          `<option value="" ${!curStatus ? 'selected' : ''}>-</option>`,
+          ...(isCustomOrLegacy ? [`<option value="${safeVal(curStatus)}" selected>${safeVal(curStatus)}</option>`] : []),
+          ...OPPORTUNITY_STATUS_LIST.map(st => `<option value="${st}" ${curStatus === st ? 'selected' : ''}>${st}</option>`)
+        ].join('');
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td style="background:#eff6ff;">
@@ -3125,12 +3187,8 @@
           <td style="text-align:right;"><input type="number" class="inline-edit-input" ${dis} value="${item.seats !== undefined && item.seats !== null && item.seats !== '' ? item.seats : ''}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'seats', this.value)" style="width:65px; text-align:right;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.copilotEligible)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'copilotEligible', this.value)" style="width:80px;"></td>
           <td>
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
-              <option value="" ${!item.status?'selected':''}>-</option>
-              <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
-              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
-              <option value="Lost" ${item.status==='Lost'?'selected':''}>Lost</option>
-              <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; min-width:115px; font-weight:600;">
+              ${statusOptionsHtml}
             </select>
           </td>
           <td>
@@ -3201,18 +3259,9 @@
 
       // 2. Operational Overview & Attack List Gauges (Screenshot 5)
       const totalFilteredRev = filteredOpportunity.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
-      const convertedFiltered = filteredOpportunity.filter(i => {
-        const s = String(i.status || i.stage || '').toLowerCase();
-        return s.includes('won') || s.includes('confirm') || i.isPromoted;
-      });
-      const progressFiltered = filteredOpportunity.filter(i => {
-        const s = String(i.status || i.stage || '').toLowerCase();
-        return s.includes('progress') || s.includes('contacted');
-      });
-      const openFiltered = filteredOpportunity.filter(i => {
-        const s = String(i.status || i.stage || '').toLowerCase();
-        return !s.includes('won') && !s.includes('confirm') && !s.includes('lost') && !i.isPromoted;
-      });
+      const convertedFiltered = filteredOpportunity.filter(i => getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed') === 'Won');
+      const progressFiltered = filteredOpportunity.filter(i => getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed') === 'In Progress');
+      const openFiltered = filteredOpportunity.filter(i => getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed') === 'Open');
 
       const convertedRev = convertedFiltered.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const progressRev = progressFiltered.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
@@ -3348,16 +3397,8 @@
             const q = i.fiscalQuarter || i.quarter || '-';
             const am = i.am || 'Unassigned';
             const st = i.status || 'Open';
-            const isWon = (st.toLowerCase().includes('won') || st.toLowerCase().includes('confirm') || i.isPromoted);
-
-            let statusPill = `<span class="status-badge" style="background:#eff6ff; color:#1d4ed8; font-size:10px;">Open</span>`;
-            if (isWon) {
-              statusPill = `<span class="status-badge badge-confirmed" style="font-size:10px;">Won &#10003;</span>`;
-            } else if (st.toLowerCase().includes('progress')) {
-              statusPill = `<span class="status-badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:10px;">In Progress</span>`;
-            } else if (st.toLowerCase().includes('lost')) {
-              statusPill = `<span class="status-badge" style="background:#f1f5f9; color:#64748b; font-size:10px;">Lost</span>`;
-            }
+            const isWon = (st.toLowerCase() === 'won' || st.toLowerCase() === 'confirmed' || i.isPromoted);
+            const statusPill = getOppStatusBadge(st);
 
             const actionBtn = isWon
               ? `<span style="color:#059669; font-weight:700; font-size:10px;">Transferred</span>`
@@ -3377,44 +3418,62 @@
         }
       }
 
-      // 3. Status Distribution Bar Chart (Open, In Progress, Won, Lost)
-      const statusMap = {
-        'Open': { rev: 0, count: 0 },
-        'In Progress': { rev: 0, count: 0 },
-        'Won': { rev: 0, count: 0 },
-        'Lost': { rev: 0, count: 0 }
-      };
+      // 3. Status Distribution Bar Chart (Authoritative 13 Statuses)
+      const statusMap = {};
+      OPPORTUNITY_STATUS_LIST.forEach(st => {
+        statusMap[st] = { rev: 0, count: 0 };
+      });
 
       filteredOpportunity.forEach(i => {
-        const raw = String(i.status || i.stage || 'Open').toLowerCase().trim();
-        let cat = 'Open';
-        if (raw.includes('won') || raw.includes('confirm') || i.isPromoted) cat = 'Won';
-        else if (raw.includes('progress') || raw.includes('contacted')) cat = 'In Progress';
-        else if (raw.includes('lost')) cat = 'Lost';
-        else cat = 'Open';
-
-        const rev = parseFloat(i.revenue) || 0;
-        statusMap[cat].rev += rev;
-        statusMap[cat].count++;
+        let st = String(i.status || '').trim();
+        if (!st) {
+          st = (i.stage === 'Confirmed' || i.isPromoted) ? 'Won' : 'Open';
+        } else if (!statusMap[st]) {
+          const match = OPPORTUNITY_STATUS_LIST.find(o => o.toLowerCase() === st.toLowerCase());
+          if (match) st = match;
+          else if (st.toLowerCase().includes('won') || st.toLowerCase().includes('confirm') || i.isPromoted) st = 'Won';
+          else if (st.toLowerCase().includes('progress')) st = 'In Progress';
+          else if (st.toLowerCase().includes('lost')) st = 'Lost';
+          else st = 'Open';
+        }
+        statusMap[st].rev += (parseFloat(i.revenue) || 0);
+        statusMap[st].count++;
       });
 
       const ctxStatuses = document.getElementById('chart-opp-statuses');
       if (ctxStatuses) {
         if (chOppStatuses) chOppStatuses.destroy();
-        const cats = ['Open', 'In Progress', 'Won', 'Lost'];
+        const cats = [...OPPORTUNITY_STATUS_LIST];
+        const statusColors = {
+          'Active-existing': '#0d9488',
+          'Appointment': '#7c3aed',
+          'Call attempt': '#0284c7',
+          'Email sent': '#0369a1',
+          'Follow Up': '#f59e0b',
+          'In Progress': '#ea580c',
+          'Lost': '#64748b',
+          'No remarks yet': '#93c5fd',
+          'Open': '#2563eb',
+          'Quoted': '#8b5cf6',
+          'Rejected': '#ef4444',
+          'Unreachable': '#94a3b8',
+          'Won': '#16a34a'
+        };
+
         chOppStatuses = new Chart(ctxStatuses.getContext('2d'), {
           type: 'bar',
           data: {
-            labels: ['Open', 'In Progress', 'Won (Confirmed)', 'Lost'],
+            labels: cats,
             datasets: [{
               label: 'Revenue ($)',
               data: cats.map(c => statusMap[c].rev),
-              backgroundColor: ['#2563eb', '#ea580c', '#16a34a', '#94a3b8'],
+              backgroundColor: cats.map(c => statusColors[c] || '#2563eb'),
               borderRadius: 4
             }]
           },
           options: {
-            responsive: true, maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
             onClick: (evt, elements) => {
               if (elements && elements.length > 0) {
                 const idx = elements[0].index;
@@ -3435,6 +3494,14 @@
               datalabels: { display: false }
             },
             scales: {
+              x: {
+                ticks: {
+                  autoSkip: false,
+                  maxRotation: 45,
+                  minRotation: 25,
+                  font: { size: 10, weight: '600' }
+                }
+              },
               y: {
                 ticks: {
                   callback: (v) => formatMoney(v)
@@ -3466,10 +3533,10 @@
         }
         teamAgg[t].count++;
         const rev = parseFloat(i.revenue) || 0;
-        const s = String(i.status || i.stage || '').toLowerCase();
-        if (s.includes('won') || s.includes('confirm') || i.isPromoted) {
+        const macro = getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed');
+        if (macro === 'Won') {
           teamAgg[t].won += rev;
-        } else if (s.includes('progress') || s.includes('contacted')) {
+        } else if (macro === 'In Progress') {
           teamAgg[t].inprogress += rev;
         } else {
           teamAgg[t].open += rev;
@@ -3537,6 +3604,25 @@
         item.team = newVal;
         payload.team = newVal;
         showToast(`Opportunity <strong>${id}</strong> reassigned to <strong>Team ${newVal}</strong>.`);
+      } else if (field === 'status') {
+        item.status = newVal;
+        payload.status = newVal;
+        if (tracker === 'opportunity') {
+          const macro = getOppMacroCategory(newVal, item.isPromoted);
+          if (newVal === 'Won') {
+            item.stage = 'Confirmed';
+            payload.stage = 'Confirmed';
+            openConfirmCreatioModal(id);
+            return;
+          } else if (macro === 'Lost') {
+            item.stage = 'Lost';
+            payload.stage = 'Lost';
+          } else {
+            item.stage = 'Open';
+            payload.stage = 'Open';
+          }
+        }
+        showToast(`Status updated to <strong>${newVal}</strong>.`);
       } else if (field === 'stage') {
         item.stage = newVal;
         payload.stage = newVal;
@@ -4750,18 +4836,20 @@
         });
       } else if (type === 'status') {
         const st = param || 'Open';
-        title = `Opportunities by Status: ${st}`;
-        subtitle = `Deals currently in status '${st}'`;
+        title = `Opportunities: ${st}`;
+        subtitle = `Deals currently matching '${st}'`;
         items = all.filter(i => {
-          const s = (i.status || 'Open').toLowerCase();
-          const target = st.toLowerCase();
-          if (target.includes('won') || target.includes('confirmed')) {
-            return s.includes('won') || s.includes('confirmed') || i.stage === 'Confirmed';
+          const s = (i.status || 'Open').trim();
+          if (st === 'Open (Funnel)') {
+            return getOppMacroCategory(s, i.isPromoted || i.stage === 'Confirmed') === 'Open';
           }
-          if (target.includes('prog')) return s.includes('prog');
-          if (target.includes('lost')) return s.includes('lost');
-          if (target.includes('open')) return s === 'open' || s === 'prospect' || !i.status;
-          return s === target;
+          if (st === 'In Progress (Active)') {
+            return getOppMacroCategory(s, i.isPromoted || i.stage === 'Confirmed') === 'In Progress';
+          }
+          if (st === 'Won' || st === 'Won (Confirmed)') {
+            return getOppMacroCategory(s, i.isPromoted || i.stage === 'Confirmed') === 'Won';
+          }
+          return s.toLowerCase() === st.toLowerCase();
         });
       } else if (type === 'quarter') {
         const q = param || '';
@@ -4857,17 +4945,7 @@
               <tbody>
                 ${list.map(i => {
                   const s = i.status || 'Open';
-                  let badgeBg = '#f1f5f9';
-                  let badgeCol = '#475569';
-                  if (s === 'Won' || s === 'Confirmed' || i.stage === 'Confirmed') {
-                    badgeBg = '#dcfce7'; badgeCol = '#166534';
-                  } else if (s === 'In Progress') {
-                    badgeBg = '#ffedd5'; badgeCol = '#c2410c';
-                  } else if (s === 'Lost') {
-                    badgeBg = '#fee2e2'; badgeCol = '#991b1b';
-                  } else if (s === 'Open') {
-                    badgeBg = '#dbeafe'; badgeCol = '#1e40af';
-                  }
+                  const badgeHtml = getOppStatusBadge(s);
                   const isCopilot = ['yes', 'true', '1', 'eligible'].includes(String(i.copilotEligible || '').toLowerCase());
                   return `
                     <tr>
@@ -4885,9 +4963,7 @@
                       <td style="text-align:right; font-weight:700; color:var(--nv-navy);">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
                       <td style="text-align:right;">${(i.seats !== undefined && i.seats !== null && i.seats !== '') ? Number(i.seats).toLocaleString() : '-'}</td>
                       <td>${isCopilot ? '<span style="color:#16a34a; font-weight:700;">&#10003; Yes</span>' : '<span style="color:#94a3b8;">-</span>'}</td>
-                      <td>
-                        <span style="background:${badgeBg}; color:${badgeCol}; padding:2px 7px; border-radius:4px; font-size:10px; font-weight:700; white-space:nowrap;">${safeHtml(s)}</span>
-                      </td>
+                      <td>${badgeHtml}</td>
                     </tr>
                   `;
                 }).join('')}

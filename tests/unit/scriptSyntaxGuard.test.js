@@ -22,3 +22,4 @@ test('Client Script Syntax & Initialization Guard', () => {
     }, `Script tag index ${i} has a SyntaxError`);
   }
 });
+
