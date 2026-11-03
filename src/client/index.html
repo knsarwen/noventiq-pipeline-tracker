@@ -939,9 +939,9 @@
             <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Gross Profit Margin Percentage</div>
           </div>
           <div class="kpi-card green">
-            <div class="kpi-label">New Customers (Attack List)</div>
+            <div class="kpi-label">New Customers</div>
             <div class="kpi-val" id="kpi-clients">0</div>
-            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Converted from Attack List</div>
+            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Unique New Corporate Logos</div>
           </div>
         </div>
 
@@ -998,6 +998,7 @@
                     <th>Committed ($)</th>
                     <th>At Risk ($)</th>
                     <th>Upside ($)</th>
+                    <th>Uncommitted ($)</th>
                     <th>Total FCST ($)</th>
                   </tr>
                 </thead>
@@ -1098,6 +1099,7 @@
                   <th><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>ID</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Customer</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Customer Type</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'customerType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Ship Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -1526,7 +1528,7 @@
                   <th><div class="th-flex"><span>Copilot Eligible</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'copilotEligible')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:180px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:center;">Action</th>
+                  <th style="text-align:center;"><div class="th-flex" style="justify-content:center;"><span>Action</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'actionStatus')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                 </tr>
               </thead>
               <tbody id="opportunity-table-body">
@@ -1958,6 +1960,14 @@
           <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Confirmed Contract Revenue ($) <span style="color:#ef4444;">*</span></label>
           <input type="number" id="confirm-revenue" class="text-input" placeholder="150000" style="width:100%; margin-top:3px; font-weight:700;">
           <span style="font-size:11px; color:var(--text-muted);">Authoritative contract value for Pipeline Tracker acceptance.</span>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:var(--nv-navy); cursor:pointer;">
+            <input type="checkbox" id="confirm-is-new-customer" style="width:16px; height:16px; accent-color:var(--nv-blue-dark); cursor:pointer;">
+            <span>New Customer Logo (Tick if this is a newly acquired customer)</span>
+          </label>
+          <span style="font-size:11px; color:var(--text-muted); display:block; margin-top:3px; margin-left:24px;">Contributes to the "New Customers" KPI in the Pipeline Tracker.</span>
         </div>
 
         <div>
@@ -2732,6 +2742,11 @@
           for (const [col, allowedSet] of Object.entries(cf)) {
             if (!allowedSet || allowedSet.size === 0) continue;
             let rawVal = item[col];
+            if (col === 'actionStatus' || col === 'action') {
+              rawVal = (item.isPromoted || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
+            } else if (col === 'customerType' || col === 'isNewCustomer') {
+              rawVal = (item.isNewCustomer === true || item.customerType === 'New') ? 'New' : 'Existing';
+            }
             let val = String(rawVal !== undefined && rawVal !== null ? rawVal : '').trim();
             if (col === 'marginPct') {
               val = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) + '%' : '0.0%';
@@ -2794,15 +2809,19 @@
       const totalRev = filteredPipeline.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const totalGP = filteredPipeline.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
       const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
-      const attackDeals = filteredPipeline.filter(i => (i.campaign || '').toLowerCase().includes('attack'));
-      const attackClients = new Set(attackDeals.map(i => (i.customer || '').toLowerCase().trim()).filter(Boolean)).size;
+      const newClients = new Set(
+        filteredPipeline
+          .filter(i => i.isNewCustomer === true || i.customerType === 'New')
+          .map(i => (i.customer || '').toLowerCase().trim())
+          .filter(Boolean)
+      ).size;
 
       const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
 
       document.getElementById('kpi-rev').innerText = formatM(totalRev);
       document.getElementById('kpi-gp').innerText = formatM(totalGP);
       document.getElementById('kpi-gp-pct').innerText = marginPct.toFixed(2) + '%';
-      document.getElementById('kpi-clients').innerText = attackClients;
+      document.getElementById('kpi-clients').innerText = newClients;
 
       const targetRev = (systemTargets && systemTargets.revTarget !== undefined && !isNaN(systemTargets.revTarget)) ? Number(systemTargets.revTarget) : 0;
       const targetGP = (systemTargets && systemTargets.gpTarget !== undefined && !isNaN(systemTargets.gpTarget)) ? Number(systemTargets.gpTarget) : 0;
@@ -2874,6 +2893,12 @@
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
           <td><strong style="color:var(--nv-navy);">${safeVal(item.displayId || item.id || '-')}</strong></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+          <td>
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value)" style="font-size:10px; font-weight:700; width:85px; color:${(item.customerType==='New'||item.isNewCustomer)?'#059669':'#64748b'};">
+              <option value="New" ${(item.customerType==='New'||item.isNewCustomer)?'selected':''}>New</option>
+              <option value="Existing" ${(item.customerType!=='New'&&!item.isNewCustomer)?'selected':''}>Existing</option>
+            </select>
+          </td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:200px; width:220px;" title="${safeVal(item.oppName)}"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.shipDate)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
           <td>
@@ -2964,10 +2989,10 @@
 
       // Team Summary Table
       const matrix = {
-        Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
-        Lily: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
-        Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 },
-        Others: { Committed: 0, AtRisk: 0, Upside: 0, Total: 0 }
+        Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
+        Lily: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
+        Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
+        Others: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 }
       };
       filteredPipeline.forEach(i => {
         let t = i.team;
@@ -2985,6 +3010,7 @@
         if (s.includes('risk')) matrix[t].AtRisk += val;
         else if (s === 'committed') matrix[t].Committed += val;
         else if (s.includes('upside')) matrix[t].Upside += val;
+        else if (s.includes('uncommitted') || s.includes('uncommit') || s === 'open') matrix[t].Uncommitted += val;
         matrix[t].Total += val;
       });
 
@@ -3004,6 +3030,7 @@
             <td style="color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
             <td style="color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
             <td style="color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
+            <td style="color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
             <td style="font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
           `;
           tbody.appendChild(tr);
@@ -3695,6 +3722,14 @@
         item.team = newVal;
         payload.team = newVal;
         showToast(`Opportunity <strong>${id}</strong> reassigned to <strong>Team ${newVal}</strong>.`);
+      } else if (field === 'customerType' || field === 'isNewCustomer') {
+        const isNew = newVal === 'New' || newVal === true;
+        item.customerType = isNew ? 'New' : 'Existing';
+        item.isNewCustomer = isNew;
+        payload.customerType = item.customerType;
+        payload.isNewCustomer = isNew;
+        updatePipelineKPIs();
+        showToast(`Customer type updated to <strong>${item.customerType}</strong>.`);
       } else if (field === 'status') {
         item.status = newVal;
         payload.status = newVal;
@@ -3818,6 +3853,10 @@
       document.getElementById('confirm-revenue').value = opp.revenue !== undefined && opp.revenue !== null ? opp.revenue : 0;
       document.getElementById('confirm-remarks').value = '';
 
+      const isNewDefault = Boolean(opp.isNewCustomer || opp.customerType === 'New' || (opp.campaign && (opp.campaign.toLowerCase().includes('logo') || opp.campaign.toLowerCase().includes('attack'))));
+      const chkNew = document.getElementById('confirm-is-new-customer');
+      if (chkNew) chkNew.checked = isNewDefault;
+
       document.getElementById('confirm-opportunity-modal').classList.add('active');
       setTimeout(() => {
         const inp = document.getElementById('confirm-creatio-id');
@@ -3837,6 +3876,8 @@
       const confirmedRev = parseFloat(revVal);
       const ss = ''; // Set empty in Pipeline Tracker per user requirement
       const remarks = document.getElementById('confirm-remarks').value.trim();
+      const isNewCustomer = Boolean(document.getElementById('confirm-is-new-customer') && document.getElementById('confirm-is-new-customer').checked);
+      const customerType = isNewCustomer ? 'New' : 'Existing';
 
       if (!creatioId) {
         alert('Please enter Opportunity ID / Creatio ID (e.g. APAC-36001)');
@@ -3858,7 +3899,7 @@
           const res = await fetch('/api/opportunities/confirm', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: oppId, creatioId, confirmedRevenue: confirmedRev, ss, remarks })
+            body: JSON.stringify({ id: oppId, creatioId, confirmedRevenue: confirmedRev, ss, remarks, isNewCustomer, customerType })
           });
           const text = await res.text();
           try {
@@ -3878,6 +3919,8 @@
         opp.status = 'Won';
         opp.creatioId = creatioId;
         opp.revenue = confirmedRev;
+        opp.isNewCustomer = isNewCustomer;
+        opp.customerType = customerType;
         if (ss) opp.ss = ss;
         if (remarks) {
           if (!opp.remarksHistory) opp.remarksHistory = [];
@@ -3901,6 +3944,8 @@
             team: opp.team || getTeamForAM(opp.am) || '',
             ss: '', // Empty by default until updated in pipeline or manually
             customer: opp.customer || opp.tenantName || 'Customer',
+            isNewCustomer: isNewCustomer,
+            customerType: customerType,
             oppName: opp.oppName || (opp.fiscalQuarter + ' - ' + (opp.customer || '') + ' - ' + (opp.mainLineItem || '')),
             stage: 'Committed',
             solutionFamily: opp.revSumDivision || 'Software & Cloud',
@@ -4833,6 +4878,11 @@
 
       dataArr.forEach(i => {
         let v = i[colKey];
+        if (colKey === 'actionStatus' || colKey === 'action') {
+          v = (i.isPromoted || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
+        } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
+          v = (i.isNewCustomer === true || i.customerType === 'New') ? 'New' : 'Existing';
+        }
         if (colKey === 'marginPct') v = i.revenue > 0 ? ((i.profit / i.revenue) * 100).toFixed(1) + '%' : '0.0%';
         const strVal = String(v !== undefined && v !== null ? v : '').trim();
         if (!strVal || strVal === '-' || strVal.toLowerCase() === 'to be assigned' || strVal.toLowerCase() === 'none') {
@@ -4881,7 +4931,9 @@
         ss: 'Solution Sales (SS)',
         profit: 'Gross Profit ($)',
         marginPct: 'Margin %',
-        remarks: 'Remarks'
+        remarks: 'Remarks',
+        actionStatus: 'Action Status',
+        customerType: 'Customer Type'
       };
       const titleText = colTitles[colKey] || (colKey.charAt(0).toUpperCase() + colKey.slice(1));
 
@@ -5768,10 +5820,12 @@
           'Seats',
           'Copilot Eligible',
           'Status',
+          'Action Status',
           'Remarks'
         ];
         let csv = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
         filteredOpportunity.forEach(i => {
+          const actStatus = (i.isPromoted || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
           csv += [
             `"${(i.id || '').replace(/"/g, '""')}"`,
             `"${(i.campaign || 'General').replace(/"/g, '""')}"`,
@@ -5792,6 +5846,7 @@
             i.seats !== undefined && i.seats !== null ? i.seats : '',
             `"${(i.copilotEligible || '').replace(/"/g, '""')}"`,
             `"${(i.status || 'Open').replace(/"/g, '""')}"`,
+            `"${actStatus}"`,
             `"${(i.remarks || '').replace(/"/g, '""')}"`
           ].join(",") + "\n";
         });
@@ -5807,10 +5862,11 @@
       }
 
       // Pipeline CSV export
-      const pHeaders = ['Status', 'Campaign', 'Team', 'AM', 'ID', 'Customer', 'Opportunity Name', 'Ship Date', 'Quarter', 'Revenue', 'Profit', 'Margin %', 'Stages', 'Manufacturer', 'LOB', 'SS', 'Main Line Item', 'Remarks'];
+      const pHeaders = ['Status', 'Campaign', 'Team', 'AM', 'ID', 'Customer', 'Customer Type', 'Opportunity Name', 'Ship Date', 'Quarter', 'Revenue', 'Profit', 'Margin %', 'Stages', 'Manufacturer', 'LOB', 'SS', 'Main Line Item', 'Remarks'];
       let csv = "data:text/csv;charset=utf-8," + pHeaders.join(",") + "\n";
       filteredPipeline.forEach(i => {
         const marginPct = i.revenue > 0 ? ((i.profit / i.revenue) * 100).toFixed(1) + '%' : '0.0%';
+        const custType = i.customerType || (i.isNewCustomer ? 'New' : 'Existing');
         csv += [
           `"${i.status || ''}"`,
           `"${(i.campaign || '').replace(/"/g, '""')}"`,
@@ -5818,6 +5874,7 @@
           `"${i.am || ''}"`,
           `"${i.id || ''}"`,
           `"${(i.customer || '').replace(/"/g, '""')}"`,
+          `"${custType}"`,
           `"${(i.oppName || '').replace(/"/g, '""')}"`,
           `"${i.shipDate || ''}"`,
           `"${i.quarter || ''}"`,

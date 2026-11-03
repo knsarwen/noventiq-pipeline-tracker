@@ -161,16 +161,62 @@ test('Campaign & Team Enhancements Suite', async (t) => {
     assert.ok(html.includes('Contacted - In Progress to Convert'), 'Gauge 2 must be Contacted - In Progress to Convert');
     assert.ok(html.includes('Total Leads Revenue'), 'Card must be renamed to Total Leads Revenue');
 
-    // Screenshot 3: Pipeline Tracker KPI
-    assert.ok(html.includes('New Customers (Attack List)'), 'Pipeline KPI card must be New Customers (Attack List)');
+    // Screenshot 3: Pipeline Tracker KPI (All campaigns, not only attack list)
+    assert.ok(html.includes('New Customers</div>'), 'Pipeline KPI card must be New Customers');
+    assert.ok(html.includes('Unique New Corporate Logos'), 'Pipeline KPI subtitle must be Unique New Corporate Logos');
 
-    // Opportunity Data Table: Team Column
+    // Pipeline Data Table: Customer Type Column
+    assert.ok(html.includes('openExcelFilter(event, \'pipeline\', \'customerType\')'), 'Table header must have Customer Type filter');
+    assert.ok(html.includes('updateCell(\'pipeline\', \'${item.id}\', \'customerType\', this.value)'), 'Table rows must render Customer Type select');
+
+    // Opportunity Data Table: Action Column Filter & Team Column
+    assert.ok(html.includes('openExcelFilter(event, \'opportunity\', \'actionStatus\')'), 'Opportunity header must have Action filter');
     assert.ok(html.includes('openExcelFilter(event, \'opportunity\', \'team\')'), 'Table header must have Team filter');
     assert.ok(html.includes('updateCell(\'opportunity\', \'${item.id}\', \'team\', this.value)'), 'Table rows must render Team dropdown with updateCell');
 
-    // CSV Export: Headers include ID and Team
+    // Team Performance Summary Table: Uncommitted Column
+    assert.ok(html.includes('<th>Uncommitted ($)</th>'), 'Team Performance Summary must include Uncommitted ($) column');
+
+    // CSV Export: Headers include ID, Team, Action Status, Customer Type
     assert.ok(html.includes('\'ID\','), 'Export headers must include ID');
     assert.ok(html.includes('\'Team\','), 'Export headers must include Team');
+    assert.ok(html.includes('\'Action Status\','), 'Opportunity export headers must include Action Status');
+    assert.ok(html.includes('\'Customer Type\','), 'Pipeline export headers must include Customer Type');
     assert.ok(html.includes('(i.team || \'\')'), 'Export row mapping must output i.team');
+  });
+
+  await t.test('6. Promotion & Customer Type: New customer flag persistence in DB and pipeline deal', () => {
+    db.ingestOpportunityRecords([
+      {
+        'customer': 'New Logo Enterprise Bhd',
+        'fiscalQuarter': 'FY26-Q3',
+        'Rev Sum Division': 'Azure Infrastructure',
+        'Revenue': '60000',
+        'AM': 'Muhammad Syafiq Mahadzir',
+        'Team': 'Eddie'
+      }
+    ], adminActor, { campaign: 'General Renewals' });
+
+    const allOpps = db.getAllOpportunities();
+    const targetOpp = allOpps.find(o => o.customer === 'New Logo Enterprise Bhd');
+    assert.ok(targetOpp, 'Target opportunity must exist');
+
+    // Promote to pipeline with isNewCustomer = true
+    const promoResult = db.promoteOpportunityToPipeline(targetOpp.id, {
+      creatioId: 'APAC-99001',
+      confirmedRevenue: 60000,
+      remarks: 'Confirmed as new corporate logo',
+      isNewCustomer: true,
+      customerType: 'New'
+    }, adminActor);
+
+    assert.equal(promoResult.success, true);
+    assert.equal(promoResult.deal.isNewCustomer, true, 'Pipeline deal must have isNewCustomer = true');
+    assert.equal(promoResult.deal.customerType, 'New', 'Pipeline deal must have customerType = New');
+
+    const updatedOpp = db.getAllOpportunities().find(o => o.id === targetOpp.id);
+    assert.equal(updatedOpp.isNewCustomer, true, 'Opportunity must have isNewCustomer = true');
+    assert.equal(updatedOpp.customerType, 'New', 'Opportunity must have customerType = New');
+    assert.equal(updatedOpp.status, 'Won', 'Opportunity status must be Won');
   });
 });

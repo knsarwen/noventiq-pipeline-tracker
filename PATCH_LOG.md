@@ -730,3 +730,23 @@ All architectural, code, schema, and configuration updates are systematically re
 * **Testing Evidence:**
   - Automated unit test suite executed (`npm test`): **52/52 tests passing** across 11 test suites with 100% success rate.
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261103-039] Cross-Campaign New Customers KPI, Promotion Checkbox, Pipeline Customer Type & Uncommitted Team Performance
+* **Date / Time:** 2026-11-03 15:55:00 +08:00
+* **Category:** Enterprise Feature / Analytics / UX / Promotion Engine / Data Modeling
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, BRD-UI-001, PLT-FR-001, PLT-FR-002
+* **Changed Files:**
+  - `src/server/config/db.js` (Updated `promoteOpportunityToPipeline` to record `isNewCustomer` and `customerType` ('New' | 'Existing') on both the opportunity and created pipeline deal)
+  - `src/client/index.html` (Renamed Pipeline KPI card to `New Customers` calculating unique corporate logos across all campaigns based on `isNewCustomer` / `customerType: 'New'`; added interactive `confirm-is-new-customer` checkbox in `#confirm-opportunity-modal`; added `Customer Type` column to `#pipeline-data-table` with inline select and Excel filter; added Excel column filter on `Action` in `#opportunity-data-table`; added `Uncommitted ($)` column and aggregation logic to `#team-summary-table`; updated `exportCSV` for Pipeline and Opportunity to include `Customer Type` and `Action Status`)
+  - `tests/unit/campaignAndTeamEnhancements.test.js` (Updated test 5 assertions and added test 6 verifying `isNewCustomer` / `customerType` persistence and promotion logic)
+* **Description & Rationale:**
+  - **Cross-Campaign New Customers KPI:** Renamed KPI card in Pipeline Tracker to `New Customers` with subtitle `Unique New Corporate Logos`. Calculation dynamically evaluates all campaigns against global filters (`item.isNewCustomer === true || item.customerType === 'New'`).
+  - **Interactive Promotion Checkbox:** Added `confirm-is-new-customer` checkbox in `#confirm-opportunity-modal` allowing users to designate newly acquired accounts during opportunity conversion.
+  - **Action Column Filter:** Added Excel column filter in Opportunity Tracker table header for the `Action` column (`Confirmed` vs `Not Confirmed`).
+  - **Customer Type Column & Inline Select:** Added `Customer Type` column in Pipeline Tracker table (`New` vs `Existing`), with inline editing (`updateCell`), Excel filtering, and CSV export.
+  - **Team Performance Summary Uncommitted Column:** Added `Uncommitted ($)` column to the Team Performance Summary matrix in Pipeline Analytics, capturing deals in stages `Uncommitted`, `Open`, or `Uncommit`.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **53/53 tests passing** across 11 test suites with 100% success rate.
+* **Status:** ✅ Completed & Verified.

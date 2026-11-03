@@ -14,6 +14,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.9] - 2026-11-03
+
+### Added
+- **Cross-Campaign New Customers KPI:** Renamed Pipeline Tracker KPI card to `New Customers` with subtitle `Unique New Corporate Logos`. Calculation dynamically evaluates unique customer count across all campaigns (`item.isNewCustomer === true || item.customerType === 'New'`).
+- **Interactive New Customer Designation in Confirmation Modal:** Added `confirm-is-new-customer` checkbox in `#confirm-opportunity-modal` to confirm newly acquired accounts during opportunity-to-pipeline conversion.
+- **Customer Type Column in Pipeline Tracker:** Added `Customer Type` column to `#pipeline-data-table` with inline select dropdown (`New` | `Existing`), live KPI recomputation, Excel column filtering, and CSV export.
+- **Action Column Filter in Opportunity Tracker:** Added Excel column filter to the `Action` column in `#opportunity-data-table` allowing users to filter by `Confirmed` vs `Not Confirmed`.
+- **Uncommitted Column in Team Performance Summary:** Added `Uncommitted ($)` column and aggregation logic to the Team Performance Summary matrix in Pipeline Analytics, capturing deals with stages `Uncommitted`, `Open`, or `Uncommit`.
+
+---
+
 ## [0.5.8] - 2026-11-03
 
 ### Added

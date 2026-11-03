@@ -1055,6 +1055,9 @@ module.exports = {
 
     const cust = opp.customer || opp.tenantName || 'Opportunity Customer';
     const oppTitle = opp.oppName || `${opp.fiscalQuarter || 'FY27'} - ${cust}`;
+    const isNewCustomer = Boolean(confirmationDetails && (confirmationDetails.isNewCustomer || confirmationDetails.customerType === 'New'));
+    opp.isNewCustomer = isNewCustomer;
+    opp.customerType = isNewCustomer ? 'New' : 'Existing';
 
     const newDeal = {
       id: creatioId,
@@ -1064,6 +1067,8 @@ module.exports = {
       team: (opp.team && opp.team !== '0' && opp.team !== 0) ? opp.team : (getTeamForAM(opp.am || actor.fullName) || 'Others'),
       ss: (confirmationDetails && confirmationDetails.ss) || '',
       customer: cust,
+      isNewCustomer: isNewCustomer,
+      customerType: isNewCustomer ? 'New' : 'Existing',
       oppName: oppTitle,
       stage: 'Committed',
       solutionFamily: opp.mainLineItem || opp.revSumDivision || 'Software & Cloud',
