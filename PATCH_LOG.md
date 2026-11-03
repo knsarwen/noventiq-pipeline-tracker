@@ -753,6 +753,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261103-041] Opportunity Lifecycle: Rephrase Won to Confirmed & Group Quoted Under Confirmed Bucket
+* **Date / Time:** 2026-11-03 17:35:00 +08:00
+* **Category:** Enterprise Feature / Pipeline Lifecycle / UI & Analytics Alignment
+* **Related Requirements:** BRD-REV-001, TRD-FE-001, PLT-FR-001, PLT-FR-002
+* **Changed Files:**
+  - `src/client/index.html` (Updated `getOppMacroCategory` so `Quoted` joins `Won` and `Confirmed` in the 3rd macro category `Confirmed`; updated `getOppStatusBadge` with green badge styling for `Quoted`; rephrased `#sc5-converted-badge` text to `Confirmed`; rephrased 3rd highlight card from `Converted / Confirmed` to `Confirmed`; rephrased `#opp-team-summary-table` header from `Won ($)` to `Confirmed ($)`; synchronized `renderOpportunityCharts()` and `openOppDrilldown()` for `Confirmed` status aggregation)
+  - `tests/unit/opportunity13Statuses.test.js` (Added unit tests verifying the 4 macro buckets: Confirmed captures Won and Quoted, In Progress captures active engagement statuses, and UI contains Confirmed header and highlight card)
+* **Description:**
+  1. Rephrased the 3rd macro category card in the Operational Overview dashboard from "Won" / "Won (Converted)" to **"Confirmed"**.
+  2. Moved the **`Quoted`** status from the Active Engagement (orange) bucket into the **`Confirmed`** (green) bucket alongside `Won`.
+  3. Styled the `Quoted` badge in the Opportunity table with green styling matching confirmed opportunities.
+  4. Updated the Team Performance Summary table in Opportunity Analytics to show **`Confirmed ($)`** instead of `Won ($)`.
+  5. Synchronized interactive drilldowns (`openOppDrilldown`) and card counters across the entire Opportunity lifecycle.
+* **Verification:** 54/54 automated unit tests passing with 100% success rate (`node --test tests/unit/*.test.js`).
+
+---
+
 ### [PATCH-20261103-040] Confirmed Action Badge Retention, Pipeline Landing Default Uncommitted & Opportunity Team Database Persistence
 * **Date / Time:** 2026-11-03 16:35:00 +08:00
 * **Category:** Enterprise Bug Fix / Data Persistence / UI State Management / Ingestion Engine

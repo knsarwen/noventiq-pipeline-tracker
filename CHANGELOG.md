@@ -14,6 +14,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.11] - 2026-11-03
+
+### Changed
+- **Macro Category Rephrasing:** Rephrased the 3rd macro category card in the Operational Overview dashboard from "Won" / "Won (Converted)" to **"Confirmed"**.
+- **Quoted Status Relocation:** Moved **`Quoted`** from the Active Engagement (orange) macro bucket into the **`Confirmed`** (green) bucket alongside `Won`.
+- **Status Badge Styling:** Updated the status badge for `Quoted` opportunities in `#opportunity-data-table` with green styling (`#ecfdf5`, `#065f46`, `#a7f3d0`) matching confirmed deals.
+- **Team Performance Summary Table:** Rephrased the `Won ($)` column header in `#opp-team-summary-table` to **`Confirmed ($)`**, aggregating both `Won` and `Quoted` revenue.
+- **Drilldown & Analytics Synchronization:** Synchronized `openOppDrilldown('status', 'Confirmed')` and gauge badges to capture both `Won` and `Quoted` opportunities seamlessly.
+
+---
+
 ## [0.5.10] - 2026-11-03
 
 ### Fixed

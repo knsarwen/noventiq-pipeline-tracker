@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261103-040` (fix(persistence): confirmed badge retention, pipeline stage default uncommitted & opportunity team persistence)
+* **Active Git Commit:** `PATCH-20261103-041` (feat(lifecycle): rephrase won to confirmed and group quoted under confirmed [PATCH-20261103-041])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Confirmed Action badge retention fixed for all statuses, pipeline transfer landing stage defaulted to 'Uncommitted', and all 8,182 opportunities populated with AM-to-Team assignments in persistent database. 54/54 automated unit tests passing (100%). |
+| **Overall Health** | 🟢 **GREEN** | Rephrased 3rd macro category card to 'Confirmed' with 2 statuses ('Won' and 'Quoted'), styled Quoted badge green, and updated Team Performance Summary to 'Confirmed ($)'. 54/54 automated unit tests passing (100%). |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing; App Service deployment next. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

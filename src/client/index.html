@@ -1350,7 +1350,7 @@
             </div>
             <div style="display:flex; gap:12px; font-size:11px;">
               <span style="background:#eff6ff; color:#1e40af; font-weight:700; padding:3px 8px; border-radius:4px; border:1px solid #bfdbfe;" id="sc5-assigned-badge">0 Accounts Assigned</span>
-              <span style="background:#ecfdf5; color:#065f46; font-weight:700; padding:3px 8px; border-radius:4px; border:1px solid #a7f3d0;" id="sc5-converted-badge">0 Converted</span>
+              <span style="background:#ecfdf5; color:#065f46; font-weight:700; padding:3px 8px; border-radius:4px; border:1px solid #a7f3d0;" id="sc5-converted-badge">0 Confirmed</span>
             </div>
           </div>
 
@@ -1406,9 +1406,9 @@
                 <div id="sc5-card-prog-rev" style="font-size:18px; font-weight:800;">$0</div>
                 <div style="font-size:11px; opacity:0.9; margin-top:2px;">Contacted / In Progress</div>
               </div>
-              <div class="interactive" onclick="openOppDrilldown('status', 'Won')" style="background:#16a34a; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Converted / Won opportunities">
+              <div class="interactive" onclick="openOppDrilldown('status', 'Confirmed')" style="background:#16a34a; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Confirmed opportunities">
                 <div id="sc5-card-won-rev" style="font-size:18px; font-weight:800;">$0</div>
-                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Converted / Confirmed</div>
+                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Confirmed</div>
               </div>
             </div>
 
@@ -1461,7 +1461,7 @@
                     <th>Deals Count</th>
                     <th>Open ($)</th>
                     <th>In Progress ($)</th>
-                    <th>Won ($)</th>
+                    <th>Confirmed ($)</th>
                     <th>Total Potential ($)</th>
                   </tr>
                 </thead>
@@ -2212,11 +2212,11 @@
     }
 
     function getOppMacroCategory(status, isPromoted) {
-      if (isPromoted) return 'Won';
+      if (isPromoted) return 'Confirmed';
       const s = String(status || 'Open').trim().toLowerCase();
-      if (s === 'won' || s === 'confirmed') return 'Won';
+      if (s === 'won' || s === 'confirmed' || s === 'quoted') return 'Confirmed';
       if (s === 'lost' || s === 'rejected' || s === 'unreachable') return 'Lost';
-      if (['in progress', 'appointment', 'call attempt', 'email sent', 'follow up', 'quoted', 'active-existing'].includes(s)) {
+      if (['in progress', 'appointment', 'call attempt', 'email sent', 'follow up', 'active-existing'].includes(s)) {
         return 'In Progress';
       }
       return 'Open'; // 'Open', 'No remarks yet', blank, etc.
@@ -2228,8 +2228,11 @@
       if (lower === 'won' || lower === 'confirmed') {
         return `<span class="status-badge badge-confirmed" style="font-size:10px; font-weight:700; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">Won &#10003;</span>`;
       }
-      if (lower === 'appointment' || lower === 'quoted') {
-        return `<span class="status-badge" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; font-size:10px; font-weight:700;">${safeHtml(st)}</span>`;
+      if (lower === 'quoted') {
+        return `<span class="status-badge badge-confirmed" style="font-size:10px; font-weight:700; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">Quoted</span>`;
+      }
+      if (lower === 'appointment') {
+        return `<span class="status-badge" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; font-size:10px; font-weight:700;">Appointment</span>`;
       }
       if (['call attempt', 'email sent', 'follow up'].includes(lower)) {
         return `<span class="status-badge" style="background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd; font-size:10px; font-weight:700;">${safeHtml(st)}</span>`;
@@ -3363,7 +3366,10 @@
 
       // 2. Operational Overview & Attack List Gauges (Screenshot 5)
       const totalFilteredRev = filteredOpportunity.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
-      const convertedFiltered = filteredOpportunity.filter(i => getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed') === 'Won');
+      const convertedFiltered = filteredOpportunity.filter(i => {
+        const m = getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed');
+        return m === 'Confirmed' || m === 'Won';
+      });
       const progressFiltered = filteredOpportunity.filter(i => getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed') === 'In Progress');
       const openFiltered = filteredOpportunity.filter(i => getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed') === 'Open');
 
@@ -3376,7 +3382,7 @@
       if (sc5AssBadge) sc5AssBadge.innerText = `${filteredOpportunity.filter(i => i.am && i.am.trim() !== '' && i.am !== 'To Be Assigned').length.toLocaleString()} Accounts Assigned`;
 
       const sc5ConvBadge = document.getElementById('sc5-converted-badge');
-      if (sc5ConvBadge) sc5ConvBadge.innerText = `${convertedFiltered.length.toLocaleString()} Converted`;
+      if (sc5ConvBadge) sc5ConvBadge.innerText = `${convertedFiltered.length.toLocaleString()} Confirmed`;
 
       const sc5CardOpen = document.getElementById('sc5-card-open-rev');
       if (sc5CardOpen) sc5CardOpen.innerText = formatMoney(openRev);
@@ -3638,7 +3644,7 @@
         teamAgg[t].count++;
         const rev = parseFloat(i.revenue) || 0;
         const macro = getOppMacroCategory(i.status, i.isPromoted || i.stage === 'Confirmed');
-        if (macro === 'Won') {
+        if (macro === 'Confirmed' || macro === 'Won') {
           teamAgg[t].won += rev;
         } else if (macro === 'In Progress') {
           teamAgg[t].inprogress += rev;
@@ -5173,8 +5179,9 @@
           if (st === 'In Progress (Active)') {
             return getOppMacroCategory(s, i.isPromoted || i.stage === 'Confirmed') === 'In Progress';
           }
-          if (st === 'Won' || st === 'Won (Confirmed)') {
-            return getOppMacroCategory(s, i.isPromoted || i.stage === 'Confirmed') === 'Won';
+          if (st === 'Won' || st === 'Won (Confirmed)' || st === 'Confirmed') {
+            const m = getOppMacroCategory(s, i.isPromoted || i.stage === 'Confirmed');
+            return m === 'Confirmed' || m === 'Won';
           }
           return s.toLowerCase() === st.toLowerCase();
         });
