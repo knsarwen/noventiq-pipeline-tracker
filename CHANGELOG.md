@@ -14,6 +14,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.10] - 2026-11-03
+
+### Fixed
+- **Action Confirmed Badge Retention:** Fixed bug where changing an opportunity's status to "Quoted", "In Progress", or "Open" reverted the Action column to a "Confirm" button. Verified `isPromoted === true || Boolean(creatioId)` across table rendering, Excel column filter, and CSV exports so confirmed deals permanently display `Confirmed ✓ (APAC-xxxxx)`.
+- **Pipeline Landing Stage Default:** Deals transferred from Opportunity Tracker into Pipeline Tracker now land with default stage `Uncommitted` across both client and server engines.
+- **Team & AM Persistence & Database Population:** Populated all 8,182 opportunities in `pipeline_store.json` with verified AM-to-Team assignments (Eddie 1,030, Lily 1,304, Edwin 506, Others 5,342). Added `team` column to Azure SQL `OpportunityDeals` table. Enhanced Smart UPSERT to match re-uploaded CSVs by `ID` and persist `team` updates across browser refreshes.
+
+---
+
 ## [0.5.9] - 2026-11-03
 
 ### Added

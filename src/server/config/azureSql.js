@@ -129,9 +129,12 @@ async function initSchema(p) {
         isPromoted BIT DEFAULT 0,
         importBatchId NVARCHAR(50),
         remarks NVARCHAR(MAX),
+        team NVARCHAR(50),
         createdAt DATETIME2 DEFAULT SYSUTCDATETIME(),
         updatedAt DATETIME2 DEFAULT SYSUTCDATETIME()
       );
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'team')
+      ALTER TABLE OpportunityDeals ADD team NVARCHAR(50);
     `);
 
     // 4. Audit Logs Table
@@ -338,6 +341,7 @@ async function bulkSaveOpportunityDealsToSql(opps) {
           .input('remarks', sql.NVarChar(sql.MAX), String(o.remarks || ''))
           .input('campaign', sql.NVarChar(100), String(o.campaign || '').slice(0, 100))
           .input('mainLineItem', sql.NVarChar(255), String(o.mainLineItem || o.revSumDivision || '').slice(0, 255))
+          .input('team', sql.NVarChar(50), String(o.team || o.Team || '').slice(0, 50))
           .input('creatioId', sql.NVarChar(50), String(o.creatioId || '').slice(0, 50))
           .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
           .query(`
@@ -348,6 +352,7 @@ async function bulkSaveOpportunityDealsToSql(opps) {
               UPDATE SET fiscalQuarter=@fiscalQuarter, oppName=@oppName, subsidiary=@subsidiary,
                          endDate=@endDate, shipDate=@shipDate, isMpl=@isMpl, distributor=@distributor,
                          reseller=@reseller, customer=@customer, tenantName=@tenantName, am=@am,
+                         team=@team,
                          revSumDivision=@revSumDivision, segment=@segment, billingType=@billingType,
                          dealTranche=@dealTranche, revenue=@revenue, profit=@profit, marginPct=@marginPct,
                          seats=@seats, copilotEligible=@copilotEligible, stage=@stage, status=@status,
@@ -355,8 +360,8 @@ async function bulkSaveOpportunityDealsToSql(opps) {
                          campaign=@campaign, mainLineItem=@mainLineItem, creatioId=@creatioId,
                          remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
             WHEN NOT MATCHED THEN
-              INSERT (id, fiscalQuarter, oppName, subsidiary, endDate, shipDate, isMpl, distributor, reseller, customer, tenantName, am, revSumDivision, segment, billingType, dealTranche, revenue, profit, marginPct, seats, copilotEligible, stage, status, isPromoted, importBatchId, remarks, campaign, mainLineItem, creatioId, remarksHistory, createdAt, updatedAt)
-              VALUES (@id, @fiscalQuarter, @oppName, @subsidiary, @endDate, @shipDate, @isMpl, @distributor, @reseller, @customer, @tenantName, @am, @revSumDivision, @segment, @billingType, @dealTranche, @revenue, @profit, @marginPct, @seats, @copilotEligible, @stage, @status, @isPromoted, @importBatchId, @remarks, @campaign, @mainLineItem, @creatioId, @remarksHistory, SYSUTCDATETIME(), SYSUTCDATETIME());
+              INSERT (id, fiscalQuarter, oppName, subsidiary, endDate, shipDate, isMpl, distributor, reseller, customer, tenantName, am, team, revSumDivision, segment, billingType, dealTranche, revenue, profit, marginPct, seats, copilotEligible, stage, status, isPromoted, importBatchId, remarks, campaign, mainLineItem, creatioId, remarksHistory, createdAt, updatedAt)
+              VALUES (@id, @fiscalQuarter, @oppName, @subsidiary, @endDate, @shipDate, @isMpl, @distributor, @reseller, @customer, @tenantName, @am, @team, @revSumDivision, @segment, @billingType, @dealTranche, @revenue, @profit, @marginPct, @seats, @copilotEligible, @stage, @status, @isPromoted, @importBatchId, @remarks, @campaign, @mainLineItem, @creatioId, @remarksHistory, SYSUTCDATETIME(), SYSUTCDATETIME());
           `)
           .catch(err => {
             console.warn('[Azure SQL] Skip invalid opp deal:', oppId, err.message);

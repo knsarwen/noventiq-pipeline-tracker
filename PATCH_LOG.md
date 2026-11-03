@@ -750,3 +750,26 @@ All architectural, code, schema, and configuration updates are systematically re
 * **Testing Evidence:**
   - Automated unit test suite executed (`npm test`): **53/53 tests passing** across 11 test suites with 100% success rate.
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261103-040] Confirmed Action Badge Retention, Pipeline Landing Default Uncommitted & Opportunity Team Database Persistence
+* **Date / Time:** 2026-11-03 16:35:00 +08:00
+* **Category:** Enterprise Bug Fix / Data Persistence / UI State Management / Ingestion Engine
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, BRD-UI-001, PLT-FR-001, PLT-FR-002
+* **Changed Files:**
+  - `src/client/index.html` (Fixed `isConfirmed` calculation in `renderOpportunityTable` to check `isPromoted || creatioId` so status changes like "Quoted" preserve the confirmed badge; updated `updateCell` to retain `stage: 'Confirmed'` and `isPromoted` across status changes; set default `stage: 'Uncommitted'` when deals transfer into Pipeline; updated `normalizeTeams` to map AMs to teams when team is unset; updated `executeOpportunityUploadWithCampaign` to match by ID and update teams without losing changes)
+  - `src/server/config/azureSql.js` (Added `team NVARCHAR(50)` schema migration for `OpportunityDeals` and updated `bulkSaveOpportunityDealsToSql` to save and merge `team`)
+  - `src/server/config/db.js` (Exported `getTeamForAM`; updated `syncFromSqlData` to merge `team` and `am`; defaulted pipeline deal stage on promotion to `'Uncommitted'`)
+  - `database/pipeline_store.json` (Populated `team` assignments across all 8,182 opportunities: Eddie 1,030, Lily 1,304, Edwin 506, Others 5,342)
+  - `tests/unit/campaignAndTeamEnhancements.test.js` (Added test 7 verifying confirmation badge retention and AM-to-Team mapping; 54/54 tests passing)
+* **Description & Rationale:**
+  - **Issue 1 (Action Confirmed Badge):** Fixed bug where changing an opportunity's status to "Quoted" or "Open" caused the Action column to revert to the "Confirm" button. `renderOpportunityTable`, `applyGlobalFilters`, and `openExcelFilter` now verify `isPromoted === true || Boolean(creatioId)`, guaranteeing confirmed deals permanently display `Confirmed ✓ (APAC-xxxxx)`.
+  - **Issue 2 (Pipeline Stage Default Uncommitted):** Promoted opportunity deals transferred into the Pipeline Tracker now land with default stage `Uncommitted` in both server and client engines.
+  - **Issue 3 (Team & AM Ingestion & Refresh Persistence):**
+    - Populated all 8,182 opportunities in `database/pipeline_store.json` with verified AM-to-Team mappings (`Effa Syedyusof` -> `Eddie`, `Ameer Firdaus` -> `Eddie`, etc.).
+    - Added `team` column to Azure SQL `OpportunityDeals` and bulk merge logic.
+    - Updated client Smart UPSERT to match re-uploaded CSVs by opportunity `id` first and persist `team` updates across page reloads.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **54/54 tests passing** across 11 test suites with 100% success rate.
+* **Status:** ✅ Completed & Verified.

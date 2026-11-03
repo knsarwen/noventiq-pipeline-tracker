@@ -213,10 +213,31 @@ test('Campaign & Team Enhancements Suite', async (t) => {
     assert.equal(promoResult.success, true);
     assert.equal(promoResult.deal.isNewCustomer, true, 'Pipeline deal must have isNewCustomer = true');
     assert.equal(promoResult.deal.customerType, 'New', 'Pipeline deal must have customerType = New');
+    assert.equal(promoResult.deal.stage, 'Uncommitted', 'Pipeline deal stage must default to Uncommitted');
 
     const updatedOpp = db.getAllOpportunities().find(o => o.id === targetOpp.id);
     assert.equal(updatedOpp.isNewCustomer, true, 'Opportunity must have isNewCustomer = true');
     assert.equal(updatedOpp.customerType, 'New', 'Opportunity must have customerType = New');
     assert.equal(updatedOpp.status, 'Won', 'Opportunity status must be Won');
+  });
+
+  await t.test('7. Confirmation Action preservation and AM-to-Team resolution', () => {
+    // 1. AM to Team resolution
+    assert.equal(db.getTeamForAM('Effa Syedyusof'), 'Eddie', 'Effa must map to Team Eddie');
+    assert.equal(db.getTeamForAM('Ameer Firdaus'), 'Eddie', 'Ameer must map to Team Eddie');
+    assert.equal(db.getTeamForAM('Muhammad Syafiq Mahadzir'), 'Lily', 'Syafiq must map to Team Lily');
+    assert.equal(db.getTeamForAM('Isabel Wong'), 'Edwin', 'Isabel must map to Team Edwin');
+
+    // 2. Status update preserves isPromoted and creatioId
+    const allOpps = db.getAllOpportunities();
+    const confirmedOpp = allOpps.find(o => o.isPromoted && o.creatioId);
+    assert.ok(confirmedOpp, 'Must have confirmed opp');
+
+    // Update status to Quoted
+    const res = db.updateOpportunity(confirmedOpp.id, { status: 'Quoted' }, adminActor);
+    const updated = res.opp;
+    assert.equal(updated.status, 'Quoted', 'Status should be Quoted');
+    assert.equal(updated.isPromoted, true, 'isPromoted must remain true');
+    assert.ok(updated.creatioId, 'creatioId must remain preserved');
   });
 });

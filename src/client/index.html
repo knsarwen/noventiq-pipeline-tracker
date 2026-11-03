@@ -2120,18 +2120,18 @@
       return '';
     }
 
-    // If team column is 0, blank, or unspecified, categorize as Others
+    // If team column is 0, blank, or unspecified, categorize by AM or Others
     function normalizeTeams(arr) {
       arr.forEach(i => {
         let t = String(i.team !== undefined && i.team !== null ? i.team : '').trim();
         if (t === '0' || t === '' || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') {
-          i.team = 'Others';
+          i.team = getTeamForAM(i.am) || 'Others';
         } else {
           const lower = t.toLowerCase();
           if (lower.includes('eddie')) i.team = 'Eddie';
           else if (lower.includes('lily')) i.team = 'Lily';
           else if (lower.includes('edwin')) i.team = 'Edwin';
-          else i.team = 'Others';
+          else i.team = getTeamForAM(i.am) || 'Others';
         }
       });
     }
@@ -2743,7 +2743,7 @@
             if (!allowedSet || allowedSet.size === 0) continue;
             let rawVal = item[col];
             if (col === 'actionStatus' || col === 'action') {
-              rawVal = (item.isPromoted || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
+              rawVal = (item.isPromoted === true || Boolean(item.creatioId) || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
             } else if (col === 'customerType' || col === 'isNewCustomer') {
               rawVal = (item.isNewCustomer === true || item.customerType === 'New') ? 'New' : 'Existing';
             }
@@ -3245,7 +3245,7 @@
           ? `<div style="display:flex; align-items:center; gap:4px;"><span class="badge-unassigned" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:2px 6px; border-radius:4px; font-weight:700; font-size:10px; white-space:nowrap;">To Be Assigned</span><input type="text" class="inline-edit-input" ${dis} value="" placeholder="Assign" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:70px; font-weight:700;"></div>`
           : `<input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;">`;
 
-        const isConfirmed = item.stage === 'Confirmed' || item.status === 'Won';
+        const isConfirmed = item.isPromoted === true || Boolean(item.creatioId) || item.stage === 'Confirmed' || item.status === 'Won';
         const promoteButtonHtml = isConfirmed
           ? `<span class="status-badge badge-committed" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-weight:700; font-size:10px; padding:3px 8px;">Confirmed &#10003; ${safeVal(item.creatioId ? '(' + item.creatioId + ')' : '')}</span>`
           : (canPromote
@@ -3752,8 +3752,12 @@
             item.stage = 'Lost';
             payload.stage = 'Lost';
           } else {
-            item.stage = 'Open';
-            payload.stage = 'Open';
+            item.stage = (item.isPromoted || item.creatioId) ? 'Confirmed' : 'Open';
+            payload.stage = (item.isPromoted || item.creatioId) ? 'Confirmed' : 'Open';
+          }
+          if (item.isPromoted || item.creatioId) {
+            payload.isPromoted = true;
+            if (item.creatioId) payload.creatioId = item.creatioId;
           }
         }
         showToast(`Status updated to <strong>${newVal}</strong>.`);
@@ -3947,7 +3951,7 @@
             isNewCustomer: isNewCustomer,
             customerType: customerType,
             oppName: opp.oppName || (opp.fiscalQuarter + ' - ' + (opp.customer || '') + ' - ' + (opp.mainLineItem || '')),
-            stage: 'Committed',
+            stage: 'Uncommitted',
             solutionFamily: opp.revSumDivision || 'Software & Cloud',
             mainLineItem: opp.mainLineItem || opp.revSumDivision || '',
             quarter: opp.fiscalQuarter || 'Q3',
@@ -4786,19 +4790,24 @@
       const opps = window.pendingOpportunityUpload.records;
       opps.forEach(o => { o.campaign = campaignName; });
 
-      // Client-side Smart UPSERT: Key: (TenantName + Main Line Item + FiscalQuarter)
+      // Client-side Smart UPSERT: Match by ID first, then composite Key: (TenantName + Main Line Item + FiscalQuarter)
       opps.forEach(newOpp => {
         const key = `${(newOpp.tenantName || '').trim().toLowerCase()}|${(newOpp.mainLineItem || newOpp.revSumDivision || '').trim().toLowerCase()}|${(newOpp.fiscalQuarter || '').trim().toLowerCase()}`;
         const existing = opportunityData.find(o => {
+          if (newOpp.id && o.id && String(newOpp.id).trim().toLowerCase() === String(o.id).trim().toLowerCase()) return true;
           const oKey = `${(o.tenantName || '').trim().toLowerCase()}|${(o.mainLineItem || o.revSumDivision || '').trim().toLowerCase()}|${(o.fiscalQuarter || '').trim().toLowerCase()}`;
           return oKey === key && key !== '||';
         });
 
         if (existing) {
-          // Reconcile AM assignment and status, preserving remarks and confirmed promotions
+          // Reconcile Team & AM assignment and status, preserving remarks and confirmed promotions
+          if (newOpp.team && String(newOpp.team).trim() !== '' && String(newOpp.team).trim() !== '0') {
+            existing.team = String(newOpp.team).trim();
+          } else if (newOpp.am && newOpp.am.trim() !== '') {
+            existing.team = getTeamForAM(newOpp.am) || existing.team;
+          }
           if (newOpp.am && newOpp.am.trim() !== '') {
             existing.am = newOpp.am;
-            existing.team = newOpp.team || getTeamForAM(newOpp.am) || existing.team;
           }
           if (newOpp.status && !['Won', 'Confirmed'].includes(existing.stage)) {
             existing.status = newOpp.status;
@@ -4879,7 +4888,7 @@
       dataArr.forEach(i => {
         let v = i[colKey];
         if (colKey === 'actionStatus' || colKey === 'action') {
-          v = (i.isPromoted || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
+          v = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
         } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
           v = (i.isNewCustomer === true || i.customerType === 'New') ? 'New' : 'Existing';
         }
@@ -5825,7 +5834,7 @@
         ];
         let csv = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
         filteredOpportunity.forEach(i => {
-          const actStatus = (i.isPromoted || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
+          const actStatus = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
           csv += [
             `"${(i.id || '').replace(/"/g, '""')}"`,
             `"${(i.campaign || 'General').replace(/"/g, '""')}"`,

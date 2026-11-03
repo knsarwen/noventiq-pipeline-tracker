@@ -248,6 +248,7 @@ function safeRemarksArray(val, defaultAuthor = 'System') {
 }
 
 module.exports = {
+  getTeamForAM,
   // Permission checks
   isSuperAdmin,
   canUserManageUsers,
@@ -1070,7 +1071,7 @@ module.exports = {
       isNewCustomer: isNewCustomer,
       customerType: isNewCustomer ? 'New' : 'Existing',
       oppName: oppTitle,
-      stage: 'Committed',
+      stage: (confirmationDetails && confirmationDetails.stage) || 'Uncommitted',
       solutionFamily: opp.mainLineItem || opp.revSumDivision || 'Software & Cloud',
       manufacturer: 'Microsoft',
       lob: 'Software & Cloud',
@@ -1202,6 +1203,8 @@ module.exports = {
           const normHist = safeRemarksArray(sqlO.remarksHistory, 'User');
           const existing = oppMap.get(id);
           if (existing) {
+            if (sqlO.team) existing.team = sqlO.team;
+            if (sqlO.am) existing.am = sqlO.am;
             if (sqlO.status) existing.status = sqlO.status;
             if (sqlO.stage) existing.stage = sqlO.stage;
             if (sqlO.remarks) existing.remarks = sqlO.remarks;
