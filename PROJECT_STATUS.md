@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261102-037` (feat(data-governance): targeted cleanup of 'General' campaign pipeline deals)
+* **Active Git Commit:** `PATCH-20261103-038` (feat(campaign-ops): team column, flexible ingestion, william list purge & KPI card refinements)
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Targeted cleanup of 'General' campaign pipeline deals executed safely. All 5,239 Opportunity Tracker deals and 6 corporate users 100% intact. 46/46 unit tests passing. |
+| **Overall Health** | 🟢 **GREEN** | Campaign & Team enhancements fully delivered. Team column added to Opportunity table with inline select and export. Flexible ingestion handles all column header variations. 'William List' (5,239 deals) purged from local store & Azure SQL while strictly preserving 'General Renewals' (5,239 deals), 'H2 CSP New Logo' (2,943 deals), 28 pipeline deals, and 6 corporate users. 52/52 unit tests passing. |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing; App Service deployment next. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

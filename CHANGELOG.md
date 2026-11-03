@@ -14,6 +14,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.8] - 2026-11-03
+
+### Added
+- **Team Column in Opportunity Tracker:** Added dedicated `Team` column to the Opportunity Tracker data table with inline dropdown editing (`Eddie`, `Lily`, `Edwin`, `Others`) and Excel column filter.
+- **Export Filtered CSV with ID & Team:** Updated `exportCSV('opportunity')` to include both `ID` and `Team` columns, allowing users to export deals by campaign, modify teams, and re-import seamlessly.
+- **Flexible Ingestion Header Mapping:** Ingestion engine now flexibly maps variations for `Team` (`TEAM`, `Assigned Team`, `Team Leader`), `Billing Type` (`Billing`, `Terms`), `Deal $ Tranche` (`Deal $`, `Deal Amount Tranche`, `Tranche`), `Seats` (`Seat Count`, `Total Seats`, `License Seats`), and `Copilot Eligible` (`Copilot Enabled`, `Copilot?`).
+- **Targeted Campaign Purge Engine:** Implemented `purgeOpportunityCampaignFromSql()`, `db.purgeOpportunityCampaign()`, and `POST /api/admin/purge-opportunity-campaign` to safely purge specific campaigns (such as `William List`).
+- **Automated Unit Tests:** Added 5 new automated test suites in `tests/unit/campaignAndTeamEnhancements.test.js`, bringing total passing tests to 52/52.
+
+### Changed
+- **Screenshot 1 Card Refinements:**
+  - `Promoted to Pipeline`: Displays unique customer count and deals count (`X Cust, Y Deals`).
+  - `Assigned Opportunities` & `Unassigned Pool`: Swapped visual hierarchy so Revenue is the large primary metric, and deal count is the smaller subtitle.
+  - `Copilot Eligible Opportunities`: Displays unique customer count and total Copilot seats, removing "Deals".
+- **Screenshot 2 Dashboard Labels:**
+  - Left Gauge renamed to `Quoted - Opptys in CRM`.
+  - Right Gauge renamed to `Contacted - In Progress to Convert`.
+  - Blue Card renamed to `Total Leads Revenue`.
+- **Screenshot 3 KPI Card:**
+  - Pipeline Tracker KPI card renamed to `New Customers (Attack List)`, computing unique corporate clients converted from Attack List campaigns.
+- **Purged 'William List' Campaign:** Safely purged all 5,239 legacy deals under campaign `William List` from both local datastore and Azure SQL Database, strictly preserving `General Renewals` (5,239 deals) and `H2 CSP New Logo` (2,943 deals).
+
 ## [0.5.7] - 2026-11-02
 
 ### Changed

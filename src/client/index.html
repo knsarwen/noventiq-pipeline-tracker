@@ -939,9 +939,9 @@
             <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Gross Profit Margin Percentage</div>
           </div>
           <div class="kpi-card green">
-            <div class="kpi-label">Active Customers</div>
+            <div class="kpi-label">New Customers (Attack List)</div>
             <div class="kpi-val" id="kpi-clients">0</div>
-            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Unique Corporate Clients</div>
+            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Converted from Attack List</div>
           </div>
         </div>
 
@@ -1288,18 +1288,18 @@
             </div>
             <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px;">
               <div style="font-size:11px; font-weight:700; color:#166534;">Promoted to Pipeline</div>
-              <div style="font-size:22px; font-weight:800; color:#15803d; margin-top:2px;" id="opp-campaign-promoted-count">0 Deals</div>
+              <div style="font-size:22px; font-weight:800; color:#15803d; margin-top:2px;" id="opp-campaign-promoted-count">0 Cust, 0 Deals</div>
               <div style="font-size:10px; color:#22c55e; margin-top:3px;" id="opp-campaign-promoted-rev">$0.00 Converted Pipeline Rev</div>
             </div>
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
               <div style="font-size:11px; font-weight:700; color:#334155;">Assigned Opportunities</div>
-              <div style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;" id="opp-campaign-assigned-count">0 Deals</div>
-              <div style="font-size:10px; color:#64748b; margin-top:3px;" id="opp-campaign-assigned-rev">$0.00 Assigned Volume</div>
+              <div style="font-size:22px; font-weight:800; color:#0f172a; margin-top:2px;" id="opp-campaign-assigned-rev">$0.00</div>
+              <div style="font-size:10px; color:#64748b; margin-top:3px;" id="opp-campaign-assigned-count">0 Deals Assigned</div>
             </div>
             <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px;">
               <div style="font-size:11px; font-weight:700; color:#92400e;">Unassigned Pool ("To Be Assigned")</div>
-              <div style="font-size:22px; font-weight:800; color:#b45309; margin-top:2px;" id="opp-campaign-unassigned-count">0 Deals</div>
-              <div style="font-size:10px; color:#d97706; margin-top:3px;" id="opp-campaign-unassigned-rev">$0.00 Pending Assignment</div>
+              <div style="font-size:22px; font-weight:800; color:#b45309; margin-top:2px;" id="opp-campaign-unassigned-rev">$0.00</div>
+              <div style="font-size:10px; color:#d97706; margin-top:3px;" id="opp-campaign-unassigned-count">0 Deals Pending Assignment</div>
             </div>
           </div>
         </div>
@@ -1335,8 +1335,8 @@
               <span>Copilot Eligible Opportunities</span>
               <i data-lucide="external-link" style="width:12px; color:var(--text-muted);"></i>
             </div>
-            <div class="kpi-val" id="opp-kpi-copilot">0 Deals</div>
-            <div class="kpi-detail"><i data-lucide="sparkles" style="width:13px;"></i> Copilot Enabled Accounts &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong></div>
+            <div class="kpi-val" id="opp-kpi-copilot">0 Customers</div>
+            <div class="kpi-detail" id="opp-kpi-copilot-detail"><i data-lucide="sparkles" style="width:13px;"></i> 0 Copilot Seats &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong></div>
           </div>
         </div>
 
@@ -1354,30 +1354,30 @@
 
           <!-- Gauges & Quarter Comparison Grid -->
           <div style="display:grid; grid-template-columns: 240px 240px 1fr; gap:16px; padding:12px 6px;">
-            <!-- Gauge 1: Converted (Screenshot 5) -->
+            <!-- Gauge 1: Quoted - Opptys in CRM (Screenshot 2) -->
             <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-              <div style="font-size:12px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Converted</div>
+              <div style="font-size:12px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Quoted - Opptys in CRM</div>
               <div style="position:relative; width:130px; height:130px;">
                 <canvas id="chart-opp-gauge-conv"></canvas>
                 <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
                   <span id="sc5-gauge-conv-val" style="font-size:16px; font-weight:800; color:#1e3a8a;">$0</span>
-                  <span style="font-size:10px; color:#64748b; font-weight:600;">Converted</span>
+                  <span style="font-size:10px; color:#64748b; font-weight:600;">Quoted in CRM</span>
                 </div>
               </div>
-              <div id="sc5-gauge-conv-pct" style="font-size:11px; font-weight:700; color:#059669; margin-top:6px;">0.0% Attained</div>
+              <div id="sc5-gauge-conv-pct" style="font-size:11px; font-weight:700; color:#059669; margin-top:6px;">0.0% Quoted in CRM</div>
             </div>
 
-            <!-- Gauge 2: Remaining (Screenshot 5) -->
+            <!-- Gauge 2: Contacted - In Progress to Convert (Screenshot 2) -->
             <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-              <div style="font-size:12px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Remaining</div>
+              <div style="font-size:12px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Contacted - In Progress to Convert</div>
               <div style="position:relative; width:130px; height:130px;">
                 <canvas id="chart-opp-gauge-rem"></canvas>
                 <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
                   <span id="sc5-gauge-rem-val" style="font-size:16px; font-weight:800; color:#c2410c;">$0</span>
-                  <span style="font-size:10px; color:#64748b; font-weight:600;">Pending</span>
+                  <span style="font-size:10px; color:#64748b; font-weight:600;">In Progress</span>
                 </div>
               </div>
-              <div id="sc5-gauge-rem-count" style="font-size:11px; font-weight:700; color:#d97706; margin-top:6px;">0 Deals Open</div>
+              <div id="sc5-gauge-rem-count" style="font-size:11px; font-weight:700; color:#d97706; margin-top:6px;">0 Leads Open</div>
             </div>
 
             <!-- Quarter Comparison Bar Chart (Screenshot 5) -->
@@ -1398,7 +1398,7 @@
             <div style="display:flex; flex-direction:column; gap:10px;">
               <div class="interactive" onclick="openOppDrilldown('status', 'Open (Funnel)')" style="background:#2563eb; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view Open opportunities">
                 <div id="sc5-card-open-rev" style="font-size:18px; font-weight:800;">$0</div>
-                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Total Open Revenue</div>
+                <div style="font-size:11px; opacity:0.9; margin-top:2px;">Total Leads Revenue</div>
               </div>
               <div class="interactive" onclick="openOppDrilldown('status', 'In Progress (Active)')" style="background:#ea580c; color:#ffffff; border-radius:8px; padding:12px 14px; cursor:pointer;" title="Click to view In Progress / Contacted opportunities">
                 <div id="sc5-card-prog-rev" style="font-size:18px; font-weight:800;">$0</div>
@@ -1516,6 +1516,7 @@
                   <th><div class="th-flex"><span>Customer</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Tenant Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'tenantName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th><div class="th-flex"><span>Team</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Main Line Item</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'mainLineItem')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Segment</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'segment')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th><div class="th-flex"><span>Billing Type</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'billingType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -2793,14 +2794,15 @@
       const totalRev = filteredPipeline.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const totalGP = filteredPipeline.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
       const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
-      const clients = new Set(filteredPipeline.map(i => i.customer).filter(Boolean)).size;
+      const attackDeals = filteredPipeline.filter(i => (i.campaign || '').toLowerCase().includes('attack'));
+      const attackClients = new Set(attackDeals.map(i => (i.customer || '').toLowerCase().trim()).filter(Boolean)).size;
 
       const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
 
       document.getElementById('kpi-rev').innerText = formatM(totalRev);
       document.getElementById('kpi-gp').innerText = formatM(totalGP);
       document.getElementById('kpi-gp-pct').innerText = marginPct.toFixed(2) + '%';
-      document.getElementById('kpi-clients').innerText = clients;
+      document.getElementById('kpi-clients').innerText = attackClients;
 
       const targetRev = (systemTargets && systemTargets.revTarget !== undefined && !isNaN(systemTargets.revTarget)) ? Number(systemTargets.revTarget) : 0;
       const targetGP = (systemTargets && systemTargets.gpTarget !== undefined && !isNaN(systemTargets.gpTarget)) ? Number(systemTargets.gpTarget) : 0;
@@ -3162,10 +3164,12 @@
       const totalDeals = filteredOpportunity.length;
       const totalRev = filteredOpportunity.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const totalSeats = filteredOpportunity.reduce((s, i) => s + (parseInt(i.seats) || 0), 0);
-      const copilotEligibleCount = filteredOpportunity.filter(i => {
+      const copilotEligibleDeals = filteredOpportunity.filter(i => {
         const ce = String(i.copilotEligible || '').toLowerCase().trim();
         return ce === 'yes' || ce === 'true' || ce === '1' || ce === 'eligible';
-      }).length;
+      });
+      const copilotCustCount = new Set(copilotEligibleDeals.map(i => (i.customer || i.tenantName || '').toLowerCase().trim()).filter(Boolean)).size;
+      const copilotSeats = copilotEligibleDeals.reduce((s, i) => s + (parseInt(i.seats) || 0), 0);
 
       const countEl = document.getElementById('opp-kpi-count');
       if (countEl) countEl.innerText = totalDeals.toLocaleString() + ' Deals';
@@ -3177,7 +3181,13 @@
       if (seatsEl) seatsEl.innerText = totalSeats.toLocaleString() + ' Seats';
 
       const copilotEl = document.getElementById('opp-kpi-copilot') || document.getElementById('opp-kpi-margin');
-      if (copilotEl) copilotEl.innerText = copilotEligibleCount.toLocaleString() + ' Deals';
+      if (copilotEl) copilotEl.innerText = copilotCustCount.toLocaleString() + ' Customers';
+
+      const copilotDetailEl = document.getElementById('opp-kpi-copilot-detail');
+      if (copilotDetailEl) {
+        copilotDetailEl.innerHTML = `<i data-lucide="sparkles" style="width:13px;"></i> ${copilotSeats.toLocaleString()} Copilot Seats &bull; <strong style="color:var(--nv-blue-dark);">Click to Drilldown</strong>`;
+        if (window.lucide) lucide.createIcons();
+      }
     }
 
     function renderOpportunityTable() {
@@ -3239,6 +3249,16 @@
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px; font-weight:600;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.tenantName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'tenantName', this.value)" style="width:130px;"></td>
           <td>${amCellHtml}</td>
+          <td>
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-size:11px; min-width:85px; font-weight:600;">
+              <option value="" ${!item.team ? 'selected' : ''}>-</option>
+              <option value="Eddie" ${item.team === 'Eddie' ? 'selected' : ''}>Eddie</option>
+              <option value="Lily" ${item.team === 'Lily' ? 'selected' : ''}>Lily</option>
+              <option value="Edwin" ${item.team === 'Edwin' ? 'selected' : ''}>Edwin</option>
+              <option value="Others" ${item.team === 'Others' ? 'selected' : ''}>Others</option>
+              ${item.team && !['Eddie', 'Lily', 'Edwin', 'Others'].includes(item.team) ? `<option value="${safeVal(item.team)}" selected>${safeVal(item.team)}</option>` : ''}
+            </select>
+          </td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.mainLineItem || item.revSumDivision || '')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'mainLineItem', this.value)" style="width:130px;" title="${safeVal(item.mainLineItem || '')}"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.segment)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'segment', this.value)" style="width:85px;"></td>
           <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.billingType)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'billingType', this.value)" style="width:120px;"></td>
@@ -3283,6 +3303,7 @@
       const assignedCount = assignedOpps.length;
       const unassignedCount = unassignedOpps.length;
       const promotedCount = promotedOpps.length;
+      const promotedCustCount = new Set(promotedOpps.map(i => (i.customer || i.tenantName || '').toLowerCase().trim()).filter(Boolean)).size;
 
       // Formula: Conversion rate = (promoted to pipeline / total opportunities assigned AM in campaign) * 100
       const convRatePct = assignedCount > 0 ? ((promotedCount / assignedCount) * 100).toFixed(1) + '%' : '0.0%';
@@ -3291,7 +3312,7 @@
       if (convEl) convEl.innerText = convRatePct;
 
       const promCountEl = document.getElementById('opp-campaign-promoted-count');
-      if (promCountEl) promCountEl.innerText = promotedCount.toLocaleString() + ' Deals';
+      if (promCountEl) promCountEl.innerText = `${promotedCustCount} Cust, ${promotedCount} Deals`;
 
       const promRevEl = document.getElementById('opp-campaign-promoted-rev');
       if (promRevEl) {
@@ -3299,23 +3320,19 @@
         promRevEl.innerText = formatMoney(promRev) + ' Converted Pipeline Rev';
       }
 
-      const assCountEl = document.getElementById('opp-campaign-assigned-count');
-      if (assCountEl) assCountEl.innerText = assignedCount.toLocaleString() + ' Deals';
-
+      const assRev = assignedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const assRevEl = document.getElementById('opp-campaign-assigned-rev');
-      if (assRevEl) {
-        const assRev = assignedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
-        assRevEl.innerText = formatMoney(assRev) + ' Assigned Volume';
-      }
+      if (assRevEl) assRevEl.innerText = formatMoney(assRev);
+
+      const assCountEl = document.getElementById('opp-campaign-assigned-count');
+      if (assCountEl) assCountEl.innerText = `${assignedCount.toLocaleString()} Deals Assigned`;
+
+      const unassRev = unassignedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const unassRevEl = document.getElementById('opp-campaign-unassigned-rev');
+      if (unassRevEl) unassRevEl.innerText = formatMoney(unassRev);
 
       const unassCountEl = document.getElementById('opp-campaign-unassigned-count');
-      if (unassCountEl) unassCountEl.innerText = unassignedCount.toLocaleString() + ' Deals';
-
-      const unassRevEl = document.getElementById('opp-campaign-unassigned-rev');
-      if (unassRevEl) {
-        const unassRev = unassignedOpps.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
-        unassRevEl.innerText = formatMoney(unassRev) + ' Pending Assignment';
-      }
+      if (unassCountEl) unassCountEl.innerText = `${unassignedCount.toLocaleString()} Deals Pending Assignment`;
 
       // 2. Operational Overview & Attack List Gauges (Screenshot 5)
       const totalFilteredRev = filteredOpportunity.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
@@ -3351,7 +3368,7 @@
         const convValEl = document.getElementById('sc5-gauge-conv-val');
         if (convValEl) convValEl.innerText = formatMoney(convertedRev);
         const convPctEl = document.getElementById('sc5-gauge-conv-pct');
-        if (convPctEl) convPctEl.innerText = `${convPct.toFixed(1)}% Converted`;
+        if (convPctEl) convPctEl.innerText = `${convPct.toFixed(1)}% Quoted in CRM`;
 
         chOppGaugeConv = new Chart(ctxGaugeConv.getContext('2d'), {
           type: 'doughnut',
@@ -3377,7 +3394,7 @@
         const remValEl = document.getElementById('sc5-gauge-rem-val');
         if (remValEl) remValEl.innerText = formatMoney(openRev);
         const remCountEl = document.getElementById('sc5-gauge-rem-count');
-        if (remCountEl) remCountEl.innerText = `${openFiltered.length.toLocaleString()} Deals Open`;
+        if (remCountEl) remCountEl.innerText = `${openFiltered.length.toLocaleString()} Leads Open`;
 
         chOppGaugeRem = new Chart(ctxGaugeRem.getContext('2d'), {
           type: 'doughnut',
@@ -4569,50 +4586,95 @@
             return parts.join(' - ');
           }
 
+          function findField(obj, aliases) {
+            if (!obj || typeof obj !== 'object') return undefined;
+            for (const a of aliases) {
+              if (obj[a] !== undefined && obj[a] !== null && String(obj[a]).trim() !== '') return obj[a];
+            }
+            const keys = Object.keys(obj);
+            for (const a of aliases) {
+              const cleanA = a.toLowerCase().replace(/[^a-z0-9]/g, '');
+              const matchedKey = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanA);
+              if (matchedKey && obj[matchedKey] !== undefined && obj[matchedKey] !== null && String(obj[matchedKey]).trim() !== '') {
+                return obj[matchedKey];
+              }
+            }
+            for (const a of aliases) {
+              const cleanA = a.toLowerCase().replace(/[^a-z0-9]/g, '');
+              if (cleanA.length >= 4) {
+                const matchedKey = keys.find(k => {
+                  const cleanK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+                  return cleanK.includes(cleanA);
+                });
+                if (matchedKey && obj[matchedKey] !== undefined && obj[matchedKey] !== null && String(obj[matchedKey]).trim() !== '') {
+                  return obj[matchedKey];
+                }
+              }
+            }
+            return undefined;
+          }
+
           rawJson.forEach((rawR, idx) => {
             const r = {};
             for (const k in rawR) {
               r[k.trim()] = rawR[k];
             }
 
-            if (!r['FiscalQuarter'] && !r['Customer'] && !r['TenantName'] && !r['AM'] && !r['Revenue']) return;
+            const rawCust = findField(r, ['customer', 'Customer', 'Customer Name', 'CustomerName', 'TenantName', 'tenantName', 'Tenant Name']);
+            const rawAm = findField(r, ['AM', 'Owner', 'am', 'Account Manager']);
+            const rawRev = findField(r, ['Revenue', 'revenue', 'Amount', 'Total Revenue']);
+            const rawFq = findField(r, ['FiscalQuarter', 'Fiscal Quarter', 'fiscalQuarter', 'Quarter', 'quarter']);
 
-            const fq = r['FiscalQuarter'] !== undefined && r['FiscalQuarter'] !== null ? String(r['FiscalQuarter']).trim() : '';
-            const billing = String(r['Billing Type'] !== undefined && r['Billing Type'] !== null ? r['Billing Type'] : (r['billingType'] || '')).trim();
-            const lineItem = String(r['Main Line Item'] || r['RevSumDivision'] || r['RevSum Division'] || r['MainLineItem'] || r['Product'] || '').trim();
-            const cust = String(r['Customer'] || r['Customer Name'] || r['CustomerName'] || r['TenantName'] || '').trim();
-            const rawEnd = (r['End Date'] !== undefined && r['End Date'] !== null && r['End Date'] !== '') ? r['End Date'] : (r['EndDate'] || '');
+            if (!rawFq && !rawCust && !rawAm && !rawRev) return;
+
+            const fq = rawFq !== undefined ? String(rawFq).trim() : '';
+            const billing = String(findField(r, ['Billing Type', 'billingType', 'BillingType', 'Billing', 'Terms', 'billing']) || '').trim();
+            const lineItem = String(findField(r, ['Main Line Item', 'MainLineItem', 'mainLineItem', 'RevSumDivision', 'Rev Sum Division', 'revSumDivision', 'Product', 'Division']) || '').trim();
+            const cust = String(rawCust || '').trim();
+            const rawEnd = findField(r, ['End Date', 'EndDate', 'endDate']);
             const origEndDate = formatExcelDate(rawEnd);
             const shipDate = calcShipDate(rawEnd) || calcShipDate(origEndDate);
             const oppName = buildOppName(fq, billing, lineItem, cust);
-            const amVal = (r['AM'] !== undefined && r['AM'] !== null) ? String(r['AM']).trim() : '';
+            const amVal = rawAm !== undefined ? String(rawAm).trim() : '';
+            const rawTeam = findField(r, ['Team', 'team', 'TEAM', 'Assigned Team', 'Team Leader', 'assignedTeam']);
+            const teamVal = rawTeam ? String(rawTeam).trim() : (amVal ? getTeamForAM(amVal) : 'Others');
+            const rawDealTranche = findField(r, ['Deal $ Tranche', 'dealTranche', 'Deal Tranche', 'Tranche', 'Deal $', 'deal_tranche']);
+            const dealTranche = String(rawDealTranche || '').trim();
+            const rawSeats = findField(r, ['Seats', 'seats', 'Seat Count', 'Total Seats', 'License Seats', 'Qty', 'Quantity']);
+            const seats = rawSeats !== undefined && rawSeats !== null && String(rawSeats).trim() !== '' ? (parseInt(rawSeats) || rawSeats) : '';
+            const rawCopilot = findField(r, ['Copilot Eligible', 'copilotEligible', 'CopilotEligible', 'Copilot', 'copilot', 'Copilot Enabled', 'Copilot?']);
+            const copilot = String(rawCopilot || '').trim();
+            const rawId = findField(r, ['id', 'ID', 'OpportunityID', 'Opportunity ID', 'oppId', 'Opp ID']);
+            const rawCamp = findField(r, ['Campaign', 'campaign']);
+            const rawStatus = findField(r, ['Status', 'status']) || 'Open';
 
             const oppObj = {
-              id: 'OPP-' + (opportunityData.length + added + 1000),
+              id: rawId ? String(rawId).trim() : ('OPP-' + (opportunityData.length + added + 1000)),
               fiscalQuarter: fq,
               oppName: oppName,
-              subsidiary: (r['Subsidiary'] !== undefined && r['Subsidiary'] !== null ? String(r['Subsidiary']).trim() : 'Malaysia'),
+              subsidiary: String(findField(r, ['Subsidiary', 'subsidiary']) || 'Malaysia').trim(),
               endDate: origEndDate,
               shipDate: shipDate,
-              isMpl: String(r['Is MPL'] || r['IsMPL'] || '').trim(),
-              distributor: String(r['Distributor'] || '').trim(),
-              reseller: String(r['Reseller'] || '').trim(),
+              isMpl: String(findField(r, ['Is MPL', 'isMpl', 'IsMPL']) || '').trim(),
+              distributor: String(findField(r, ['Distributor', 'distributor']) || '').trim(),
+              reseller: String(findField(r, ['Reseller', 'reseller']) || '').trim(),
               customer: cust,
-              tenantName: String(r['TenantName'] || r['Tenant Name'] || cust).trim(),
+              tenantName: String(findField(r, ['TenantName', 'Tenant Name', 'tenantName']) || cust).trim(),
               am: amVal,
-              team: getTeamForAM(amVal),
+              team: teamVal,
               revSumDivision: lineItem,
               mainLineItem: lineItem,
-              segment: String(r['Segment'] || '').trim(),
+              segment: String(findField(r, ['Segment', 'segment']) || '').trim(),
               billingType: billing,
-              dealTranche: String(r['Deal $ Tranche'] || r['Deal Tranche'] || '').trim(),
-              revenue: r['Revenue'] !== undefined && r['Revenue'] !== null && r['Revenue'] !== '' ? (parseFloat(r['Revenue']) || 0) : 0,
+              dealTranche: dealTranche,
+              revenue: rawRev !== undefined && rawRev !== null && rawRev !== '' ? (parseFloat(rawRev) || 0) : 0,
               profit: 0,
               marginPct: 0,
-              seats: r['Seats'] !== undefined && r['Seats'] !== null && r['Seats'] !== '' ? (parseInt(r['Seats']) || 0) : '',
-              copilotEligible: String(r['Copilot Eligible'] || r['CopilotEligible'] || '').trim(),
-              status: r['Status'] || 'Open',
-              stage: 'Open'
+              seats: seats,
+              copilotEligible: copilot,
+              status: rawStatus,
+              stage: 'Open',
+              campaign: rawCamp ? String(rawCamp).trim() : ''
             };
 
             oppsToIngest.push(oppObj);
@@ -5687,6 +5749,7 @@
     function exportCSV(tracker) {
       if (tracker === 'opportunity') {
         const headers = [
+          'ID',
           'Campaign',
           'FiscalQuarter',
           'OpportunityName',
@@ -5696,6 +5759,7 @@
           'Customer',
           'TenantName',
           'AM',
+          'Team',
           'MainLineItem',
           'Segment',
           'Billing Type',
@@ -5709,6 +5773,7 @@
         let csv = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
         filteredOpportunity.forEach(i => {
           csv += [
+            `"${(i.id || '').replace(/"/g, '""')}"`,
             `"${(i.campaign || 'General').replace(/"/g, '""')}"`,
             `"${(i.fiscalQuarter || '').replace(/"/g, '""')}"`,
             `"${(i.oppName || '').replace(/"/g, '""')}"`,
@@ -5718,6 +5783,7 @@
             `"${(i.customer || '').replace(/"/g, '""')}"`,
             `"${(i.tenantName || '').replace(/"/g, '""')}"`,
             `"${(i.am || '').replace(/"/g, '""')}"`,
+            `"${(i.team || '').replace(/"/g, '""')}"`,
             `"${(i.mainLineItem || i.revSumDivision || '').replace(/"/g, '""')}"`,
             `"${(i.segment || '').replace(/"/g, '""')}"`,
             `"${(i.billingType || '').replace(/"/g, '""')}"`,

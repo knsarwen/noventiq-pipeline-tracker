@@ -705,3 +705,28 @@ All architectural, code, schema, and configuration updates are systematically re
 * **Testing Evidence:**
   - Automated unit test suite executed (`npm test`): **46/46 tests passing** across 10 test suites.
 * **Status:** ✅ Completed & Verified.
+
+
+---
+
+### [PATCH-20261103-038] Campaign & Team Enhancements, William List Purge, KPI Cards & Flexible Ingestion Engine
+* **Date / Time:** 2026-11-03 12:05:00 +08:00
+* **Category:** Enterprise Feature / Data Ingestion / Data Governance / UX / Analytics
+* **Related Requirements:** BRD-REV-001, TRD-ARC-001, BRD-UI-001, PLT-SEC-001, PLT-FR-001
+* **Changed Files:**
+  - `src/server/config/azureSql.js` (Added `purgeOpportunityCampaignFromSql()` to delete only `OpportunityDeals` matching specific campaign name)
+  - `src/server/config/db.js` (Added `purgeOpportunityCampaign(campaignName, actor)` with RBAC validation; enhanced `ingestOpportunityRecords` with `findField` supporting flexible header aliases and updating `team`, `billingType`, `dealTranche`, `seats`, and `copilotEligible` in Smart UPSERT without losing user remarks or custom status)
+  - `src/server/index.js` (Added route `POST /api/admin/purge-opportunity-campaign`)
+  - `database/pipeline_store.json` (Purged all 5,239 legacy deals under campaign `'William List'` across both local store and Azure SQL Database; strictly preserved all 5,239 deals under `General Renewals`, all 2,943 deals under `H2 CSP New Logo`, 28 pipeline deals, and 6 corporate users)
+  - `src/client/index.html` (Added `Team` column to Opportunity table with inline select dropdown; updated `exportCSV('opportunity')` to include `ID` and `Team`; updated `handleOpportunityFileUpload` with flexible `findField`; updated Screenshot 1 cards with customer counts, revenue-first hierarchy, and copilot seats; updated Screenshot 2 gauges and card labels; updated Screenshot 3 KPI card to `New Customers (Attack List)`)
+  - `tests/unit/campaignAndTeamEnhancements.test.js` (Added 5 unit test suites verifying ingestion header mapping, non-clashing Smart UPSERT, targeted William List purge, RBAC, and HTML components)
+* **Description & Rationale:**
+  - **Screenshot 1 Cards:** Promoted card now displays `X Cust, Y Deals`. Assigned and Unassigned cards display Revenue as the primary bold figure and deal count as smaller subtitle. Copilot card displays `X Customers` and total seats, removing deals.
+  - **Screenshot 2 Gauges:** Renamed left gauge to `Quoted - Opptys in CRM`, right gauge to `Contacted - In Progress to Convert`, and blue card to `Total Leads Revenue`.
+  - **Screenshot 3 KPI Card:** Renamed Pipeline Tracker KPI card to `New Customers (Attack List)`, calculating unique corporate clients converted from Attack List campaigns.
+  - **Team Column & Export:** Added `Team` column to the Opportunity data table with inline select (`Eddie`, `Lily`, `Edwin`, `Others`). Included `ID` and `Team` in filtered CSV export so users can export by campaign, assign teams, and re-import without data clashing.
+  - **Flexible Ingestion Engine:** Ingestion engine now flexibly maps variations of `Team`, `Billing Type`, `Deal $ Tranche`, `Seats`, and `Copilot Eligible`, resolving the issue with missing columns on `H2 CSP New Logo`.
+  - **Targeted 'William List' Purge:** Purged all 5,239 deals under `William List` from local persistence and Azure SQL Database, strictly preserving `General Renewals` (5,239 deals), `H2 CSP New Logo` (2,943 deals), and all 6 users.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **52/52 tests passing** across 11 test suites with 100% success rate.
+* **Status:** ✅ Completed & Verified.

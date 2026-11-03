@@ -349,6 +349,22 @@ app.post(['/api/admin/purge-pipeline-general', '/api/pipeline/purge-general'], a
   res.json({ success: true, message: 'Pipeline deals with campaign General successfully purged.', result });
 });
 
+// 9d. Targeted Opportunity Campaign Purge (e.g. 'William List') (Super Admin & Co-Admin Only)
+app.post(['/api/admin/purge-opportunity-campaign', '/api/opportunities/purge-campaign'], async (req, res) => {
+  if (req.currentUser && req.currentUser.role === 'Viewer') {
+    return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot purge campaign data.' });
+  }
+  const campaignName = req.body.campaignName || req.body.campaign;
+  if (!campaignName) {
+    return res.status(400).json({ error: 'campaignName is required for targeted opportunity purge.' });
+  }
+  const result = await db.purgeOpportunityCampaign(campaignName, req.currentUser ? req.currentUser : 'admin@noventiq.com');
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json({ success: true, message: `Opportunities under campaign '${campaignName}' successfully purged.`, result });
+});
+
 // 10. Forecast Targets API (Super Admin & Co-Admin Configurable)
 app.get('/api/system/targets', (req, res) => {
   res.json({ success: true, targets: db.getTargets() });

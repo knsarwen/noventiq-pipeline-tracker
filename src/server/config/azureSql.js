@@ -387,6 +387,25 @@ async function purgePipelineGeneralCampaignFromSql() {
   }
 }
 
+async function purgeOpportunityCampaignFromSql(campaignName) {
+  const p = await getPool();
+  if (!p || !campaignName) return 0;
+  try {
+    const res = await p.request()
+      .input('campaign', sql.NVarChar(100), campaignName)
+      .query(`
+        DELETE FROM OpportunityDeals
+        WHERE LOWER(LTRIM(RTRIM(campaign))) = LOWER(LTRIM(RTRIM(@campaign)));
+      `);
+    const count = res.rowsAffected ? res.rowsAffected[0] : 0;
+    console.log(`[Azure SQL] Successfully purged ${count} Opportunity deals with campaign '${campaignName}'.`);
+    return count;
+  } catch (err) {
+    console.error(`[Azure SQL] Error purging campaign '${campaignName}' opportunity deals:`, err.message);
+    throw err;
+  }
+}
+
 async function purgeOpportunityDataFromSql() {
   const p = await getPool();
   if (!p) return;
@@ -513,6 +532,7 @@ module.exports = {
   syncUsersToSql,
   resetUsersInSql,
   purgeOpportunityDataFromSql,
+  purgeOpportunityCampaignFromSql,
   purgePipelineGeneralCampaignFromSql,
   purgeAllDataFromSql,
   recoverAuditLogUpdates

@@ -561,6 +561,49 @@ module.exports = {
     };
   },
 
+  purgeOpportunityCampaign: async (campaignName, actorOrEmail) => {
+    const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
+    if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {
+      return { error: 'Access Denied: Super Admin or Co-Admin required to purge opportunity records.', code: 403 };
+    }
+    const target = (campaignName || '').trim().toLowerCase();
+    if (!target) {
+      return { error: 'Campaign name is required for targeted opportunity purge.', code: 400 };
+    }
+    const initialOppCount = opportunityDeals.length;
+    opportunityDeals = opportunityDeals.filter(o => {
+      const camp = String(o.campaign || '').trim().toLowerCase();
+      return camp !== target;
+    });
+    const deletedCount = initialOppCount - opportunityDeals.length;
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: email,
+      action: 'PURGE_OPPORTUNITY_CAMPAIGN',
+      target: 'OPPORTUNITY_DATASTORE',
+      details: `Purged ${deletedCount} opportunities under campaign '${campaignName}'. Remaining opportunities: ${opportunityDeals.length}. Pipeline deals strictly preserved: ${pipelineDeals.length}.`
+    });
+
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      try {
+        await azureSql.purgeOpportunityCampaignFromSql(campaignName);
+      } catch (e) {
+        console.warn(`[Azure SQL] Purge opportunity campaign '${campaignName}' note:`, e.message);
+      }
+    }
+
+    console.log(`[DB] Cleaned ${deletedCount} opportunities under campaign '${campaignName}' by ${email}. Remaining opportunities: ${opportunityDeals.length}. Pipeline deals strictly preserved: ${pipelineDeals.length}.`);
+    return {
+      success: true,
+      message: `Successfully cleaned ${deletedCount} opportunities under campaign '${campaignName}'.`,
+      deletedCount,
+      remainingOpportunities: opportunityDeals.length,
+      preservedPipelineDeals: pipelineDeals.length
+    };
+  },
+
   purgeOpportunityData: async (actorOrEmail) => {
     const email = typeof actorOrEmail === 'object' && actorOrEmail ? (actorOrEmail.email || actorOrEmail.fullName) : (actorOrEmail || 'admin@noventiq.com');
     if (typeof actorOrEmail === 'object' && actorOrEmail.role && !canUserManageUsers(actorOrEmail) && !canUserIngestAndPromote(actorOrEmail)) {
@@ -710,9 +753,39 @@ module.exports = {
     let importedCount = 0;
     let updatedCount = 0;
 
-    // Composite key map: (TenantName + Main Line Item + FiscalQuarter)
+    function findField(obj, aliases) {
+      if (!obj || typeof obj !== 'object') return undefined;
+      for (const a of aliases) {
+        if (obj[a] !== undefined && obj[a] !== null && String(obj[a]).trim() !== '') return obj[a];
+      }
+      const keys = Object.keys(obj);
+      for (const a of aliases) {
+        const cleanA = a.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const matchedKey = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanA);
+        if (matchedKey && obj[matchedKey] !== undefined && obj[matchedKey] !== null && String(obj[matchedKey]).trim() !== '') {
+          return obj[matchedKey];
+        }
+      }
+      for (const a of aliases) {
+        const cleanA = a.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (cleanA.length >= 4) {
+          const matchedKey = keys.find(k => {
+            const cleanK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+            return cleanK.includes(cleanA);
+          });
+          if (matchedKey && obj[matchedKey] !== undefined && obj[matchedKey] !== null && String(obj[matchedKey]).trim() !== '') {
+            return obj[matchedKey];
+          }
+        }
+      }
+      return undefined;
+    }
+
+    // Maps for fast matching: (1) Opportunity ID (2) Composite Key: (TenantName + Main Line Item + FiscalQuarter)
+    const oppIdMap = new Map();
     const oppMap = new Map();
     opportunityDeals.forEach(o => {
+      if (o.id) oppIdMap.set(String(o.id).trim().toLowerCase(), o);
       const t = (o.tenantName || o.customer || '').toLowerCase().trim();
       const m = (o.mainLineItem || o.revSumDivision || '').toLowerCase().trim();
       const f = (o.fiscalQuarter || '').toLowerCase().trim();
@@ -720,31 +793,51 @@ module.exports = {
     });
 
     records.forEach(rec => {
-      const customer = String(rec.customer || rec.Customer || rec.CustomerName || rec['Customer Name'] || rec.tenantName || rec.TenantName || '').trim();
-      const tenant = String(rec.tenantName || rec.TenantName || rec['Tenant Name'] || customer).trim();
-      const fq = String(rec.FiscalQuarter || rec['Fiscal Quarter'] || rec.fiscalQuarter || '').trim();
-      const billing = String(rec['Billing Type'] || rec.billingType || '').trim();
-      const lineItem = String(rec['Main Line Item'] || rec.MainLineItem || rec.mainLineItem || rec.RevSumDivision || rec['Rev Sum Division'] || rec.revSumDivision || '').trim();
-      const origEndDate = String(rec.EndDate || rec['End Date'] || rec.endDate || '').trim();
+      const rawId = findField(rec, ['id', 'ID', 'OpportunityID', 'Opportunity ID', 'oppId', 'Opp ID']);
+      const customer = String(findField(rec, ['customer', 'Customer', 'CustomerName', 'Customer Name', 'tenantName', 'TenantName', 'Tenant Name']) || '').trim();
+      const tenant = String(findField(rec, ['tenantName', 'TenantName', 'Tenant Name']) || customer).trim();
+      const fq = String(findField(rec, ['FiscalQuarter', 'Fiscal Quarter', 'fiscalQuarter', 'Quarter', 'quarter']) || '').trim();
+      const rawBilling = findField(rec, ['Billing Type', 'billingType', 'BillingType', 'Billing', 'Terms', 'billing']);
+      const billing = String(rawBilling || '').trim();
+      const lineItem = String(findField(rec, ['Main Line Item', 'MainLineItem', 'mainLineItem', 'RevSumDivision', 'Rev Sum Division', 'revSumDivision', 'Product', 'Division']) || '').trim();
+      const origEndDate = String(findField(rec, ['EndDate', 'End Date', 'endDate']) || '').trim();
       const shipDate = rec.shipDate || calcShipDate(origEndDate);
       const oppName = rec.oppName || buildOppName(fq, billing, lineItem, customer);
-      const rawAm = String(rec.AM || rec.Owner || rec.am || '').trim();
-      const rev = parseFloat(rec.Revenue || rec.revenue || 0) || 0;
-      const seats = rec.Seats !== undefined ? rec.Seats : (rec.seats !== undefined ? rec.seats : '');
-      const copilot = String(rec['Copilot Eligible'] || rec.copilotEligible || '').trim();
-      const status = String(rec.Status || rec.status || 'Open').trim();
+      const rawAm = String(findField(rec, ['AM', 'Owner', 'am', 'Account Manager']) || '').trim();
+      const rawTeam = findField(rec, ['Team', 'team', 'TEAM', 'Assigned Team', 'Team Leader', 'assignedTeam']);
+      const teamVal = rawTeam ? String(rawTeam).trim() : (rawAm ? getTeamForAM(rawAm) : 'Others');
+      const rawRev = findField(rec, ['Revenue', 'revenue', 'Amount', 'Total Revenue']);
+      const rev = parseFloat(rawRev || 0) || 0;
+      const rawDealTranche = findField(rec, ['Deal $ Tranche', 'dealTranche', 'Deal Tranche', 'Deal Amount Tranche', 'Deal Amount', 'Tranche', 'Deal $', 'deal_tranche']);
+      const dealTranche = String(rawDealTranche || '').trim();
+      const rawSeats = findField(rec, ['Seats', 'seats', 'Seat Count', 'Total Seats', 'License Seats', 'Qty', 'Quantity']);
+      const seats = rawSeats !== undefined && rawSeats !== null && String(rawSeats).trim() !== '' ? rawSeats : '';
+      const rawCopilot = findField(rec, ['Copilot Eligible', 'copilotEligible', 'CopilotEligible', 'Copilot', 'copilot', 'Copilot Enabled', 'Copilot?']);
+      const copilot = String(rawCopilot || '').trim();
+      const rawStatus = findField(rec, ['Status', 'status']);
+      const status = rawStatus ? String(rawStatus).trim() : '';
+      const recCampaign = String(findField(rec, ['Campaign', 'campaign']) || campaign).trim();
 
       const compositeKey = `${tenant.toLowerCase()}|${lineItem.toLowerCase()}|${fq.toLowerCase()}`;
+      let existing = null;
+      if (rawId && oppIdMap.has(String(rawId).trim().toLowerCase())) {
+        existing = oppIdMap.get(String(rawId).trim().toLowerCase());
+      } else if (oppMap.has(compositeKey)) {
+        existing = oppMap.get(compositeKey);
+      }
 
-      if (oppMap.has(compositeKey)) {
-        // Smart UPSERT: Update existing row without losing promotion state, remarks, or campaign
-        const existing = oppMap.get(compositeKey);
+      if (existing) {
+        // Smart UPSERT: Update attributes without losing promotion state, remarks, or existing values
+        if (rawTeam && String(rawTeam).trim()) {
+          existing.team = String(rawTeam).trim();
+        } else if (rawAm && (!existing.team || existing.team === 'Others')) {
+          existing.team = getTeamForAM(rawAm);
+        }
+
         if (rawAm && (!existing.am || existing.am.trim() === '')) {
           existing.am = rawAm;
-          existing.team = getTeamForAM(rawAm);
         } else if (rawAm && rawAm !== existing.am) {
           existing.am = rawAm;
-          existing.team = getTeamForAM(rawAm);
         }
 
         if (status && status !== existing.status) {
@@ -752,44 +845,47 @@ module.exports = {
         }
 
         if (rev > 0) existing.revenue = rev;
-        if (seats) existing.seats = seats;
+        if (billing) existing.billingType = billing;
+        if (dealTranche) existing.dealTranche = dealTranche;
+        if (seats !== '') existing.seats = seats;
         if (copilot) existing.copilotEligible = copilot;
         if (origEndDate && !existing.endDate) existing.endDate = origEndDate;
         if (shipDate && !existing.shipDate) existing.shipDate = shipDate;
+        if (recCampaign && (!existing.campaign || existing.campaign === 'General')) existing.campaign = recCampaign;
 
         existing.updatedAt = new Date().toISOString();
         updatedCount++;
       } else {
         // Insert new Opportunity
-        const newId = rec.id || ('OPP-' + (Math.floor(10000 + Math.random() * 90000)));
+        const newId = rawId || ('OPP-' + (Math.floor(10000 + Math.random() * 90000)));
         const newOpp = {
           id: newId,
           fiscalQuarter: fq,
           oppName: oppName,
-          subsidiary: String(rec.Subsidiary || rec.subsidiary || 'Malaysia').trim(),
+          subsidiary: String(findField(rec, ['Subsidiary', 'subsidiary']) || 'Malaysia').trim(),
           endDate: origEndDate,
           shipDate: shipDate,
-          isMpl: String(rec['Is MPL'] || rec.isMpl || '').trim(),
-          distributor: String(rec.Distributor || rec.distributor || '').trim(),
-          reseller: String(rec.Reseller || rec.reseller || '').trim(),
+          isMpl: String(findField(rec, ['Is MPL', 'isMpl', 'IsMPL']) || '').trim(),
+          distributor: String(findField(rec, ['Distributor', 'distributor']) || '').trim(),
+          reseller: String(findField(rec, ['Reseller', 'reseller']) || '').trim(),
           customer: customer,
           tenantName: tenant,
           am: rawAm,
-          team: getTeamForAM(rawAm),
+          team: teamVal,
           mainLineItem: lineItem,
           revSumDivision: lineItem,
-          segment: String(rec.Segment || rec.segment || '').trim(),
+          segment: String(findField(rec, ['Segment', 'segment']) || '').trim(),
           billingType: billing,
-          dealTranche: String(rec['Deal $ Tranche'] || rec.dealTranche || '').trim(),
+          dealTranche: dealTranche,
           revenue: rev,
           profit: 0,
           marginPct: 0,
           seats: seats,
           copilotEligible: copilot,
           stage: rec.stage || 'Open',
-          status: status,
+          status: status || 'Open',
           isPromoted: false,
-          campaign: campaign,
+          campaign: recCampaign,
           importBatchId: batchId,
           remarks: rec.remarks || '',
           remarksHistory: rec.remarks ? [{ timestamp: new Date().toISOString(), author: actor.fullName, authorEmail: actor.email, text: rec.remarks }] : [],
@@ -797,6 +893,7 @@ module.exports = {
           updatedAt: new Date().toISOString()
         };
 
+        oppIdMap.set(String(newId).trim().toLowerCase(), newOpp);
         oppMap.set(compositeKey, newOpp);
         opportunityDeals.unshift(newOpp);
         importedCount++;
