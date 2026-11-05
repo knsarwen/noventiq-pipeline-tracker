@@ -14,6 +14,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.12] - 2026-11-05
+
+### Added
+- **Simplified 7-Column Opportunity Table:** Streamlined `#opportunity-data-table` to display only 7 key columns: `Team`, `AM`, `Customer Name`, `Status`, `Opportunity Name`, `Action`, and `Remarks & Details`.
+- **Remarks & Details Inspector Modal:** Upgraded modal inspector displaying complete commercial and license telemetry (Revenue, FiscalQuarter, EndDate, Main Line Item, Seats, Segment, Copilot Eligible) alongside a chronological audit timeline and quick remark submission.
+- **Activity & Progress Velocity Report:** Added a progress velocity widget in Opportunity Analytics with toggleable views for `Daily Progress (7 Days)` and `Weekly Progress (4 Weeks)` tracking conversions, call attempts, appointments, active follow-ups, and user remarks.
+- **Official Upload Template:** Generated and made available `Opportunity_Upload_Template.xlsx` with data sheet and field instructions, downloadable via a "📥 Download Upload Template" button in the portal.
+- **Status Change Audit Timestamps & Actor Tracking:** Automated logging of status transitions with actor name, email, role, and exact timestamp recorded in `remarksHistory` across both backend and client state.
+
+### Changed
+- **Sticky Frozen Table Headers:** Applied `position: sticky; top: 0; z-index: 25;` with subtle drop shadow to prevent table headers from scrolling off-screen.
+- **Top Filter Bar Alignment:** Enabled the `Team` filter dropdown in Opportunity Tracker mode, re-ordering the top bar to mirror core table columns.
+
+---
+
 ## [0.5.11] - 2026-11-03
 
 ### Changed

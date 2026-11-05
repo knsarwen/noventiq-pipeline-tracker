@@ -21,8 +21,11 @@ database/backups/
 # Data Privacy: Raw customer spreadsheets, emails and legacy archives
 legacy_archive/
 *.xlsx
+!Opportunity_Upload_Template.xlsx
+!src/client/templates/*.xlsx
 *.xls
 *.pdf
+*.docx
 *.zip
 *.tar.gz
 

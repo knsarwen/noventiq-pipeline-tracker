@@ -596,14 +596,29 @@
 
     /* --- EXCEL DATA TABLE STYLING --- */
     .table-container {
-      overflow-x: auto; max-height: 560px; overflow-y: auto; border: 1px solid var(--border-color);
-      border-radius: var(--radius); background: #ffffff; width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 250px);
+      min-height: 380px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      background: #ffffff;
+      width: 100%;
+      position: relative;
     }
     .grid-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 11px; }
     .grid-table th {
-      background: #f8fafc; color: var(--nv-navy); font-weight: 700; padding: 7px 8px;
-      position: sticky; top: 0; z-index: 20; border-bottom: 2px solid var(--border-color);
-      white-space: nowrap; user-select: none;
+      background: #f8fafc;
+      color: var(--nv-navy);
+      font-weight: 700;
+      padding: 8px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      border-bottom: 2px solid var(--border-color);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      white-space: nowrap;
+      user-select: none;
     }
     .th-flex { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .th-btn {
@@ -796,6 +811,15 @@
        HIGH-LEVEL TOP FILTER BAR (SHARED UNIVERSAL CRITERIA AS IN SCREENSHOT)
        ====================================================================== -->
   <div class="filter-bar">
+    <!-- Team Leader / Team Filter (Shared across Pipeline & Opportunity) -->
+    <div class="filter-dropdown" id="filter-dd-team">
+      <button class="filter-btn" onclick="toggleMenu('menu-team')">
+        <span id="lbl-team-container"><span id="lbl-team-title">Team Leader</span>: <strong id="lbl-team">All Teams</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-team"></div>
+    </div>
+
     <!-- AM Owner Filter (Shared) -->
     <div class="filter-dropdown" id="filter-dd-am">
       <button class="filter-btn" onclick="toggleMenu('menu-am')">
@@ -805,13 +829,22 @@
       <div class="filter-menu" id="menu-am"></div>
     </div>
 
-    <!-- Solution Sales Filter (Pipeline Only) -->
-    <div class="filter-dropdown" id="filter-dd-ss">
-      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
-        <span>Solution Sales (SS): <strong id="lbl-ss">All SS Owners</strong></span>
+    <!-- Campaign Filter (Shared & Opportunity Focused) -->
+    <div class="filter-dropdown" id="filter-dd-campaign">
+      <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
+        <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-ss"></div>
+      <div class="filter-menu" id="menu-campaign"></div>
+    </div>
+
+    <!-- Opportunity Status Filter (Opportunity Only) -->
+    <div class="filter-dropdown" id="filter-dd-opp-status" style="display:none;">
+      <button class="filter-btn" onclick="toggleMenu('menu-opp-status')">
+        <span>Oppty Status: <strong id="lbl-opp-status">All Statuses</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-opp-status"></div>
     </div>
 
     <!-- Quarter Filter (Shared) -->
@@ -823,13 +856,22 @@
       <div class="filter-menu" id="menu-quarter"></div>
     </div>
 
-    <!-- Team Leader Filter (Pipeline Only) -->
-    <div class="filter-dropdown" id="filter-dd-team">
-      <button class="filter-btn" onclick="toggleMenu('menu-team')">
-        <span>Team Leader: <strong id="lbl-team">All Teams</strong></span>
+    <!-- Segment Filter (Opportunity Only) -->
+    <div class="filter-dropdown" id="filter-dd-segment" style="display:none;">
+      <button class="filter-btn" onclick="toggleMenu('menu-segment')">
+        <span>Segment: <strong id="lbl-segment">All Segments</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-team"></div>
+      <div class="filter-menu" id="menu-segment"></div>
+    </div>
+
+    <!-- Solution Sales Filter (Pipeline Only) -->
+    <div class="filter-dropdown" id="filter-dd-ss">
+      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
+        <span>Solution Sales (SS): <strong id="lbl-ss">All SS Owners</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-ss"></div>
     </div>
 
     <!-- Commit Level Filter (Pipeline Only) -->
@@ -848,33 +890,6 @@
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
       <div class="filter-menu" id="menu-family"></div>
-    </div>
-
-    <!-- Campaign Filter (Shared & Opportunity Focused) -->
-    <div class="filter-dropdown" id="filter-dd-campaign">
-      <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
-        <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-campaign"></div>
-    </div>
-
-    <!-- Segment Filter (Opportunity Only) -->
-    <div class="filter-dropdown" id="filter-dd-segment" style="display:none;">
-      <button class="filter-btn" onclick="toggleMenu('menu-segment')">
-        <span>Segment: <strong id="lbl-segment">All Segments</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-segment"></div>
-    </div>
-
-    <!-- Opportunity Status Filter (Opportunity Only) -->
-    <div class="filter-dropdown" id="filter-dd-opp-status" style="display:none;">
-      <button class="filter-btn" onclick="toggleMenu('menu-opp-status')">
-        <span>Oppty Status: <strong id="lbl-opp-status">All Statuses</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-opp-status"></div>
     </div>
     </div>
 
@@ -1262,6 +1277,7 @@
           </div>
         </div>
         <div style="display:flex; gap:8px;">
+          <a href="/api/templates/opportunity-upload" download="Opportunity_Upload_Template.xlsx" class="btn btn-outline" style="text-decoration:none; display:inline-flex; align-items:center; gap:5px;" title="Download standard Excel upload template with column guide"><i data-lucide="file-spreadsheet" style="width:13px; color:#10b981;"></i> Download Upload Template</a>
           <button class="btn btn-primary" onclick="openAddOpportunityModal()"><i data-lucide="plus-circle" style="width:12px;"></i> Add Opportunity</button>
           <button class="btn btn-outline" onclick="exportCSV('opportunity')"><i data-lucide="download" style="width:12px;"></i> Export Filtered CSV</button>
         </div>
@@ -1470,6 +1486,38 @@
             </div>
           </div>
         </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- Opportunity Sub-View 2: Data Table & Filters (Editable) -->
@@ -1509,26 +1557,13 @@
             <table class="grid-table" id="opportunity-data-table">
               <thead>
                 <tr>
-                  <th style="background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Fiscal Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'fiscalQuarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="min-width: 260px;"><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Subsidiary</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'subsidiary')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>End Date</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'endDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Is MPL</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'isMpl')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Customer</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Tenant Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'tenantName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Team</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Main Line Item</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'mainLineItem')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Segment</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'segment')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Billing Type</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'billingType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Deal $ Tranche</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'dealTranche')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Seats</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'seats')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Copilot Eligible</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'copilotEligible')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="min-width:180px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:center;"><div class="th-flex" style="justify-content:center;"><span>Action</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'actionStatus')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="background:#f0f7ff; width:100px;"><div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Team</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="width:160px;"><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:200px;"><div class="th-flex"><span>Customer Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="width:140px;"><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:280px;"><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:center; width:130px;"><div class="th-flex" style="justify-content:center;"><span>Action</span><button class="th-btn" onclick="openExcelFilter(event, 'opportunity', 'actionStatus')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:180px;"><div class="th-flex"><span>Remarks & Details</span></div></th>
                 </tr>
               </thead>
               <tbody id="opportunity-table-body">
@@ -1982,35 +2017,92 @@
     </div>
   </div>
 
-  <!-- REMARKS TIMELINE MODAL -->
+  <!-- REMARKS & DETAILS INSPECTOR MODAL -->
   <div class="modal-overlay" id="remarks-history-modal">
-    <div class="modal-box" style="max-width:580px;">
-      <div class="modal-head">
-        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);"><i data-lucide="message-square" style="width:15px; display:inline; color:var(--nv-blue-dark);"></i> Deal Remarks & Historical Timeline</span>
-        <button onclick="closeRemarksHistoryModal()" style="background:none; border:none; cursor:pointer; font-size:18px;">&times;</button>
+    <div class="modal-box" style="max-width:680px; width:95%; max-height:92vh; overflow-y:auto;">
+      <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:14px; font-weight:700; color:var(--nv-navy);" id="remarks-modal-header-title">
+          <i data-lucide="file-text" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Opportunity Details & Remarks Inspector
+        </span>
+        <button onclick="closeRemarksHistoryModal()" style="background:none; border:none; cursor:pointer; font-size:20px; color:#64748b;">&times;</button>
       </div>
-      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; font-size:12px;">
-          <div style="font-weight:700; color:var(--nv-navy);" id="remarks-modal-title">Deal Title</div>
-          <div style="color:var(--text-muted);" id="remarks-modal-subtitle">Customer & ID</div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px; padding:16px;">
+        <!-- Header Info Summary -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div>
+              <div style="font-weight:800; font-size:15px; color:var(--nv-navy);" id="remarks-modal-title">Deal Title</div>
+              <div style="color:var(--text-muted); font-size:12px; margin-top:2px;" id="remarks-modal-subtitle">Customer & ID</div>
+            </div>
+            <div id="inspector-action-badge"></div>
+          </div>
+        </div>
+
+        <!-- Opportunity Commercial & License Specification Grid (Inspector Cards) -->
+        <div id="inspector-details-card" style="display:none; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; display:flex; align-items:center; gap:5px;">
+            <i data-lucide="info" style="width:13px;"></i> Commercial Figures & License Specifications
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; font-size:11px;">
+            <div style="background:#f0f9ff; border:1px solid #bae6fd; padding:8px 10px; border-radius:6px;">
+              <span style="color:#0369a1; font-weight:700; display:block;">Revenue</span>
+              <strong style="font-size:14px; color:#0c4a6e;" id="insp-revenue">$0.00</strong>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#64748b; font-weight:700; display:block;">Fiscal Quarter</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-fq">-</strong>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#64748b; font-weight:700; display:block;">End Date</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-end-date">-</strong>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#64748b; font-weight:700; display:block;">Seats</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-seats">-</strong>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#64748b; font-weight:700; display:block;">Segment</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-segment">-</strong>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#64748b; font-weight:700; display:block;">Copilot Eligible</span>
+              <strong style="font-size:13px;" id="insp-copilot">-</strong>
+            </div>
+          </div>
+          <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e2e8f0; font-size:11px; display:flex; flex-direction:column; gap:4px;">
+            <div><span style="color:#64748b; font-weight:700;">Main Line Item:</span> <span style="font-weight:600; color:var(--nv-navy);" id="insp-line-item">-</span></div>
+            <div style="display:flex; gap:16px; flex-wrap:wrap; color:#64748b;">
+              <div><span>Campaign:</span> <strong id="insp-campaign" style="color:#1d4ed8;">-</strong></div>
+              <div><span>Team:</span> <strong id="insp-team" style="color:var(--nv-navy);">-</strong></div>
+              <div><span>AM:</span> <strong id="insp-am" style="color:var(--nv-navy);">-</strong></div>
+            </div>
+          </div>
         </div>
 
         <input type="hidden" id="remarks-target-type">
         <input type="hidden" id="remarks-target-id">
 
-        <div style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;" id="remarks-timeline-list">
-          <!-- Timeline entries -->
+        <!-- Timeline Section -->
+        <div>
+          <div style="font-size:11px; font-weight:800; color:var(--nv-navy); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; display:flex; align-items:center; gap:5px;">
+            <i data-lucide="history" style="width:13px;"></i> Activity Timeline & Remarks Log
+          </div>
+          <div style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;" id="remarks-timeline-list">
+            <!-- Timeline entries -->
+          </div>
         </div>
 
         <div id="remarks-add-box" style="border-top:1px solid #e2e8f0; padding-top:10px;">
-          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Add New Remark</label>
-          <textarea id="new-remark-text" class="text-input" rows="2" placeholder="Type collaborative update, meeting notes, or follow-up action..." style="width:100%; margin-top:3px; resize:vertical;"></textarea>
-          <div style="display:flex; justify-content:flex-end; margin-top:6px;">
-            <button class="btn btn-primary" onclick="submitNewRemark()" style="font-size:11px; padding:4px 12px;"><i data-lucide="send" style="width:12px;"></i> Post Remark</button>
+          <label style="font-size:11px; font-weight:700; color:var(--nv-navy);">Add Follow-Up Remark / Update</label>
+          <textarea id="new-remark-text" class="text-input" rows="2" placeholder="Type collaborative update, meeting notes, customer feedback, or follow-up action..." style="width:100%; margin-top:3px; resize:vertical;"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <span style="font-size:10px; color:var(--text-muted);">Timestamp and author recorded automatically</span>
+            <button class="btn btn-primary" onclick="submitNewRemark()" style="font-size:11px; padding:4px 14px;"><i data-lucide="send" style="width:12px;"></i> Post Remark</button>
           </div>
         </div>
       </div>
-      <div style="padding:10px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end;">
+      <div style="padding:10px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+        <div id="inspector-footer-action"></div>
         <button class="btn btn-outline" onclick="closeRemarksHistoryModal()">Close</button>
       </div>
     </div>
@@ -2342,7 +2434,11 @@
 
       if (tracker === 'opportunity') {
         if (ssDd) ssDd.style.display = 'none';
-        if (teamDd) teamDd.style.display = 'none';
+        if (teamDd) {
+          teamDd.style.display = 'inline-block';
+          const title = document.getElementById('lbl-team-title');
+          if (title) title.innerText = 'Team';
+        }
         if (commitDd) commitDd.style.display = 'none';
         if (famDd) famDd.style.display = 'none';
         if (campDd) campDd.style.display = 'inline-block';
@@ -2350,7 +2446,11 @@
         if (oppStatDd) oppStatDd.style.display = 'inline-block';
       } else {
         if (ssDd) ssDd.style.display = 'inline-block';
-        if (teamDd) teamDd.style.display = 'inline-block';
+        if (teamDd) {
+          teamDd.style.display = 'inline-block';
+          const title = document.getElementById('lbl-team-title');
+          if (title) title.innerText = 'Team Leader';
+        }
         if (commitDd) commitDd.style.display = 'inline-block';
         if (famDd) famDd.style.display = 'inline-block';
         if (campDd) campDd.style.display = 'inline-block';
@@ -3266,21 +3366,13 @@
           ...OPPORTUNITY_STATUS_LIST.map(st => `<option value="${st}" ${curStatus === st ? 'selected' : ''}>${st}</option>`)
         ].join('');
 
+        const customerDisplayName = item.customer || item.tenantName || '-';
+        const latestRemark = safeGetLatestRemarkText(item);
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td style="background:#eff6ff;">
-            <span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(campName)}">${safeVal(campName)}</span>
-          </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.fiscalQuarter)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'fiscalQuarter', this.value)" style="width:75px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'oppName', this.value)" style="min-width:260px; width:300px; font-weight:600; color:var(--nv-navy);" title="${safeVal(item.oppName)}"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.subsidiary)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'subsidiary', this.value)" style="width:90px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.endDate)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'endDate', this.value)" style="width:85px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.isMpl)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'isMpl', this.value)" style="width:60px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'customer', this.value)" style="width:140px; font-weight:600;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.tenantName)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'tenantName', this.value)" style="width:130px;"></td>
-          <td>${amCellHtml}</td>
           <td>
-            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-size:11px; min-width:85px; font-weight:600;">
+            <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'team', this.value)" style="font-size:11px; min-width:85px; font-weight:700; color:var(--nv-navy);">
               <option value="" ${!item.team ? 'selected' : ''}>-</option>
               <option value="Eddie" ${item.team === 'Eddie' ? 'selected' : ''}>Eddie</option>
               <option value="Lily" ${item.team === 'Lily' ? 'selected' : ''}>Lily</option>
@@ -3289,32 +3381,173 @@
               ${item.team && !['Eddie', 'Lily', 'Edwin', 'Others'].includes(item.team) ? `<option value="${safeVal(item.team)}" selected>${safeVal(item.team)}</option>` : ''}
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.mainLineItem || item.revSumDivision || '')}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'mainLineItem', this.value)" style="width:130px;" title="${safeVal(item.mainLineItem || '')}"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.segment)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'segment', this.value)" style="width:85px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.billingType)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'billingType', this.value)" style="width:120px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.dealTranche)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'dealTranche', this.value)" style="width:90px;"></td>
-          <td style="text-align:right;">$<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${item.revenue !== undefined && item.revenue !== null && item.revenue !== '' ? item.revenue : ''}" placeholder="0" onchange="updateCell('opportunity', '${item.id}', 'revenue', this.value)" style="width:85px; text-align:right; font-weight:600;"></td>
-          <td style="text-align:right;"><input type="number" class="inline-edit-input" ${dis} value="${item.seats !== undefined && item.seats !== null && item.seats !== '' ? item.seats : ''}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'seats', this.value)" style="width:65px; text-align:right;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.copilotEligible)}" placeholder="-" onchange="updateCell('opportunity', '${item.id}', 'copilotEligible', this.value)" style="width:80px;"></td>
+          <td>${amCellHtml}</td>
+          <td>
+            <span style="font-weight:700; color:var(--nv-navy);" title="${safeVal(customerDisplayName)}">${safeVal(customerDisplayName)}</span>
+          </td>
           <td>
             <select class="select-input" ${dis} onchange="updateCell('opportunity', '${item.id}', 'status', this.value)" style="font-size:11px; min-width:115px; font-weight:600;">
               ${statusOptionsHtml}
             </select>
           </td>
           <td>
-            <div style="display:flex; align-items:center; gap:4px;">
-              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(safeGetLatestRemarkText(item))}" onchange="updateCell('opportunity', '${item.id}', 'remarks', this.value)" style="min-width:120px;">
-              <button class="btn btn-outline" style="padding:2px 6px; font-size:11px; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('opportunity', '${item.id}')" title="View historical notes & timeline">
-                <i data-lucide="message-square" style="width:11px;"></i> <span>${remarksHistoryCount}</span>
-              </button>
-            </div>
+            <span style="font-weight:600; color:var(--text-main); display:inline-block; max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(item.oppName)}">
+              ${safeVal(item.oppName || '-')}
+            </span>
           </td>
           <td style="text-align:center;">${promoteButtonHtml}</td>
+          <td>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" style="padding:3px 8px; font-size:11px; font-weight:600; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;" onclick="openOpportunityInspector('${item.id}')" title="View commercial details, license metrics, and full timeline">
+                <i data-lucide="file-text" style="width:12px; color:var(--nv-blue-cyan);"></i>
+                <span>Details (${remarksHistoryCount})</span>
+              </button>
+              ${latestRemark ? `<span style="font-size:10px; color:var(--text-muted); max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(latestRemark)}">${safeVal(latestRemark)}</span>` : ''}
+            </div>
+          </td>
         `;
         tbody.appendChild(tr);
       });
 
       document.getElementById('opportunity-page-info').innerText = `Showing ${filteredOpportunity.length > 0 ? start + 1 : 0} to ${end} of ${filteredOpportunity.length.toLocaleString()} entries`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    
+    /* --- ACTIVITY & PROGRESS VELOCITY REPORT ENGINE --- */
+    let velocityTimeframe = 'daily';
+    function setVelocityTimeframe(tf) {
+      velocityTimeframe = tf;
+      const bDaily = document.getElementById('btn-velocity-daily');
+      const bWeekly = document.getElementById('btn-velocity-weekly');
+      if (bDaily && bWeekly) {
+        if (tf === 'daily') {
+          bDaily.style.background = '#eff6ff';
+          bDaily.style.color = '#1d4ed8';
+          bDaily.style.borderColor = '#bfdbfe';
+          bDaily.style.fontWeight = '700';
+          bWeekly.style.background = 'transparent';
+          bWeekly.style.color = 'var(--text-main)';
+          bWeekly.style.borderColor = 'var(--border-color)';
+          bWeekly.style.fontWeight = '600';
+        } else {
+          bWeekly.style.background = '#eff6ff';
+          bWeekly.style.color = '#1d4ed8';
+          bWeekly.style.borderColor = '#bfdbfe';
+          bWeekly.style.fontWeight = '700';
+          bDaily.style.background = 'transparent';
+          bDaily.style.color = 'var(--text-main)';
+          bDaily.style.borderColor = 'var(--border-color)';
+          bDaily.style.fontWeight = '600';
+        }
+      }
+      renderOpportunityVelocityReport();
+    }
+
+    function renderOpportunityVelocityReport() {
+      const tbody = document.getElementById('velocity-report-tbody');
+      if (!tbody) return;
+
+      const dataset = filteredOpportunity || [];
+      const now = new Date();
+      const periods = [];
+
+      if (velocityTimeframe === 'daily') {
+        for (let d = 0; d < 7; d++) {
+          const date = new Date(now);
+          date.setDate(now.getDate() - d);
+          const dateStr = date.toISOString().split('T')[0];
+          const label = d === 0 ? `Today (${date.toLocaleDateString('en-MY', { day: '2-digit', month: 'short' })})`
+                      : d === 1 ? `Yesterday (${date.toLocaleDateString('en-MY', { day: '2-digit', month: 'short' })})`
+                      : date.toLocaleDateString('en-MY', { weekday: 'short', day: '2-digit', month: 'short' });
+          periods.push({ key: dateStr, label, daysAgo: d, total: 0, confirmed: 0, callAttempt: 0, appointment: 0, inProgress: 0, remarks: 0 });
+        }
+      } else {
+        for (let w = 0; w < 4; w++) {
+          const startOfWeek = new Date(now);
+          startOfWeek.setDate(now.getDate() - (w * 7 + now.getDay()));
+          const endOfWeek = new Date(startOfWeek);
+          endOfWeek.setDate(startOfWeek.getDate() + 6);
+          const label = w === 0 ? 'Current Week' : `${w} Week${w > 1 ? 's' : ''} Ago (${startOfWeek.toLocaleDateString('en-MY', { day: '2-digit', month: 'short' })} - ${endOfWeek.toLocaleDateString('en-MY', { day: '2-digit', month: 'short' })})`;
+          periods.push({ start: startOfWeek, end: endOfWeek, label, total: 0, confirmed: 0, callAttempt: 0, appointment: 0, inProgress: 0, remarks: 0 });
+        }
+      }
+
+      dataset.forEach(item => {
+        const history = Array.isArray(item.remarksHistory) ? item.remarksHistory : [];
+        const itemUpdated = item.updatedAt ? new Date(item.updatedAt) : null;
+        const statusLower = String(item.status || '').toLowerCase();
+
+        periods.forEach(p => {
+          let matched = false;
+          let hasConfirmed = false;
+          let hasCall = false;
+          let hasAppt = false;
+          let hasProg = false;
+          let remarkCount = 0;
+
+          history.forEach(h => {
+            if (!h.timestamp) return;
+            const hDate = new Date(h.timestamp);
+            let inPeriod = false;
+            if (velocityTimeframe === 'daily') {
+              inPeriod = h.timestamp.startsWith(p.key);
+            } else {
+              inPeriod = hDate >= p.start && hDate <= p.end;
+            }
+            if (inPeriod) {
+              matched = true;
+              remarkCount++;
+              const textLower = String(h.text || '').toLowerCase();
+              if (textLower.includes('confirmed') || textLower.includes('won') || textLower.includes('quoted')) hasConfirmed = true;
+              if (textLower.includes('call attempt') || textLower.includes('call')) hasCall = true;
+              if (textLower.includes('appointment')) hasAppt = true;
+              if (textLower.includes('in progress') || textLower.includes('email sent') || textLower.includes('follow up')) hasProg = true;
+            }
+          });
+
+          if (!matched && itemUpdated) {
+            let inPeriod = false;
+            if (velocityTimeframe === 'daily') {
+              inPeriod = item.updatedAt.startsWith(p.key);
+            } else {
+              inPeriod = itemUpdated >= p.start && itemUpdated <= p.end;
+            }
+            if (inPeriod) {
+              matched = true;
+              if (statusLower === 'won' || statusLower === 'quoted' || item.isPromoted) hasConfirmed = true;
+              else if (statusLower === 'call attempt') hasCall = true;
+              else if (statusLower === 'appointment') hasAppt = true;
+              else if (['in progress', 'email sent', 'follow up', 'active-existing'].includes(statusLower)) hasProg = true;
+            }
+          }
+
+          if (matched) {
+            p.total++;
+            if (hasConfirmed) p.confirmed++;
+            if (hasCall) p.callAttempt++;
+            if (hasAppt) p.appointment++;
+            if (hasProg) p.inProgress++;
+            p.remarks += remarkCount;
+          }
+        });
+      });
+
+      let html = '';
+      periods.forEach(p => {
+        html += `
+          <tr>
+            <td><strong>${p.label}</strong></td>
+            <td style="text-align:right; font-weight:700;">${p.total}</td>
+            <td style="text-align:right; font-weight:700; color:#059669;">${p.confirmed}</td>
+            <td style="text-align:right; font-weight:600; color:#0284c7;">${p.callAttempt}</td>
+            <td style="text-align:right; font-weight:600; color:#7c3aed;">${p.appointment}</td>
+            <td style="text-align:right; font-weight:600; color:#d97706;">${p.inProgress}</td>
+            <td style="text-align:right;">${p.remarks}</td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3677,6 +3910,7 @@
           tbody.appendChild(tr);
         });
       }
+      renderOpportunityVelocityReport();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3737,8 +3971,26 @@
         updatePipelineKPIs();
         showToast(`Customer type updated to <strong>${item.customerType}</strong>.`);
       } else if (field === 'status') {
+        const oldStatus = item.status;
         item.status = newVal;
         payload.status = newVal;
+        // Timestamp & actor tracking
+        if (!Array.isArray(item.remarksHistory)) {
+          item.remarksHistory = safeGetRemarks(item);
+        }
+        item.remarksHistory.push({
+          timestamp: new Date().toISOString(),
+          author: (currentUser && (currentUser.fullName || currentUser.name)) || 'User',
+          authorEmail: currentUser ? currentUser.email : '',
+          role: currentUser ? currentUser.role : '',
+          action: 'Status Change',
+          from: oldStatus || 'None',
+          to: newVal,
+          text: `Status changed from "${oldStatus || 'None'}" to "${newVal}"`
+        });
+        item.statusUpdatedAt = new Date().toISOString();
+        item.statusUpdatedBy = (currentUser && (currentUser.fullName || currentUser.name)) || 'User';
+
         if (tracker === 'opportunity') {
           const macro = getOppMacroCategory(newVal, item.isPromoted);
           if (newVal === 'Won') {
@@ -3988,7 +4240,11 @@
       }
     }
 
-    /* REMARKS TIMELINE MODAL ENGINE */
+    /* REMARKS & DETAILS INSPECTOR MODAL ENGINE */
+    function openOpportunityInspector(id) {
+      openRemarksHistoryModal('opportunity', id);
+    }
+
     function openRemarksHistoryModal(tracker, id) {
       const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
       const deal = dataArr.find(i => i.id === id);
@@ -3996,8 +4252,42 @@
 
       document.getElementById('remarks-target-type').value = tracker;
       document.getElementById('remarks-target-id').value = id;
-      document.getElementById('remarks-modal-title').innerText = deal.oppName || deal.customer || id;
-      document.getElementById('remarks-modal-subtitle').innerText = `${deal.customer || ''} • ID: ${deal.displayId || deal.id || id} • ${tracker.toUpperCase()}`;
+      document.getElementById('remarks-modal-title').innerText = deal.customer || deal.oppName || id;
+      document.getElementById('remarks-modal-subtitle').innerText = `${deal.oppName || ''} • ID: ${deal.displayId || deal.id || id} • ${tracker.toUpperCase()}`;
+
+      const headerTitle = document.getElementById('remarks-modal-header-title');
+      const detailsCard = document.getElementById('inspector-details-card');
+      const actionBadge = document.getElementById('inspector-action-badge');
+
+      if (tracker === 'opportunity') {
+        if (headerTitle) headerTitle.innerHTML = '<i data-lucide="file-text" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Opportunity Details & Remarks Inspector';
+        if (detailsCard) {
+          detailsCard.style.display = 'block';
+          const revVal = parseFloat(deal.revenue) || 0;
+          document.getElementById('insp-revenue').innerText = formatMoney(revVal);
+          document.getElementById('insp-fq').innerText = deal.fiscalQuarter || '-';
+          document.getElementById('insp-end-date').innerText = deal.endDate || '-';
+          document.getElementById('insp-seats').innerText = (deal.seats !== undefined && deal.seats !== null ? deal.seats : 0) + ' Seats';
+          document.getElementById('insp-segment').innerText = deal.segment || '-';
+          const isCopilot = ['yes', 'true', '1', 'eligible'].includes(String(deal.copilotEligible || '').toLowerCase());
+          document.getElementById('insp-copilot').innerHTML = isCopilot ? '<span style="color:#059669; font-weight:700;">Yes &#10003;</span>' : '<span style="color:#64748b;">No</span>';
+          document.getElementById('insp-line-item').innerText = deal.mainLineItem || deal.revSumDivision || '-';
+          document.getElementById('insp-campaign').innerText = deal.campaign || 'General';
+          document.getElementById('insp-team').innerText = deal.team || getTeamForAM(deal.am) || 'Others';
+          document.getElementById('insp-am').innerText = deal.am || 'To Be Assigned';
+        }
+
+        const isConfirmed = deal.isPromoted === true || Boolean(deal.creatioId) || deal.stage === 'Confirmed' || deal.status === 'Won';
+        if (actionBadge) {
+          actionBadge.innerHTML = isConfirmed
+            ? `<span class="status-badge badge-committed" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-weight:700; font-size:10px; padding:3px 8px;">Confirmed &#10003; ${safeVal(deal.creatioId ? '(' + deal.creatioId + ')' : '')}</span>`
+            : `<button class="btn btn-outline" style="padding:3px 8px; font-size:10px; color:#059669; border-color:#86efac; font-weight:700; display:inline-flex; align-items:center; gap:3px;" onclick="closeRemarksHistoryModal(); openConfirmCreatioModal('${deal.id}')"><i data-lucide="check" style="width:11px;"></i> Confirm Deal</button>`;
+        }
+      } else {
+        if (headerTitle) headerTitle.innerHTML = '<i data-lucide="message-square" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Deal Remarks & Historical Timeline';
+        if (detailsCard) detailsCard.style.display = 'none';
+        if (actionBadge) actionBadge.innerHTML = '';
+      }
 
       renderRemarksTimelineList(deal);
 
@@ -4037,11 +4327,16 @@
       history.forEach(item => {
         const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recent';
         const authorStr = item.author || 'User';
+        const isStatusChange = item.action && (item.action.includes('Status') || item.action.includes('Stage'));
+        const badgeColor = isStatusChange ? 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;' : 'background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe;';
+        const badgeLabel = isStatusChange ? (item.action || 'Status Change') : (item.role || 'Note');
+
         html += `
           <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px;">
-              <span style="font-weight:700; color:var(--nv-navy); display:inline-flex; align-items:center; gap:4px;">
-                <i data-lucide="user" style="width:12px; color:var(--nv-blue-dark);"></i> ${escapeHtml(authorStr)}
+              <span style="font-weight:700; color:var(--nv-navy); display:inline-flex; align-items:center; gap:5px;">
+                <i data-lucide="${isStatusChange ? 'activity' : 'user'}" style="width:12px; color:var(--nv-blue-dark);"></i> ${escapeHtml(authorStr)}
+                <span style="font-size:9px; font-weight:700; padding:1px 6px; border-radius:3px; ${badgeColor}">${escapeHtml(badgeLabel)}</span>
               </span>
               <span style="color:var(--text-muted); font-size:10px;">${timeStr}</span>
             </div>

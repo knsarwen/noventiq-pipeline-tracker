@@ -413,6 +413,27 @@ module.exports = {
         }
       }
     }
+
+    // Status / Stage change audit tracking with actor and timestamp
+    if ((updates.stage !== undefined && oldValues.stage !== updates.stage) || (updates.status !== undefined && oldValues.status !== updates.status)) {
+      deal.remarksHistory = safeRemarksArray(deal.remarksHistory, currentUser.fullName || 'User');
+      const changedField = updates.stage !== undefined ? 'Stage' : 'Status';
+      const fromVal = updates.stage !== undefined ? oldValues.stage : oldValues.status;
+      const toVal = updates.stage !== undefined ? updates.stage : updates.status;
+      deal.remarksHistory.push({
+        timestamp: new Date().toISOString(),
+        author: currentUser.fullName || 'User',
+        authorEmail: currentUser.email,
+        role: currentUser.role,
+        action: `${changedField} Change`,
+        from: fromVal || 'None',
+        to: toVal,
+        text: `${changedField} updated from "${fromVal || 'None'}" to "${toVal}"`
+      });
+      deal.statusUpdatedAt = new Date().toISOString();
+      deal.statusUpdatedBy = currentUser.fullName || currentUser.email || 'User';
+    }
+
     deal.updatedAt = new Date().toISOString();
 
     // Auto-recalculate profit/margin if financial fields changed
@@ -492,6 +513,24 @@ module.exports = {
         }
       }
     }
+
+    // Status change audit tracking with actor, previous state and exact timestamp
+    if (updates.status !== undefined && oldValues.status !== updates.status) {
+      opp.remarksHistory = safeRemarksArray(opp.remarksHistory, currentUser.fullName || 'User');
+      opp.remarksHistory.push({
+        timestamp: new Date().toISOString(),
+        author: currentUser.fullName || 'User',
+        authorEmail: currentUser.email,
+        role: currentUser.role,
+        action: 'Status Change',
+        from: oldValues.status || 'None',
+        to: updates.status,
+        text: `Status updated from "${oldValues.status || 'None'}" to "${updates.status}"`
+      });
+      opp.statusUpdatedAt = new Date().toISOString();
+      opp.statusUpdatedBy = currentUser.fullName || currentUser.email || 'User';
+    }
+
     opp.updatedAt = new Date().toISOString();
 
     if (updates.revenue !== undefined || updates.cost !== undefined) {

@@ -753,6 +753,29 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261105-042] Simplified 7-Column Opportunity Table, Details & Remarks Inspector, Sticky Headers, Velocity Report & Template Download
+* **Date / Time:** 2026-11-05 13:15:00 +08:00
+* **Category:** Enterprise Feature / UI Simplification / Audit Traceability / Progress Tracking
+* **Related Requirements:** BRD-REV-001, TRD-FE-001, PLT-FR-001, PLT-FR-002, PLT-SEC-001
+* **Changed Files:**
+  - `src/client/index.html` (Simplified `#opportunity-data-table` to 7 core columns: Team, AM, Customer Name, Status, Opportunity Name, Action, Remarks & Details; upgraded `#remarks-history-modal` into a full Opportunity Details & Remarks Inspector modal with commercial telemetry cards; implemented sticky frozen table headers with box-shadow separation; enabled Team filter dropdown in Opportunity Tracker mode; added Activity & Progress Velocity Report widget with daily 7-day and weekly 4-week toggles; added Download Upload Template button in header; implemented client-side status change timestamping and actor logging in `updateCell`)
+  - `src/server/config/db.js` (Added automated audit logging for status and stage transitions in `updateOpportunity` and `updatePipelineDeal` with actor name, email, timestamp, and from/to states)
+  - `src/server/index.js` (Added route `GET /api/templates/opportunity-upload` for one-click template download)
+  - `scripts/generate_upload_template.js` (Created official Excel template generator for `Opportunity_Upload_Template.xlsx` with data sheet and comprehensive field guide)
+  - `.gitignore` (Whitelisted official template `.xlsx` while preserving customer spreadsheet data privacy)
+  - `tests/unit/simplifiedOppTableAndInspector.test.js` (Added 7 comprehensive unit test suites verifying 7-column table, sticky headers, filter alignment, template download, status change tracking, inspector structure, and velocity report)
+* **Description:**
+  1. Streamlined the Opportunity table from 16 bloated columns down to 7 clean, focused columns for frictionless daily operation.
+  2. Implemented the Remarks & Details Inspector flyout modal displaying full commercial telemetry (Revenue, FiscalQuarter, EndDate, Main Line Item, Seats, Segment, Copilot Eligible) and an interactive chronological timeline.
+  3. Pinned table headers with sticky CSS so they remain visible while scrolling through thousands of records.
+  4. Exposed the `Team` filter in the top filter bar in Opportunity Tracker mode, mirroring core table columns.
+  5. Implemented the Activity & Progress Velocity Report in Opportunity Analytics allowing management to track daily and weekly progress (conversions, call attempts, appointments, follow-ups).
+  6. Added automated status change audit tracking with actor identity and exact timestamps.
+  7. Generated and exposed the official `Opportunity_Upload_Template.xlsx` with field guide and instructions.
+* **Verification:** 62/62 automated unit tests passing with 100% success rate (`node --test tests/unit/*.test.js`).
+
+---
+
 ### [PATCH-20261103-041] Opportunity Lifecycle: Rephrase Won to Confirmed & Group Quoted Under Confirmed Bucket
 * **Date / Time:** 2026-11-03 17:35:00 +08:00
 * **Category:** Enterprise Feature / Pipeline Lifecycle / UI & Analytics Alignment

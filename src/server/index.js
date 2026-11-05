@@ -268,6 +268,16 @@ app.post('/api/deals/:type/:id/remarks', (req, res) => {
   res.json({ success: true, deal: result.deal, remarksHistory: result.remarksHistory });
 });
 
+// 6b. Download Official Opportunity Upload Template
+app.get('/api/templates/opportunity-upload', (req, res) => {
+  const filePath = path.join(__dirname, '../client/templates/Opportunity_Upload_Template.xlsx');
+  if (fs.existsSync(filePath)) {
+    res.download(filePath, 'Opportunity_Upload_Template.xlsx');
+  } else {
+    res.status(404).json({ error: 'Opportunity upload template not found.' });
+  }
+});
+
 // 7. Opportunity Ingestion API (Phase 2 & Campaigns - Super Admin & Co-Admin Only)
 app.post(['/api/ingest/opportunity', '/api/ingest/competitor'], async (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {
