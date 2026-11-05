@@ -753,6 +753,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261105-043] Fix Details & Remarks Inspector Unresponsiveness on Confirmed Deals (safeVal Scope & Error Boundary)
+* **Date / Time:** 2026-11-05 15:05:00 +08:00
+* **Category:** Enterprise Bugfix / UI Stability / Exception Hardening
+* **Related Requirements:** BRD-UI-001, TRD-FE-001, PLT-FR-001
+* **Changed Files:**
+  - `src/client/index.html` (Defined `safeVal` globally in the universal helper section; updated `actionBadge` creatioId rendering in `openRemarksHistoryModal`; wrapped `openRemarksHistoryModal` in a `try/catch` error boundary; hardened `renderRemarksTimelineList` against null/missing item text)
+  - `tests/unit/simplifiedOppTableAndInspector.test.js` (Enhanced unit test 6 to assert global `safeVal` definition, quote escaping, and null/undefined resilience for confirmed deals)
+* **Description:**
+  1. Resolved bug where clicking the `Details (1)` button on confirmed/promoted deals (e.g. `Won` or promoted deals with Creatio ID) was unresponsive.
+  2. Identified root cause: `safeVal()` was previously defined only inside local table rendering closures, causing a `ReferenceError: safeVal is not defined` when evaluating `deal.creatioId` on confirmed opportunities in the Inspector modal.
+  3. Promoted `safeVal()` to global scope, hardened creatioId string construction, and wrapped modal initialization in a safe `try/catch` error boundary.
+* **Verification:** 62/62 automated unit tests passing with 100% success rate (`node --test tests/unit/*.test.js`).
+
+---
+
 ### [PATCH-20261105-042] Simplified 7-Column Opportunity Table, Details & Remarks Inspector, Sticky Headers, Velocity Report & Template Download
 * **Date / Time:** 2026-11-05 13:15:00 +08:00
 * **Category:** Enterprise Feature / UI Simplification / Audit Traceability / Progress Tracking

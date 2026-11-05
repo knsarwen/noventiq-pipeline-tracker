@@ -14,6 +14,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.13] - 2026-11-05
+
+### Fixed
+- **Details & Remarks Inspector Unresponsiveness:** Fixed bug where clicking `Details (1)` on confirmed/won opportunities failed to open. Promoted `safeVal()` to global scope, eliminating a `ReferenceError` when formatting Creatio ID badges. Wrapped modal initialization in a safe `try/catch` error boundary and hardened timeline rendering against null or undefined remark text.
+
+---
+
 ## [0.5.12] - 2026-11-05
 
 ### Added

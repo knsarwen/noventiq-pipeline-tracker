@@ -89,7 +89,7 @@ test('Simplified Opportunity Table & Details Inspector Verification Suite', asyn
     db.updateOpportunity(targetOpp.id, { status: initialStatus }, testAdmin);
   });
 
-  await t.test('6. Remarks & Details Inspector Modal Structure', () => {
+  await t.test('6. Remarks & Details Inspector Modal Structure & Confirmed Deal Resilience', () => {
     assert.ok(htmlContent.includes('id="inspector-details-card"'), 'inspector-details-card element exists');
     assert.ok(htmlContent.includes('id="insp-revenue"'), 'Revenue card exists in Inspector');
     assert.ok(htmlContent.includes('id="insp-fq"'), 'Fiscal quarter exists in Inspector');
@@ -97,6 +97,15 @@ test('Simplified Opportunity Table & Details Inspector Verification Suite', asyn
     assert.ok(htmlContent.includes('id="insp-seats"'), 'Seats exists in Inspector');
     assert.ok(htmlContent.includes('id="insp-copilot"'), 'Copilot status exists in Inspector');
     assert.ok(htmlContent.includes('openOpportunityInspector'), 'openOpportunityInspector helper function exists');
+
+    // Verify global safeVal is defined and handles quotes safely
+    assert.ok(htmlContent.includes('function safeVal(v)'), 'safeVal helper is defined in script');
+    const safeValMatch = htmlContent.match(/function safeVal\(v\)\s*\{[\s\S]*?\}/);
+    assert.ok(safeValMatch, 'safeVal definition found');
+    const safeVal = new Function('v', safeValMatch[0].replace(/function safeVal\(v\)\s*\{/, '').slice(0, -1));
+    assert.strictEqual(safeVal('Test "Value"'), 'Test &quot;Value&quot;', 'safeVal escapes double quotes');
+    assert.strictEqual(safeVal(null), '', 'safeVal safely handles null');
+    assert.strictEqual(safeVal(undefined), '', 'safeVal safely handles undefined');
   });
 
   await t.test('7. Activity & Progress Velocity Report Components', () => {
@@ -106,3 +115,4 @@ test('Simplified Opportunity Table & Details Inspector Verification Suite', asyn
     assert.ok(htmlContent.includes('renderOpportunityVelocityReport'), 'renderOpportunityVelocityReport function exists');
   });
 });
+

@@ -1071,6 +1071,38 @@
             </div>
           </div>
         </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
@@ -1143,6 +1175,38 @@
             </div>
           </div>
         </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- Pipeline Sub-View 3: Gap & Opportunity Planner -->
@@ -1191,6 +1255,38 @@
             <div class="kpi-label">Net Adjusted Gap</div>
             <div class="kpi-val" id="planner-net-gap">$0.00</div>
             <div class="kpi-detail">New Remaining Gap after Cover</div>
+          </div>
+        </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1253,6 +1349,38 @@
               </thead>
               <tbody id="pipeline-conversions-tbody">
                 <!-- Dynamically populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
               </tbody>
             </table>
           </div>
@@ -1580,6 +1708,38 @@
             </div>
           </div>
         </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -1897,6 +2057,38 @@
             </select>
           </div>
         </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
       <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px;">
         <button class="btn btn-outline" onclick="closeAddOpportunityModal()">Cancel</button>
@@ -2098,6 +2290,38 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
             <span style="font-size:10px; color:var(--text-muted);">Timestamp and author recorded automatically</span>
             <button class="btn btn-primary" onclick="submitNewRemark()" style="font-size:11px; padding:4px 14px;"><i data-lucide="send" style="width:12px;"></i> Post Remark</button>
+          </div>
+        </div>
+
+        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
+              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
+              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
+            </div>
+          </div>
+          <div class="table-container" style="max-height:260px;">
+            <table class="grid-table" id="velocity-report-table">
+              <thead>
+                <tr>
+                  <th style="min-width:140px;">Period</th>
+                  <th style="text-align:right;">Deals Scoped</th>
+                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
+                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
+                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
+                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
+                  <th style="text-align:right;">Remarks / Logs Added</th>
+                </tr>
+              </thead>
+              <tbody id="velocity-report-tbody">
+                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -4063,7 +4287,12 @@
       applyGlobalFilters();
     }
 
-    /* ESCAPE HTML HELPER */
+    /* ESCAPE HTML & UNIVERSAL STRING HELPERS */
+    function safeVal(v) {
+      if (v === undefined || v === null) return '';
+      return String(v).replace(/"/g, '&quot;');
+    }
+
     function escapeHtml(str) {
       if (str === undefined || str === null) return '';
       return String(str)
@@ -4246,60 +4475,66 @@
     }
 
     function openRemarksHistoryModal(tracker, id) {
-      const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
-      const deal = dataArr.find(i => i.id === id);
-      if (!deal) return;
+      try {
+        const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
+        const deal = dataArr.find(i => i.id === id);
+        if (!deal) return;
 
-      document.getElementById('remarks-target-type').value = tracker;
-      document.getElementById('remarks-target-id').value = id;
-      document.getElementById('remarks-modal-title').innerText = deal.customer || deal.oppName || id;
-      document.getElementById('remarks-modal-subtitle').innerText = `${deal.oppName || ''} • ID: ${deal.displayId || deal.id || id} • ${tracker.toUpperCase()}`;
+        document.getElementById('remarks-target-type').value = tracker;
+        document.getElementById('remarks-target-id').value = id;
+        document.getElementById('remarks-modal-title').innerText = deal.customer || deal.oppName || id;
+        document.getElementById('remarks-modal-subtitle').innerText = `${deal.oppName || ''} • ID: ${deal.displayId || deal.id || id} • ${tracker.toUpperCase()}`;
 
-      const headerTitle = document.getElementById('remarks-modal-header-title');
-      const detailsCard = document.getElementById('inspector-details-card');
-      const actionBadge = document.getElementById('inspector-action-badge');
+        const headerTitle = document.getElementById('remarks-modal-header-title');
+        const detailsCard = document.getElementById('inspector-details-card');
+        const actionBadge = document.getElementById('inspector-action-badge');
 
-      if (tracker === 'opportunity') {
-        if (headerTitle) headerTitle.innerHTML = '<i data-lucide="file-text" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Opportunity Details & Remarks Inspector';
-        if (detailsCard) {
-          detailsCard.style.display = 'block';
-          const revVal = parseFloat(deal.revenue) || 0;
-          document.getElementById('insp-revenue').innerText = formatMoney(revVal);
-          document.getElementById('insp-fq').innerText = deal.fiscalQuarter || '-';
-          document.getElementById('insp-end-date').innerText = deal.endDate || '-';
-          document.getElementById('insp-seats').innerText = (deal.seats !== undefined && deal.seats !== null ? deal.seats : 0) + ' Seats';
-          document.getElementById('insp-segment').innerText = deal.segment || '-';
-          const isCopilot = ['yes', 'true', '1', 'eligible'].includes(String(deal.copilotEligible || '').toLowerCase());
-          document.getElementById('insp-copilot').innerHTML = isCopilot ? '<span style="color:#059669; font-weight:700;">Yes &#10003;</span>' : '<span style="color:#64748b;">No</span>';
-          document.getElementById('insp-line-item').innerText = deal.mainLineItem || deal.revSumDivision || '-';
-          document.getElementById('insp-campaign').innerText = deal.campaign || 'General';
-          document.getElementById('insp-team').innerText = deal.team || getTeamForAM(deal.am) || 'Others';
-          document.getElementById('insp-am').innerText = deal.am || 'To Be Assigned';
+        if (tracker === 'opportunity') {
+          if (headerTitle) headerTitle.innerHTML = '<i data-lucide="file-text" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Opportunity Details & Remarks Inspector';
+          if (detailsCard) {
+            detailsCard.style.display = 'block';
+            const revVal = parseFloat(deal.revenue) || 0;
+            document.getElementById('insp-revenue').innerText = formatMoney(revVal);
+            document.getElementById('insp-fq').innerText = deal.fiscalQuarter || '-';
+            document.getElementById('insp-end-date').innerText = deal.endDate || '-';
+            document.getElementById('insp-seats').innerText = (deal.seats !== undefined && deal.seats !== null ? deal.seats : 0) + ' Seats';
+            document.getElementById('insp-segment').innerText = deal.segment || '-';
+            const isCopilot = ['yes', 'true', '1', 'eligible'].includes(String(deal.copilotEligible || '').toLowerCase());
+            document.getElementById('insp-copilot').innerHTML = isCopilot ? '<span style="color:#059669; font-weight:700;">Yes &#10003;</span>' : '<span style="color:#64748b;">No</span>';
+            document.getElementById('insp-line-item').innerText = deal.mainLineItem || deal.revSumDivision || '-';
+            document.getElementById('insp-campaign').innerText = deal.campaign || 'General';
+            document.getElementById('insp-team').innerText = deal.team || getTeamForAM(deal.am) || 'Others';
+            document.getElementById('insp-am').innerText = deal.am || 'To Be Assigned';
+          }
+
+          const isConfirmed = deal.isPromoted === true || Boolean(deal.creatioId) || deal.stage === 'Confirmed' || deal.status === 'Won';
+          if (actionBadge) {
+            const creatioIdStr = deal.creatioId ? ' (' + escapeHtml(deal.creatioId) + ')' : '';
+            actionBadge.innerHTML = isConfirmed
+              ? `<span class="status-badge badge-committed" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-weight:700; font-size:10px; padding:3px 8px;">Confirmed &#10003;${creatioIdStr}</span>`
+              : `<button class="btn btn-outline" style="padding:3px 8px; font-size:10px; color:#059669; border-color:#86efac; font-weight:700; display:inline-flex; align-items:center; gap:3px;" onclick="closeRemarksHistoryModal(); openConfirmCreatioModal('${deal.id}')"><i data-lucide="check" style="width:11px;"></i> Confirm Deal</button>`;
+          }
+        } else {
+          if (headerTitle) headerTitle.innerHTML = '<i data-lucide="message-square" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Deal Remarks & Historical Timeline';
+          if (detailsCard) detailsCard.style.display = 'none';
+          if (actionBadge) actionBadge.innerHTML = '';
         }
 
-        const isConfirmed = deal.isPromoted === true || Boolean(deal.creatioId) || deal.stage === 'Confirmed' || deal.status === 'Won';
-        if (actionBadge) {
-          actionBadge.innerHTML = isConfirmed
-            ? `<span class="status-badge badge-committed" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-weight:700; font-size:10px; padding:3px 8px;">Confirmed &#10003; ${safeVal(deal.creatioId ? '(' + deal.creatioId + ')' : '')}</span>`
-            : `<button class="btn btn-outline" style="padding:3px 8px; font-size:10px; color:#059669; border-color:#86efac; font-weight:700; display:inline-flex; align-items:center; gap:3px;" onclick="closeRemarksHistoryModal(); openConfirmCreatioModal('${deal.id}')"><i data-lucide="check" style="width:11px;"></i> Confirm Deal</button>`;
+        renderRemarksTimelineList(deal);
+
+        const canEditRemarks = canCurrentUserEdit(deal, 'remarks');
+        const addBox = document.getElementById('remarks-add-box');
+        if (addBox) {
+          addBox.style.display = canEditRemarks ? 'block' : 'none';
         }
-      } else {
-        if (headerTitle) headerTitle.innerHTML = '<i data-lucide="message-square" style="width:16px; display:inline; color:var(--nv-blue-dark);"></i> Deal Remarks & Historical Timeline';
-        if (detailsCard) detailsCard.style.display = 'none';
-        if (actionBadge) actionBadge.innerHTML = '';
+        document.getElementById('new-remark-text').value = '';
+
+        document.getElementById('remarks-history-modal').classList.add('active');
+        if (window.lucide) lucide.createIcons();
+      } catch (err) {
+        console.error('[Inspector Error]', err);
+        showToast('Unable to open inspector: ' + err.message);
       }
-
-      renderRemarksTimelineList(deal);
-
-      const canEditRemarks = canCurrentUserEdit(deal, 'remarks');
-      const addBox = document.getElementById('remarks-add-box');
-      if (addBox) {
-        addBox.style.display = canEditRemarks ? 'block' : 'none';
-      }
-      document.getElementById('new-remark-text').value = '';
-
-      document.getElementById('remarks-history-modal').classList.add('active');
-      if (window.lucide) lucide.createIcons();
     }
 
     function closeRemarksHistoryModal() {
@@ -4340,7 +4575,7 @@
               </span>
               <span style="color:var(--text-muted); font-size:10px;">${timeStr}</span>
             </div>
-            <div style="font-size:12px; color:#334155; line-height:1.4; white-space:pre-wrap;">${escapeHtml(item.text)}</div>
+            <div style="font-size:12px; color:#334155; line-height:1.4; white-space:pre-wrap;">${escapeHtml(item.text || item.remarks || '')}</div>
           </div>
         `;
       });
