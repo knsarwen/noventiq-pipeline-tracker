@@ -507,8 +507,11 @@ app.get('/api/admin/db-diagnostics', (req, res) => {
   });
 });
 
-// Fallback route for client
+// Fallback route for client with anti-caching headers so browsers immediately see new deployments
 app.get('*', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
   res.sendFile(path.join(__dirname, '../client/index.html'));
 });
 

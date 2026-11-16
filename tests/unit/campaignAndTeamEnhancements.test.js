@@ -20,6 +20,7 @@ test('Campaign & Team Enhancements Suite', async (t) => {
   await t.test('1. Ingestion: flexible header parsing for Team, Billing Type, Deal $ Tranche, Seats, Copilot Eligible', () => {
     const rawRecords = [
       {
+        'id': 'OPP-PETRONAS-TEST-1',
         'Customer Name': 'Petronas Digital',
         'Rev Sum Division': 'Azure Infrastructure',
         'Fiscal Quarter': 'FY26-Q1',
@@ -84,7 +85,7 @@ test('Campaign & Team Enhancements Suite', async (t) => {
     // Re-upload CSV with updated Team and seats, matching by id
     const reuploadRecord = [
       {
-        id: petronas.id,
+        id: 'OPP-PETRONAS-TEST-1',
         'Customer Name': 'Petronas Digital',
         'Rev Sum Division': 'Azure Infrastructure',
         'Fiscal Quarter': 'FY26-Q1',
@@ -98,7 +99,7 @@ test('Campaign & Team Enhancements Suite', async (t) => {
     assert.equal(upsertRes.success, true);
     assert.equal(upsertRes.updatedCount, 1, 'Smart UPSERT should match and update existing deal');
 
-    const petronasAfter = db.getAllOpportunities().find(o => o.id === petronas.id);
+    const petronasAfter = db.getAllOpportunities().find(o => o.id === 'OPP-PETRONAS-TEST-1');
     assert.equal(petronasAfter.team, 'Edwin', 'Team should be updated to Edwin');
     assert.equal(petronasAfter.seats, '250', 'Seats should be updated to 250');
     assert.equal(petronasAfter.revenue, 130000, 'Revenue should be updated to 130000');
