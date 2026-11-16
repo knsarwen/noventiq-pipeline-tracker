@@ -14,6 +14,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.15] - 2026-11-16
+
+### Fixed
+- **CI/CD Deployment & Cache Invalidation:** Resolved GitHub Actions workflow failure on staging runner by enforcing sequential test runner concurrency (`--test-concurrency=1`) and upgrading deployment runtime to Node 24 LTS. Added strict anti-caching HTTP response headers (`Cache-Control: no-store, no-cache, must-revalidate`) to eliminate stale browser caching on Azure App Service.
+
+---
+
 ## [0.5.14] - 2026-11-16
 
 ### Added

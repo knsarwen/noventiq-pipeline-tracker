@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261116-044` (feat(ui): align portal with AR Hub enterprise design system [PATCH-20261116-044])
+* **Active Git Commit:** `PATCH-20261116-045` (fix(ci/cd): update staging workflow to Node 24, enforce sequential tests, and add anti-caching headers [PATCH-20261116-045])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Aligned UI & structure to AR Hub design system (contained pill tabs, left-accent KPI cards, dark navy master totals bar, search button, styled action buttons). Zero column/data changes. 62/62 automated tests passing (100%). |
+| **Overall Health** | 🟢 **GREEN** | Azure App Service staging deployment succeeded (Run #50, Node 24 LTS). Anti-caching headers enabled. 62/62 automated tests passing (100%). |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing; App Service deployment next. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

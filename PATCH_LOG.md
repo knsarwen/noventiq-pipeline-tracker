@@ -753,6 +753,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261116-045] CI/CD Pipeline Alignment (Node 24 LTS & Sequential Test Concurrency) & Browser Anti-Caching Headers
+* **Date / Time:** 2026-11-16 16:40:00 +08:00
+* **Category:** DevSecOps / CI/CD Deployment / Cache Invalidation
+* **Related Requirements:** TRD-ARC-001, TRD-FE-001, PLT-FR-001
+* **Changed Files:**
+  - `.github/workflows/main_noventiq-pipeline-staging.yml` (Upgraded to `actions/setup-node@v4` with `node-version: '24.x'`, ensuring alignment with project standard)
+  - `package.json` (Configured `"test": "node --test --test-concurrency=1 tests/unit/*.test.js"` preventing race conditions on datastore in multi-core CI runner environments)
+  - `src/server/index.js` (Added `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate` and `Pragma: no-cache` headers to root and fallback client routes, preventing stale browser disk caching on Azure App Service)
+  - `tests/unit/campaignAndTeamEnhancements.test.js` (Hardened Smart UPSERT test with explicit record ID for 100% deterministic test execution across any runner)
+* **Description:**
+  1. Resolved deployment failure on GitHub Actions where automated tests experienced intermittent runner race conditions on multi-core Ubuntu environments.
+  2. Aligned the staging deployment workflow with Node 24 LTS.
+  3. Enforced anti-caching headers on Express HTML responses so client browsers instantly fetch new portal UI updates upon refresh.
+* **Verification:** GitHub Actions Run #50 passed with 100% success and deployed directly to Azure Web App `noventiq-pipeline-staging`.
+
+---
+
 ### [PATCH-20261116-044] AR Hub Enterprise Design System & Visual Presentation Alignment
 * **Date / Time:** 2026-11-16 15:40:00 +08:00
 * **Category:** Enterprise UI/UX / Design System / Front-End Polish
