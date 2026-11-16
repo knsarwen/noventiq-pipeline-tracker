@@ -753,6 +753,25 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261116-044] AR Hub Enterprise Design System & Visual Presentation Alignment
+* **Date / Time:** 2026-11-16 15:40:00 +08:00
+* **Category:** Enterprise UI/UX / Design System / Front-End Polish
+* **Related Requirements:** BRD-UI-001, TRD-FE-001, PLT-FR-001, PLT-FR-002
+* **Changed Files:**
+  - `src/client/index.html` (Implemented AR Hub corporate design tokens `--nv-navy-dark: #0b2545;`, `--nv-navy-card: #0f2744;`, `--nv-blue-accent: #2563eb;`, `--nv-emerald: #10b981;`, `--nv-amber: #f59e0b;`, `--nv-cyan: #0284c7;`; updated top header brand section with vertical divider and `PIPELINE HUB` branding; added Tenancy Indicator pill `APAC TENANCY: Malaysia (MYR)`, Currency Switcher pill `USD ($) / MYR (RM)`, and notification bell with badge `7`; transformed primary navigation tabs into the AR Hub contained navy pill segmented control `.main-nav-tabs`; upgraded all KPI cards with left vertical accent borders and interactive hover lift; added dark navy Master Totals Bar atop both Pipeline and Opportunity data tables displaying real-time record counts and financial breakdowns; integrated dark navy `[ Search ]` button into the global filter search box; styled table action buttons `.btn-ar-details`, `.btn-ar-confirm`, and `.badge-ar-confirmed`)
+  - `CHANGELOG.md` (Updated release history for v0.5.14)
+  - `PROJECT_STATUS.md` (Updated active version, git commit, and readiness evidence)
+* **Description:**
+  1. Refined the visual design and structural layout of the Noventiq Pipeline Tracker to mirror the enterprise design system demonstrated in the "AR Hub" reference screenshots, strictly adhering to the constraint of **ZERO changes to columns, data fields, or calculations**.
+  2. Implemented the contained navy pill segmented navigation control (`.main-nav-tabs`), providing clean, modern tab switching between Pipeline Tracker and Opportunity Tracker.
+  3. Upgraded KPI metric cards across both trackers with colored left vertical accent bars (Blue for Total Forecast, Green for Committed/Gross Profit, Amber for At Risk/GP%, Slate/Cyan for Upside/Attainment) and subtle hover lift.
+  4. Added the signature dark navy Master Totals Bar (`.master-totals-bar`, `#0f2744`) directly atop both data grids, seamlessly joining the table container and displaying real-time deal counts and stage breakdowns.
+  5. Enhanced the global search input with an integrated dark navy `[ Search ]` button.
+  6. Refined table action buttons and badges (`Details`, `Confirm`, `Confirmed ✓ (APAC-xxxxx)`) with modern rounded corners, high-contrast readable typography, and micro-interactions.
+* **Verification:** 62/62 automated unit tests passing with 100% success rate (`node --test tests/unit/*.test.js`).
+
+---
+
 ### [PATCH-20261105-043] Fix Details & Remarks Inspector Unresponsiveness on Confirmed Deals (safeVal Scope & Error Boundary)
 * **Date / Time:** 2026-11-05 15:05:00 +08:00
 * **Category:** Enterprise Bugfix / UI Stability / Exception Hardening

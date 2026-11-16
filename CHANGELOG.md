@@ -14,6 +14,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [0.5.14] - 2026-11-16
+
+### Added
+- **AR Hub Enterprise Design System Alignment:** Upgraded portal visual design and presentation to match Noventiq's AR Hub standard:
+  - **Contained Navy Pill Segmented Navigation:** Modern rounded pill navigation (`.main-nav-tabs`) with dark navy active background and soft slate hover states for seamless switching between Pipeline Tracker and Opportunity Tracker.
+  - **Left Vertical Accent KPI Metric Cards:** Upgraded 4 metric cards per tracker with crisp colored left accent borders (Blue, Emerald, Amber, Cyan) and smooth micro-interaction hover lifts.
+  - **Dark Navy Master Totals Bar:** Integrated the AR Hub signature dark navy summary banner (`#0f2744`) directly atop both Pipeline and Opportunity data grids, displaying real-time deal counts and stage breakdowns that update dynamically on filtering.
+  - **Integrated Global Search Button:** Added a dark navy `[ Search ]` action button attached to the universal search input box.
+  - **Enhanced Action Badges & Buttons:** Styled `Details`, `Confirm`, and `Confirmed ✓` with crisp modern pill styling, high-contrast readable typography, and micro-interactions.
+  - **APAC Tenancy & Currency Indicators:** Added top-header indicators for `APAC TENANCY: Malaysia (MYR)`, currency view toggle (`USD ($) / MYR (RM)`), and operational notification bell.
+  - **Strict Field & Logic Preservation:** Kept 100% of data columns, calculations, financial figures ($70M rev, $5.5M GP), and chart contents completely intact.
+
+---
+
 ## [0.5.13] - 2026-11-05
 
 ### Fixed

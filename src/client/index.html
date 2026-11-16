@@ -691,6 +691,310 @@
       transform: translateY(100px); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .toast-msg.show { transform: translateY(0); opacity: 1; }
+  
+    /* ======================================================================
+       AR HUB DESIGN SYSTEM TOKENS & REFINED STYLES
+       ====================================================================== */
+    :root {
+      --nv-navy-dark: #0b2545;
+      --nv-navy-card: #0f2744;
+      --nv-blue-accent: #2563eb;
+      --nv-emerald: #10b981;
+      --nv-amber: #f59e0b;
+      --nv-cyan: #0284c7;
+    }
+
+    /* Refined Top App Header */
+    .app-header {
+      background: #ffffff !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      height: 60px !important;
+      padding: 0 24px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03) !important;
+      flex-shrink: 0 !important;
+      z-index: 50 !important;
+    }
+    .header-divider {
+      width: 1px;
+      height: 22px;
+      background: #e2e8f0;
+      margin: 0 8px;
+    }
+    .tenancy-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .currency-toggle-pill {
+      display: flex;
+      align-items: center;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .currency-toggle-pill .curr-pill {
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border-radius: 9999px;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .currency-toggle-pill .curr-pill.active {
+      background: #ffffff;
+      color: var(--nv-navy-dark);
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .btn-icon-ar {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-icon-ar:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .notification-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: #ef4444;
+      color: #ffffff;
+      border-radius: 9999px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border: 2px solid #ffffff;
+      line-height: 1;
+    }
+
+    /* Contained Navy Pill Segment Navigation (AR Hub Tab Switcher) */
+    .main-nav {
+      background: #ffffff !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      padding: 8px 24px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      flex-shrink: 0 !important;
+    }
+    .main-nav-tabs {
+      display: inline-flex !important;
+      background: #f1f5f9 !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: 9999px !important;
+      padding: 3px !important;
+      gap: 4px !important;
+    }
+    .nav-tab-item {
+      padding: 7px 22px !important;
+      font-weight: 600 !important;
+      font-size: 12.5px !important;
+      color: #475569 !important;
+      border-radius: 9999px !important;
+      cursor: pointer !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      border: none !important;
+      border-bottom: none !important;
+      background: transparent !important;
+      transition: all 0.2s ease !important;
+      user-select: none !important;
+    }
+    .nav-tab-item:hover {
+      color: var(--nv-navy-dark) !important;
+      background: rgba(0, 0, 0, 0.04) !important;
+    }
+    .nav-tab-item.active {
+      background: var(--nv-navy-dark, #0b2545) !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 1px 3px rgba(11, 37, 69, 0.25) !important;
+      border-bottom: none !important;
+    }
+
+    /* KPI Metric Cards - Left Border Accent */
+    .kpi-card {
+      border-top: 1px solid var(--border-color) !important;
+      border-left: 4px solid var(--nv-blue-accent) !important;
+      transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px) !important;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.07) !important;
+    }
+    .kpi-card.cyan {
+      border-left-color: var(--nv-cyan) !important;
+    }
+    .kpi-card.orange {
+      border-left-color: var(--nv-amber) !important;
+    }
+    .kpi-card.green {
+      border-left-color: var(--nv-emerald) !important;
+    }
+    .kpi-chip-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+      text-transform: none;
+      letter-spacing: normal;
+    }
+
+    /* AR Search Group */
+    .search-input-box {
+      border-color: var(--border-dark) !important;
+      padding: 0 0 0 10px !important;
+      overflow: hidden !important;
+      display: flex !important;
+      align-items: center !important;
+    }
+    .search-input-box input {
+      padding: 6px 4px !important;
+    }
+    .btn-ar-search {
+      background: var(--nv-navy-dark, #0b2545);
+      color: #ffffff;
+      border: none;
+      padding: 6px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-ar-search:hover {
+      background: #173860;
+    }
+
+    /* Master Totals Bar (AR Hub Grid Header Strip) */
+    .master-totals-bar {
+      background: var(--nv-navy-card, #0f2744);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 2px 4px rgba(15, 39, 68, 0.12);
+      margin-top: 14px;
+    }
+    .master-totals-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .status-indicator-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      display: inline-block;
+    }
+    .master-totals-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11.5px;
+    }
+    .tot-sep {
+      color: #475569;
+    }
+    .master-totals-bar + .table-container {
+      border-top: none !important;
+      border-radius: 0 0 var(--radius) var(--radius) !important;
+    }
+
+    /* AR Button & Badge Refinements */
+    .btn-ar-details {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--nv-navy-dark, #0b2545);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      transition: all 0.15s ease;
+    }
+    .btn-ar-details:hover {
+      background: var(--nv-navy-dark, #0b2545);
+      color: #ffffff;
+      border-color: var(--nv-navy-dark, #0b2545);
+    }
+    .btn-ar-details:hover i {
+      color: #ffffff !important;
+    }
+
+    .btn-ar-confirm {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      color: #047857;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+    .btn-ar-confirm:hover {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .badge-ar-confirmed {
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -744,6 +1048,24 @@
     </div>
     <div class="header-user" style="display:flex; align-items:center; gap:12px;">
       <!-- Authenticated Corporate SSO User Badge -->
+      <!-- Tenancy Indicator Pill -->
+      <div class="tenancy-pill">
+        <i data-lucide="globe" style="width:13px; color:#2563eb;"></i>
+        <span>APAC TENANCY: Malaysia (MYR)</span>
+      </div>
+
+      <!-- Currency Switcher Pill -->
+      <div class="currency-toggle-pill" title="Canonical Financial Standard: USD ($)">
+        <span class="curr-pill active">USD ($)</span>
+        <span class="curr-pill" onclick="showToast('Canonical corporate reporting is locked to USD ($) standard.')">MYR (RM)</span>
+      </div>
+
+      <!-- Notification Bell -->
+      <button class="btn-icon-ar" title="Notifications (7 active operational updates)" onclick="showToast('🔔 7 operational notifications pending review.')">
+        <i data-lucide="bell" style="width:15px; color:#475569;"></i>
+        <span class="notification-badge">7</span>
+      </button>
+
       <div style="display:flex; align-items:center; gap:8px; background:#f8fafc; padding:4px 10px; border-radius:6px; border:1px solid #cbd5e1;">
         <div style="display:flex; flex-direction:column; text-align:right;">
           <span id="user-display-name" style="font-size:12px; font-weight:700; color:var(--nv-navy);">Sarwen Kumar Naidu</span>
@@ -3278,6 +3600,29 @@
       });
 
       document.getElementById('pipeline-page-info').innerText = `Showing ${filteredPipeline.length > 0 ? start + 1 : 0} to ${end} of ${filteredPipeline.length.toLocaleString()} entries`;
+
+      // Update AR Hub Master Totals Strip
+      const pipeCountLabel = document.getElementById('master-pipe-count-label');
+      if (pipeCountLabel) {
+        pipeCountLabel.innerText = `Showing ${filteredPipeline.length.toLocaleString()} of ${pipelineData.length.toLocaleString()} Deals`;
+      }
+      let pipeTotComm = 0, pipeTotRisk = 0, pipeTotUpside = 0, pipeTotSum = 0;
+      filteredPipeline.forEach(i => {
+        const val = i.revenue || 0;
+        const stg = (i.stage || '').toLowerCase();
+        if (stg.includes('risk')) pipeTotRisk += val;
+        else if (stg === 'committed') pipeTotComm += val;
+        else if (stg.includes('upside')) pipeTotUpside += val;
+        pipeTotSum += val;
+      });
+      const elPComm = document.getElementById('master-pipe-committed');
+      if (elPComm) elPComm.innerText = formatMoney(pipeTotComm);
+      const elPRisk = document.getElementById('master-pipe-risk');
+      if (elPRisk) elPRisk.innerText = formatMoney(pipeTotRisk);
+      const elPUpside = document.getElementById('master-pipe-upside');
+      if (elPUpside) elPUpside.innerText = formatMoney(pipeTotUpside);
+      const elPTot = document.getElementById('master-pipe-total');
+      if (elPTot) elPTot.innerText = formatMoney(pipeTotSum);
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3634,6 +3979,40 @@
       });
 
       document.getElementById('opportunity-page-info').innerText = `Showing ${filteredOpportunity.length > 0 ? start + 1 : 0} to ${end} of ${filteredOpportunity.length.toLocaleString()} entries`;
+
+      // Update AR Hub Master Totals Strip
+      const oppCountLabel = document.getElementById('master-opp-count-label');
+      if (oppCountLabel) {
+        oppCountLabel.innerText = `Showing ${filteredOpportunity.length.toLocaleString()} of ${opportunityData.length.toLocaleString()} Opportunities`;
+      }
+      let oppWonRev = 0, oppWonCnt = 0;
+      let oppActRev = 0, oppActCnt = 0;
+      let oppOpenRev = 0, oppOpenCnt = 0;
+      let oppTotalSum = 0;
+      filteredOpportunity.forEach(i => {
+        const r = i.revenue || 0;
+        oppTotalSum += r;
+        const st = (i.status || '').toLowerCase();
+        const isWonDeal = i.isPromoted === true || Boolean(i.creatioId) || st === 'won' || st === 'confirmed';
+        if (isWonDeal) {
+          oppWonRev += r;
+          oppWonCnt++;
+        } else if (['active-existing', 'appointment', 'call attempt', 'email sent', 'follow up', 'in progress', 'quoted'].includes(st)) {
+          oppActRev += r;
+          oppActCnt++;
+        } else {
+          oppOpenRev += r;
+          oppOpenCnt++;
+        }
+      });
+      const elOWon = document.getElementById('master-opp-won');
+      if (elOWon) elOWon.innerText = `${formatMoney(oppWonRev)} (${oppWonCnt.toLocaleString()})`;
+      const elOAct = document.getElementById('master-opp-active');
+      if (elOAct) elOAct.innerText = `${formatMoney(oppActRev)} (${oppActCnt.toLocaleString()})`;
+      const elOOpen = document.getElementById('master-opp-open');
+      if (elOOpen) elOOpen.innerText = `${formatMoney(oppOpenRev)} (${oppOpenCnt.toLocaleString()})`;
+      const elOTot = document.getElementById('master-opp-total');
+      if (elOTot) elOTot.innerText = formatMoney(oppTotalSum);
       if (window.lucide) lucide.createIcons();
     }
 
