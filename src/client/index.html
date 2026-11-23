@@ -2059,18 +2059,48 @@
       </div>
 
       <form id="targets-form" onsubmit="handleSaveTargets(event)">
+        <!-- Fiscal Year & Annual Quota Targets -->
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 10px 0;">Annual Quota Targets</h4>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Annual Quota Targets</h4>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Fiscal Year:</label>
+              <input type="text" id="target-input-fiscal-year" value="FY27" placeholder="FY27" class="select-input" style="width:75px; font-size:12px; padding:4px 8px; font-weight:700; text-align:center; text-transform:uppercase;">
+            </div>
+          </div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
             <div>
               <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Year Revenue Target ($)</label>
-              <input type="number" id="target-input-rev" step="any" min="0" required placeholder="70000000" class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
-              <span style="font-size:10px; color:var(--text-muted);">Used for Revenue Attainment & Gap-To-Go</span>
+              <input type="number" id="target-input-rev" step="any" min="0" required placeholder="72630000" class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Used for Country Revenue Attainment & Gap-To-Go</span>
             </div>
             <div>
               <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Year Gross Profit Target ($)</label>
-              <input type="number" id="target-input-gp" step="any" min="0" required placeholder="5500000" class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
-              <span style="font-size:10px; color:var(--text-muted);">Used for Margin Attainment & Gap-To-Go</span>
+              <input type="number" id="target-input-gp" step="any" min="0" required placeholder="8000000" class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Used for Country Margin Attainment & Gap-To-Go</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Team Quotas (Dynamic Switching) -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 4px 0;">Team Gross Profit Quotas ($)</h4>
+          <p style="font-size:11px; color:var(--text-muted); margin:0 0 10px 0;">Applied automatically when the Universal Filter is filtered to a specific Sales Team.</p>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:4px;">Lily's Team GP ($)</label>
+              <input type="number" id="target-input-lily-gp" step="any" min="0" placeholder="2800000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Default: $2,800,000</span>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:4px;">Eddie's Team GP ($)</label>
+              <input type="number" id="target-input-eddie-gp" step="any" min="0" placeholder="3100000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Default: $3,100,000</span>
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:4px;">Edwin's Team GP ($)</label>
+              <input type="number" id="target-input-edwin-gp" step="any" min="0" placeholder="2400000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+              <span style="font-size:10px; color:var(--text-muted);">Default: $2,400,000</span>
             </div>
           </div>
         </div>
@@ -2080,19 +2110,19 @@
           <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
             <div>
               <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q1 GP Target ($)</label>
-              <input type="number" id="target-input-q1" step="any" min="0" required placeholder="1303000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+              <input type="number" id="target-input-q1" step="any" min="0" required placeholder="1867603" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
             </div>
             <div>
               <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q2 GP Target ($)</label>
-              <input type="number" id="target-input-q2" step="any" min="0" required placeholder="1438000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+              <input type="number" id="target-input-q2" step="any" min="0" required placeholder="2059679" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
             </div>
             <div>
               <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q3 GP Target ($)</label>
-              <input type="number" id="target-input-q3" step="any" min="0" required placeholder="1429000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+              <input type="number" id="target-input-q3" step="any" min="0" required placeholder="2218704" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
             </div>
             <div>
               <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q4 GP Target ($)</label>
-              <input type="number" id="target-input-q4" step="any" min="0" required placeholder="1330000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+              <input type="number" id="target-input-q4" step="any" min="0" required placeholder="1854014" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
             </div>
           </div>
         </div>
@@ -3559,34 +3589,39 @@
       const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
       const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
 
+      const fy = systemTargets?.fiscalYear || 'FY27';
       let targetRev = 72630000;
       let targetGP = 8000000;
       let quotaScopeText = 'Country Quota ($8.00M)';
-      let quotaRevSubText = 'FY27 Country Budget';
+      let quotaRevSubText = fy + ' Country Budget';
 
       if (systemTargets && systemTargets.revTarget !== undefined && !isNaN(systemTargets.revTarget)) {
         targetRev = Number(systemTargets.revTarget);
       }
       if (systemTargets && systemTargets.gpTarget !== undefined && !isNaN(systemTargets.gpTarget)) {
         targetGP = Number(systemTargets.gpTarget);
+        quotaScopeText = 'Country Quota (' + formatM(targetGP) + ')';
       }
 
       if (!isAllTeams && teams.length === 1) {
         const t = teams[0].toLowerCase();
         if (t.includes('lily')) {
-          targetGP = (systemTargets && systemTargets.teamTargets && systemTargets.teamTargets.Lily) ? systemTargets.teamTargets.Lily : 2800000;
-          targetRev = 25420000;
-          quotaScopeText = "Lily's Team Quota ($2.80M)";
+          const lTarget = systemTargets?.teamTargets?.Lily;
+          targetGP = (lTarget && typeof lTarget === 'object' && lTarget.gpTarget !== undefined) ? Number(lTarget.gpTarget) : (typeof lTarget === 'number' ? lTarget : 2800000);
+          targetRev = (lTarget && typeof lTarget === 'object' && lTarget.revTarget !== undefined) ? Number(lTarget.revTarget) : 25420000;
+          quotaScopeText = "Lily's Team Quota (" + formatM(targetGP) + ")";
           quotaRevSubText = "Lily's Team Quota";
         } else if (t.includes('eddie')) {
-          targetGP = (systemTargets && systemTargets.teamTargets && systemTargets.teamTargets.Eddie) ? systemTargets.teamTargets.Eddie : 3100000;
-          targetRev = 28140000;
-          quotaScopeText = "Eddie's Team Quota ($3.10M)";
+          const eTarget = systemTargets?.teamTargets?.Eddie;
+          targetGP = (eTarget && typeof eTarget === 'object' && eTarget.gpTarget !== undefined) ? Number(eTarget.gpTarget) : (typeof eTarget === 'number' ? eTarget : 3100000);
+          targetRev = (eTarget && typeof eTarget === 'object' && eTarget.revTarget !== undefined) ? Number(eTarget.revTarget) : 28140000;
+          quotaScopeText = "Eddie's Team Quota (" + formatM(targetGP) + ")";
           quotaRevSubText = "Eddie's Team Quota";
         } else if (t.includes('edwin')) {
-          targetGP = (systemTargets && systemTargets.teamTargets && systemTargets.teamTargets.Edwin) ? systemTargets.teamTargets.Edwin : 2400000;
-          targetRev = 21800000;
-          quotaScopeText = "Edwin's Team Quota ($2.40M)";
+          const wTarget = systemTargets?.teamTargets?.Edwin;
+          targetGP = (wTarget && typeof wTarget === 'object' && wTarget.gpTarget !== undefined) ? Number(wTarget.gpTarget) : (typeof wTarget === 'number' ? wTarget : 2400000);
+          targetRev = (wTarget && typeof wTarget === 'object' && wTarget.revTarget !== undefined) ? Number(wTarget.revTarget) : 21800000;
+          quotaScopeText = "Edwin's Team Quota (" + formatM(targetGP) + ")";
           quotaRevSubText = "Edwin's Team Quota";
         } else {
           quotaScopeText = teams[0] + ' Team Quota';
@@ -5762,12 +5797,29 @@
         alert('Access Denied: Only Super Admin & Co-Admin can configure forecast targets.');
         return;
       }
-      document.getElementById('target-input-rev').value = (systemTargets && systemTargets.revTarget !== undefined) ? systemTargets.revTarget : 0;
-      document.getElementById('target-input-gp').value = (systemTargets && systemTargets.gpTarget !== undefined) ? systemTargets.gpTarget : 0;
-      document.getElementById('target-input-q1').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q1 !== undefined) ? systemTargets.qTargets.Q1 : 0;
-      document.getElementById('target-input-q2').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q2 !== undefined) ? systemTargets.qTargets.Q2 : 0;
-      document.getElementById('target-input-q3').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q3 !== undefined) ? systemTargets.qTargets.Q3 : 0;
-      document.getElementById('target-input-q4').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q4 !== undefined) ? systemTargets.qTargets.Q4 : 0;
+      if (document.getElementById('target-input-fiscal-year')) {
+        document.getElementById('target-input-fiscal-year').value = systemTargets?.fiscalYear || 'FY27';
+      }
+      document.getElementById('target-input-rev').value = (systemTargets && systemTargets.revTarget !== undefined) ? systemTargets.revTarget : 72630000;
+      document.getElementById('target-input-gp').value = (systemTargets && systemTargets.gpTarget !== undefined) ? systemTargets.gpTarget : 8000000;
+      
+      if (document.getElementById('target-input-lily-gp')) {
+        const lGp = systemTargets?.teamTargets?.Lily?.gpTarget ?? (typeof systemTargets?.teamTargets?.Lily === 'number' ? systemTargets?.teamTargets?.Lily : 2800000);
+        document.getElementById('target-input-lily-gp').value = lGp;
+      }
+      if (document.getElementById('target-input-eddie-gp')) {
+        const eGp = systemTargets?.teamTargets?.Eddie?.gpTarget ?? (typeof systemTargets?.teamTargets?.Eddie === 'number' ? systemTargets?.teamTargets?.Eddie : 3100000);
+        document.getElementById('target-input-eddie-gp').value = eGp;
+      }
+      if (document.getElementById('target-input-edwin-gp')) {
+        const wGp = systemTargets?.teamTargets?.Edwin?.gpTarget ?? (typeof systemTargets?.teamTargets?.Edwin === 'number' ? systemTargets?.teamTargets?.Edwin : 2400000);
+        document.getElementById('target-input-edwin-gp').value = wGp;
+      }
+
+      document.getElementById('target-input-q1').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q1 !== undefined) ? systemTargets.qTargets.Q1 : 1867603;
+      document.getElementById('target-input-q2').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q2 !== undefined) ? systemTargets.qTargets.Q2 : 2059679;
+      document.getElementById('target-input-q3').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q3 !== undefined) ? systemTargets.qTargets.Q3 : 2218704;
+      document.getElementById('target-input-q4').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q4 !== undefined) ? systemTargets.qTargets.Q4 : 1854014;
       document.getElementById('targets-modal').style.display = 'flex';
       if (window.lucide) lucide.createIcons();
     }
@@ -5778,8 +5830,13 @@
 
     async function handleSaveTargets(e) {
       if (e) e.preventDefault();
+      const elFY = document.getElementById('target-input-fiscal-year');
+      const fiscalYear = elFY ? elFY.value.trim().toUpperCase() : 'FY27';
       const rev = parseFloat(document.getElementById('target-input-rev').value);
       const gp = parseFloat(document.getElementById('target-input-gp').value);
+      const lilyGp = parseFloat(document.getElementById('target-input-lily-gp')?.value);
+      const eddieGp = parseFloat(document.getElementById('target-input-eddie-gp')?.value);
+      const edwinGp = parseFloat(document.getElementById('target-input-edwin-gp')?.value);
       const q1 = parseFloat(document.getElementById('target-input-q1').value);
       const q2 = parseFloat(document.getElementById('target-input-q2').value);
       const q3 = parseFloat(document.getElementById('target-input-q3').value);
@@ -5795,6 +5852,7 @@
       }
 
       const payload = {
+        fiscalYear: fiscalYear || 'FY27',
         revTarget: rev,
         gpTarget: gp,
         qTargets: {
@@ -5802,6 +5860,12 @@
           Q2: isNaN(q2) ? 0 : q2,
           Q3: isNaN(q3) ? 0 : q3,
           Q4: isNaN(q4) ? 0 : q4
+        },
+        teamTargets: {
+          Lily: { gpTarget: isNaN(lilyGp) ? 2800000 : lilyGp, revTarget: Math.round((isNaN(lilyGp) ? 2800000 : lilyGp) * 9.078) },
+          Eddie: { gpTarget: isNaN(eddieGp) ? 3100000 : eddieGp, revTarget: Math.round((isNaN(eddieGp) ? 3100000 : eddieGp) * 9.078) },
+          Edwin: { gpTarget: isNaN(edwinGp) ? 2400000 : edwinGp, revTarget: Math.round((isNaN(edwinGp) ? 2400000 : edwinGp) * 9.078) },
+          Others: { gpTarget: 0, revTarget: 0 }
         }
       };
 

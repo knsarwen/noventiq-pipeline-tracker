@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-058] Dynamic Multi-Year & Team Quota Target Management System
+* **Date / Time:** 2026-11-23 22:50:00 +08:00
+* **Category:** Core Feature / Executive Forecasting / Target Lifecycle & Governance
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, BRD-REV-003
+* **Changed Files:**
+  - `src/client/index.html` (Enhanced `targets-modal` with Fiscal Year input `target-input-fiscal-year` and dedicated Team Gross Profit Quota inputs for Lily `target-input-lily-gp`, Eddie `target-input-eddie-gp`, and Edwin `target-input-edwin-gp`; updated `openTargetsModal` to load live targets; updated `handleSaveTargets` to persist full payload to `/api/system/targets` and immediately recalculate executive KPI cards, velocity charts, and combo charts; updated `updatePipelineKPIs` to dynamically read configured team quotas from `systemTargets.teamTargets`)
+  - `tests/unit/analyticalDashboardEnhancements.test.js` (Added assertions verifying that Fiscal Year and Team GP inputs exist and are bound to target configuration)
+* **Description:**
+  1. **Multi-Year KPI Governance:** Allows management to seamlessly update quotas when new KPIs are issued for future fiscal years (e.g. FY28) or mid-year adjustments without touching code or database scripts.
+  2. **Granular Team Quota Inputs:** Exposes Lily, Eddie, and Edwin GP quota inputs in the Set Forecast Targets modal alongside the Full Year Country Revenue and GP targets, automatically updating the dynamic quota switching behavior.
+  3. **Instant Recalculation:** Saving updates the in-memory state and Azure SQL / datastore, and recalculates all attainment metrics, gap-to-go variances, and charts in real-time.
+* **Verification:** 80/80 unit tests passing (100%).
+
+---
+
 ### [PATCH-20261123-057] Enterprise Analytical Dashboard 5-Tier Architecture, Micro-Activity Velocity Storyteller & Dynamic Target Engine
 * **Date / Time:** 2026-11-23 22:35:00 +08:00
 * **Category:** Core Feature / BI & Analytics Overhaul / Micro-Level Velocity / Dynamic Target Engine

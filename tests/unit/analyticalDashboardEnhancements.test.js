@@ -74,6 +74,12 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.equal(targets.teamTargets.Edwin.gpTarget, 2400000, "Edwin's quota must be $2.40M GP");
     assert.ok(targets.monthlyGpTargets, 'monthlyGpTargets curve must exist for 12 months');
     assert.equal(Object.keys(targets.monthlyGpTargets).length, 12, 'Must have 12 monthly targets');
+
+    // Verification of interactive target configuration form elements
+    assert.ok(html.includes('id="target-input-fiscal-year"'), 'Fiscal Year target input exists');
+    assert.ok(html.includes('id="target-input-lily-gp"'), "Lily's Team GP target input exists");
+    assert.ok(html.includes('id="target-input-eddie-gp"'), "Eddie's Team GP target input exists");
+    assert.ok(html.includes('id="target-input-edwin-gp"'), "Edwin's Team GP target input exists");
   });
 
   await t.test('Tier 3: Micro-Level Activity & Velocity Storyteller components exist', () => {
