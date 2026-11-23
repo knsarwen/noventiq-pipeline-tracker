@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-055] Customer Type Persistence Fix & Immediate Creatio Sync Row Highlight Trigger
+* **Date / Time:** 2026-11-23 15:17:00 +08:00
+* **Category:** Critical Bugfix / State Management / Live Highlight & Analytics Sync
+* **Related Requirements:** BRD-REV-003, TRD-BE-003, PLT-FR-001, BRD-UI-001
+* **Changed Files:**
+  - `src/client/index.html` (Fixed `updateCell` customerType normalization to match `'New Logo'`, preventing dropdown reversion to `'Existing'`; updated `updatePipelineKPIs` to count `'New Logo'` for the Analytics KPI card; updated `updateCell` to optimistically set `item.needsCreatioSync = true` and populate `creatioDiff` upon modifying any operational field (e.g. `solutionSales`), immediately turning the row into vibrant amber `#fef3c7` with `6px solid #d97706` left border; synchronized server response back into client item; removed duplicate onChange call)
+  - `src/server/config/db.js` (Added resilient ID / oppId / rowGuid lookup in `updatePipelineDeal` and synchronized field aliases `ss` <=> `solutionSales` and `customerType` <=> `isNewCustomer`)
+  - `database/pipeline_store.json` (Persisted clean 1,979 deals with verified 83-column metadata)
+* **Description:**
+  1. **Customer Type "New Logo" Reversion Fix (Screenshot 1):** In `updateCell`, the condition `const isNew = newVal === 'New' || newVal === true` failed when selecting `'New Logo'` from the dropdown, inadvertently forcing it back to `'Existing'`. Expanded match to include `'New Logo'` and `'New'`, ensuring instant persistence in memory, database, and Azure SQL.
+  2. **Solution Sales & Operational Field Live Highlighting (Screenshot 2):** When editing operational fields (e.g. changing Solution Sales to `SS` on `APAC-38635`), `updateCell` now immediately sets `item.needsCreatioSync = true` and pushes the diff. The row instantly renders in vibrant amber `#fef3c7` with `6px solid #d97706` left border and `⚠️ Pending Creatio` badge, and the pending sync counter increments in real time.
+  3. **Backend & Azure SQL Live Sync:** Confirmed via automated testing that operational edits propagate to backend `pipeline_store.json` and Azure SQL with field diffs logged.
+* **Verification:** 66/66 automated unit tests passing (100%). Simulated updates verified for deal 35205 and APAC-38635.
+
+---
+
 ### [PATCH-20261123-054] Details Modal DOM Hierarchy Fix, Creatio (system) Attribution, Blank Campaign Fidelity & Remarks Column Realignment
 * **Date / Time:** 2026-11-23 15:06:00 +08:00
 * **Category:** UI / UX Craft / Design System Polish / CRM Attribution Fidelity

@@ -3334,7 +3334,7 @@
       const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
       const newClients = new Set(
         filteredPipeline
-          .filter(i => i.isNewCustomer === true || i.customerType === 'New')
+          .filter(i => i.isNewCustomer === 'New Logo' || i.customerType === 'New Logo' || i.isNewCustomer === 'New' || i.customerType === 'New' || i.isNewCustomer === true)
           .map(i => (i.customer || '').toLowerCase().trim())
           .filter(Boolean)
       ).size;
@@ -3497,10 +3497,10 @@
 
           <!-- 14. New / Existing -->
           <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value); updateCell('pipeline', '${item.id}', 'isNewCustomer', this.value);" style="font-size:11px; font-weight:700; width:100px; color:${(item.isNewCustomer==='New Logo'||item.customerType==='New')?'#059669':'#0284c7'};">
-              <option value="Existing" ${(item.isNewCustomer==='Existing'||item.customerType==='Existing'||!item.isNewCustomer)?'selected':''}>Existing</option>
-              <option value="New Logo" ${(item.isNewCustomer==='New Logo'||item.isNewCustomer==='New'||item.customerType==='New')?'selected':''}>New Logo</option>
-              <option value="To Be Assigned" ${item.isNewCustomer==='To Be Assigned'?'selected':''}>To Be Assigned</option>
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value)" style="font-size:11px; font-weight:700; width:100px; color:${(item.isNewCustomer==='New Logo'||item.customerType==='New Logo'||item.customerType==='New'||item.isNewCustomer===true)?'#059669':'#0284c7'};">
+              <option value="Existing" ${(item.isNewCustomer==='Existing'||item.customerType==='Existing'||(!item.isNewCustomer&&!item.customerType))?'selected':''}>Existing</option>
+              <option value="New Logo" ${(item.isNewCustomer==='New Logo'||item.customerType==='New Logo'||item.customerType==='New'||item.isNewCustomer===true)?'selected':''}>New Logo</option>
+              <option value="To Be Assigned" ${(item.isNewCustomer==='To Be Assigned'||item.customerType==='To Be Assigned')?'selected':''}>To Be Assigned</option>
             </select>
           </td>
 
@@ -4457,6 +4457,7 @@
       const item = dataArr.find(i => i.id === id);
       if (!item) return;
 
+      const oldVal = item[field];
       const payload = {};
 
       if (field === 'remarks') {
@@ -4500,11 +4501,12 @@
         payload.team = newVal;
         showToast(`Opportunity <strong>${id}</strong> reassigned to <strong>Team ${newVal}</strong>.`);
       } else if (field === 'customerType' || field === 'isNewCustomer') {
-        const isNew = newVal === 'New' || newVal === true;
-        item.customerType = isNew ? 'New' : 'Existing';
-        item.isNewCustomer = isNew;
-        payload.customerType = item.customerType;
-        payload.isNewCustomer = isNew;
+        const isNew = newVal === 'New Logo' || newVal === 'New' || newVal === true;
+        const normalizedVal = isNew ? 'New Logo' : (newVal === 'To Be Assigned' ? 'To Be Assigned' : 'Existing');
+        item.customerType = normalizedVal;
+        item.isNewCustomer = normalizedVal;
+        payload.customerType = normalizedVal;
+        payload.isNewCustomer = normalizedVal;
         updatePipelineKPIs();
         showToast(`Customer type updated to <strong>${item.customerType}</strong>.`);
       } else if (field === 'status') {
@@ -4574,9 +4576,30 @@
       } else {
         item[field] = newVal.trim ? newVal.trim() : newVal;
         payload[field] = item[field];
+        if (field === 'solutionSales') {
+          item.ss = item[field];
+          payload.ss = item[field];
+        } else if (field === 'ss') {
+          item.solutionSales = item[field];
+          payload.solutionSales = item[field];
+        }
       }
 
-      if (field === 'am' || field === 'ss') {
+      // Operational field changes trigger Creatio Sync Attention
+      if (tracker === 'pipeline' && field !== 'remarks' && field !== 'customerType' && field !== 'isNewCustomer') {
+        item.needsCreatioSync = true;
+        item.creatioDiff = Array.isArray(item.creatioDiff) ? item.creatioDiff : [];
+        item.creatioDiff.push({
+          field,
+          from: oldVal !== undefined ? oldVal : '',
+          to: newVal,
+          changedBy: (currentUser && (currentUser.fullName || currentUser.name)) || 'User',
+          changedAt: new Date().toISOString()
+        });
+        showToast(`⚡ Deal <strong>${id}</strong> updated — flagged for Creatio sync.`);
+      }
+
+      if (field === 'am' || field === 'ss' || field === 'solutionSales') {
         populateDynamicFilterDropdowns();
       }
 
@@ -4585,13 +4608,20 @@
         const endpoint = tracker === 'pipeline' ? `/api/pipeline/deals/${encodeURIComponent(id)}` : `/api/opportunities/${encodeURIComponent(id)}`;
         fetch(endpoint, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(currentUser && currentUser.email ? { 'x-user-email': currentUser.email } : {})
+          },
           body: JSON.stringify(payload)
         })
         .then(res => res.json())
         .then(data => {
           if (data.error) {
             showToast(`⚠️ Error: ${data.error}`);
+          } else if (data.deal) {
+            Object.assign(item, data.deal);
+            renderPipelineTable();
+            updatePipelineKPIs();
           }
         })
         .catch(err => console.warn('Persistence sync error:', err));

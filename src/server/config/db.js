@@ -376,8 +376,23 @@ module.exports = {
     return pipelineDeals;
   },
   updatePipelineDeal: (id, updates, currentUser) => {
-    const deal = pipelineDeals.find(d => d.id === id);
+    const deal = pipelineDeals.find(d => 
+      String(d.id).toLowerCase() === String(id).toLowerCase() || 
+      (d.oppId && String(d.oppId).toLowerCase() === String(id).toLowerCase()) || 
+      (d.rowGuid && String(d.rowGuid).toLowerCase() === String(id).toLowerCase())
+    );
     if (!deal) return { error: 'Deal not found', code: 404 };
+
+    // Synchronize field aliases
+    if (updates.solutionSales !== undefined && updates.ss === undefined) updates.ss = updates.solutionSales;
+    if (updates.ss !== undefined && updates.solutionSales === undefined) updates.solutionSales = updates.ss;
+    if (updates.customerType !== undefined && updates.isNewCustomer === undefined) updates.isNewCustomer = updates.customerType;
+    if (updates.isNewCustomer !== undefined && updates.customerType === undefined) updates.customerType = updates.isNewCustomer;
+    if (updates.customerType !== undefined) {
+      const isNew = updates.customerType === 'New Logo' || updates.customerType === 'New' || updates.customerType === true;
+      updates.customerType = isNew ? 'New Logo' : (updates.customerType === 'To Be Assigned' ? 'To Be Assigned' : 'Existing');
+      updates.isNewCustomer = updates.customerType;
+    }
 
     // Determine if update contains non-remarks fields
     const updatedKeys = Object.keys(updates);

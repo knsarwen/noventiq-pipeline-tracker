@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261123-053` (fix: clean 1979 ingestion, eliminate false-positive creatio sync, and overhaul details inspector [PATCH-20261123-053])
+* **Active Git Commit:** `PATCH-20261123-055` (fix: customer type persistence, immediate live highlight on operational edits [PATCH-20261123-055])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
