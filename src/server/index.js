@@ -220,6 +220,25 @@ app.put('/api/pipeline/deals/:id', (req, res) => {
   res.json({ success: true, deal: result.deal });
 });
 
+// Creatio CRM Sync Confirmation Endpoint (Single Deal)
+app.post('/api/pipeline/deals/:id/creatio-sync', (req, res) => {
+  const result = db.markDealCreatioSynced(req.params.id, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json({ success: true, deal: result.deal });
+});
+
+// Creatio CRM Sync Confirmation Endpoint (Batch Deals)
+app.post('/api/pipeline/deals/batch-creatio-sync', (req, res) => {
+  const { ids } = req.body;
+  if (!ids || !Array.isArray(ids)) {
+    return res.status(400).json({ error: 'Array of deal IDs is required.' });
+  }
+  const result = db.markBatchCreatioSynced(ids, req.currentUser);
+  res.json({ success: true, updatedCount: result.updatedCount });
+});
+
 // 5. Opportunity Deals API with Scoped RBAC Visibility
 app.get('/api/opportunities', async (req, res) => {
   const showAll = req.query.view === 'all';

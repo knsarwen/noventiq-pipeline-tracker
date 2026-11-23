@@ -5,6 +5,27 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-047] Complete Platform Revamp: Single Pipeline Tracker, 83-Column Preservation & Creatio CRM Attention Highlight Engine
+* **Date / Time:** 2026-11-23 11:25:00 +08:00
+* **Category:** Major Architectural Overhaul / Enterprise UX / Schema Expansion / Creatio CRM Integration
+* **Related Requirements:** BRD-REV-002, TRD-FE-002, TRD-BE-002, PLT-FR-001, PLT-FR-008
+* **Changed Files:**
+  - src/server/config/db.js (Ingestion engine upgraded to parse Management report (2).xlsx starting at row index 2; 83-column preservation in rawAttributes; smart UPSERT preserving isNewCustomer and remarksHistory; Creatio change tracking engine flagging needsCreatioSync and recording creatioDiff; markDealCreatioSynced and markBatchCreatioSynced actions)
+  - src/server/index.js (Added routes POST /api/pipeline/deals/:id/creatio-sync and POST /api/pipeline/deals/batch-creatio-sync; connected automated Azure SQL synchronization)
+  - src/client/index.html (Complete frontend revamp: retired Opportunity Tracker tab to focus 100% on single Pipeline Tracker; removed APAC Tenancy and USD/MYR currency pills with canonical USD standard; removed manual sync buttons; integrated AR Hub dark navy Master Totals Bar (#0f2744); deployed 15 main table columns; added sticky table headers; added amber attention row highlighting and diff tooltips for deals pending Creatio sync with one-click [ ✓ Synced ] resolution; updated Details Modal to inspect 4 core metadata attributes: Account ID, Created on, Solution Group, Main Line Item, alongside chronological remarks history)
+  - database/pipeline_store.json (Seeded clean baseline with 1,979 deals from Management report (2).xlsx)
+  - tests/unit/managementReportAndCreatioSync.test.js (Added comprehensive test suite validating 83-column preservation, smart UPSERT resilience, and Creatio sync attention workflow)
+  - tests/unit/simplifiedOppTableAndInspector.test.js (Updated template path and in-memory mock for test compatibility)
+* **Description:**
+  1. Single Module Consolidation: Retired the dual-tracker setup. The application now operates as a unified, high-performance Pipeline Tracker.
+  2. Directory & Spreadsheet Cleanup: Obsolete spreadsheets removed; established Management report (2).xlsx as the sole authoritative baseline.
+  3. Full 83-Column Preservation: Retains every column from Management report (2).xlsx inside rawAttributes, ensuring future AI chatbot and audit readiness.
+  4. Smart Daily UPSERT: Daily spreadsheet uploads refresh commercial and pipeline numbers without ever wiping out user-entered New / Existing classifications or historical remarks.
+  5. Creatio CRM Attention Highlight: Any modification to operational fields automatically highlights the row in warm amber with a diff tooltip. Sales reps can acknowledge changes with one click on [ ✓ Synced ] to record who verified the change and return the row to normal.
+* **Verification:** 66/66 automated unit tests passing with 100% success rate (node --test --test-concurrency=1 tests/unit/*.test.js).
+
+---
+
 ### [PATCH-20261030-032] Excel-Style Multi-Select Filter Dropdowns with (Select All) & Deselect All
 * **Date / Time:** 2026-10-30 11:30:00 +08:00
 * **Category:** Enterprise Frontend / UX / Filtering Engine / Usability

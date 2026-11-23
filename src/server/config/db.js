@@ -437,11 +437,44 @@ module.exports = {
     deal.updatedAt = new Date().toISOString();
 
     // Auto-recalculate profit/margin if financial fields changed
-    if (updates.revenue !== undefined || updates.cost !== undefined) {
-      const rev = parseFloat(deal.revenue) || 0;
-      const cst = parseFloat(deal.cost) || 0;
-      deal.profit = calculateGrossProfit(rev, cst);
+    if (updates.revenue !== undefined || updates.cost !== undefined || updates.invoiceAmount !== undefined || updates.profit !== undefined) {
+      if (updates.invoiceAmount !== undefined) deal.invoiceAmount = parseFloat(updates.invoiceAmount) || 0;
+      if (updates.revenue !== undefined) deal.revenue = parseFloat(updates.revenue) || 0;
+      if (deal.invoiceAmount !== undefined && (updates.revenue === undefined)) deal.revenue = deal.invoiceAmount;
+      if (updates.profit !== undefined) deal.profit = parseFloat(updates.profit) || 0;
+      const rev = parseFloat(deal.revenue || deal.invoiceAmount) || 0;
+      const cst = updates.cost !== undefined ? parseFloat(updates.cost) : (rev > deal.profit ? rev - deal.profit : 0);
+      deal.cost = cst;
+      if (updates.profit === undefined) {
+        deal.profit = calculateGrossProfit(rev, cst);
+      }
       deal.marginPct = calculateMarginPercentage(deal.profit, rev);
+    }
+
+    // Creatio Sync Detection: Flag row if any operational field changed (excluding remarks and isNewCustomer)
+    const operationalKeys = updatedKeys.filter(k => 
+      k !== 'remarks' && k !== 'comment' && k !== 'notes' && 
+      k !== 'isNewCustomer' && k !== 'customerType' &&
+      k !== 'needsCreatioSync' && k !== 'creatioDiff' && 
+      k !== 'creatioSyncedBy' && k !== 'creatioSyncedAt' &&
+      k !== 'updatedAt' && k !== 'statusUpdatedAt' && k !== 'statusUpdatedBy'
+    );
+    if (operationalKeys.length > 0) {
+      deal.needsCreatioSync = true;
+      deal.creatioDiff = Array.isArray(deal.creatioDiff) ? deal.creatioDiff : [];
+      operationalKeys.forEach(field => {
+        const fromVal = oldValues[field];
+        const toVal = deal[field];
+        if (fromVal !== toVal) {
+          deal.creatioDiff.push({
+            field,
+            from: fromVal !== undefined ? fromVal : '',
+            to: toVal !== undefined ? toVal : '',
+            changedBy: currentUser.fullName || currentUser.email || 'User',
+            changedAt: new Date().toISOString()
+          });
+        }
+      });
     }
 
     auditLogs.push({
@@ -959,16 +992,54 @@ module.exports = {
     let importedCount = 0;
     let updatedCount = 0;
     const idMap = new Map();
-    pipelineDeals.forEach(d => idMap.set(d.id, d));
+    const guidMap = new Map();
+    pipelineDeals.forEach(d => {
+      if (d.id) idMap.set(String(d.id).trim().toLowerCase(), d);
+      if (d.oppId) idMap.set(String(d.oppId).trim().toLowerCase(), d);
+      if (d.rowGuid) guidMap.set(String(d.rowGuid).trim().toLowerCase(), d);
+    });
+
+    function formatExcelDateStr(v) {
+      if (v === undefined || v === null || v === '') return '';
+      if (typeof v === 'number') {
+        const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+        return d.toISOString().split('T')[0];
+      }
+      const str = String(v).trim();
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return d.toISOString().split('T')[0];
+      }
+      return str;
+    }
 
     records.forEach(rec => {
-      const id = String(rec.id || rec.ID || rec.displayId || ('APAC-' + (pipelineDeals.length + importedCount + 1000))).trim();
-      const rev = parseFloat(rec.revenue !== undefined ? rec.revenue : (rec.Revenue !== undefined ? rec.Revenue : 0)) || 0;
-      const profit = parseFloat(rec.profit !== undefined ? rec.profit : (rec.Profit !== undefined ? rec.Profit : 0)) || 0;
-      const cost = parseFloat(rec.cost !== undefined ? rec.cost : (rec.Cost !== undefined ? rec.Cost : (rev > 0 ? rev - profit : 0))) || 0;
-      const marginPct = rev > 0 ? parseFloat(((profit / rev) * 100).toFixed(1)) : 0.0;
-      const am = String(rec.am || rec.AM || rec.Owner || '').trim();
-      const rawTeam = String(rec.team !== undefined ? rec.team : (rec.Team !== undefined ? rec.Team : '')).trim();
+      // Handle both raw spreadsheet keys (Management Report) and camelCase payload keys
+      const rowGuid = String(rec['Id'] || rec.id || rec.rowGuid || '').trim();
+      const lineId = String(rec['Line ID'] || rec.lineId || '').trim();
+      const oppId = String(rec['Opportunity ID'] || rec.oppId || rec.id || rec.ID || '').trim();
+      const customer = String(rec['Customer (Account)'] || rec.customer || rec.Customer || rec['Customer Name'] || '').trim();
+      if (!oppId && !customer && !rowGuid) return;
+
+      const id = oppId || (lineId ? `APAC-${lineId}` : ('APAC-' + (pipelineDeals.length + importedCount + 1000)));
+      const invoiceAmount = parseFloat(
+        rec['Invoice amount, $'] !== undefined ? rec['Invoice amount, $'] :
+        (rec.invoiceAmount !== undefined ? rec.invoiceAmount :
+        (rec.revenue !== undefined ? rec.revenue :
+        (rec.Revenue !== undefined ? rec.Revenue : 0)))
+      ) || 0;
+
+      const profit = parseFloat(
+        rec['Profit, $'] !== undefined ? rec['Profit, $'] :
+        (rec.profit !== undefined ? rec.profit :
+        (rec.Profit !== undefined ? rec.Profit : 0))
+      ) || 0;
+
+      const cost = invoiceAmount > profit ? invoiceAmount - profit : (parseFloat(rec.cost || rec.Cost) || 0);
+      const marginPct = invoiceAmount > 0 ? parseFloat(((profit / invoiceAmount) * 100).toFixed(2)) : 0.0;
+      
+      const am = String(rec['Opportunity owner'] || rec.am || rec.AM || rec.Owner || '').trim();
+      const rawTeam = String(rec['Sales Team'] !== undefined ? rec['Sales Team'] : (rec.team !== undefined ? rec.team : (rec.Team !== undefined ? rec.Team : ''))).trim();
       let team = 'Others';
       if (rawTeam && rawTeam !== '0' && rawTeam.toLowerCase() !== 'null' && rawTeam.toLowerCase() !== 'undefined') {
         const lower = rawTeam.toLowerCase();
@@ -980,57 +1051,136 @@ module.exports = {
         team = getTeamForAM(am) || 'Others';
       }
 
-      if (idMap.has(id)) {
-        // Smart Re-Upload: Update Creatio financials while preserving in-app remarks, campaign & promotion links
-        const existing = idMap.get(id);
-        existing.status = rec.Status || rec.status || existing.status;
-        existing.shipDate = rec.ShipDate || rec['Ship Date'] || rec.shipDate || existing.shipDate;
+      const status = String(rec['Status'] || rec.status || rec.Status || 'Open').trim();
+      const oppName = String(rec['Opportunity name'] || rec.oppName || rec.OpportunityName || rec['Opportunity Name'] || '').trim();
+      const campaign = String(rec['Campaign'] || rec.campaign || rec.Campaign || '').trim();
+      const estInvDate = formatExcelDateStr(rec['Est. Inv. Date'] || rec.estInvDate || rec.shipDate || rec.ShipDate || rec['Ship Date'] || '');
+      const commitmentLevel = String(rec['Commitment Level'] || rec.commitmentLevel || rec.stage || rec.Stage || rec.Stages || 'Uncommitted').trim();
+      const solutionFamily = String(rec['Solution Family'] || rec.solutionFamily || rec.lob || rec.LOB || 'Software & Cloud').trim();
+      const solutionSales = String(rec['Solution Sales'] || rec.solutionSales || rec.ss || rec.SS || '').trim();
+
+      const details = {
+        accountId: String(rec['Account ID'] || (rec.details && rec.details.accountId) || '').trim(),
+        createdOn: formatExcelDateStr(rec['Created on'] || (rec.details && rec.details.createdOn) || ''),
+        solutionGroup: String(rec['Solution Group'] || (rec.details && rec.details.solutionGroup) || '').trim(),
+        mainLineItem: String(rec['Main Line Item'] || rec.mainLineItem || (rec.details && rec.details.mainLineItem) || '').trim()
+      };
+
+      // Raw attributes preservation: keep all 83 columns
+      let rawAttributes = rec.rawAttributes || {};
+      if (Object.keys(rawAttributes).length === 0) {
+        rawAttributes = { ...rec };
+      }
+
+      // Check existing deal
+      let existing = null;
+      if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
+        existing = guidMap.get(rowGuid.toLowerCase());
+      } else if (id && idMap.has(id.toLowerCase())) {
+        existing = idMap.get(id.toLowerCase());
+      } else if (oppId && idMap.has(oppId.toLowerCase())) {
+        existing = idMap.get(oppId.toLowerCase());
+      }
+
+      if (existing) {
+        // Smart Re-Upload: Update financial values while PRESERVING user-modified overrides:
+        // 1. isNewCustomer is locked & preserved!
+        // 2. remarksHistory is preserved & never erased!
+        
+        // Track Creatio Sync diff if operational fields changed between file uploads
+        const operationalDiffs = [];
+        if (existing.status !== status && status) operationalDiffs.push({ field: 'Status', from: existing.status, to: status });
+        if (existing.revenue !== invoiceAmount) operationalDiffs.push({ field: 'Invoice amount', from: `$${existing.revenue.toLocaleString()}`, to: `$${invoiceAmount.toLocaleString()}` });
+        if (existing.profit !== profit) operationalDiffs.push({ field: 'Profit', from: `$${existing.profit.toLocaleString()}`, to: `$${profit.toLocaleString()}` });
+        if (existing.commitmentLevel !== commitmentLevel && commitmentLevel) operationalDiffs.push({ field: 'Commitment Level', from: existing.commitmentLevel, to: commitmentLevel });
+        if (existing.estInvDate !== estInvDate && estInvDate) operationalDiffs.push({ field: 'Est. Inv. Date', from: existing.estInvDate, to: estInvDate });
+
+        if (operationalDiffs.length > 0) {
+          existing.needsCreatioSync = true;
+          existing.creatioDiff = Array.isArray(existing.creatioDiff) ? existing.creatioDiff : [];
+          operationalDiffs.forEach(d => {
+            existing.creatioDiff.push({
+              field: d.field,
+              from: d.from,
+              to: d.to,
+              changedBy: actor ? (actor.fullName || actor.email) : 'File Upload Ingestion',
+              changedAt: new Date().toISOString()
+            });
+          });
+        }
+
+        existing.status = status || existing.status;
+        existing.estInvDate = estInvDate || existing.estInvDate;
+        existing.shipDate = existing.estInvDate;
         existing.am = am || existing.am;
         existing.team = team || existing.team;
-        existing.ss = String(rec.SS || rec['Solution Sales'] || rec.ss || existing.ss).trim();
-        existing.customer = String(rec.Customer || rec['Customer Name'] || rec.customer || existing.customer).trim();
-        existing.oppName = String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || existing.oppName).trim();
-        existing.stage = rec.Stages || rec.Stage || rec.stage || existing.stage;
-        existing.manufacturer = rec.Manufacturer || rec.manufacturer || existing.manufacturer || 'Microsoft';
-        existing.lob = rec.LOB || rec.lob || existing.lob || 'Software & Cloud';
-        existing.solutionFamily = existing.lob;
-        existing.mainLineItem = rec['Main Line Item'] || rec.mainLineItem || existing.mainLineItem || '';
-        existing.quarter = rec.Quarter || rec.quarter || existing.quarter;
-        existing.revenue = rev;
+        existing.solutionSales = solutionSales || existing.solutionSales;
+        existing.ss = existing.solutionSales;
+        existing.customer = customer || existing.customer;
+        existing.oppName = oppName || existing.oppName;
+        existing.commitmentLevel = commitmentLevel || existing.commitmentLevel;
+        existing.stage = existing.commitmentLevel;
+        existing.solutionFamily = solutionFamily || existing.solutionFamily;
+        existing.lob = existing.solutionFamily;
+        existing.campaign = campaign || existing.campaign;
+        existing.invoiceAmount = invoiceAmount;
+        existing.revenue = invoiceAmount;
         existing.cost = cost;
         existing.profit = profit;
         existing.marginPct = marginPct;
+        if (details.accountId) existing.details.accountId = details.accountId;
+        if (details.createdOn) existing.details.createdOn = details.createdOn;
+        if (details.solutionGroup) existing.details.solutionGroup = details.solutionGroup;
+        if (details.mainLineItem) existing.details.mainLineItem = details.mainLineItem;
+        existing.rawAttributes = Object.assign({}, existing.rawAttributes || {}, rawAttributes);
         existing.updatedAt = new Date().toISOString();
         updatedCount++;
       } else {
-        // Add new Creatio Deal
-        const deal = {
+        // Add brand new pipeline deal
+        const newDeal = {
           id,
-          status: rec.Status || rec.status || 'Won',
-          shipDate: rec.ShipDate || rec['Ship Date'] || rec.shipDate || '',
-          am: am,
-          team: team,
-          ss: String(rec.SS || rec['Solution Sales'] || rec.ss || '').trim(),
-          customer: String(rec.Customer || rec['Customer Name'] || rec.customer || '').trim(),
-          oppName: String(rec['Opportunity name'] || rec['Opportunity Name'] || rec.oppName || '').trim(),
-          stage: rec.Stages || rec.Stage || rec.stage || 'Committed',
-          manufacturer: rec.Manufacturer || rec.manufacturer || 'Microsoft',
-          lob: rec.LOB || rec.lob || 'Software & Cloud',
-          solutionFamily: rec.LOB || rec.lob || 'Software & Cloud',
-          mainLineItem: rec['Main Line Item'] || rec.mainLineItem || '',
-          quarter: rec.Quarter || rec.quarter || '',
-          revenue: rev,
+          oppId: oppId || id,
+          rowGuid,
+          lineId,
+          status: status || 'Open',
+          estInvDate,
+          shipDate: estInvDate,
+          am,
+          team,
+          solutionSales,
+          ss: solutionSales,
+          customer,
+          oppName,
+          commitmentLevel,
+          stage: commitmentLevel,
+          solutionFamily,
+          lob: solutionFamily,
+          manufacturer: String(rec['Manufacturer'] || rec.manufacturer || 'Microsoft').trim(),
+          mainLineItem: details.mainLineItem,
+          quarter: '',
+          invoiceAmount,
+          revenue: invoiceAmount,
           cost,
           profit,
           marginPct,
-          campaign: rec.Campaign || rec.campaign || '',
+          campaign,
+          isNewCustomer: 'Existing', // Default to Existing, user can change to New Logo
+          customerType: 'Existing',
           remarks: rec.Remarks || rec.remarks || '',
           remarksHistory: rec.Remarks ? [{ timestamp: new Date().toISOString(), author: actor.fullName, authorEmail: actor.email, text: rec.Remarks }] : [],
-          createdAt: new Date().toISOString(),
+          needsCreatioSync: false,
+          creatioDiff: [],
+          creatioSyncedBy: null,
+          creatioSyncedAt: null,
+          details,
+          rawAttributes,
+          createdAt: details.createdOn ? new Date(details.createdOn).toISOString() : new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
-        idMap.set(id, deal);
-        pipelineDeals.unshift(deal);
+        idMap.set(id.toLowerCase(), newDeal);
+        if (oppId) idMap.set(oppId.toLowerCase(), newDeal);
+        if (rowGuid) guidMap.set(rowGuid.toLowerCase(), newDeal);
+        pipelineDeals.unshift(newDeal);
         importedCount++;
       }
     });
@@ -1041,6 +1191,58 @@ module.exports = {
       azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
     }
     return { success: true, importedCount, updatedCount };
+  },
+
+  // --- CREATIO CRM SYNC ACTIONS ---
+  markDealCreatioSynced: (id, currentUser) => {
+    const deal = pipelineDeals.find(d => String(d.id).toLowerCase() === String(id).toLowerCase() || (d.rowGuid && d.rowGuid.toLowerCase() === String(id).toLowerCase()));
+    if (!deal) return { error: 'Deal not found', code: 404 };
+    deal.needsCreatioSync = false;
+    deal.creatioSyncedBy = currentUser ? (currentUser.fullName || currentUser.email) : 'User';
+    deal.creatioSyncedAt = new Date().toISOString();
+    deal.creatioDiff = [];
+    deal.updatedAt = new Date().toISOString();
+
+    auditLogs.push({
+      auditId: Date.now(),
+      entityType: 'PipelineDeal',
+      entityId: id,
+      action: 'CREATIO_SYNC_CONFIRMED',
+      newValues: { needsCreatioSync: false, creatioSyncedBy: deal.creatioSyncedBy, creatioSyncedAt: deal.creatioSyncedAt },
+      changedBy: currentUser ? currentUser.email : 'system',
+      timestamp: new Date().toISOString()
+    });
+
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSavePipelineDealsToSql([deal]).catch(err => console.error('[Azure SQL] Sync error on markCreatioSynced:', err.message));
+    }
+    return { success: true, deal };
+  },
+
+  markBatchCreatioSynced: (ids, currentUser) => {
+    if (!Array.isArray(ids) || ids.length === 0) return { success: true, updatedCount: 0 };
+    const idSet = new Set(ids.map(s => String(s).toLowerCase()));
+    let count = 0;
+    const modifiedDeals = [];
+    pipelineDeals.forEach(deal => {
+      const matchId = String(deal.id).toLowerCase();
+      const matchGuid = deal.rowGuid ? String(deal.rowGuid).toLowerCase() : '';
+      if (idSet.has(matchId) || (matchGuid && idSet.has(matchGuid))) {
+        deal.needsCreatioSync = false;
+        deal.creatioSyncedBy = currentUser ? (currentUser.fullName || currentUser.email) : 'User';
+        deal.creatioSyncedAt = new Date().toISOString();
+        deal.creatioDiff = [];
+        deal.updatedAt = new Date().toISOString();
+        modifiedDeals.push(deal);
+        count++;
+      }
+    });
+    saveData();
+    if (azureSql.isAzureSqlConfigured() && modifiedDeals.length > 0) {
+      azureSql.bulkSavePipelineDealsToSql(modifiedDeals).catch(err => console.error('[Azure SQL] Sync error on markBatchCreatioSynced:', err.message));
+    }
+    return { success: true, updatedCount: count };
   },
 
   // --- PROMOTE OPPORTUNITY TO PIPELINE WITH CREATIO ID & REVENUE ---

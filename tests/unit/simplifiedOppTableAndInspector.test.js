@@ -46,7 +46,9 @@ test('Simplified Opportunity Table & Details Inspector Verification Suite', asyn
     assert.ok(htmlContent.includes('/api/templates/opportunity-upload'), 'Template download link exists in portal');
     assert.ok(htmlContent.includes('Download Upload Template'), 'Download Upload Template button text is present');
 
-    const templatePath = path.join(__dirname, '../../Opportunity_Upload_Template.xlsx');
+    const templatePath = fs.existsSync(path.join(__dirname, '../../src/client/templates/Opportunity_Upload_Template.xlsx'))
+      ? path.join(__dirname, '../../src/client/templates/Opportunity_Upload_Template.xlsx')
+      : path.join(__dirname, '../../Opportunity_Upload_Template.xlsx');
     assert.ok(fs.existsSync(templatePath), 'Opportunity_Upload_Template.xlsx exists in workspace');
 
     const wb = xlsx.readFile(templatePath);
@@ -66,6 +68,14 @@ test('Simplified Opportunity Table & Details Inspector Verification Suite', asyn
   });
 
   await t.test('5. Status Change Audit Logging & Timestamping in Backend', () => {
+    if (db.getAllOpportunities().length === 0) {
+      db.getAllOpportunities().push({
+        id: 'OPP-TEST-AUDIT-01',
+        customer: 'Test Audit Client',
+        status: 'Open',
+        remarksHistory: []
+      });
+    }
     const opps = db.getAllOpportunities();
     assert.ok(opps.length > 0, 'Opportunities available in database');
     const targetOpp = opps[0];

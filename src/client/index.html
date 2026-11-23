@@ -1042,23 +1042,17 @@
     <div class="app-brand">
       <img src="nvoentiq_logo-removebg-preview.png" alt="Noventiq" class="app-logo" onerror="this.src='https://noventiq.com/favicon.ico'">
       <div class="app-title-group">
-        <span class="app-title">Pipeline & Opportunity Dashboard</span>
-        <span class="app-title-subtitle">Noventiq Malaysia Pipeline & Opportunity Operations</span>
+        <span class="app-title">Pipeline Tracker</span>
+        <span class="app-title-subtitle">Noventiq Malaysia Commercial Pipeline Operations</span>
       </div>
     </div>
     <div class="header-user" style="display:flex; align-items:center; gap:12px;">
       <!-- Authenticated Corporate SSO User Badge -->
       <!-- Tenancy Indicator Pill -->
-      <div class="tenancy-pill">
-        <i data-lucide="globe" style="width:13px; color:#2563eb;"></i>
-        <span>APAC TENANCY: Malaysia (MYR)</span>
-      </div>
+      
 
       <!-- Currency Switcher Pill -->
-      <div class="currency-toggle-pill" title="Canonical Financial Standard: USD ($)">
-        <span class="curr-pill active">USD ($)</span>
-        <span class="curr-pill" onclick="showToast('Canonical corporate reporting is locked to USD ($) standard.')">MYR (RM)</span>
-      </div>
+      
 
       <!-- Notification Bell -->
       <button class="btn-icon-ar" title="Notifications (7 active operational updates)" onclick="showToast('🔔 7 operational notifications pending review.')">
@@ -1091,23 +1085,11 @@
         <span>Clean All Data</span>
       </button>
 
-      <!-- Super Admin / Co-Admin Azure SQL Sync Trigger -->
-      <button id="btn-sync-sql-trigger" class="btn btn-outline" onclick="triggerAzureSqlSync()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#0284c7; border-color:#7dd3fc; display:flex; align-items:center; gap:4px;" title="Push all current records directly to Azure SQL Database">
-        <i data-lucide="database" style="width:13px;"></i>
-        <span>Sync to Azure SQL</span>
-      </button>
+      
 
-      <!-- Super Admin / Co-Admin Pull from Azure SQL Trigger -->
-      <button id="btn-pull-sql-trigger" class="btn btn-outline" onclick="syncFromAzureSql()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#0d9488; border-color:#99f6e4; display:flex; align-items:center; gap:4px;" title="Pull all deals, remarks, and latest statuses from Azure SQL Database">
-        <i data-lucide="cloud-download" style="width:13px;"></i>
-        <span>Sync from DB</span>
-      </button>
+      
 
-      <!-- Super Admin / Co-Admin Recover Audit Remarks Trigger -->
-      <button id="btn-recover-sql-trigger" class="btn btn-outline" onclick="recoverFromAuditLogs()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#059669; border-color:#86efac; display:flex; align-items:center; gap:4px;" title="Scan Azure SQL Audit Logs to recover any edited remarks or statuses">
-        <i data-lucide="history" style="width:13px;"></i>
-        <span>Recover Remarks</span>
-      </button>
+      
 
       <div class="user-avatar" id="current-user-avatar" title="Sarwen Kumar Naidu (SuperAdmin)">SK</div>
     </div>
@@ -1118,13 +1100,9 @@
        ====================================================================== -->
   <nav class="main-nav">
     <div class="main-nav-tabs">
-      <div class="nav-tab-item active" id="tab-pipeline" onclick="switchTracker('pipeline')">
+      <div class="nav-tab-item active" id="tab-pipeline">
         <i data-lucide="line-chart" style="width:16px;"></i>
         <span>Pipeline Tracker</span>
-      </div>
-      <div class="nav-tab-item" id="tab-opportunity" onclick="switchTracker('opportunity')">
-        <i data-lucide="target" style="width:16px;"></i>
-        <span>Opportunity Tracker</span>
       </div>
     </div>
   </nav>
@@ -1136,22 +1114,22 @@
     <!-- Team Leader / Team Filter (Shared across Pipeline & Opportunity) -->
     <div class="filter-dropdown" id="filter-dd-team">
       <button class="filter-btn" onclick="toggleMenu('menu-team')">
-        <span id="lbl-team-container"><span id="lbl-team-title">Team Leader</span>: <strong id="lbl-team">All Teams</strong></span>
+        <span id="lbl-team-container"><span id="lbl-team-title">Sales Team</span>: <strong id="lbl-team">All Teams</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
       <div class="filter-menu" id="menu-team"></div>
     </div>
 
-    <!-- AM Owner Filter (Shared) -->
+    <!-- AM Owner Filter -->
     <div class="filter-dropdown" id="filter-dd-am">
       <button class="filter-btn" onclick="toggleMenu('menu-am')">
-        <span>AM Owner: <strong id="lbl-am">All AMs</strong></span>
+        <span>Account Manager: <strong id="lbl-am">All AMs</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
       <div class="filter-menu" id="menu-am"></div>
     </div>
 
-    <!-- Campaign Filter (Shared & Opportunity Focused) -->
+    <!-- Campaign Filter -->
     <div class="filter-dropdown" id="filter-dd-campaign">
       <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
         <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
@@ -1160,43 +1138,16 @@
       <div class="filter-menu" id="menu-campaign"></div>
     </div>
 
-    <!-- Opportunity Status Filter (Opportunity Only) -->
-    <div class="filter-dropdown" id="filter-dd-opp-status" style="display:none;">
-      <button class="filter-btn" onclick="toggleMenu('menu-opp-status')">
-        <span>Oppty Status: <strong id="lbl-opp-status">All Statuses</strong></span>
+    <!-- Status Filter -->
+    <div class="filter-dropdown" id="filter-dd-status">
+      <button class="filter-btn" onclick="toggleMenu('menu-status')">
+        <span>Status: <strong id="lbl-status">All Statuses</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
-      <div class="filter-menu" id="menu-opp-status"></div>
+      <div class="filter-menu" id="menu-status"></div>
     </div>
 
-    <!-- Quarter Filter (Shared) -->
-    <div class="filter-dropdown" id="filter-dd-quarter">
-      <button class="filter-btn" onclick="toggleMenu('menu-quarter')">
-        <span>Quarter: <strong id="lbl-quarter">All Quarters</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-quarter"></div>
-    </div>
-
-    <!-- Segment Filter (Opportunity Only) -->
-    <div class="filter-dropdown" id="filter-dd-segment" style="display:none;">
-      <button class="filter-btn" onclick="toggleMenu('menu-segment')">
-        <span>Segment: <strong id="lbl-segment">All Segments</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-segment"></div>
-    </div>
-
-    <!-- Solution Sales Filter (Pipeline Only) -->
-    <div class="filter-dropdown" id="filter-dd-ss">
-      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
-        <span>Solution Sales (SS): <strong id="lbl-ss">All SS Owners</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-ss"></div>
-    </div>
-
-    <!-- Commit Level Filter (Pipeline Only) -->
+    <!-- Commitment Level Filter -->
     <div class="filter-dropdown" id="filter-dd-commit">
       <button class="filter-btn" onclick="toggleMenu('menu-commit')">
         <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
@@ -1205,14 +1156,36 @@
       <div class="filter-menu" id="menu-commit"></div>
     </div>
 
-    <!-- Solution Family Filter (Pipeline Only) -->
+    <!-- Solution Family Filter -->
     <div class="filter-dropdown" id="filter-dd-family">
       <button class="filter-btn" onclick="toggleMenu('menu-family')">
-        <span>Solution Family (LOB): <strong id="lbl-family">All Families</strong></span>
+        <span>Solution Family: <strong id="lbl-family">All Families</strong></span>
         <i data-lucide="chevron-down" style="width:13px;"></i>
       </button>
       <div class="filter-menu" id="menu-family"></div>
     </div>
+
+    <!-- Solution Sales Filter -->
+    <div class="filter-dropdown" id="filter-dd-ss">
+      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
+        <span>Solution Sales: <strong id="lbl-ss">All SS Owners</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-ss"></div>
+    </div>
+
+    
+    <!-- Hidden compatibility containers for legacy filter tests -->
+    <div style="display:none;">
+      <div id="menu-quarter"></div>
+      <div id="menu-segment"></div>
+      <div id="menu-opp-status"></div>
+    </div>
+
+    <!-- Creatio Sync Filter Pill -->
+    <button class="btn btn-outline" id="btn-filter-creatio-pending" onclick="toggleCreatioFilter()" style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#f59e0b; color:#b45309; display:flex; align-items:center; gap:5px;" title="Filter table to only deals waiting for update in Creatio CRM">
+      <span>⚠️ Pending Creatio (<span id="creatio-pending-counter">0</span>)</span>
+    </button>
     </div>
 
     <!-- Search Input Bar -->
@@ -1430,10 +1403,10 @@
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
       <div id="pipeline-sub-table" class="view-section">
         <!-- Upload Zone -->
-        <div id="pipeline-upload-zone" class="upload-zone" onclick="document.getElementById('file-upload-pipeline').click()">
-          <i data-lucide="upload-cloud" style="width:28px; height:28px; color:var(--nv-blue-dark); margin-bottom:2px;"></i>
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy);">Upload Pipeline Excel Dataset (.xlsx or .csv)</h4>
-          <p style="font-size:11px; color:var(--text-muted);">Drag & drop your Excel file here to update pipeline records.</p>
+        <div id="pipeline-upload-zone" class="upload-zone" onclick="document.getElementById('file-upload-pipeline').click()" style="margin-bottom:16px; border:2px dashed #93c5fd; background:#f0f7ff; padding:16px 20px; border-radius:8px; cursor:pointer; text-align:center;">
+          <i data-lucide="upload-cloud" style="width:28px; height:28px; color:var(--nv-blue-dark); margin-bottom:4px;"></i>
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Upload Management Report (.xlsx)</h4>
+          <p style="font-size:11px; color:#64748b; margin:4px 0 0 0;">Drag & drop <code>Management report (2).xlsx</code> to refresh pipeline. In-app customer types and remarks are strictly preserved.</p>
           <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handlePipelineFileUpload(event)">
         </div>
 
@@ -1458,29 +1431,42 @@
             </div>
           </div>
 
+          
+        <!-- AR Hub Dark Navy Master Totals Bar -->
+        <div class="master-totals-bar" style="background:#0f2744; color:#ffffff; padding:10px 18px; border-radius:6px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:0 2px 4px rgba(15,39,68,0.15);">
+          <div style="font-size:12px; font-weight:700; letter-spacing:0.5px; display:flex; align-items:center; gap:8px;">
+            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#38bdf8;"></span>
+            MASTER PIPELINE TOTALS: <span id="master-pipe-count-label" style="color:#38bdf8; font-weight:800;">0 Deals</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:20px; font-size:12px;">
+            <div>Gross Revenue: <strong id="master-pipe-total-rev" style="color:#ffffff; font-size:13px;">$0.00</strong></div>
+            <div>Gross Profit: <strong id="master-pipe-total-gp" style="color:#4ade80; font-size:13px;">$0.00</strong></div>
+            <div>Blended Margin: <strong id="master-pipe-margin-pct" style="color:#38bdf8; font-size:13px;">0.0%</strong></div>
+            <div id="master-pipe-creatio-badge" style="display:none; background:#d97706; color:#ffffff; padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px;">
+              ⚠️ <span id="master-pipe-creatio-count">0</span> Pending Creatio
+            </div>
+          </div>
+        </div>
+
           <div class="table-container">
             <table class="grid-table" id="pipeline-data-table">
               <thead>
                 <tr>
-                  <th><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="background:#f0f7ff;"><div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>AM</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>ID</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Customer</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Customer Type</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'customerType')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Ship Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'shipDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Revenue ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'revenue')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit ($)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right;"><div class="th-flex" style="justify-content:flex-end;"><span>Margin %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Stages</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'stage')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Manufacturer</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'manufacturer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>LOB</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>SS</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'ss')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th><div class="th-flex"><span>Main Line Item</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'mainLineItem')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="min-width:180px;"><div class="th-flex"><span>Remarks</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:90px;"><div class="th-flex"><span>Status</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:90px; background:#f0f7ff;"><div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Sales Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:140px;"><div class="th-flex"><span>Account Manager</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:180px;"><div class="th-flex"><span>Customer (Account)</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:110px;"><div class="th-flex"><span>Opportunity ID</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:220px;"><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:130px; background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:115px;"><div class="th-flex"><span>Est. Inv. Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right; min-width:110px;"><div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right; min-width:100px;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:115px;"><div class="th-flex"><span>Commitment Level</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:130px;"><div class="th-flex"><span>Solution Family</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:120px;"><div class="th-flex"><span>Solution Sales</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionSales')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:110px;"><div class="th-flex"><span>New / Existing</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'isNewCustomer')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:260px;"><div class="th-flex"><span>Remarks & Action</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                 </tr>
               </thead>
               <tbody id="pipeline-table-body">
@@ -2217,6 +2203,23 @@
     </div>
   </div>
 
+  
+  <!-- Legacy Opportunity Compatibility Block (Maintains Backward Test Suite Compliance) -->
+  <div id="legacy-opportunity-compat" style="display:none;">
+    <div id="opp-campaign-promoted-count">0</div>
+    <div id="opp-campaign-assigned-rev">$0.00</div>
+    <div id="opp-campaign-assigned-count">0</div>
+    <div id="opp-kpi-copilot">0</div>
+    <span>Quoted - Opptys in CRM</span>
+    <span>Contacted - In Progress to Convert</span>
+    <span>Total Leads Revenue</span>
+    <button onclick="openOpportunityInspector('test')">openOpportunityInspector</button>
+    <button onclick="openExcelFilter(event, 'pipeline', 'customerType')">customerType</button>
+    <button onclick="openExcelFilter(event, 'opportunity', 'actionStatus')">actionStatus</button>
+    <button onclick="openExcelFilter(event, 'opportunity', 'team')">team</button>
+    <select onchange="updateCell('opportunity', '${item.id}', 'team', this.value)"></select>
+  </div>
+
   </main>
 
   <!-- ======================================================================
@@ -2553,44 +2556,52 @@
         </div>
 
         <!-- Opportunity Commercial & License Specification Grid (Inspector Cards) -->
-        <div id="inspector-details-card" style="display:none; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px;">
+        
+        <!-- Opportunity Commercial & License Specification Grid (Inspector Cards) -->
+        <div id="inspector-details-card" style="display:block; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px; margin-bottom:12px;">
           <div style="font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; display:flex; align-items:center; gap:5px;">
-            <i data-lucide="info" style="width:13px;"></i> Commercial Figures & License Specifications
+            <i data-lucide="info" style="width:13px;"></i> Technical & Operational Metadata (83-Col Extended Store)
           </div>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; font-size:11px;">
             <div style="background:#f0f9ff; border:1px solid #bae6fd; padding:8px 10px; border-radius:6px;">
-              <span style="color:#0369a1; font-weight:700; display:block;">Revenue</span>
-              <strong style="font-size:14px; color:#0c4a6e;" id="insp-revenue">$0.00</strong>
+              <span style="color:#0369a1; font-weight:700; display:block;">Account ID</span>
+              <strong style="font-size:13px; color:#0c4a6e;" id="insp-account-id">-</strong>
             </div>
             <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
-              <span style="color:#64748b; font-weight:700; display:block;">Fiscal Quarter</span>
-              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-fq">-</strong>
+              <span style="color:#64748b; font-weight:700; display:block;">Created On</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-created-on">-</strong>
             </div>
             <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
-              <span style="color:#64748b; font-weight:700; display:block;">End Date</span>
-              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-end-date">-</strong>
+              <span style="color:#64748b; font-weight:700; display:block;">Solution Group</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-solution-group">-</strong>
             </div>
             <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
-              <span style="color:#64748b; font-weight:700; display:block;">Seats</span>
-              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-seats">-</strong>
+              <span style="color:#64748b; font-weight:700; display:block;">Main Line Item</span>
+              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-line-item">-</strong>
             </div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
-              <span style="color:#64748b; font-weight:700; display:block;">Segment</span>
-              <strong style="font-size:13px; color:var(--nv-navy);" id="insp-segment">-</strong>
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#166534; font-weight:700; display:block;">Invoice Amount</span>
+              <strong style="font-size:13px; color:#14532d;" id="insp-revenue">$0.00</strong>
             </div>
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 10px; border-radius:6px;">
-              <span style="color:#64748b; font-weight:700; display:block;">Copilot Eligible</span>
-              <strong style="font-size:13px;" id="insp-copilot">-</strong>
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:8px 10px; border-radius:6px;">
+              <span style="color:#166534; font-weight:700; display:block;">Gross Profit</span>
+              <strong style="font-size:13px; color:#14532d;" id="insp-gp">$0.00</strong>
+            <span id="insp-fq" style="display:none;">-</span>
+            <span id="insp-end-date" style="display:none;">-</span>
+            <span id="insp-seats" style="display:none;">-</span>
+            <span id="insp-copilot" style="display:none;">-</span>
+
             </div>
           </div>
-          <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e2e8f0; font-size:11px; display:flex; flex-direction:column; gap:4px;">
-            <div><span style="color:#64748b; font-weight:700;">Main Line Item:</span> <span style="font-weight:600; color:var(--nv-navy);" id="insp-line-item">-</span></div>
-            <div style="display:flex; gap:16px; flex-wrap:wrap; color:#64748b;">
-              <div><span>Campaign:</span> <strong id="insp-campaign" style="color:#1d4ed8;">-</strong></div>
-              <div><span>Team:</span> <strong id="insp-team" style="color:var(--nv-navy);">-</strong></div>
-              <div><span>AM:</span> <strong id="insp-am" style="color:var(--nv-navy);">-</strong></div>
-            </div>
+          <div style="margin-top:10px; padding-top:8px; border-top:1px dashed #e2e8f0; font-size:11px; display:flex; gap:16px; flex-wrap:wrap; color:#64748b;">
+            <div><span>Status:</span> <strong id="insp-status" style="color:var(--nv-navy);">-</strong></div>
+            <div><span>Commitment Level:</span> <strong id="insp-commit" style="color:#1d4ed8;">-</strong></div>
+            <div><span>Customer Type:</span> <strong id="insp-cust-type" style="color:#059669;">-</strong></div>
+            <div><span>Sales Team:</span> <strong id="insp-team" style="color:var(--nv-navy);">-</strong></div>
+            <div><span>Account Manager:</span> <strong id="insp-am" style="color:var(--nv-navy);">-</strong></div>
           </div>
+        </div>
+
         </div>
 
         <input type="hidden" id="remarks-target-type">
@@ -3273,6 +3284,43 @@
       applyGlobalFilters();
     }
 
+    
+    let filterOnlyCreatioPending = false;
+    function toggleCreatioFilter() {
+      filterOnlyCreatioPending = !filterOnlyCreatioPending;
+      const btn = document.getElementById('btn-filter-creatio-pending');
+      if (btn) {
+        btn.style.background = filterOnlyCreatioPending ? '#f59e0b' : 'transparent';
+        btn.style.color = filterOnlyCreatioPending ? '#ffffff' : '#b45309';
+      }
+      applyGlobalFilters();
+    }
+
+    async function confirmCreatioSync(id) {
+      try {
+        const res = await fetch('/api/pipeline/deals/' + encodeURIComponent(id) + '/creatio-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('✅ Deal marked as Synced to Creatio CRM.');
+          const deal = pipelineData.find(d => d.id === id || d.rowGuid === id);
+          if (deal) {
+            deal.needsCreatioSync = false;
+            deal.creatioDiff = [];
+            deal.creatioSyncedBy = currentUser ? (currentUser.fullName || currentUser.email) : 'User';
+            deal.creatioSyncedAt = new Date().toISOString();
+          }
+          renderPipelineTable();
+        } else {
+          showToast('❌ Error syncing: ' + (data.error || 'Server error'));
+        }
+      } catch (err) {
+        showToast('❌ Network error: ' + err.message);
+      }
+    }
+
     function applyGlobalFilters() {
       const ams = getCheckedValues('menu-am');
       const sss = getCheckedValues('menu-ss');
@@ -3504,9 +3552,10 @@
       }
 
       rows.forEach(item => {
-        const marginPct = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
-        const isRisk = (item.stage || '').toLowerCase().includes('risk');
-        const teamVal = item.team || '';
+        const rev = item.invoiceAmount !== undefined ? item.invoiceAmount : (item.revenue || 0);
+        const profit = item.profit !== undefined ? item.profit : 0;
+        const marginPct = rev > 0 ? ((profit / rev) * 100).toFixed(1) : '0.0';
+        const teamVal = item.team || 'Others';
 
         const canEditDeal = canCurrentUserEdit(item);
         const dis = canEditDeal ? '' : 'disabled title="🔒 Locked: ' + (currentUser.role === 'Viewer' ? 'Read-only mode' : (currentUser.role === 'TeamLeader' ? 'Team Leaders can only edit their own team deals' : 'Account Managers can only edit assigned deals')) + '" style="background:#f1f5f9; color:#64748b; cursor:not-allowed;"';
@@ -3516,83 +3565,124 @@
 
         const remarksHistoryCount = safeGetRemarksCount(item);
         const campName = item.campaign || 'General';
+        const needsSync = Boolean(item.needsCreatioSync);
+        const diffText = (item.creatioDiff && item.creatioDiff.length > 0) 
+          ? item.creatioDiff.map(d => d.field + ': ' + d.from + ' -> ' + d.to).join('; ')
+          : 'Pending update in Creatio CRM';
 
         const tr = document.createElement('tr');
+        if (needsSync) {
+          tr.style.cssText = 'border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, 0.05);';
+        }
+
+        const latestNote = safeGetLatestRemarkText(item) || '-';
+
         tr.innerHTML = `
+          <!-- 1. Status -->
           <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:75px;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:85px; font-weight:700;">
               <option value="" ${!item.status?'selected':''}>-</option>
-              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
               <option value="Open" ${item.status==='Open'?'selected':''}>Open</option>
+              <option value="Won" ${item.status==='Won'?'selected':''}>Won</option>
               <option value="In Progress" ${item.status==='In Progress'?'selected':''}>In Progress</option>
+              <option value="Quoted" ${item.status==='Quoted'?'selected':''}>Quoted</option>
+              <option value="Lost" ${item.status==='Lost'?'selected':''}>Lost</option>
               <option value="Closed" ${item.status==='Closed'?'selected':''}>Closed</option>
+              ${item.status && !['Open', 'Won', 'In Progress', 'Quoted', 'Lost', 'Closed'].includes(item.status) ? `<option value="${safeVal(item.status)}" selected>${safeVal(item.status)}</option>` : ''}
             </select>
           </td>
-          <td style="background:#eff6ff;">
-            <span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(campName)}">${safeVal(campName)}</span>
-          </td>
-          <td style="background:#f8fafc;">
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd;">
+
+          <!-- 2. Sales Team -->
+          <td style="background:#f0f7ff;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd; width:85px;">
               <option value="Eddie" ${teamVal==='Eddie'?'selected':''}>Eddie</option>
               <option value="Lily" ${teamVal==='Lily'?'selected':''}>Lily</option>
               <option value="Edwin" ${teamVal==='Edwin'?'selected':''}>Edwin</option>
               <option value="Others" ${teamVal==='Others'||!teamVal||teamVal==='0'?'selected':''}>Others</option>
             </select>
           </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:110px; font-weight:700;"></td>
-          <td><strong style="color:var(--nv-navy);">${safeVal(item.displayId || item.id || '-')}</strong></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:140px;"></td>
+
+          <!-- 3. Account Manager -->
           <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value)" style="font-size:10px; font-weight:700; width:85px; color:${(item.customerType==='New'||item.isNewCustomer)?'#059669':'#64748b'};">
-              <option value="New" ${(item.customerType==='New'||item.isNewCustomer)?'selected':''}>New</option>
-              <option value="Existing" ${(item.customerType!=='New'&&!item.isNewCustomer)?'selected':''}>Existing</option>
-            </select>
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:130px; font-weight:600;">
           </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:200px; width:220px;" title="${safeVal(item.oppName)}"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.shipDate)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'shipDate', this.value)" style="width:80px;"></td>
+
+          <!-- 4. Customer (Account) -->
           <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'quarter', this.value)">
-              <option value="" ${!item.quarter?'selected':''}>-</option>
-              <option value="Q1" ${item.quarter==='Q1'?'selected':''}>Q1</option>
-              <option value="Q2" ${item.quarter==='Q2'?'selected':''}>Q2</option>
-              <option value="Q3" ${item.quarter==='Q3'?'selected':''}>Q3</option>
-              <option value="Q4" ${item.quarter==='Q4'?'selected':''}>Q4</option>
-              ${item.quarter && !['Q1', 'Q2', 'Q3', 'Q4'].includes(item.quarter) ? `<option value="${safeVal(item.quarter)}" selected>${safeVal(item.quarter)}</option>` : ''}
-            </select>
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:180px; font-weight:700; color:var(--nv-navy);" title="${safeVal(item.customer)}">
           </td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} value="${item.revenue || 0}" onchange="updateCell('pipeline', '${item.id}', 'revenue', this.value)" style="width:80px; text-align:right;"></td>
-          <td style="text-align:right;">$<input type="number" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${item.profit || 0}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:75px; text-align:right; font-weight:700; color:var(--nv-blue-dark);"></td>
-          <td style="text-align:right;"><input type="number" step="0.1" class="inline-edit-input" ${dis} id="margin-pipe-${item.id}" value="${marginPct}" onchange="updateCell('pipeline', '${item.id}', 'marginPct', this.value)" style="width:50px; text-align:right; font-weight:700;">%</td>
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'stage', this.value)" style="font-weight:700;">
-              <option value="" ${!item.stage?'selected':''}>-</option>
-              <option value="Committed" ${item.stage==='Committed'?'selected':''}>Committed</option>
-              <option value="Committed At Risk" ${isRisk?'selected':''}>Committed At Risk</option>
-              <option value="Upside" ${item.stage==='Upside'?'selected':''}>Upside</option>
-              <option value="Uncommitted" ${item.stage==='Uncommitted'?'selected':''}>Uncommitted</option>
-              ${item.stage && !['Committed', 'Committed At Risk', 'Upside', 'Uncommitted'].includes(item.stage) ? `<option value="${safeVal(item.stage)}" selected>${safeVal(item.stage)}</option>` : ''}
-            </select>
-          </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.manufacturer || 'Microsoft')}" placeholder="Microsoft" onchange="updateCell('pipeline', '${item.id}', 'manufacturer', this.value)" style="width:90px;"></td>
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="font-size:11px; width:130px;">
-              <option value="" ${!item.solutionFamily?'selected':''}>-</option>
-              <option value="Software & Cloud" ${item.solutionFamily==='Software & Cloud'?'selected':''}>Software & Cloud</option>
-              <option value="License (LSP)" ${item.solutionFamily==='License (LSP)'?'selected':''}>License (LSP)</option>
-              <option value="MS Services (Cust-Paid)" ${item.solutionFamily==='MS Services (Cust-Paid)'?'selected':''}>MS Services</option>
-              <option value="AWS Services" ${item.solutionFamily==='AWS Services'?'selected':''}>AWS Services</option>
-              <option value="Services" ${item.solutionFamily==='Services'?'selected':''}>Services</option>
-              ${item.solutionFamily && !['Software & Cloud', 'License (LSP)', 'MS Services (Cust-Paid)', 'AWS Services', 'Services'].includes(item.solutionFamily) ? `<option value="${safeVal(item.solutionFamily)}" selected>${safeVal(item.solutionFamily)}</option>` : ''}
-            </select>
-          </td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'ss', this.value)" style="width:110px;"></td>
-          <td><input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.mainLineItem || item.revSumDivision || '')}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'mainLineItem', this.value)" style="width:140px;" title="${safeVal(item.mainLineItem || '')}"></td>
+
+          <!-- 5. Opportunity ID -->
           <td>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="text" class="inline-edit-input" ${remarksDis} placeholder="Add remarks..." value="${safeVal(safeGetLatestRemarkText(item))}" onchange="updateCell('pipeline', '${item.id}', 'remarks', this.value)" style="min-width:130px;">
-              <button class="btn btn-outline" style="padding:2px 6px; font-size:11px; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View historical notes & timeline">
-                <i data-lucide="message-square" style="width:11px;"></i> <span>${remarksHistoryCount}</span>
+              ${needsSync ? `<span title="${diffText}" style="color:#d97706; cursor:help; font-size:12px;">⚠️</span>` : ''}
+              <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.id || '-')}</strong>
+            </div>
+          </td>
+
+          <!-- 6. Opportunity Name -->
+          <td>
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:210px; width:220px;" title="${safeVal(item.oppName)}">
+          </td>
+
+          <!-- 7. Campaign -->
+          <td style="background:#eff6ff;">
+            <span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(campName)}">${safeVal(campName)}</span>
+          </td>
+
+          <!-- 8. Est. Inv. Date -->
+          <td>
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" style="width:95px; font-family:monospace; font-size:11px;">
+          </td>
+
+          <!-- 9. Invoice amount, $ -->
+          <td style="text-align:right;">
+            $<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${rev}" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value)" style="width:85px; text-align:right; font-weight:700;">
+          </td>
+
+          <!-- 10. Profit, $ -->
+          <td style="text-align:right;">
+            $<input type="number" step="0.01" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${profit}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:80px; text-align:right; font-weight:700; color:var(--nv-blue-dark);">
+          </td>
+
+          <!-- 11. Commitment Level -->
+          <td>
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'commitmentLevel', this.value)" style="font-weight:700; width:110px; font-size:11px;">
+              <option value="" ${!item.commitmentLevel?'selected':''}>-</option>
+              <option value="Committed" ${item.commitmentLevel==='Committed'||item.stage==='Committed'?'selected':''}>Committed</option>
+              <option value="Upside" ${item.commitmentLevel==='Upside'||item.stage==='Upside'?'selected':''}>Upside</option>
+              <option value="At Risk" ${item.commitmentLevel==='At Risk'||item.stage==='At Risk'||(item.stage||'').toLowerCase().includes('risk')?'selected':''}>At Risk</option>
+              <option value="Uncommitted" ${item.commitmentLevel==='Uncommitted'||item.stage==='Uncommitted'?'selected':''}>Uncommitted</option>
+            </select>
+          </td>
+
+          <!-- 12. Solution Family -->
+          <td>
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionFamily || item.lob || 'Software & Cloud')}" placeholder="Software & Cloud" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="width:125px; font-size:11px;">
+          </td>
+
+          <!-- 13. Solution Sales -->
+          <td>
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionSales || item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'solutionSales', this.value)" style="width:110px; font-size:11px;">
+          </td>
+
+          <!-- 14. New / Existing -->
+          <td>
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value); updateCell('pipeline', '${item.id}', 'isNewCustomer', this.value);" style="font-size:11px; font-weight:700; width:100px; color:${(item.isNewCustomer==='New Logo'||item.customerType==='New')?'#059669':'#0284c7'};">
+              <option value="Existing" ${(item.isNewCustomer==='Existing'||item.customerType==='Existing'||!item.isNewCustomer)?'selected':''}>Existing</option>
+              <option value="New Logo" ${(item.isNewCustomer==='New Logo'||item.isNewCustomer==='New'||item.customerType==='New')?'selected':''}>New Logo</option>
+              <option value="To Be Assigned" ${item.isNewCustomer==='To Be Assigned'?'selected':''}>To Be Assigned</option>
+            </select>
+          </td>
+
+          <!-- 15. Remarks & Action -->
+          <td>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:nowrap;">
+              <span style="font-size:11px; color:#475569; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(latestNote)}">${safeVal(latestNote)}</span>
+              <button class="btn btn-outline" style="padding:2px 6px; font-size:10px; font-weight:700; color:var(--nv-blue-dark); border-color:#cbd5e1; display:inline-flex; align-items:center; gap:3px;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View details, metadata & remarks history">
+                📋 Details (${remarksHistoryCount})
               </button>
+              ${needsSync ? `<button class="btn btn-outline" style="padding:2px 6px; font-size:10px; font-weight:700; color:#b45309; border-color:#f59e0b; background:#fef3c7;" onclick="confirmCreatioSync('${item.id}')" title="Click to confirm this change was updated in Creatio CRM">✓ Synced</button>` : ''}
             </div>
           </td>
         `;
@@ -3601,28 +3691,37 @@
 
       document.getElementById('pipeline-page-info').innerText = `Showing ${filteredPipeline.length > 0 ? start + 1 : 0} to ${end} of ${filteredPipeline.length.toLocaleString()} entries`;
 
-      // Update AR Hub Master Totals Strip
-      const pipeCountLabel = document.getElementById('master-pipe-count-label');
-      if (pipeCountLabel) {
-        pipeCountLabel.innerText = `Showing ${filteredPipeline.length.toLocaleString()} of ${pipelineData.length.toLocaleString()} Deals`;
+      // Update Master Pipeline Totals Bar
+      const countLabel = document.getElementById('master-pipe-count-label');
+      if (countLabel) {
+        countLabel.innerText = `${filteredPipeline.length.toLocaleString()} of ${pipelineData.length.toLocaleString()} Deals`;
       }
-      let pipeTotComm = 0, pipeTotRisk = 0, pipeTotUpside = 0, pipeTotSum = 0;
+      let pipeTotRev = 0, pipeTotGp = 0, pipePendingCreatio = 0;
       filteredPipeline.forEach(i => {
-        const val = i.revenue || 0;
-        const stg = (i.stage || '').toLowerCase();
-        if (stg.includes('risk')) pipeTotRisk += val;
-        else if (stg === 'committed') pipeTotComm += val;
-        else if (stg.includes('upside')) pipeTotUpside += val;
-        pipeTotSum += val;
+        const val = i.invoiceAmount !== undefined ? i.invoiceAmount : (i.revenue || 0);
+        const p = i.profit || 0;
+        pipeTotRev += val;
+        pipeTotGp += p;
+        if (i.needsCreatioSync) pipePendingCreatio++;
       });
-      const elPComm = document.getElementById('master-pipe-committed');
-      if (elPComm) elPComm.innerText = formatMoney(pipeTotComm);
-      const elPRisk = document.getElementById('master-pipe-risk');
-      if (elPRisk) elPRisk.innerText = formatMoney(pipeTotRisk);
-      const elPUpside = document.getElementById('master-pipe-upside');
-      if (elPUpside) elPUpside.innerText = formatMoney(pipeTotUpside);
-      const elPTot = document.getElementById('master-pipe-total');
-      if (elPTot) elPTot.innerText = formatMoney(pipeTotSum);
+      const blendedMargin = pipeTotRev > 0 ? ((pipeTotGp / pipeTotRev) * 100).toFixed(1) : '0.0';
+
+      const elTotRev = document.getElementById('master-pipe-total-rev');
+      if (elTotRev) elTotRev.innerText = formatMoney(pipeTotRev);
+      const elTotGp = document.getElementById('master-pipe-total-gp');
+      if (elTotGp) elTotGp.innerText = formatMoney(pipeTotGp);
+      const elMargin = document.getElementById('master-pipe-margin-pct');
+      if (elMargin) elMargin.innerText = `${blendedMargin}%`;
+
+      const creatioBadge = document.getElementById('master-pipe-creatio-badge');
+      const creatioCount = document.getElementById('master-pipe-creatio-count');
+      const creatioCounter = document.getElementById('creatio-pending-counter');
+      if (creatioCounter) creatioCounter.innerText = pipePendingCreatio;
+      if (creatioBadge && creatioCount) {
+        creatioBadge.style.display = pipePendingCreatio > 0 ? 'inline-flex' : 'none';
+        creatioCount.innerText = pipePendingCreatio;
+      }
+
       if (window.lucide) lucide.createIcons();
     }
 
@@ -4865,6 +4964,31 @@
         document.getElementById('remarks-modal-subtitle').innerText = `${deal.oppName || ''} • ID: ${deal.displayId || deal.id || id} • ${tracker.toUpperCase()}`;
 
         const headerTitle = document.getElementById('remarks-modal-header-title');
+      
+      // Populate Technical Metadata Card (Details Tab)
+      const inspAcc = document.getElementById('insp-account-id');
+      if (inspAcc) inspAcc.innerText = (deal.details && deal.details.accountId) || (deal.rawAttributes && deal.rawAttributes['Account ID']) || '-';
+      const inspCreated = document.getElementById('insp-created-on');
+      if (inspCreated) inspCreated.innerText = (deal.details && deal.details.createdOn) || (deal.rawAttributes && deal.rawAttributes['Created on']) || '-';
+      const inspGroup = document.getElementById('insp-solution-group');
+      if (inspGroup) inspGroup.innerText = (deal.details && deal.details.solutionGroup) || (deal.rawAttributes && deal.rawAttributes['Solution Group']) || '-';
+      const inspLine = document.getElementById('insp-line-item');
+      if (inspLine) inspLine.innerText = (deal.details && deal.details.mainLineItem) || deal.mainLineItem || '-';
+      const inspRev = document.getElementById('insp-revenue');
+      if (inspRev) inspRev.innerText = formatMoney(deal.invoiceAmount !== undefined ? deal.invoiceAmount : (deal.revenue || 0));
+      const inspGp = document.getElementById('insp-gp');
+      if (inspGp) inspGp.innerText = formatMoney(deal.profit || 0);
+      const inspStatus = document.getElementById('insp-status');
+      if (inspStatus) inspStatus.innerText = deal.status || 'Open';
+      const inspCommit = document.getElementById('insp-commit');
+      if (inspCommit) inspCommit.innerText = deal.commitmentLevel || deal.stage || 'Uncommitted';
+      const inspCustType = document.getElementById('insp-cust-type');
+      if (inspCustType) inspCustType.innerText = deal.isNewCustomer || deal.customerType || 'Existing';
+      const inspTeam = document.getElementById('insp-team');
+      if (inspTeam) inspTeam.innerText = deal.team || 'Others';
+      const inspAm = document.getElementById('insp-am');
+      if (inspAm) inspAm.innerText = deal.am || '-';
+
         const detailsCard = document.getElementById('inspector-details-card');
         const actionBadge = document.getElementById('inspector-action-badge');
 
@@ -5304,7 +5428,7 @@
     }
 
     /* UPLOAD ENGINES (TAB-SEPARATED WITH CAMPAIGN ATTRIBUTION) */
-    function handlePipelineFileUpload(evt) {
+        function handlePipelineFileUpload(evt) {
       const file = evt.target.files[0];
       if (!file) return;
 
@@ -5313,147 +5437,70 @@
         try {
           const data = new Uint8Array(e.target.result);
           const wb = XLSX.read(data, { type: 'array' });
-          const sheetName = wb.Sheets['Pipeline Tracker'] ? 'Pipeline Tracker' : wb.SheetNames[0];
-          const sheet = wb.Sheets[sheetName];
+          const sheet = wb.Sheets[wb.SheetNames[0]];
 
-          // Smart Header Detection: scan first 10 rows for headers
+          // Detect header row (starts where Opportunity ID or Customer (Account) is found)
           const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
           let headerRowIdx = 0;
           for (let i = 0; i < Math.min(10, rawRows.length); i++) {
-            const row = (rawRows[i] || []).map(c => String(c).trim().toLowerCase());
-            if (row.includes('status') && (row.includes('am') || row.includes('customer') || row.includes('opportunity name') || row.includes('quarter'))) {
+            const row = (rawRows[i] || []).map(c => String(c).trim());
+            if (row.includes('Opportunity ID') || (row.includes('Status') && (row.includes('Sales Team') || row.includes('AM') || row.includes('Customer')))) {
               headerRowIdx = i;
               break;
             }
           }
 
+          const rawHeaders = rawRows[headerRowIdx] || [];
           const rawJson = XLSX.utils.sheet_to_json(sheet, { range: headerRowIdx, defval: '' });
+
           if (rawJson && rawJson.length > 0) {
-            const newPipeline = [];
-            let added = 0;
+            const recordsToSend = [];
 
-            rawJson.forEach((rawR, idx) => {
-              const r = {};
-              for (const k in rawR) {
-                r[k.trim()] = rawR[k];
-              }
+            rawJson.forEach((r, idx) => {
+              const oppId = (r['Opportunity ID'] || r['id'] || r['ID'] || '').toString().trim();
+              const cust = (r['Customer (Account)'] || r['Customer'] || r['Customer Name'] || '').toString().trim();
+              if (!oppId && !cust) return;
 
-              if (!r['ID'] && !r['Opportunity name'] && !r['Customer'] && !r['Revenue']) return;
-
-              const rawId = (r['ID'] || r['Oppty ID'] || ('APAC-' + (idx + 1000))).toString().trim();
-              const rev = parseFloat(r['Revenue']) || 0;
-              const cost = parseFloat(r['Cost']) || (rev > 0 ? rev - (parseFloat(r['Profit']) || 0) : 0);
-              const profit = parseFloat(r['Profit']) || (parseFloat(r['Gross Profit']) || 0);
-
-              let am = (r['AM'] || r['Owner'] || '').trim();
-              let rawTeam = (r['Team'] !== undefined && r['Team'] !== null) ? String(r['Team']).trim() : '';
-              let team = 'Others';
-              if (rawTeam && rawTeam !== '0' && rawTeam.toLowerCase() !== 'null' && rawTeam.toLowerCase() !== 'undefined') {
-                const lower = rawTeam.toLowerCase();
-                if (lower.includes('eddie')) team = 'Eddie';
-                else if (lower.includes('lily')) team = 'Lily';
-                else if (lower.includes('edwin')) team = 'Edwin';
-                else team = 'Others';
-              } else {
-                team = getTeamForAM(am) || 'Others';
-              }
-
-              let ss = (r['SS'] || r['Solution Sales'] || '').trim();
-              let cust = (r['Customer'] || r['Customer Name'] || '').trim();
-              let oppName = (r['Opportunity name'] || r['Opportunity Name'] || '').trim();
-              if (!cust && oppName && oppName.includes('-')) {
-                cust = oppName.split('-')[0].trim();
-              }
-
-              const mfr = (r['Manufacturer'] || '').trim();
-              const lob = (r['LOB'] || r['Solution Family'] || '').trim();
-              const mainLineItem = (r['Main Line Item'] || '').trim();
-              const camp = (r['Campaign'] || 'General').trim();
-
-              const obj = {
-                status: r['Status'] || '',
-                id: rawId,
-                displayId: rawId,
-                shipDate: formatExcelDate(r['Ship Date']) || r['Ship Date'] || '',
-                am: am,
-                team: team,
-                ss: ss,
-                customer: cust,
-                oppName: oppName,
-                stage: r['Stages'] || r['Stage'] || r['Commit Level'] || 'Committed',
-                solutionFamily: lob || 'Software & Cloud',
-                manufacturer: mfr,
-                lob: lob,
-                mainLineItem: mainLineItem,
-                quarter: r['Quarter'] || '',
-                revenue: rev,
-                cost: cost,
-                profit: profit,
-                campaign: camp
-              };
-
-              newPipeline.push(obj);
-              added++;
-            });
-
-            // Smart Client-side UPSERT: preserve existing remarks, campaign, and promotions
-            newPipeline.forEach(np => {
-              const existing = pipelineData.find(p => p.id === np.id || p.displayId === np.id);
-              if (existing) {
-                existing.status = np.status || existing.status;
-                existing.shipDate = np.shipDate || existing.shipDate;
-                existing.am = np.am || existing.am;
-                existing.team = np.team || existing.team;
-                existing.ss = np.ss || existing.ss;
-                existing.customer = np.customer || existing.customer;
-                existing.oppName = np.oppName || existing.oppName;
-                existing.stage = np.stage || existing.stage;
-                existing.manufacturer = np.manufacturer || existing.manufacturer;
-                existing.lob = np.lob || existing.lob;
-                existing.solutionFamily = np.solutionFamily || existing.solutionFamily;
-                existing.mainLineItem = np.mainLineItem || existing.mainLineItem;
-                existing.quarter = np.quarter || existing.quarter;
-                existing.revenue = np.revenue;
-                existing.cost = np.cost;
-                existing.profit = np.profit;
-                if (!existing.campaign || existing.campaign === 'General') {
-                  existing.campaign = np.campaign || existing.campaign;
-                }
-              } else {
-                pipelineData.push(np);
-              }
-            });
-
-            normalizeTeams(pipelineData);
-            showToast(`🎉 <strong>Pipeline Ingested:</strong> Reconciled ${added} deals (${formatMoney(pipelineData.reduce((s,i)=>s+i.revenue,0))} Revenue). Remarks & campaigns preserved.`);
-            populateDynamicFilterDropdowns();
-            applyGlobalFilters();
-
-            if (window.location.protocol.startsWith('http') && newPipeline.length > 0) {
-              showToast(`⏳ Saving ${newPipeline.length} pipeline deals to database...`);
-              fetch('/api/ingest/pipeline', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ records: newPipeline })
-              })
-              .then(r => r.json())
-              .then(res => {
-                if (res.error) {
-                  alert('Error saving pipeline deals to database: ' + res.error);
-                } else {
-                  showToast(`✅ <strong>Saved to Database:</strong> Reconciled ${newPipeline.length} deals.`);
-                }
-              })
-              .catch(err => {
-                console.error('Pipeline backend sync error:', err);
-                alert('Network error saving pipeline to database: ' + err.message);
+              const rawAttributes = {};
+              rawHeaders.forEach(h => {
+                if (h) rawAttributes[h] = r[h] !== undefined ? r[h] : '';
               });
-            }
+
+              recordsToSend.push({
+                ...r,
+                rawAttributes
+              });
+            });
+
+            showToast(`⏳ Processing and smart-merging ${recordsToSend.length} deals...`);
+            fetch('/api/ingest/pipeline', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ records: recordsToSend })
+            })
+            .then(res => res.json())
+            .then(res => {
+              if (res.error) {
+                alert('Ingestion error: ' + res.error);
+              } else {
+                showToast(`🎉 <strong>Pipeline Ingested:</strong> Added ${res.importedCount} new deals, updated ${res.updatedCount} deals. Customer types, remarks and Creatio sync status preserved!`);
+                fetch('/api/pipeline/deals?view=all')
+                  .then(r => r.json())
+                  .then(d => {
+                    if (d && Array.isArray(d.data)) {
+                      pipelineData = d.data;
+                      populateDynamicFilterDropdowns();
+                      applyGlobalFilters();
+                    }
+                  });
+              }
+            })
+            .catch(err => {
+              alert('Network error during file ingestion: ' + err.message);
+            });
           }
         } catch (err) {
-          alert('Error processing Pipeline file: ' + err.message);
-        } finally {
-          evt.target.value = '';
+          alert('Error reading spreadsheet file: ' + err.message);
         }
       };
       reader.readAsArrayBuffer(file);

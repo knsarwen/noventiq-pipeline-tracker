@@ -35,3 +35,6 @@ legacy_archive/
 .DS_Store
 Thumbs.db
 desktop.ini
+.agent/
+ar samples/
+ar samples copy/
