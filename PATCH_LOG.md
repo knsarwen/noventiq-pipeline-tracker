@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-050] Enterprise UI Polish: Ingestion Banner Flex Layout, Wording Generalization & Search Bar Integration
+* **Date / Time:** 2026-11-23 12:08:00 +08:00
+* **Category:** Enterprise UX Polish / Layout Alignment / Visual Hierarchy
+* **Related Requirements:** BRD-REV-003, TRD-FE-003, PLT-FR-001
+* **Changed Files:**
+  - src/client/index.html (Fixed flex layout on #pipeline-upload-zone preventing button wrapping; corrected syncRoleUI display from block to flex; renamed header to 'Report Upload (.xlsx)' with generalized subtitle; unified search input box inside .filter-bar card on the left of dropdown filters; polished navigation tab pill active/inactive styling)
+* **Description:**
+  1. Ingestion Banner Layout: Prevented line wrap by enforcing display: flex !important and flex-shrink: 0, positioning action buttons neatly on the right.
+  2. Wording Refinement: Replaced hardcoded 'Management report (2)' references with clean, professional 'Report Upload (.xlsx)'.
+  3. Integrated Filter Bar: Cleaned rogue closing div, integrating the search input box directly on the left of filter dropdowns in a unified container.
+  4. Database Zero-State: Verified 0 deals in pipeline_store.json.
+* **Verification:** 66/66 unit tests passing. Clean layout verified.
+
+---
+
 ### [PATCH-20261123-049] UI Streamlining: AR Hub Ingestion Banner, Main Navigation Tabs, Relocated Filters & Zero-State Database
 * **Date / Time:** 2026-11-23 12:00:00 +08:00
 * **Category:** Enterprise UX Refinement / Clean Layout / Zero-State Database Readiness
