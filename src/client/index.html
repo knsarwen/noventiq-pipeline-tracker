@@ -1429,6 +1429,7 @@
                   <th style="min-width:220px;"><div class="th-flex"><span>Opportunity Name</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:130px; background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:115px;"><div class="th-flex"><span>Est. Inv. Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="min-width:80px; text-align:center;"><div class="th-flex" style="justify-content:center;"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right; min-width:110px;"><div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="text-align:right; min-width:100px;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:115px;"><div class="th-flex"><span>Commitment Level</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -2391,6 +2392,8 @@
             <div><span>Customer Type:</span> <strong id="insp-cust-type" style="color:#059669;">-</strong></div>
             <div><span>Sales Team:</span> <strong id="insp-team" style="color:var(--nv-navy);">-</strong></div>
             <div><span>Account Manager:</span> <strong id="insp-am" style="color:var(--nv-navy);">-</strong></div>
+            <div><span>Est. Inv. Date:</span> <strong id="insp-est-date" style="color:var(--nv-navy);">-</strong></div>
+            <div><span>Quarter:</span> <strong id="insp-quarter" style="color:#1e40af; background:#eff6ff; padding:1px 6px; border-radius:3px; border:1px solid #bfdbfe;">-</strong></div>
           </div>
         </div>
 
@@ -2530,6 +2533,49 @@
       if (a.includes('lily') || a.includes('syafiq') || a.includes('yvonne') || a.includes('aqilah') || a.includes('shum')) return 'Lily';
       if (a.includes('edwin') || a.includes('isabel') || a.includes('zulia') || a.includes('ryugi') || a.includes('wong') || a.includes('wailun') || a.includes('will')) return 'Edwin';
       return '';
+    }
+
+    // Noventiq Fiscal Quarter Calculator (Fiscal Year starts April 1st)
+    function calculateNoventiqQuarter(dateStr) {
+      if (!dateStr) return '';
+      const s = String(dateStr).trim();
+      if (!s || s === '-' || s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined') return '';
+
+      const isoMatch = s.match(/^(\d{4})[-/.](\d{1,2})/);
+      let year, month;
+      if (isoMatch) {
+        year = parseInt(isoMatch[1], 10);
+        month = parseInt(isoMatch[2], 10);
+      } else {
+        const d = new Date(s);
+        if (isNaN(d.getTime())) return '';
+        year = d.getFullYear();
+        month = d.getMonth() + 1;
+      }
+
+      if (!year || isNaN(year) || !month || isNaN(month) || month < 1 || month > 12) return '';
+
+      let qNum = 1;
+      let fyEndYear = year;
+      if (month >= 4 && month <= 6) {
+        qNum = 1;
+        fyEndYear = year + 1;
+      } else if (month >= 7 && month <= 9) {
+        qNum = 2;
+        fyEndYear = year + 1;
+      } else if (month >= 10 && month <= 12) {
+        qNum = 3;
+        fyEndYear = year + 1;
+      } else {
+        qNum = 4;
+        fyEndYear = year;
+      }
+
+      if (fyEndYear === 2027) {
+        return `Q${qNum}`;
+      }
+      const shortYear = String(fyEndYear).slice(-2);
+      return `Q${qNum}'${shortYear}`;
     }
 
     // If team column is 0, blank, or unspecified, categorize by AM or Others
@@ -3209,7 +3255,7 @@
           if (trackerKey === 'pipeline') {
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
-            if (!isAllQuarters && quarters.length > 0 && item.quarter && !quarters.includes(item.quarter)) return false;
+            if (!isAllQuarters && quarters.length > 0 && !quarters.includes(item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate))) return false;
             if (!isAllTeams && teams.length > 0 && !teams.includes(item.team || '')) return false;
             if (!isAllCamps && campaigns.length > 0 && item.campaign && !campaigns.includes(item.campaign)) return false;
 
@@ -3265,7 +3311,9 @@
           for (const [col, allowedSet] of Object.entries(cf)) {
             if (!allowedSet || allowedSet.size === 0) continue;
             let rawVal = item[col];
-            if (col === 'actionStatus' || col === 'action') {
+            if (col === 'quarter') {
+              rawVal = item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate);
+            } else if (col === 'actionStatus' || col === 'action') {
               rawVal = (item.isPromoted === true || Boolean(item.creatioId) || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
             } else if (col === 'customerType' || col === 'isNewCustomer') {
               rawVal = (item.isNewCustomer === true || item.customerType === 'New') ? 'New' : 'Existing';
@@ -3464,7 +3512,12 @@
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" style="width:95px; font-family:monospace; font-size:11px;">
           </td>
 
-          <!-- 9. Invoice amount, $ -->
+          <!-- 9. Quarter (Noventiq Fiscal Quarter) -->
+          <td style="text-align:center;">
+            <span class="badge" style="font-weight:700; font-size:11px; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 7px; border-radius:4px;" title="Noventiq Fiscal Quarter">${safeVal(item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate) || '-')}</span>
+          </td>
+
+          <!-- 10. Invoice amount, $ -->
           <td style="text-align:right;">
             $<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${rev}" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value)" style="width:85px; text-align:right; font-weight:700;">
           </td>
@@ -3565,7 +3618,8 @@
       const qTarget = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
 
       filteredPipeline.forEach(i => {
-        if (qData[i.quarter] !== undefined) qData[i.quarter] += (i.profit || 0);
+        const q = i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate);
+        if (qData[q] !== undefined) qData[q] += (i.profit || 0);
       });
 
       const ctxQ = document.getElementById('chart-pipeline-quarterly');
@@ -3586,7 +3640,7 @@
             onClick: (e, els) => {
               if (els.length > 0) {
                 const selQ = ['Q1', 'Q2', 'Q3', 'Q4'][els[0].index];
-                showDrilldownModal('Quarter: ' + selQ, filteredPipeline.filter(i => i.quarter === selQ));
+                showDrilldownModal('Quarter: ' + selQ, filteredPipeline.filter(i => (i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate)) === selQ));
               }
             }
           }
@@ -4573,6 +4627,18 @@
           applyGlobalFilters();
           return;
         }
+      } else if (field === 'estInvDate' || field === 'shipDate') {
+        const val = newVal.trim ? newVal.trim() : newVal;
+        item.estInvDate = val;
+        item.shipDate = val;
+        payload.estInvDate = val;
+        payload.shipDate = val;
+        const computedQ = calculateNoventiqQuarter(val);
+        item.quarter = computedQ;
+        payload.quarter = computedQ;
+        showToast(`Date updated to <strong>${val}</strong> (Quarter: <strong>${computedQ || '-'}</strong>).`);
+        renderPipelineTable();
+        renderPipelineCharts();
       } else {
         item[field] = newVal.trim ? newVal.trim() : newVal;
         payload[field] = item[field];
@@ -4897,6 +4963,10 @@
             document.getElementById('insp-cust-type').innerText = deal.isNewCustomer || deal.customerType || 'Existing';
             document.getElementById('insp-team').innerText = deal.team || 'Others';
             document.getElementById('insp-am').innerText = deal.am || '-';
+            const inspEstDate = document.getElementById('insp-est-date');
+            if (inspEstDate) inspEstDate.innerText = deal.estInvDate || deal.shipDate || '-';
+            const inspQuarter = document.getElementById('insp-quarter');
+            if (inspQuarter) inspQuarter.innerText = deal.quarter || calculateNoventiqQuarter(deal.estInvDate || deal.shipDate) || '-';
           }
           if (actionBadge) {
             actionBadge.innerHTML = deal.needsCreatioSync
@@ -5766,7 +5836,9 @@
 
       dataArr.forEach(i => {
         let v = i[colKey];
-        if (colKey === 'actionStatus' || colKey === 'action') {
+        if (colKey === 'quarter') {
+          v = i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate);
+        } else if (colKey === 'actionStatus' || colKey === 'action') {
           v = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
         } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
           v = (i.isNewCustomer === true || i.customerType === 'New') ? 'New' : 'Existing';
@@ -5988,8 +6060,14 @@
           const valB = parseFloat(b[col]) || 0;
           return (valA - valB) * mult;
         }
-        const valA = (a[col] !== undefined && a[col] !== null) ? String(a[col]).toLowerCase() : '';
-        const valB = (b[col] !== undefined && b[col] !== null) ? String(b[col]).toLowerCase() : '';
+        let rawA = a[col];
+        let rawB = b[col];
+        if (col === 'quarter') {
+          rawA = a.quarter || calculateNoventiqQuarter(a.estInvDate || a.shipDate);
+          rawB = b.quarter || calculateNoventiqQuarter(b.estInvDate || b.shipDate);
+        }
+        const valA = (rawA !== undefined && rawA !== null) ? String(rawA).toLowerCase() : '';
+        const valB = (rawB !== undefined && rawB !== null) ? String(rawB).toLowerCase() : '';
         return valA.localeCompare(valB) * mult;
       });
     }

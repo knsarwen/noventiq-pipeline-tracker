@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { calculateMarginPercentage, calculateGrossProfit } = require('../services/financialService');
+const { calculateMarginPercentage, calculateGrossProfit, calculateNoventiqQuarter } = require('../services/financialService');
 const azureSql = require('./azureSql');
 
 function getDbFilePath() {
@@ -10,12 +10,12 @@ function getDbFilePath() {
     const homeDir = process.env.HOME || process.env.USERPROFILE || 'D:\\home';
     const persistentDir = path.join(homeDir, 'data');
     if (!fs.existsSync(persistentDir)) {
-      try { fs.mkdirSync(persistentDir, { recursive: true }); } catch (e) {}
+      try { fs.mkdirSync(persistentDir, { recursive: true }); } catch (e) { }
     }
     const persistentFile = path.join(persistentDir, 'pipeline_store.json');
     const templateFile = path.join(__dirname, '../../../database/pipeline_store.json');
     if (!fs.existsSync(persistentFile) && fs.existsSync(templateFile)) {
-      try { fs.copyFileSync(templateFile, persistentFile); } catch (e) {}
+      try { fs.copyFileSync(templateFile, persistentFile); } catch (e) { }
     }
     return persistentFile;
   }
@@ -99,6 +99,11 @@ function loadData() {
     try {
       const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
       pipelineDeals = data.pipeline || [];
+      pipelineDeals.forEach(deal => {
+        if (!deal.quarter && (deal.estInvDate || deal.shipDate)) {
+          deal.quarter = calculateNoventiqQuarter(deal.estInvDate || deal.shipDate);
+        }
+      });
       opportunityDeals = data.opportunities || [];
       auditLogs = data.auditLogs || [];
       users = data.users && data.users.length > 0 ? data.users : [...DEFAULT_USERS];
@@ -241,7 +246,7 @@ function safeRemarksArray(val, defaultAuthor = 'System') {
     try {
       const parsed = JSON.parse(val);
       if (Array.isArray(parsed)) return parsed;
-    } catch (e) {}
+    } catch (e) { }
     return [{ timestamp: new Date().toISOString(), author: defaultAuthor, text: val }];
   }
   return [];
@@ -249,6 +254,7 @@ function safeRemarksArray(val, defaultAuthor = 'System') {
 
 module.exports = {
   getTeamForAM,
+  calculateNoventiqQuarter,
   // Permission checks
   isSuperAdmin,
   canUserManageUsers,
@@ -376,9 +382,9 @@ module.exports = {
     return pipelineDeals;
   },
   updatePipelineDeal: (id, updates, currentUser) => {
-    const deal = pipelineDeals.find(d => 
-      String(d.id).toLowerCase() === String(id).toLowerCase() || 
-      (d.oppId && String(d.oppId).toLowerCase() === String(id).toLowerCase()) || 
+    const deal = pipelineDeals.find(d =>
+      String(d.id).toLowerCase() === String(id).toLowerCase() ||
+      (d.oppId && String(d.oppId).toLowerCase() === String(id).toLowerCase()) ||
       (d.rowGuid && String(d.rowGuid).toLowerCase() === String(id).toLowerCase())
     );
     if (!deal) return { error: 'Deal not found', code: 404 };
@@ -466,11 +472,19 @@ module.exports = {
       deal.marginPct = calculateMarginPercentage(deal.profit, rev);
     }
 
+    // Auto-recalculate Noventiq Fiscal Quarter if date changed
+    if (updates.estInvDate !== undefined || updates.shipDate !== undefined) {
+      const targetDate = updates.estInvDate !== undefined ? updates.estInvDate : updates.shipDate;
+      deal.estInvDate = targetDate;
+      deal.shipDate = targetDate;
+      deal.quarter = calculateNoventiqQuarter(targetDate);
+    }
+
     // Creatio Sync Detection: Flag row if any operational field changed (excluding remarks and isNewCustomer)
-    const operationalKeys = updatedKeys.filter(k => 
-      k !== 'remarks' && k !== 'comment' && k !== 'notes' && 
+    const operationalKeys = updatedKeys.filter(k =>
+      k !== 'remarks' && k !== 'comment' && k !== 'notes' &&
       k !== 'isNewCustomer' && k !== 'customerType' &&
-      k !== 'needsCreatioSync' && k !== 'creatioDiff' && 
+      k !== 'needsCreatioSync' && k !== 'creatioDiff' &&
       k !== 'creatioSyncedBy' && k !== 'creatioSyncedAt' &&
       k !== 'updatedAt' && k !== 'statusUpdatedAt' && k !== 'statusUpdatedBy'
     );
@@ -613,7 +627,7 @@ module.exports = {
       return { error: 'Access Denied: Super Admin or Co-Admin required to purge pipeline records.', code: 403 };
     }
     const initialPipeCount = pipelineDeals.length;
-    
+
     // Filter out ONLY deals where campaign is 'General' or blank/null
     pipelineDeals = pipelineDeals.filter(d => {
       const camp = String(d.campaign || 'General').trim().toLowerCase();
@@ -1046,20 +1060,20 @@ module.exports = {
       }
       const invoiceAmount = parseFloat(
         rec['Invoice amount, $'] !== undefined ? rec['Invoice amount, $'] :
-        (rec.invoiceAmount !== undefined ? rec.invoiceAmount :
-        (rec.revenue !== undefined ? rec.revenue :
-        (rec.Revenue !== undefined ? rec.Revenue : 0)))
+          (rec.invoiceAmount !== undefined ? rec.invoiceAmount :
+            (rec.revenue !== undefined ? rec.revenue :
+              (rec.Revenue !== undefined ? rec.Revenue : 0)))
       ) || 0;
 
       const profit = parseFloat(
         rec['Profit, $'] !== undefined ? rec['Profit, $'] :
-        (rec.profit !== undefined ? rec.profit :
-        (rec.Profit !== undefined ? rec.Profit : 0))
+          (rec.profit !== undefined ? rec.profit :
+            (rec.Profit !== undefined ? rec.Profit : 0))
       ) || 0;
 
       const cost = invoiceAmount > profit ? invoiceAmount - profit : (parseFloat(rec.cost || rec.Cost) || 0);
       const marginPct = invoiceAmount > 0 ? parseFloat(((profit / invoiceAmount) * 100).toFixed(2)) : 0.0;
-      
+
       const am = String(rec['Opportunity owner'] || rec.am || rec.AM || rec.Owner || '').trim();
       const rawTeam = String(rec['Sales Team'] !== undefined ? rec['Sales Team'] : (rec.team !== undefined ? rec.team : (rec.Team !== undefined ? rec.Team : ''))).trim();
       let team = 'Others';
@@ -1077,6 +1091,7 @@ module.exports = {
       const oppName = String(rec['Opportunity name'] || rec.oppName || rec.OpportunityName || rec['Opportunity Name'] || '').trim();
       const campaign = String(rec['Campaign'] || rec.campaign || rec.Campaign || '').trim();
       const estInvDate = formatExcelDateStr(rec['Est. Inv. Date'] || rec.estInvDate || rec.shipDate || rec.ShipDate || rec['Ship Date'] || '');
+      const quarter = calculateNoventiqQuarter(estInvDate);
       const commitmentLevel = String(rec['Commitment Level'] || rec.commitmentLevel || rec.stage || rec.Stage || rec.Stages || 'Uncommitted').trim();
       const solutionFamily = String(rec['Solution Family'] || rec.solutionFamily || rec.lob || rec.LOB || 'Software & Cloud').trim();
       const solutionSales = String(rec['Solution Sales'] || rec.solutionSales || rec.ss || rec.SS || '').trim();
@@ -1116,6 +1131,7 @@ module.exports = {
         existing.status = status || existing.status;
         existing.estInvDate = estInvDate || existing.estInvDate;
         existing.shipDate = existing.estInvDate;
+        existing.quarter = quarter || calculateNoventiqQuarter(existing.estInvDate);
         existing.am = am || existing.am;
         existing.team = team || existing.team;
         existing.solutionSales = solutionSales || existing.solutionSales;
@@ -1166,7 +1182,7 @@ module.exports = {
           lob: solutionFamily,
           manufacturer: String(rec['Manufacturer'] || rec.manufacturer || 'Microsoft').trim(),
           mainLineItem: details.mainLineItem,
-          quarter: '',
+          quarter,
           invoiceAmount,
           revenue: invoiceAmount,
           cost,

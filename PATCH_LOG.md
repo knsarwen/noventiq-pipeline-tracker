@@ -5,6 +5,25 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-056] Dynamic Noventiq Fiscal Quarter Engine & Data Table Quarter Column Integration
+* **Date / Time:** 2026-11-23 15:45:00 +08:00
+* **Category:** Core Feature / Financial Business Logic / Dynamic Computed Fields / Analytics Readiness
+* **Related Requirements:** BRD-REV-003, TRD-FE-003, TRD-BE-003, PLT-FR-001, BRD-ANA-001
+* **Changed Files:**
+  - `src/server/services/financialService.js` (Implemented authoritative `calculateNoventiqQuarter(dateStr)` adhering to Noventiq fiscal calendar starting April 1st; maps months `04..06` to `Q1`, `07..09` to `Q2`, `10..12` to `Q3`, `01..03` to `Q4`; current FY27 labeled `Q1`..`Q4`, subsequent FY28 labeled `Q1'28`..`Q4'28`; exported helper)
+  - `src/server/config/db.js` (Integrated `calculateNoventiqQuarter` into `ingestPipelineRecords` and `updatePipelineDeal`; automatically updates `deal.quarter` on date modifications; backfills `quarter` on datastore load)
+  - `src/client/index.html` (Added `calculateNoventiqQuarter` client implementation; added `Quarter` column `<th>` to Pipeline Opportunity Records table with Excel column filter hook `openExcelFilter(event, 'pipeline', 'quarter')`; rendered bold blue quarter badge `<td>` in table rows; dynamically recalculates `quarter` upon inline editing of `Est. Inv. Date`; integrated `quarter` into `filterDataset`, `openExcelFilter`, and `sortDataset`; updated Analytical Dashboard quarterly GP bar chart to group profit by calculated quarter; updated Details Inspector modal with `insp-est-date` and `insp-quarter`)
+  - `database/pipeline_store.json` (Backfilled all 1,979 deals with calculated fiscal quarters: Q1: 367, Q2: 411, Q3: 579, Q4: 622 deals)
+  - `tests/unit/fiscalQuarterMapping.test.js` (Added comprehensive 6-scenario unit test suite verifying all 24 reference months from user screenshot, ISO dates, invalid dates, ingestion computing, live update recalculation, and frontend HTML compliance)
+* **Description:**
+  1. **Noventiq Fiscal Year Logic**: Implemented Noventiq's official April-start fiscal calendar. Dates from April 2026 to March 2027 map to `Q1`, `Q2`, `Q3`, `Q4`. Dates from April 2027 to March 2028 map to `Q1'28`, `Q2'28`, `Q3'28`, `Q4'28`.
+  2. **Pipeline Opportunity Records Table Integration**: Added the new `Quarter` column between `Est. Inv. Date` and `Invoice amount, $`. Rendered as an elegant, high-contrast blue badge (`#eff6ff`, border `#bfdbfe`, text `#1e40af`).
+  3. **Excel Filter & Sort Integration**: Users can filter and sort pipeline opportunities by Quarter using the column filter dropdown (`Q1`, `Q2`, `Q3`, `Q4`, etc.) and top-level filters.
+  4. **Analytical Dashboard Synergy**: The Analytical Dashboard quarterly chart groups deal profit by `deal.quarter`, lighting up quarterly GP forecasting.
+* **Verification:** 73/73 unit tests passing (100%). All 24 reference dates verified against user's specification.
+
+---
+
 ### [PATCH-20261123-055] Customer Type Persistence Fix & Immediate Creatio Sync Row Highlight Trigger
 * **Date / Time:** 2026-11-23 15:17:00 +08:00
 * **Category:** Critical Bugfix / State Management / Live Highlight & Analytics Sync

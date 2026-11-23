@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+- **Dynamic Noventiq Fiscal Quarter Engine:** Added computed `Quarter` column to the Pipeline Opportunity Records data table, mapped strictly from `Est. Inv. Date` based on Noventiq's April fiscal year:
+  - FY27 (April 2026 - March 2027): `Q1`, `Q2`, `Q3`, `Q4`.
+  - FY28 (April 2027 - March 2028): `Q1'28`, `Q2'28`, `Q3'28`, `Q4'28`.
+  - Excel column filter hook `openExcelFilter(event, 'pipeline', 'quarter')` and sorting support.
+  - Direct integration into Analytical Dashboard quarterly GP forecasting chart.
+  - Automatic recalculation in memory, database, and Azure SQL when users modify `Est. Inv. Date`.
+
 ### Planned
 - Microsoft Entra ID Single Sign-On (SSO) login flow.
 - Azure App Service hosting deployment via GitHub Actions.
