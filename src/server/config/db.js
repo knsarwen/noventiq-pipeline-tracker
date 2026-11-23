@@ -1128,6 +1128,7 @@ module.exports = {
         existing.cost = cost;
         existing.profit = profit;
         existing.marginPct = marginPct;
+        if (!existing.details) existing.details = {};
         if (details.accountId) existing.details.accountId = details.accountId;
         if (details.createdOn) existing.details.createdOn = details.createdOn;
         if (details.solutionGroup) existing.details.solutionGroup = details.solutionGroup;

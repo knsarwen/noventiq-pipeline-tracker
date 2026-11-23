@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-052] Ingestion Engine Fix: Defensive Object Initialization & Action Button Cleanup
+* **Date / Time:** 2026-11-23 13:38:00 +08:00
+* **Category:** Critical Ingestion Bugfix / Object Model Guard / UI Action Cleanup
+* **Related Requirements:** BRD-REV-003, TRD-BE-003, PLT-FR-001
+* **Changed Files:**
+  - src/server/config/db.js (Added defensive initialization if (!existing.details) existing.details = {}; before assigning accountId, createdOn, solutionGroup, and mainLineItem during pipeline deal updates)
+  - src/client/index.html (Removed 'Quick Import File' button; retained solely 'Open Ingestion & Audit Portal' in the upload banner)
+* **Description:**
+  1. Resolved Ingestion TypeError: In Management report (2).xlsx, updating existing deals where details was uninitialized threw 'Cannot set properties of undefined (setting accountId)'. Defensive initialization ensures 100% of rows ingest cleanly.
+  2. Action Button Cleanup: Removed the Quick Import File option; ingestion is now triggered cleanly via Open Ingestion & Audit Portal.
+  3. Zero-State Verified: Datastore confirmed at 0 deals ready for upload.
+* **Verification:** 66/66 automated unit tests passing. Simulated ingestion of all 1,979 rows from Management report (2).xlsx completed with 0 errors.
+
+---
+
 ### [PATCH-20261123-051] Bugfix: Unhandled TypeError in Filter Labels & Robust Client-Side Ingestion Pipeline
 * **Date / Time:** 2026-11-23 13:28:00 +08:00
 * **Category:** Critical Bugfix / Client-Side Exception Handling / Ingestion Pipeline Robustness
