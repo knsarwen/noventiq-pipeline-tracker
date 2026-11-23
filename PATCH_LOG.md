@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-051] Bugfix: Unhandled TypeError in Filter Labels & Robust Client-Side Ingestion Pipeline
+* **Date / Time:** 2026-11-23 13:28:00 +08:00
+* **Category:** Critical Bugfix / Client-Side Exception Handling / Ingestion Pipeline Robustness
+* **Related Requirements:** BRD-REV-003, TRD-FE-003, PLT-FR-001
+* **Changed Files:**
+  - src/client/index.html (Added safe null-guards across all label updates in applyGlobalFilters, preventing TypeError on missing lbl-quarter; upgraded handlePipelineFileUpload to pass x-user-email auth header, safely handle non-200 HTTP responses, normalize teams, and force table/chart re-render; enforced single-row nowrap layout on #pipeline-upload-zone)
+* **Description:**
+  1. Root Cause Resolved: In applyGlobalFilters(), attempting to set innerText on absent DOM element lbl-quarter threw an uncaught TypeError, silently aborting post-ingestion table rendering. Added null checks across all filter label targets.
+  2. Ingestion Pipeline Upgraded: handlePipelineFileUpload now passes authenticated user headers, safely parses server error messages without crashing on HTML responses, and explicitly triggers normalizeTeams, applyGlobalFilters, renderPipelineTable, and renderPipelineCharts.
+  3. Single-Row Banner Layout: Enforced flex-direction: row !important and flex-wrap: nowrap !important on #pipeline-upload-zone to prevent button wrapping across all resolutions.
+* **Verification:** 66/66 automated unit tests passing. Ingestion and filter execution verified.
+
+---
+
 ### [PATCH-20261123-050] Enterprise UI Polish: Ingestion Banner Flex Layout, Wording Generalization & Search Bar Integration
 * **Date / Time:** 2026-11-23 12:08:00 +08:00
 * **Category:** Enterprise UX Polish / Layout Alignment / Visual Hierarchy

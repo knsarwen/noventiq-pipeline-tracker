@@ -1297,12 +1297,12 @@
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
       <div id="pipeline-sub-table" class="view-section">
         <!-- AR Hub Style Ingestion Banner -->
-        <div id="pipeline-upload-zone" class="upload-zone" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 20px; margin-bottom:14px; display:flex !important; justify-content:space-between; align-items:center; gap:16px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-          <div style="display:flex; align-items:center; gap:14px; min-width:0;">
-            <div style="width:38px; height:38px; min-width:38px; border-radius:8px; background:#0f2744; display:flex; align-items:center; justify-content:center; color:#38bdf8;">
+        <div id="pipeline-upload-zone" class="upload-zone" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 20px; margin-bottom:14px; display:flex !important; flex-direction:row !important; justify-content:space-between !important; align-items:center !important; flex-wrap:nowrap !important; gap:16px; text-align:left; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:14px; flex:1 1 auto; min-width:0; text-align:left;">
+            <div style="width:38px; height:38px; min-width:38px; border-radius:8px; background:#0f2744; display:flex; align-items:center; justify-content:center; color:#38bdf8; flex-shrink:0;">
               <i data-lucide="upload-cloud" style="width:20px; height:20px;"></i>
             </div>
-            <div style="min-width:0;">
+            <div style="min-width:0; text-align:left;">
               <div style="font-size:13px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:8px;">
                 Report Upload (.xlsx)
                 <span style="font-size:10px; font-weight:700; background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:4px;">Master Ingestion</span>
@@ -1312,7 +1312,7 @@
               </div>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:8px; flex:0 0 auto; flex-shrink:0; white-space:nowrap;">
             <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handlePipelineFileUpload(event)">
             <button class="btn btn-primary" onclick="document.getElementById('file-upload-pipeline').click()" style="background:#0f2744; color:#ffffff; border:none; padding:8px 16px; font-size:12px; font-weight:700; border-radius:6px; display:flex; align-items:center; gap:6px; cursor:pointer; box-shadow:0 2px 4px rgba(15,39,68,0.2); white-space:nowrap;">
               <i data-lucide="sliders" style="width:14px;"></i>
@@ -5477,28 +5477,48 @@
             showToast(`⏳ Processing and smart-merging ${recordsToSend.length} deals...`);
             fetch('/api/ingest/pipeline', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...(currentUser && currentUser.email ? { 'x-user-email': currentUser.email } : {})
+              },
               body: JSON.stringify({ records: recordsToSend })
             })
-            .then(res => res.json())
+            .then(async res => {
+              const resData = await res.json().catch(() => ({ error: `Server returned HTTP ${res.status}: ${res.statusText}` }));
+              return { status: res.status, ok: res.ok, data: resData };
+            })
             .then(res => {
-              if (res.error) {
-                alert('Ingestion error: ' + res.error);
+              if (!res.ok || res.data.error) {
+                alert('Ingestion error: ' + (res.data.error || 'HTTP ' + res.status));
+                showToast('❌ Ingestion failed: ' + (res.data.error || 'HTTP ' + res.status));
               } else {
-                showToast(`🎉 <strong>Pipeline Ingested:</strong> Added ${res.importedCount} new deals, updated ${res.updatedCount} deals. Customer types, remarks and Creatio sync status preserved!`);
+                showToast(`🎉 <strong>Pipeline Ingested:</strong> Added ${res.data.importedCount} new deals, updated ${res.data.updatedCount} deals. Customer types, remarks and Creatio sync status preserved!`);
                 fetch('/api/pipeline/deals?view=all')
                   .then(r => r.json())
                   .then(d => {
                     if (d && Array.isArray(d.data)) {
-                      pipelineData = d.data;
+                      pipelineData = d.data.map(deal => {
+                        deal.remarksHistory = safeGetRemarks(deal);
+                        if (!deal.remarks && deal.remarksHistory.length > 0) {
+                          deal.remarks = deal.remarksHistory[deal.remarksHistory.length - 1].text || '';
+                        }
+                        return deal;
+                      });
+                      normalizeTeams(pipelineData);
                       populateDynamicFilterDropdowns();
                       applyGlobalFilters();
+                      renderPipelineTable();
+                      renderPipelineCharts();
                     }
+                  })
+                  .catch(e => {
+                    console.error('Error refreshing pipeline table:', e);
                   });
               }
             })
             .catch(err => {
               alert('Network error during file ingestion: ' + err.message);
+              showToast('❌ Network error: ' + err.message);
             });
           }
         } catch (err) {
