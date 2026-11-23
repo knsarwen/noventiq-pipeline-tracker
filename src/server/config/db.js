@@ -995,7 +995,6 @@ module.exports = {
     const guidMap = new Map();
     pipelineDeals.forEach(d => {
       if (d.id) idMap.set(String(d.id).trim().toLowerCase(), d);
-      if (d.oppId) idMap.set(String(d.oppId).trim().toLowerCase(), d);
       if (d.rowGuid) guidMap.set(String(d.rowGuid).trim().toLowerCase(), d);
     });
 
@@ -1015,13 +1014,21 @@ module.exports = {
 
     records.forEach(rec => {
       // Handle both raw spreadsheet keys (Management Report) and camelCase payload keys
-      const rowGuid = String(rec['Id'] || rec.id || rec.rowGuid || '').trim();
+      const rowGuid = String(rec['Id'] || rec.rowGuid || '').trim();
       const lineId = String(rec['Line ID'] || rec.lineId || '').trim();
       const oppId = String(rec['Opportunity ID'] || rec.oppId || rec.id || rec.ID || '').trim();
       const customer = String(rec['Customer (Account)'] || rec.customer || rec.Customer || rec['Customer Name'] || '').trim();
       if (!oppId && !customer && !rowGuid) return;
 
-      const id = oppId || (lineId ? `APAC-${lineId}` : ('APAC-' + (pipelineDeals.length + importedCount + 1000)));
+      // Unique deal key: prefer oppId if available and unclaimed, otherwise unique rowGuid or lineId
+      let id = '';
+      if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
+        id = guidMap.get(rowGuid.toLowerCase()).id;
+      } else if (oppId && !idMap.has(oppId.toLowerCase())) {
+        id = oppId;
+      } else {
+        id = rowGuid || (lineId ? `APAC-${lineId}` : oppId) || ('APAC-' + (pipelineDeals.length + importedCount + 1000));
+      }
       const invoiceAmount = parseFloat(
         rec['Invoice amount, $'] !== undefined ? rec['Invoice amount, $'] :
         (rec.invoiceAmount !== undefined ? rec.invoiceAmount :
@@ -1059,11 +1066,15 @@ module.exports = {
       const solutionFamily = String(rec['Solution Family'] || rec.solutionFamily || rec.lob || rec.LOB || 'Software & Cloud').trim();
       const solutionSales = String(rec['Solution Sales'] || rec.solutionSales || rec.ss || rec.SS || '').trim();
 
+      const noteVal = String(rec['Notes'] || rec.notes || rec['Description'] || rec.description || rec['Remarks'] || rec.remarks || '').trim();
       const details = {
         accountId: String(rec['Account ID'] || (rec.details && rec.details.accountId) || '').trim(),
         createdOn: formatExcelDateStr(rec['Created on'] || (rec.details && rec.details.createdOn) || ''),
         solutionGroup: String(rec['Solution Group'] || (rec.details && rec.details.solutionGroup) || '').trim(),
-        mainLineItem: String(rec['Main Line Item'] || rec.mainLineItem || (rec.details && rec.details.mainLineItem) || '').trim()
+        solutionSubGroup: String(rec['Solution Sub-Group'] || (rec.details && rec.details.solutionSubGroup) || '').trim(),
+        mainLineItem: String(rec['Main Line Item'] || rec.mainLineItem || (rec.details && rec.details.mainLineItem) || '').trim(),
+        notes: String(rec['Notes'] || rec.notes || (rec.details && rec.details.notes) || '').trim(),
+        description: String(rec['Description'] || rec.description || (rec.details && rec.details.description) || '').trim()
       };
 
       // Raw attributes preservation: keep all 83 columns
@@ -1072,42 +1083,20 @@ module.exports = {
         rawAttributes = { ...rec };
       }
 
-      // Check existing deal
+      // Check existing deal by unique rowGuid or id (never collapse multi-line opportunities)
       let existing = null;
       if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
         existing = guidMap.get(rowGuid.toLowerCase());
       } else if (id && idMap.has(id.toLowerCase())) {
         existing = idMap.get(id.toLowerCase());
-      } else if (oppId && idMap.has(oppId.toLowerCase())) {
-        existing = idMap.get(oppId.toLowerCase());
       }
 
       if (existing) {
         // Smart Re-Upload: Update financial values while PRESERVING user-modified overrides:
         // 1. isNewCustomer is locked & preserved!
         // 2. remarksHistory is preserved & never erased!
-        
-        // Track Creatio Sync diff if operational fields changed between file uploads
-        const operationalDiffs = [];
-        if (existing.status !== status && status) operationalDiffs.push({ field: 'Status', from: existing.status, to: status });
-        if (existing.revenue !== invoiceAmount) operationalDiffs.push({ field: 'Invoice amount', from: `$${existing.revenue.toLocaleString()}`, to: `$${invoiceAmount.toLocaleString()}` });
-        if (existing.profit !== profit) operationalDiffs.push({ field: 'Profit', from: `$${existing.profit.toLocaleString()}`, to: `$${profit.toLocaleString()}` });
-        if (existing.commitmentLevel !== commitmentLevel && commitmentLevel) operationalDiffs.push({ field: 'Commitment Level', from: existing.commitmentLevel, to: commitmentLevel });
-        if (existing.estInvDate !== estInvDate && estInvDate) operationalDiffs.push({ field: 'Est. Inv. Date', from: existing.estInvDate, to: estInvDate });
-
-        if (operationalDiffs.length > 0) {
-          existing.needsCreatioSync = true;
-          existing.creatioDiff = Array.isArray(existing.creatioDiff) ? existing.creatioDiff : [];
-          operationalDiffs.forEach(d => {
-            existing.creatioDiff.push({
-              field: d.field,
-              from: d.from,
-              to: d.to,
-              changedBy: actor ? (actor.fullName || actor.email) : 'File Upload Ingestion',
-              changedAt: new Date().toISOString()
-            });
-          });
-        }
+        // Note: Incoming spreadsheet represents official data, so do NOT mark incoming deals as pending Creatio sync.
+        // In-app changes made by users in updatePipelineDeal are what set needsCreatioSync.
 
         existing.status = status || existing.status;
         existing.estInvDate = estInvDate || existing.estInvDate;
@@ -1132,12 +1121,16 @@ module.exports = {
         if (details.accountId) existing.details.accountId = details.accountId;
         if (details.createdOn) existing.details.createdOn = details.createdOn;
         if (details.solutionGroup) existing.details.solutionGroup = details.solutionGroup;
+        if (details.solutionSubGroup) existing.details.solutionSubGroup = details.solutionSubGroup;
         if (details.mainLineItem) existing.details.mainLineItem = details.mainLineItem;
+        if (details.notes) existing.details.notes = details.notes;
+        if (details.description) existing.details.description = details.description;
         existing.rawAttributes = Object.assign({}, existing.rawAttributes || {}, rawAttributes);
         existing.updatedAt = new Date().toISOString();
         updatedCount++;
       } else {
         // Add brand new pipeline deal
+        const rawRemark = String(rec.Remarks || rec.remarks || rec['Notes'] || rec.notes || '').trim();
         const newDeal = {
           id,
           oppId: oppId || id,
@@ -1167,8 +1160,8 @@ module.exports = {
           campaign,
           isNewCustomer: 'Existing', // Default to Existing, user can change to New Logo
           customerType: 'Existing',
-          remarks: rec.Remarks || rec.remarks || '',
-          remarksHistory: rec.Remarks ? [{ timestamp: new Date().toISOString(), author: actor.fullName, authorEmail: actor.email, text: rec.Remarks }] : [],
+          remarks: rawRemark,
+          remarksHistory: rawRemark ? [{ timestamp: details.createdOn ? new Date(details.createdOn).toISOString() : new Date().toISOString(), author: actor ? (actor.fullName || actor.email) : 'Management Report', authorEmail: actor ? actor.email : 'report@noventiq.com', role: 'Report Note', text: rawRemark }] : [],
           needsCreatioSync: false,
           creatioDiff: [],
           creatioSyncedBy: null,
@@ -1179,7 +1172,6 @@ module.exports = {
           updatedAt: new Date().toISOString()
         };
         idMap.set(id.toLowerCase(), newDeal);
-        if (oppId) idMap.set(oppId.toLowerCase(), newDeal);
         if (rowGuid) guidMap.set(rowGuid.toLowerCase(), newDeal);
         pipelineDeals.unshift(newDeal);
         importedCount++;

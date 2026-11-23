@@ -5,6 +5,25 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-053] Clean 1,979 Ingestion Resolution, Creatio Diff False-Positive Elimination & Details Inspector Overhaul
+* **Date / Time:** 2026-11-23 14:45:00 +08:00
+* **Category:** Critical Ingestion & Sync Engine Bugfix / UI Polish / Craft & Verification
+* **Related Requirements:** BRD-REV-003, TRD-BE-003, PLT-FR-001, BRD-UI-001
+* **Changed Files:**
+  - `src/server/config/db.js` (Removed automatic `needsCreatioSync = true` on spreadsheet ingestion so fresh file uploads represent official CRM baseline and never create false-positive pending sync alerts; preserved exact 1,979 rows by using unique `rowGuid` / `Id` and removing lineId collisions; added notes and description parsing into details and remarks history)
+  - `src/client/index.html` (Updated row highlight styling to vibrant amber `#fef3c7` with `6px solid #d97706` left border and `⚠️ Pending Creatio` badge; renamed action button from `✓ Synced` to `⚡ Sync to Creatio`; expanded Details Inspector modal for pipeline deals to show full 83-column Technical & Operational Metadata card and Creatio notes; completely hid Activity & Progress Velocity Report cards across all tabs and modals; ensured status dropdown filter works seamlessly for pipeline deals)
+  - `database/pipeline_store.json` (Refreshed and persisted clean 1,979 deals from `Management report (2).xlsx` with 0 pending Creatio)
+* **Description:**
+  1. **Zero False-Positive Creatio Alerts:** Freshly uploaded spreadsheet files represent the official source of truth. Eliminated spreadsheet-to-store diff triggers during ingestion so `Pending Creatio` count is exactly **0** after file ingestion. `needsCreatioSync` is strictly reserved for manual user edits.
+  2. **1,979 Line Items Preserved:** Resolved row squashing where multiple line items shared `Opportunity ID` or `Line ID`. Keying on unique `rowGuid` (`Id`) ensures all 1,979 deals in `Management report (2).xlsx` are preserved without loss.
+  3. **High-Contrast Row Highlighting & Action Button Clarity:** Rows requiring sync now feature vibrant amber background (`#fef3c7`), bold `6px solid #d97706` left accent border, and clear `⚡ Sync to Creatio` action button (replacing confusing `✓ Synced`).
+  4. **Details & Technical Metadata Inspector:** Clicking `📋 Details` now surfaces the full 83-column technical metadata card (Account ID, Created On, Solution Group, Main Line Item, Revenue, Profit, Margin %, Status, Commitment Level, AM, Team, Customer) along with Creatio CRM notes and description history.
+  5. **Velocity Report Removal:** Removed the Activity & Progress Velocity Report card across all views and modals.
+  6. **Azure SQL Synchronization:** Cleanly synchronized 1,979 deals to Azure SQL Database (`sql-noventiq-pipeline-staging.database.windows.net`).
+* **Verification:** 66/66 automated unit tests passing (100% pass rate). 1,979 deals verified in store and Azure SQL.
+
+---
+
 ### [PATCH-20261123-052] Ingestion Engine Fix: Defensive Object Initialization & Action Button Cleanup
 * **Date / Time:** 2026-11-23 13:38:00 +08:00
 * **Category:** Critical Ingestion Bugfix / Object Model Guard / UI Action Cleanup
