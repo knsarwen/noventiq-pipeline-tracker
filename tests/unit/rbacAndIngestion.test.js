@@ -17,8 +17,17 @@ const eddieSyafiqDeal = { id: 'D-EDDIE-1', am: 'Muhammad Syafiq Mahadzir', team:
 const lilyDeals = { id: 'D-LILY-1', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000, remarks: '' };
 
 // Seed in-memory test deals for scoped assertions
+const initialBackup = [...db.getAllPipelineDeals()];
 db.getAllPipelineDeals().length = 0;
 db.getAllPipelineDeals().push(eddieSyafiqDeal, lilyDeals);
+
+test.after(() => {
+  if (initialBackup.length > 0) {
+    db.getAllPipelineDeals().length = 0;
+    db.getAllPipelineDeals().push(...initialBackup);
+    db.saveData();
+  }
+});
 
 test('RBAC - Super Admin has Full Control across all deals and remarks', () => {
   assert.ok(superAdmin);

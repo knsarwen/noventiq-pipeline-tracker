@@ -9,6 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Added
+- **Power BI Replica 5-Tier Analytical Dashboard:**
+  - **Tier 1 (Universal Sticky Filters):** Excel-style top criteria bar with 9 dropdowns (Sales Team, Account Manager, Campaign, Status, Commit Level, Solution Family, Solution Sales, Quarter, and Creatio Pending pill) accessible on both the Analytical Dashboard and the Data Table.
+  - **Tier 2 (Dual Executive KPI Cards):** Two-row executive performance dashboard (Row 1: Revenue Performance [Quota, Forecast, Attainment %, Gap-to-Go]; Row 2: Margin Performance [Quota, Forecast, Attainment %, Gap-to-Go]). Dynamic target engine automatically adapts Quotas when filtering teams (Country: $8.00M GP / $72.63M Rev; Lily: $2.80M; Eddie: $3.10M; Edwin: $2.40M) with red deficit `($X.XXM)` and green surplus `+$X.XXM` badges, plus gear button for management to reconfigure targets anytime.
+  - **Tier 3 (Micro-Level Activity & Velocity Storyteller):** Priority requirement for tracking lead transitions at the AM or team level across time intervals (Daily, Weekly, Monthly, Custom Range) with a stacked bar chart (`Committed`, `At Risk`, `Upside`, `Uncommitted`) and a natural language narrative explaining committed counts, upside, at-risk flags, and velocity trends.
+  - **Tier 4 (Category Breakdown & Top Accounts):** 3 donut charts (% Margin by Product Type [Cloud, Software, Services], % Margin by Brand [Microsoft, AWS, Adobe, Others], % Margin by Services COEs [Cloud, Security, Biz Solutions, Other Services]) and Top Accounts Table sorted by Gross Profit.
+  - **Tier 5 (Monthly Forecast vs Quota Combo Chart):** 12 Noventiq fiscal months (April '26 through March '27) comparing actual monthly forecast margin bars against the official quota seasonality curve line.
 - **Dynamic Noventiq Fiscal Quarter Engine:** Added computed `Quarter` column to the Pipeline Opportunity Records data table, mapped strictly from `Est. Inv. Date` based on Noventiq's April fiscal year:
   - FY27 (April 2026 - March 2027): `Q1`, `Q2`, `Q3`, `Q4`.
   - FY28 (April 2027 - March 2028): `Q1'28`, `Q2'28`, `Q3'28`, `Q4'28`.

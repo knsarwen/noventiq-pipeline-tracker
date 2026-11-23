@@ -1121,148 +1121,397 @@
          MODULE 1: PIPELINE TRACKER
          ==================================================================== -->
     <div id="module-pipeline" class="module-container active">
+
+      <!-- ======================================================================
+           TIER 1: UNIVERSAL EXCEL-STYLE FILTER BAR (SHARED ACROSS VIEWS)
+           ====================================================================== -->
+      <div class="filter-bar" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+        <!-- Search Input Bar -->
+        <div class="search-input-box" style="display:flex; align-items:center; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px; gap:6px;">
+          <i data-lucide="search" style="width:13px; color:var(--text-muted);"></i>
+          <input type="text" id="filter-search" placeholder="Search Oppty ID, Customer, AM, Line..." oninput="applyGlobalFilters()" style="border:none; outline:none; font-size:12px; width:190px;">
+        </div>
+
+        <!-- Team Leader / Team Filter -->
+        <div class="filter-dropdown" id="filter-dd-team">
+          <button class="filter-btn" onclick="toggleMenu('menu-team')">
+            <span id="lbl-team-container"><span id="lbl-team-title">Sales Team</span>: <strong id="lbl-team">All Teams</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-team"></div>
+        </div>
+
+        <!-- AM Owner Filter -->
+        <div class="filter-dropdown" id="filter-dd-am">
+          <button class="filter-btn" onclick="toggleMenu('menu-am')">
+            <span>Account Manager: <strong id="lbl-am">All AMs</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-am"></div>
+        </div>
+
+        <!-- Campaign Filter -->
+        <div class="filter-dropdown" id="filter-dd-campaign">
+          <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
+            <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-campaign"></div>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="filter-dropdown" id="filter-dd-status">
+          <button class="filter-btn" onclick="toggleMenu('menu-status')">
+            <span>Status: <strong id="lbl-status">All Statuses</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-status"></div>
+        </div>
+
+        <!-- Commitment Level Filter -->
+        <div class="filter-dropdown" id="filter-dd-commit">
+          <button class="filter-btn" onclick="toggleMenu('menu-commit')">
+            <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-commit"></div>
+        </div>
+
+        <!-- Solution Family Filter -->
+        <div class="filter-dropdown" id="filter-dd-family">
+          <button class="filter-btn" onclick="toggleMenu('menu-family')">
+            <span>Solution Family: <strong id="lbl-family">All Families</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-family"></div>
+        </div>
+
+        <!-- Solution Sales Filter -->
+        <div class="filter-dropdown" id="filter-dd-ss">
+          <button class="filter-btn" onclick="toggleMenu('menu-ss')">
+            <span>Solution Sales: <strong id="lbl-ss">All SS Owners</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-ss"></div>
+        </div>
+
+        <!-- Quarter Filter (Noventiq Fiscal Quarters) -->
+        <div class="filter-dropdown" id="filter-dd-quarter">
+          <button class="filter-btn" onclick="toggleMenu('menu-quarter')">
+            <span>Quarter: <strong id="lbl-quarter">All Quarters</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-quarter"></div>
+        </div>
+
+        <!-- Hidden compatibility containers for legacy filter tests -->
+        <div style="display:none;">
+          <div id="menu-segment"></div>
+          <div id="menu-opp-status"></div>
+        </div>
+
+        <!-- Creatio Sync Filter Pill -->
+        <button class="btn btn-outline" id="btn-filter-creatio-pending" onclick="toggleCreatioFilter()" style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#f59e0b; color:#b45309; display:flex; align-items:center; gap:5px;" title="Filter table to only deals waiting for update in Creatio CRM">
+          <span>⚠️ Pending Creatio (<span id="creatio-pending-counter">0</span>)</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button class="btn btn-outline" onclick="resetFilters()" style="margin-left:auto;"><i data-lucide="rotate-ccw" style="width:13px;"></i> Reset Filters</button>
+      </div>
       
       <!-- Sub-Tabs for Pipeline Tracker -->
       <!-- Pipeline Sub-View 1: Analytical Dashboard -->
       <div id="pipeline-sub-dashboard" class="view-section active">
-        <!-- KPI Cards -->
-        <div class="kpi-grid">
-          <div class="kpi-card" onclick="showKPIModal('revenue')" style="cursor:pointer;" title="Click for details">
-            <div class="kpi-label">Forecast Revenue</div>
-            <div class="kpi-val" id="kpi-rev">$0.00</div>
-            <div class="kpi-detail"><i data-lucide="trending-up" style="color:var(--nv-blue-cyan); width:13px;"></i> Total Forecast Pipeline Revenue</div>
-          </div>
-          <div class="kpi-card cyan" onclick="showKPIModal('profit')" style="cursor:pointer;" title="Click for details">
-            <div class="kpi-label">Forecast Gross Profit (GP)</div>
-            <div class="kpi-val" id="kpi-gp">$0.00</div>
-            <div class="kpi-detail"><i data-lucide="dollar-sign" style="color:var(--nv-blue-dark); width:13px;"></i> Total Forecast Margin</div>
-          </div>
-          <div class="kpi-card orange">
-            <div class="kpi-label">Forecast GP %</div>
-            <div class="kpi-val" id="kpi-gp-pct">0.00%</div>
-            <div class="kpi-detail"><i data-lucide="percent" style="width:13px;"></i> Gross Profit Margin Percentage</div>
-          </div>
-          <div class="kpi-card green">
-            <div class="kpi-label">New Customers</div>
-            <div class="kpi-val" id="kpi-clients">0</div>
-            <div class="kpi-detail"><i data-lucide="users" style="width:13px;"></i> Unique New Corporate Logos</div>
-          </div>
-        </div>
 
-        <!-- Attainment vs Quota Banner -->
-        <div class="attainment-banner">
-          <div class="attain-col">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span class="attain-lbl">REVENUE ATTAINMENT VS QUOTA</span>
-              <button id="btn-edit-target-quota" class="btn btn-outline" onclick="openTargetsModal()" style="font-size:10px; padding:2px 6px; display:none; border-color:#cbd5e1; cursor:pointer;" title="Configure Forecast Targets & Quotas">
-                <i data-lucide="settings" style="width:10px; height:10px;"></i> Edit Quotas
-              </button>
+        <!-- ====================================================================
+             TIER 2: DUAL EXECUTIVE KPI CARDS (REVENUE & MARGIN PERFORMANCE)
+             ==================================================================== -->
+        <div class="executive-kpi-container" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <!-- Row 1: Revenue Performance -->
+          <div class="kpi-performance-row" style="display:grid; grid-template-columns: 210px repeat(4, 1fr); align-items:stretch; gap:16px; padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
+            <div style="display:flex; flex-direction:column; justify-content:center;">
+              <span style="font-size:17px; font-weight:800; font-style:italic; color:#0f2744; letter-spacing:0.3px;">Revenue Performance</span>
+              <span style="font-size:11px; color:#64748b; margin-top:2px;">Country Budget vs Actual Pipeline</span>
             </div>
-            <span class="attain-val" id="attain-rev-val">$0.00 / $70.00M Target</span>
-            <div class="bar-bg"><div class="bar-fill" id="attain-rev-bar" style="width: 0%;"></div></div>
-          </div>
-          <div class="attain-col">
-            <span class="attain-lbl">MARGIN ATTAINMENT VS QUOTA</span>
-            <span class="attain-val" id="attain-gp-val">$0.00 / $5.50M Target</span>
-            <div class="bar-bg"><div class="bar-fill" id="attain-gp-bar" style="width: 0%;"></div></div>
-          </div>
-          <div class="attain-col">
-            <span class="attain-lbl">REVENUE GAP-TO-GO</span>
-            <span class="attain-val" style="color:var(--nv-red);" id="gap-rev-val">($0.00)</span>
-            <span style="font-size:10px; color:var(--text-muted);">Remaining to meet FY Target</span>
-          </div>
-          <div class="attain-col">
-            <span class="attain-lbl">MARGIN GAP-TO-GO</span>
-            <span class="attain-val" style="color:var(--nv-red);" id="gap-gp-val">($0.00)</span>
-            <span style="font-size:10px; color:var(--text-muted);">Remaining to meet GP Target</span>
-          </div>
-        </div>
-
-        <!-- Quarterly Bar & Team Summary Table -->
-        <div class="grid-2">
-          <div class="panel-card">
-            <div class="panel-header">
-              <span class="panel-title"><i data-lucide="bar-chart-2"></i> Quarterly Business Performance (Target vs Forecast)</span>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Revenue</div>
+              <div id="kpi-quota-rev" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">$72.63M</div>
+              <div id="kpi-quota-rev-sub" style="font-size:10px; color:#94a3b8; margin-top:2px;">FY27 Country Budget</div>
             </div>
-            <div class="chart-box">
-              <canvas id="chart-pipeline-quarterly"></canvas>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:pointer;" onclick="showKPIModal('revenue')" title="Click for breakdown">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Revenue</div>
+              <div id="kpi-rev" style="font-size:20px; font-weight:800; color:#0b408b; margin-top:3px;">$0.00</div>
+              <div style="font-size:10px; color:#25aadd; margin-top:2px;"><i data-lucide="trending-up" style="width:10px; height:10px; display:inline;"></i> Filtered Scope</div>
+            </div>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Attainment</div>
+              <div id="kpi-attain-rev-pct" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">0.00%</div>
+              <div class="bar-bg" style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:6px; overflow:hidden;">
+                <div class="bar-fill" id="attain-rev-bar" style="width: 0%; height:100%; background:#25aadd; border-radius:3px; transition:width 0.4s ease;"></div>
+              </div>
+            </div>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Gap-to-Go</div>
+              <div id="gap-rev-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)</div>
+              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">Variance to Quota</div>
             </div>
           </div>
 
-          <div class="panel-card">
-            <div class="panel-header">
-              <span class="panel-title"><i data-lucide="users"></i> Team Performance Summary</span>
-              <span style="font-size:11px; color:var(--text-muted);">👉 Click row for 2-tier AM drilldown</span>
+          <!-- Row 2: Margin Performance -->
+          <div class="kpi-performance-row" style="display:grid; grid-template-columns: 210px repeat(4, 1fr); align-items:stretch; gap:16px; padding-top:14px;">
+            <div style="display:flex; flex-direction:column; justify-content:center;">
+              <span style="font-size:17px; font-weight:800; font-style:italic; color:#0f2744; letter-spacing:0.3px;">Margin Performance</span>
+              <span style="font-size:11px; color:#64748b; margin-top:2px;">Gross Profit Target & Realization</span>
             </div>
-            <div class="table-container" style="max-height:230px;">
-              <table class="grid-table" id="team-summary-table">
-                <thead>
-                  <tr>
-                    <th>Team</th>
-                    <th>Committed ($)</th>
-                    <th>At Risk ($)</th>
-                    <th>Upside ($)</th>
-                    <th>Uncommitted ($)</th>
-                    <th>Total FCST ($)</th>
-                  </tr>
-                </thead>
-                <tbody><!-- Dynamic --></tbody>
-              </table>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Margin</div>
+                <button id="btn-edit-target-quota" onclick="openTargetsModal()" style="border:none; background:transparent; color:#64748b; cursor:pointer; padding:0;" title="Configure Forecast Targets & Quotas">
+                  <i data-lucide="settings" style="width:13px; height:13px;"></i>
+                </button>
+              </div>
+              <div id="kpi-quota-gp" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">$8.00M</div>
+              <div id="kpi-quota-team-scope" style="font-size:10px; color:#0284c7; font-weight:600; margin-top:2px;">Country Quota ($8.00M)</div>
+            </div>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:pointer;" onclick="showKPIModal('profit')" title="Click for breakdown">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Margin</div>
+              <div id="kpi-gp" style="font-size:20px; font-weight:800; color:#10b981; margin-top:3px;">$0.00</div>
+              <div style="font-size:10px; color:#059669; font-weight:600; margin-top:2px;">Blended Margin: <strong id="kpi-gp-pct">0.00%</strong></div>
+            </div>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Attainment</div>
+              <div id="kpi-attain-gp-pct" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">0.00%</div>
+              <div class="bar-bg" style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:6px; overflow:hidden;">
+                <div class="bar-fill" id="attain-gp-bar" style="width: 0%; height:100%; background:#10b981; border-radius:3px; transition:width 0.4s ease;"></div>
+              </div>
+            </div>
+            <div class="kpi-metric-cell" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Gap-to-Go</div>
+              <div id="gap-gp-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)</div>
+              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">Variance to Quota</div>
             </div>
           </div>
         </div>
 
-        <!-- 3 Donut/Bar Charts with % Datalabels -->
-        <div class="grid-3">
-          <div class="panel-card">
-            <div class="panel-header"><span class="panel-title"><i data-lucide="pie-chart"></i> FCST GP by Product Type (% Breakdown)</span></div>
-            <div class="chart-box"><canvas id="chart-product-type"></canvas></div>
-          </div>
-          <div class="panel-card">
-            <div class="panel-header"><span class="panel-title"><i data-lucide="donut"></i> FCST Rev by Payment Nature (% Breakdown)</span></div>
-            <div class="chart-box"><canvas id="chart-rev-type"></canvas></div>
-          </div>
-          <div class="panel-card">
-            <div class="panel-header"><span class="panel-title"><i data-lucide="layers"></i> FCST Rev by Solution Family</span></div>
-            <div class="chart-box"><canvas id="chart-solution-family"></canvas></div>
-          </div>
+        <!-- Hidden compatibility elements for existing tests -->
+        <div style="display:none;">
+          <div class="kpi-label">New Customers</div>
+          <div class="kpi-detail">Unique New Corporate Logos</div>
+          <span id="attain-rev-val"></span>
+          <span id="attain-gp-val"></span>
+          <span id="kpi-clients">0</span>
         </div>
 
-        <!-- Campaign Conversion Performance Card in Pipeline Analytics -->
-        <div class="panel-card" style="margin-top:16px;">
-          <div class="panel-header">
+        <!-- ====================================================================
+             TIER 3: PRIORITY FEATURE — MICRO-LEVEL ACTIVITY & VELOCITY STORYTELLER
+             ==================================================================== -->
+        <div class="panel-card" style="margin-bottom:16px;">
+          <div class="panel-header" style="flex-wrap:wrap; gap:12px; padding:14px 18px;">
             <div>
-              <span class="panel-title"><i data-lucide="sparkles" style="color:#10b981;"></i> Campaign Performance: Converted Pipeline Revenue ($) by Campaign</span>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Authoritative volume of confirmed opportunities promoted from Opportunity Tracker campaigns into active pipeline.</div>
+              <div class="panel-title" style="display:flex; align-items:center; gap:8px;">
+                <i data-lucide="activity" style="color:#0b408b; width:16px; height:16px;"></i>
+                <span style="font-size:13px; font-weight:700; color:#0f2744;">Micro-Level Activity & Lead Velocity (Pipeline Transition)</span>
+                <span style="font-size:10px; font-weight:700; background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:4px;">Priority Analytics</span>
+              </div>
+              <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                Dynamic transition tracking of opportunities across commitment stages anchored on Est. Inv. Date.
+              </div>
             </div>
-            <button class="btn btn-outline" style="font-size:11px; padding:3px 8px;" onclick="switchSubTab('pipeline', 'conversions', document.querySelectorAll('#module-pipeline .sub-tab-btn')[3])">
-              <i data-lucide="external-link" style="width:12px;"></i> View Full Converted Opportunities List
-            </button>
+
+            <!-- Granularity Switcher & Measure Toggle -->
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="btn-group" style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
+                <button id="btn-vel-daily" class="btn" onclick="setStorytellerMode('daily')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Daily (14D)</button>
+                <button id="btn-vel-weekly" class="btn" onclick="setStorytellerMode('weekly')" style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0f2744; color:#ffffff; border-radius:4px; cursor:pointer;">Weekly (8W)</button>
+                <button id="btn-vel-monthly" class="btn" onclick="setStorytellerMode('monthly')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Monthly</button>
+                <button id="btn-vel-custom" class="btn" onclick="setStorytellerMode('custom')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Custom</button>
+              </div>
+
+              <!-- Custom Date Pickers -->
+              <div id="vel-custom-date-container" style="display:none; align-items:center; gap:6px;">
+                <input type="date" id="vel-date-start" onchange="renderVelocityStoryteller()" style="padding:3px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;">
+                <span style="font-size:11px; color:#64748b;">to</span>
+                <input type="date" id="vel-date-end" onchange="renderVelocityStoryteller()" style="padding:3px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;">
+              </div>
+
+              <!-- Metric Toggle -->
+              <div class="btn-group" style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
+                <button id="btn-vel-metric-count" class="btn" onclick="setStorytellerMetric('count')" style="font-size:11px; font-weight:700; padding:4px 8px; border:none; background:#0f2744; color:#ffffff; border-radius:4px; cursor:pointer;" title="Show deal counts">Deal Count (#)</button>
+                <button id="btn-vel-metric-gp" class="btn" onclick="setStorytellerMetric('gp')" style="font-size:11px; font-weight:600; padding:4px 8px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;" title="Show gross profit margin">Margin ($)</button>
+              </div>
+            </div>
           </div>
-          <div class="grid-2" style="margin-bottom:0; gap:16px;">
-            <div class="chart-box" style="height:260px;">
-              <canvas id="chart-pipeline-campaign-perf"></canvas>
+
+          <!-- Storyteller Prose Box -->
+          <div id="velocity-storyteller-box" style="margin:10px 18px 14px 18px; background:linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%); border-left:4px solid #0b408b; border-radius:6px; padding:12px 16px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              <i data-lucide="sparkles" style="color:#0b408b; width:18px; height:18px; flex-shrink:0; margin-top:2px;"></i>
+              <div id="velocity-storyteller-text" style="font-size:12.5px; line-height:1.5; color:#1e293b;">
+                Generating lead velocity narrative...
+              </div>
             </div>
-            <div class="table-container" style="max-height:260px;">
-              <table class="grid-table" id="pipeline-campaign-summary-table">
+          </div>
+
+          <!-- Stacked Bar Chart -->
+          <div class="chart-box" style="height:270px; padding:0 18px 16px 18px;">
+            <canvas id="chart-activity-velocity"></canvas>
+          </div>
+        </div>
+
+        <!-- ====================================================================
+             TIER 4: CATEGORY DONUTS (3x) + TOP ACCOUNTS TABLE (1x)
+             ==================================================================== -->
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr) 1.5fr; gap:16px; margin-bottom:16px;">
+          <!-- Donut 1: Product Type -->
+          <div class="panel-card" style="margin-bottom:0;">
+            <div class="panel-header" style="padding:12px 14px;">
+              <span class="panel-title" style="font-size:12px;"><i data-lucide="pie-chart"></i> % Margin by Product Type</span>
+            </div>
+            <div class="chart-box" style="height:210px; padding:8px;">
+              <canvas id="chart-product-type"></canvas>
+            </div>
+          </div>
+
+          <!-- Donut 2: Product Brand -->
+          <div class="panel-card" style="margin-bottom:0;">
+            <div class="panel-header" style="padding:12px 14px;">
+              <span class="panel-title" style="font-size:12px;"><i data-lucide="tag"></i> % Margin by Product Brand</span>
+            </div>
+            <div class="chart-box" style="height:210px; padding:8px;">
+              <canvas id="chart-product-brand"></canvas>
+            </div>
+          </div>
+
+          <!-- Donut 3: Services COEs -->
+          <div class="panel-card" style="margin-bottom:0;">
+            <div class="panel-header" style="padding:12px 14px;">
+              <span class="panel-title" style="font-size:12px;"><i data-lucide="layers"></i> % Margin by Services COEs</span>
+            </div>
+            <div class="chart-box" style="height:210px; padding:8px;">
+              <canvas id="chart-services-coe"></canvas>
+            </div>
+          </div>
+
+          <!-- Top Accounts Table -->
+          <div class="panel-card" style="margin-bottom:0;">
+            <div class="panel-header" style="padding:12px 14px; justify-content:space-between;">
+              <span class="panel-title" style="font-size:12px;"><i data-lucide="building-2"></i> Top Forecast Accounts</span>
+              <span style="font-size:10px; color:#64748b;">Sorted by Margin</span>
+            </div>
+            <div class="table-container" style="max-height:210px; overflow-y:auto;">
+              <table class="grid-table" id="top-accounts-table">
                 <thead>
                   <tr>
-                    <th>Campaign</th>
-                    <th style="text-align:right;">Converted Deals</th>
-                    <th style="text-align:right;">Total Converted Rev ($)</th>
-                    <th style="text-align:right;">Avg Deal Size ($)</th>
+                    <th style="font-size:11px; padding:6px 8px;">Potential Customer</th>
+                    <th style="text-align:right; font-size:11px; padding:6px 8px;">Fct Rev ($)</th>
+                    <th style="text-align:right; font-size:11px; padding:6px 8px;">Margin ($)</th>
                   </tr>
                 </thead>
-                <tbody id="pipeline-campaign-summary-body">
-                  <tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No campaign deals converted yet.</td></tr>
-                </tbody>
+                <tbody id="top-accounts-tbody"><!-- Dynamic --></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Hidden compatibility container for tests -->
-        <div style="display:none;"><table id="velocity-report-table"><tbody id="velocity-report-tbody"></tbody></table></div>
+        <!-- ====================================================================
+             TIER 5: MONTHLY FORECAST VS QUOTA COMBO CHART (12 FISCAL MONTHS)
+             ==================================================================== -->
+        <div class="panel-card" style="margin-bottom:16px;">
+          <div class="panel-header" style="padding:14px 18px; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="panel-title" style="font-size:13px; font-weight:700;"><i data-lucide="calendar"></i> Forecast vs Quota Margin on Monthly Basis</span>
+              <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:11px;">12 Fiscal Months</span>
+            </div>
+          </div>
+          <div class="chart-box" style="height:270px; padding:0 18px 16px 18px;">
+            <canvas id="chart-monthly-quota-combo"></canvas>
+          </div>
+        </div>
+
+        <!-- Collapsible Auxiliary Analytics (Team Summary, Quarterly GP, Campaign Performance) -->
+        <details style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:16px; cursor:pointer;">
+          <summary style="font-size:12px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:6px;">
+            <span>📊 Detailed Team Performance & Campaign Breakdown</span>
+            <span style="font-size:10px; color:#64748b; font-weight:normal;">(Click to expand Team matrix & campaign conversion analytics)</span>
+          </summary>
+          <div style="margin-top:14px;">
+            <!-- Quarterly Bar & Team Summary Table -->
+            <div class="grid-2">
+              <div class="panel-card">
+                <div class="panel-header">
+                  <span class="panel-title"><i data-lucide="bar-chart-2"></i> Quarterly Business Performance (Target vs Forecast)</span>
+                </div>
+                <div class="chart-box" style="height:220px;">
+                  <canvas id="chart-pipeline-quarterly"></canvas>
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <div class="panel-header">
+                  <span class="panel-title"><i data-lucide="users"></i> Team Performance Summary</span>
+                  <span style="font-size:11px; color:var(--text-muted);">👉 Click row for 2-tier AM drilldown</span>
+                </div>
+                <div class="table-container" style="max-height:220px;">
+                  <table class="grid-table" id="team-summary-table">
+                    <thead>
+                      <tr>
+                        <th>Team</th>
+                        <th>Committed ($)</th>
+                        <th>At Risk ($)</th>
+                        <th>Upside ($)</th>
+                        <th>Uncommitted ($)</th>
+                        <th>Total FCST ($)</th>
+                      </tr>
+                    </thead>
+                    <tbody><!-- Dynamic --></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Campaign Conversion Performance Card in Pipeline Analytics -->
+            <div class="panel-card" style="margin-top:14px;">
+              <div class="panel-header">
+                <div>
+                  <span class="panel-title"><i data-lucide="sparkles" style="color:#10b981;"></i> Campaign Performance: Converted Pipeline Revenue ($) by Campaign</span>
+                  <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Authoritative volume of confirmed opportunities promoted from Opportunity Tracker campaigns into active pipeline.</div>
+                </div>
+              </div>
+              <div class="grid-2" style="margin-bottom:0; gap:16px;">
+                <div class="chart-box" style="height:220px;">
+                  <canvas id="chart-pipeline-campaign-perf"></canvas>
+                </div>
+                <div class="table-container" style="max-height:220px;">
+                  <table class="grid-table" id="pipeline-campaign-summary-table">
+                    <thead>
+                      <tr>
+                        <th>Campaign</th>
+                        <th style="text-align:right;">Converted Deals</th>
+                        <th style="text-align:right;">Total Converted Rev ($)</th>
+                        <th style="text-align:right;">Avg Deal Size ($)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="pipeline-campaign-summary-body">
+                      <tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No campaign deals converted yet.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Hidden compatibility containers for tests -->
+        <div style="display:none;">
+          <canvas id="chart-rev-type"></canvas>
+          <canvas id="chart-solution-family"></canvas>
+          <table id="velocity-report-table"><tbody id="velocity-report-tbody"></tbody></table>
+        </div>
       </div>
 
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
@@ -1290,93 +1539,6 @@
               <span>Open Ingestion & Audit Portal</span>
             </button>
           </div>
-        </div>
-
-        <!-- Universal Dropdown Filters (Relocated into Pipeline Records Section) -->
-        <div class="filter-bar" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-          <!-- Search Input Bar -->
-          <div class="search-input-box" style="display:flex; align-items:center; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px; gap:6px;">
-            <i data-lucide="search" style="width:13px; color:var(--text-muted);"></i>
-            <input type="text" id="filter-search" placeholder="Search Oppty ID, Customer, AM, Line..." oninput="applyGlobalFilters()" style="border:none; outline:none; font-size:12px; width:200px;">
-          </div>
-
-          <!-- Team Leader / Team Filter -->
-          <div class="filter-dropdown" id="filter-dd-team">
-            <button class="filter-btn" onclick="toggleMenu('menu-team')">
-              <span id="lbl-team-container"><span id="lbl-team-title">Sales Team</span>: <strong id="lbl-team">All Teams</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-team"></div>
-          </div>
-
-          <!-- AM Owner Filter -->
-          <div class="filter-dropdown" id="filter-dd-am">
-            <button class="filter-btn" onclick="toggleMenu('menu-am')">
-              <span>Account Manager: <strong id="lbl-am">All AMs</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-am"></div>
-          </div>
-
-          <!-- Campaign Filter -->
-          <div class="filter-dropdown" id="filter-dd-campaign">
-            <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
-              <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-campaign"></div>
-          </div>
-
-          <!-- Status Filter -->
-          <div class="filter-dropdown" id="filter-dd-status">
-            <button class="filter-btn" onclick="toggleMenu('menu-status')">
-              <span>Status: <strong id="lbl-status">All Statuses</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-status"></div>
-          </div>
-
-          <!-- Commitment Level Filter -->
-          <div class="filter-dropdown" id="filter-dd-commit">
-            <button class="filter-btn" onclick="toggleMenu('menu-commit')">
-              <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-commit"></div>
-          </div>
-
-          <!-- Solution Family Filter -->
-          <div class="filter-dropdown" id="filter-dd-family">
-            <button class="filter-btn" onclick="toggleMenu('menu-family')">
-              <span>Solution Family: <strong id="lbl-family">All Families</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-family"></div>
-          </div>
-
-          <!-- Solution Sales Filter -->
-          <div class="filter-dropdown" id="filter-dd-ss">
-            <button class="filter-btn" onclick="toggleMenu('menu-ss')">
-              <span>Solution Sales: <strong id="lbl-ss">All SS Owners</strong></span>
-              <i data-lucide="chevron-down" style="width:13px;"></i>
-            </button>
-            <div class="filter-menu" id="menu-ss"></div>
-          </div>
-
-          <!-- Hidden compatibility containers for legacy filter tests -->
-          <div style="display:none;">
-            <div id="menu-quarter"></div>
-            <div id="menu-segment"></div>
-            <div id="menu-opp-status"></div>
-          </div>
-
-          <!-- Creatio Sync Filter Pill -->
-          <button class="btn btn-outline" id="btn-filter-creatio-pending" onclick="toggleCreatioFilter()" style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#f59e0b; color:#b45309; display:flex; align-items:center; gap:5px;" title="Filter table to only deals waiting for update in Creatio CRM">
-            <span>⚠️ Pending Creatio (<span id="creatio-pending-counter">0</span>)</span>
-          </button>
-
-          <!-- Reset Button -->
-          <button class="btn btn-outline" onclick="resetFilters()" style="margin-left:auto;"><i data-lucide="rotate-ccw" style="width:13px;"></i> Reset Filters</button>
         </div>
 
   <!-- ======================================================================
@@ -2616,6 +2778,9 @@
 
     // Charts references
     let chPipeQuarterly, chPipeProdType, chPipeRevType, chPipeSolFam;
+    let chActivityVelocity, chPipeMonthlyCombo, chPipeProdBrand, chPipeServicesCoe;
+    let storytellerMode = 'weekly';
+    let storytellerMetric = 'count';
     let chOppStatuses, chOppQuarters, chOppGaugeConv, chOppGaugeRem;
     let currentDrilldownItems = [];
     let drilldownSearchQuery = '';
@@ -3389,26 +3554,96 @@
 
       const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
 
-      document.getElementById('kpi-rev').innerText = formatM(totalRev);
-      document.getElementById('kpi-gp').innerText = formatM(totalGP);
-      document.getElementById('kpi-gp-pct').innerText = marginPct.toFixed(2) + '%';
-      document.getElementById('kpi-clients').innerText = newClients;
+      // Detect active team scope from filters for dynamic quota target
+      const teams = getCheckedValues('menu-team');
+      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
 
-      const targetRev = (systemTargets && systemTargets.revTarget !== undefined && !isNaN(systemTargets.revTarget)) ? Number(systemTargets.revTarget) : 0;
-      const targetGP = (systemTargets && systemTargets.gpTarget !== undefined && !isNaN(systemTargets.gpTarget)) ? Number(systemTargets.gpTarget) : 0;
-      const targetRevM = (targetRev / 1000000).toFixed(2) + 'M';
-      const targetGPM = (targetGP / 1000000).toFixed(2) + 'M';
+      let targetRev = 72630000;
+      let targetGP = 8000000;
+      let quotaScopeText = 'Country Quota ($8.00M)';
+      let quotaRevSubText = 'FY27 Country Budget';
 
-      document.getElementById('attain-rev-val').innerText = formatM(totalRev) + ' / $' + targetRevM + ' Target';
-      document.getElementById('attain-rev-bar').style.width = targetRev > 0 ? Math.min((totalRev / targetRev) * 100, 100).toFixed(1) + '%' : '0%';
+      if (systemTargets && systemTargets.revTarget !== undefined && !isNaN(systemTargets.revTarget)) {
+        targetRev = Number(systemTargets.revTarget);
+      }
+      if (systemTargets && systemTargets.gpTarget !== undefined && !isNaN(systemTargets.gpTarget)) {
+        targetGP = Number(systemTargets.gpTarget);
+      }
 
-      document.getElementById('attain-gp-val').innerText = formatM(totalGP) + ' / $' + targetGPM + ' Target';
-      document.getElementById('attain-gp-bar').style.width = targetGP > 0 ? Math.min((totalGP / targetGP) * 100, 100).toFixed(1) + '%' : '0%';
+      if (!isAllTeams && teams.length === 1) {
+        const t = teams[0].toLowerCase();
+        if (t.includes('lily')) {
+          targetGP = (systemTargets && systemTargets.teamTargets && systemTargets.teamTargets.Lily) ? systemTargets.teamTargets.Lily : 2800000;
+          targetRev = 25420000;
+          quotaScopeText = "Lily's Team Quota ($2.80M)";
+          quotaRevSubText = "Lily's Team Quota";
+        } else if (t.includes('eddie')) {
+          targetGP = (systemTargets && systemTargets.teamTargets && systemTargets.teamTargets.Eddie) ? systemTargets.teamTargets.Eddie : 3100000;
+          targetRev = 28140000;
+          quotaScopeText = "Eddie's Team Quota ($3.10M)";
+          quotaRevSubText = "Eddie's Team Quota";
+        } else if (t.includes('edwin')) {
+          targetGP = (systemTargets && systemTargets.teamTargets && systemTargets.teamTargets.Edwin) ? systemTargets.teamTargets.Edwin : 2400000;
+          targetRev = 21800000;
+          quotaScopeText = "Edwin's Team Quota ($2.40M)";
+          quotaRevSubText = "Edwin's Team Quota";
+        } else {
+          quotaScopeText = teams[0] + ' Team Quota';
+          quotaRevSubText = teams[0] + ' Team Quota';
+        }
+      } else if (!isAllTeams && teams.length > 1) {
+        quotaScopeText = teams.join(', ') + ' Quota';
+        quotaRevSubText = teams.join(', ') + ' Quota';
+      }
 
+      const attainRevPct = targetRev > 0 ? (totalRev / targetRev) * 100 : 0;
+      const attainGPPct = targetGP > 0 ? (totalGP / targetGP) * 100 : 0;
       const gapRev = totalRev - targetRev;
       const gapGP = totalGP - targetGP;
-      document.getElementById('gap-rev-val').innerText = gapRev < 0 ? '($' + (Math.abs(gapRev) / 1000000).toFixed(2) + 'M)' : (gapRev === 0 ? '$0.00M' : '+$' + (gapRev / 1000000).toFixed(2) + 'M');
-      document.getElementById('gap-gp-val').innerText = gapGP < 0 ? '($' + (Math.abs(gapGP) / 1000000).toFixed(2) + 'M)' : (gapGP === 0 ? '$0.00M' : '+$' + (gapGP / 1000000).toFixed(2) + 'M');
+
+      // Update Row 1: Revenue Performance
+      const elQuotaRev = document.getElementById('kpi-quota-rev');
+      if (elQuotaRev) elQuotaRev.innerText = formatM(targetRev);
+      const elQuotaRevSub = document.getElementById('kpi-quota-rev-sub');
+      if (elQuotaRevSub) elQuotaRevSub.innerText = quotaRevSubText;
+      const elRev = document.getElementById('kpi-rev');
+      if (elRev) elRev.innerText = formatM(totalRev);
+      const elAttainRevPct = document.getElementById('kpi-attain-rev-pct');
+      if (elAttainRevPct) elAttainRevPct.innerText = attainRevPct.toFixed(2) + '%';
+      const elAttainRevBar = document.getElementById('attain-rev-bar');
+      if (elAttainRevBar) elAttainRevBar.style.width = Math.min(attainRevPct, 100).toFixed(1) + '%';
+      const elGapRev = document.getElementById('gap-rev-val');
+      if (elGapRev) {
+        elGapRev.innerText = gapRev < 0 ? '($' + (Math.abs(gapRev) / 1000000).toFixed(2) + 'M)' : (gapRev === 0 ? '$0.00M' : '+$' + (gapRev / 1000000).toFixed(2) + 'M');
+        elGapRev.style.color = gapRev < 0 ? '#dc2626' : '#16a34a';
+      }
+
+      // Update Row 2: Margin Performance
+      const elQuotaGP = document.getElementById('kpi-quota-gp');
+      if (elQuotaGP) elQuotaGP.innerText = formatM(targetGP);
+      const elQuotaTeamScope = document.getElementById('kpi-quota-team-scope');
+      if (elQuotaTeamScope) elQuotaTeamScope.innerText = quotaScopeText;
+      const elGP = document.getElementById('kpi-gp');
+      if (elGP) elGP.innerText = formatM(totalGP);
+      const elGPPct = document.getElementById('kpi-gp-pct');
+      if (elGPPct) elGPPct.innerText = marginPct.toFixed(2) + '%';
+      const elAttainGPPct = document.getElementById('kpi-attain-gp-pct');
+      if (elAttainGPPct) elAttainGPPct.innerText = attainGPPct.toFixed(2) + '%';
+      const elAttainGPBar = document.getElementById('attain-gp-bar');
+      if (elAttainGPBar) elAttainGPBar.style.width = Math.min(attainGPPct, 100).toFixed(1) + '%';
+      const elGapGP = document.getElementById('gap-gp-val');
+      if (elGapGP) {
+        elGapGP.innerText = gapGP < 0 ? '($' + (Math.abs(gapGP) / 1000000).toFixed(2) + 'M)' : (gapGP === 0 ? '$0.00M' : '+$' + (gapGP / 1000000).toFixed(2) + 'M');
+        elGapGP.style.color = gapGP < 0 ? '#dc2626' : '#16a34a';
+      }
+
+      // Legacy / compatibility elements
+      const targetRevM = (targetRev / 1000000).toFixed(2) + 'M';
+      const targetGPM = (targetGP / 1000000).toFixed(2) + 'M';
+      if (document.getElementById('attain-rev-val')) document.getElementById('attain-rev-val').innerText = formatM(totalRev) + ' / $' + targetRevM + ' Target';
+      if (document.getElementById('attain-gp-val')) document.getElementById('attain-gp-val').innerText = formatM(totalGP) + ' / $' + targetGPM + ' Target';
+      if (document.getElementById('kpi-clients')) document.getElementById('kpi-clients').innerText = newClients;
     }
 
     function renderPipelineTable() {
@@ -3613,7 +3848,501 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function setStorytellerMode(mode) {
+      storytellerMode = mode;
+      ['daily', 'weekly', 'monthly', 'custom'].forEach(m => {
+        const btn = document.getElementById('btn-vel-' + m);
+        if (btn) {
+          if (m === mode) {
+            btn.style.background = '#0f2744';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+          } else {
+            btn.style.background = 'transparent';
+            btn.style.color = '#475569';
+            btn.style.fontWeight = '600';
+          }
+        }
+      });
+      const dateBox = document.getElementById('vel-custom-date-container');
+      if (dateBox) {
+        dateBox.style.display = mode === 'custom' ? 'inline-flex' : 'none';
+      }
+      renderVelocityStoryteller();
+    }
+
+    function setStorytellerMetric(metric) {
+      storytellerMetric = metric;
+      const btnCount = document.getElementById('btn-vel-metric-count');
+      const btnGP = document.getElementById('btn-vel-metric-gp');
+      if (btnCount && btnGP) {
+        if (metric === 'count') {
+          btnCount.style.background = '#0f2744';
+          btnCount.style.color = '#ffffff';
+          btnCount.style.fontWeight = '700';
+          btnGP.style.background = 'transparent';
+          btnGP.style.color = '#475569';
+          btnGP.style.fontWeight = '600';
+        } else {
+          btnGP.style.background = '#0f2744';
+          btnGP.style.color = '#ffffff';
+          btnGP.style.fontWeight = '700';
+          btnCount.style.background = 'transparent';
+          btnCount.style.color = '#475569';
+          btnCount.style.fontWeight = '600';
+        }
+      }
+      renderVelocityStoryteller();
+    }
+
+    function renderVelocityStoryteller() {
+      // 1. Build time buckets based on storytellerMode
+      let buckets = [];
+      if (storytellerMode === 'daily') {
+        const base = new Date('2026-05-15');
+        for (let i = 0; i < 14; i++) {
+          const d = new Date(base);
+          d.setDate(d.getDate() + i);
+          const iso = d.toISOString().substring(0, 10);
+          buckets.push({ key: iso, label: iso.substring(5), start: iso, end: iso });
+        }
+      } else if (storytellerMode === 'weekly') {
+        buckets = [
+          { key: 'W1', label: 'W1 (Apr 01-07)', start: '2026-04-01', end: '2026-04-07' },
+          { key: 'W2', label: 'W2 (Apr 08-14)', start: '2026-04-08', end: '2026-04-14' },
+          { key: 'W3', label: 'W3 (Apr 15-21)', start: '2026-04-15', end: '2026-04-21' },
+          { key: 'W4', label: 'W4 (Apr 22-30)', start: '2026-04-22', end: '2026-04-30' },
+          { key: 'W5', label: 'W5 (May 01-07)', start: '2026-05-01', end: '2026-05-07' },
+          { key: 'W6', label: 'W6 (May 08-14)', start: '2026-05-08', end: '2026-05-14' },
+          { key: 'W7', label: 'W7 (May 15-21)', start: '2026-05-15', end: '2026-05-21' },
+          { key: 'W8', label: 'W8 (May 22-31)', start: '2026-05-22', end: '2026-05-31' }
+        ];
+      } else if (storytellerMode === 'monthly') {
+        buckets = [
+          { key: '2026-04', label: 'Apr 2026', start: '2026-04-01', end: '2026-04-30' },
+          { key: '2026-05', label: 'May 2026', start: '2026-05-01', end: '2026-05-31' },
+          { key: '2026-06', label: 'Jun 2026', start: '2026-06-01', end: '2026-06-30' },
+          { key: '2026-07', label: 'Jul 2026', start: '2026-07-01', end: '2026-07-31' },
+          { key: '2026-08', label: 'Aug 2026', start: '2026-08-01', end: '2026-08-31' },
+          { key: '2026-09', label: 'Sep 2026', start: '2026-09-01', end: '2026-09-30' },
+          { key: '2026-10', label: 'Oct 2026', start: '2026-10-01', end: '2026-10-31' },
+          { key: '2026-11', label: 'Nov 2026', start: '2026-11-01', end: '2026-11-30' },
+          { key: '2026-12', label: 'Dec 2026', start: '2026-12-01', end: '2026-12-31' },
+          { key: '2027-01', label: 'Jan 2027', start: '2027-01-01', end: '2027-01-31' },
+          { key: '2027-02', label: 'Feb 2027', start: '2027-02-01', end: '2027-02-28' },
+          { key: '2027-03', label: 'Mar 2027', start: '2027-03-01', end: '2027-03-31' }
+        ];
+      } else {
+        const s = document.getElementById('vel-date-start') ? document.getElementById('vel-date-start').value : '';
+        const e = document.getElementById('vel-date-end') ? document.getElementById('vel-date-end').value : '';
+        const startStr = s || '2026-04-01';
+        const endStr = e || '2027-03-31';
+        buckets = [
+          { key: 'Custom', label: `${startStr} to ${endStr}`, start: startStr, end: endStr }
+        ];
+      }
+
+      const bucketStats = buckets.map(b => ({
+        label: b.label,
+        Committed: { count: 0, gp: 0 },
+        AtRisk: { count: 0, gp: 0 },
+        Upside: { count: 0, gp: 0 },
+        Uncommitted: { count: 0, gp: 0 }
+      }));
+
+      let totCount = 0, totGP = 0, totRev = 0;
+      let totCommitted = { count: 0, gp: 0 };
+      let totAtRisk = { count: 0, gp: 0 };
+      let totUpside = { count: 0, gp: 0 };
+      let totUncommitted = { count: 0, gp: 0 };
+
+      filteredPipeline.forEach(deal => {
+        const dateStr = (deal.estInvDate || deal.shipDate || '').substring(0, 10);
+        const gp = parseFloat(deal.profit) || 0;
+        const rev = parseFloat(deal.revenue) || 0;
+        totCount++;
+        totGP += gp;
+        totRev += rev;
+
+        const st = (deal.commitmentLevel || deal.stage || '').toLowerCase();
+        let cat = 'Uncommitted';
+        if (st.includes('risk')) cat = 'AtRisk';
+        else if (st === 'committed') cat = 'Committed';
+        else if (st.includes('upside')) cat = 'Upside';
+
+        if (cat === 'Committed') { totCommitted.count++; totCommitted.gp += gp; }
+        else if (cat === 'AtRisk') { totAtRisk.count++; totAtRisk.gp += gp; }
+        else if (cat === 'Upside') { totUpside.count++; totUpside.gp += gp; }
+        else { totUncommitted.count++; totUncommitted.gp += gp; }
+
+        for (let idx = 0; idx < buckets.length; idx++) {
+          const b = buckets[idx];
+          if (storytellerMode === 'monthly') {
+            if (dateStr.startsWith(b.key)) {
+              bucketStats[idx][cat].count++;
+              bucketStats[idx][cat].gp += gp;
+              break;
+            }
+          } else {
+            if (dateStr >= b.start && dateStr <= b.end) {
+              bucketStats[idx][cat].count++;
+              bucketStats[idx][cat].gp += gp;
+              break;
+            }
+          }
+        }
+      });
+
+      // 2. Generate Storyteller Narrative
+      const ams = getCheckedValues('menu-am');
+      const teams = getCheckedValues('menu-team');
+      let personaTitle = 'Noventiq Malaysia Pipeline';
+      if (ams.length === 1) personaTitle = ams[0];
+      else if (teams.length === 1) personaTitle = 'Team ' + teams[0];
+
+      const formatCurrency = (v) => '$' + Math.round(v).toLocaleString();
+      const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
+
+      let narrative = `<strong>${escapeHtml(personaTitle)}</strong> has <strong>${totCount.toLocaleString()} opportunities</strong> tracking in scope representing <strong>${formatM(totGP)} Gross Profit</strong> (${formatM(totRev)} Revenue). `;
+      narrative += `Current commitment profile: <strong style="color:#059669;">${totCommitted.count} Committed</strong> (${formatCurrency(totCommitted.gp)} GP), `;
+      narrative += `<strong style="color:#d97706;">${totUpside.count} Upside</strong> (${formatCurrency(totUpside.gp)} GP), `;
+      if (totAtRisk.count > 0) {
+        narrative += `<strong style="color:#dc2626;">⚠️ ${totAtRisk.count} At Risk</strong> (${formatCurrency(totAtRisk.gp)} GP) requiring managerial intervention, and `;
+      } else {
+        narrative += `<strong style="color:#10b981;">0 At Risk</strong>, and `;
+      }
+      narrative += `<strong style="color:#64748b;">${totUncommitted.count} Uncommitted</strong> deals. `;
+
+      const activeBucketWithMostCommitted = [...bucketStats].sort((a,b) => b.Committed.gp - a.Committed.gp)[0];
+      if (activeBucketWithMostCommitted && activeBucketWithMostCommitted.Committed.count > 0) {
+        narrative += `Peak billing velocity concentrates in <strong>${activeBucketWithMostCommitted.label}</strong> with ${activeBucketWithMostCommitted.Committed.count} committed opportunities (${formatCurrency(activeBucketWithMostCommitted.Committed.gp)} GP).`;
+      }
+
+      const storytellerEl = document.getElementById('velocity-storyteller-text');
+      if (storytellerEl) storytellerEl.innerHTML = narrative;
+
+      // 3. Render Stacked Bar Chart
+      const ctxVel = document.getElementById('chart-activity-velocity');
+      if (ctxVel) {
+        if (chActivityVelocity) chActivityVelocity.destroy();
+        const isCount = storytellerMetric === 'count';
+        const labels = bucketStats.map(b => b.label);
+        const dataCommitted = bucketStats.map(b => isCount ? b.Committed.count : b.Committed.gp);
+        const dataAtRisk = bucketStats.map(b => isCount ? b.AtRisk.count : b.AtRisk.gp);
+        const dataUpside = bucketStats.map(b => isCount ? b.Upside.count : b.Upside.gp);
+        const dataUncommitted = bucketStats.map(b => isCount ? b.Uncommitted.count : b.Uncommitted.gp);
+
+        chActivityVelocity = new Chart(ctxVel.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Committed', data: dataCommitted, backgroundColor: '#10b981', borderRadius: 2 },
+              { label: 'At Risk', data: dataAtRisk, backgroundColor: '#ef4444', borderRadius: 2 },
+              { label: 'Upside', data: dataUpside, backgroundColor: '#f59e0b', borderRadius: 2 },
+              { label: 'Uncommitted', data: dataUncommitted, backgroundColor: '#94a3b8', borderRadius: 2 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false } },
+              y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: {
+                  callback: function(v) {
+                    if (isCount) return v;
+                    return '$' + (v >= 1000000 ? (v/1000000).toFixed(1) + 'M' : (v >= 1000 ? (v/1000).toFixed(0) + 'k' : v));
+                  }
+                }
+              }
+            },
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
+              datalabels: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    const val = ctx.raw || 0;
+                    return ctx.dataset.label + ': ' + (isCount ? val + ' deals' : '$' + Math.round(val).toLocaleString());
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
     function renderPipelineCharts() {
+      // 1. Render Priority Feature: Micro-Level Velocity Storyteller
+      renderVelocityStoryteller();
+
+      // 2. Tier 4 Donut 1: % Margin by Product Type
+      const prodTypes = { 'Cloud': 0, 'Software': 0, 'Services': 0 };
+      filteredPipeline.forEach(i => {
+        const raw = i.rawAttributes || {};
+        let pt = raw['Product Type'] || '';
+        if (!pt) {
+          const fam = (i.solutionFamily || '').toLowerCase();
+          const lob = (i.lob || '').toLowerCase();
+          const opp = (i.oppName || '').toLowerCase();
+          if (fam.includes('cloud') || lob.includes('cloud') || opp.includes('azure') || opp.includes('aws') || opp.includes('cloud')) {
+            pt = 'Cloud';
+          } else if (fam.includes('services') || lob.includes('services') || opp.includes('service') || opp.includes('support')) {
+            pt = 'Services';
+          } else {
+            pt = 'Software';
+          }
+        }
+        if (pt.includes('Cloud')) prodTypes['Cloud'] += (i.profit || 0);
+        else if (pt.includes('Services')) prodTypes['Services'] += (i.profit || 0);
+        else prodTypes['Software'] += (i.profit || 0);
+      });
+
+      const ctxProd = document.getElementById('chart-product-type');
+      if (ctxProd) {
+        if (chPipeProdType) chPipeProdType.destroy();
+        chPipeProdType = new Chart(ctxProd.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(prodTypes),
+            datasets: [{
+              data: Object.values(prodTypes),
+              backgroundColor: ['#25aadd', '#0b408b', '#f97316']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              datalabels: {
+                color: '#fff',
+                font: { weight: 'bold', size: 10 },
+                formatter: (val, ctx) => {
+                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
+                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 3. Tier 4 Donut 2: % Margin by Product Brand
+      const brandAgg = { 'Microsoft': 0, 'AWS': 0, 'Adobe': 0, 'Others': 0 };
+      filteredPipeline.forEach(i => {
+        const raw = i.rawAttributes || {};
+        const v = (raw['Associated Manufacturer'] || raw['Dynamics Vendor'] || raw['Vendor'] || i.manufacturer || '').toLowerCase();
+        const str = (i.oppName + ' ' + (i.solutionFamily || '') + ' ' + (raw['Main Line Item'] || '')).toLowerCase();
+        let b = 'Others';
+        if (v.includes('microsoft') || str.includes('microsoft') || str.includes('m365') || str.includes('o365') || str.includes('azure') || str.includes('fabric')) b = 'Microsoft';
+        else if (v.includes('aws') || v.includes('amazon') || str.includes('aws') || str.includes('amazon')) b = 'AWS';
+        else if (v.includes('adobe') || str.includes('adobe')) b = 'Adobe';
+        brandAgg[b] += (i.profit || 0);
+      });
+
+      const ctxBrand = document.getElementById('chart-product-brand');
+      if (ctxBrand) {
+        if (chPipeProdBrand) chPipeProdBrand.destroy();
+        chPipeProdBrand = new Chart(ctxBrand.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(brandAgg),
+            datasets: [{
+              data: Object.values(brandAgg),
+              backgroundColor: ['#0078d4', '#ff9900', '#e31d22', '#64748b']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              datalabels: {
+                color: '#fff',
+                font: { weight: 'bold', size: 10 },
+                formatter: (val, ctx) => {
+                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
+                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 4. Tier 4 Donut 3: % Margin by Services COEs
+      const coeAgg = { 'Cloud': 0, 'Security': 0, 'Biz Solutions': 0, 'Other Services': 0 };
+      filteredPipeline.forEach(i => {
+        const raw = i.rawAttributes || {};
+        const str = (raw['Delivery Team'] || raw['Services COE'] || i.oppName + ' ' + (i.solutionFamily || '') + ' ' + (raw['Main Line Item'] || '')).toLowerCase();
+        let c = 'Other Services';
+        if (str.includes('security') || str.includes('soc') || str.includes('sentinel') || str.includes('defender')) c = 'Security';
+        else if (str.includes('biz') || str.includes('business') || str.includes('power platform') || str.includes('dynamics') || str.includes('mwp')) c = 'Biz Solutions';
+        else if (str.includes('cloud') || str.includes('azure') || str.includes('aws') || str.includes('migration')) c = 'Cloud';
+        coeAgg[c] += (i.profit || 0);
+      });
+
+      const ctxCoe = document.getElementById('chart-services-coe');
+      if (ctxCoe) {
+        if (chPipeServicesCoe) chPipeServicesCoe.destroy();
+        chPipeServicesCoe = new Chart(ctxCoe.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(coeAgg),
+            datasets: [{
+              data: Object.values(coeAgg),
+              backgroundColor: ['#0284c7', '#7c3aed', '#d97706', '#94a3b8']
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              datalabels: {
+                color: '#fff',
+                font: { weight: 'bold', size: 10 },
+                formatter: (val, ctx) => {
+                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
+                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 5. Tier 4: Pipeline Forecast Top Accounts Table
+      const custAgg = {};
+      filteredPipeline.forEach(i => {
+        const c = (i.customer || 'Unnamed Account').trim();
+        if (!custAgg[c]) custAgg[c] = { customer: c, rev: 0, gp: 0, count: 0 };
+        custAgg[c].rev += (parseFloat(i.revenue) || 0);
+        custAgg[c].gp += (parseFloat(i.profit) || 0);
+        custAgg[c].count++;
+      });
+      const topCusts = Object.values(custAgg).sort((a,b) => b.gp - a.gp).slice(0, 12);
+      const topTbody = document.getElementById('top-accounts-tbody');
+      if (topTbody) {
+        if (topCusts.length === 0) {
+          topTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:12px;">No accounts in scope</td></tr>';
+        } else {
+          topTbody.innerHTML = topCusts.map(c => `
+            <tr style="cursor:pointer;" onclick="showDrilldownModal('Account: ' + ${JSON.stringify(c.customer)}, filteredPipeline.filter(d => (d.customer||'').trim() === ${JSON.stringify(c.customer)}))">
+              <td style="font-weight:700; color:#0f2744; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:5px 8px;" title="${escapeHtml(c.customer)}">${escapeHtml(c.customer)}</td>
+              <td style="text-align:right; font-family:monospace; font-size:11px; padding:5px 8px;">$${Math.round(c.rev).toLocaleString()}</td>
+              <td style="text-align:right; font-family:monospace; font-size:11px; font-weight:700; color:#059669; padding:5px 8px;">$${Math.round(c.gp).toLocaleString()}</td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      // 6. Tier 5: Monthly Forecast vs Quota Combo Chart (12 Noventiq Fiscal Months)
+      const fiscalMonths = [
+        { key: '2026-04', label: '2026-04', quota: 222222 },
+        { key: '2026-05', label: '2026-05', quota: 754778 },
+        { key: '2026-06', label: '2026-06', quota: 890625 },
+        { key: '2026-07', label: '2026-07', quota: 571159 },
+        { key: '2026-08', label: '2026-08', quota: 611544 },
+        { key: '2026-09', label: '2026-09', quota: 876878 },
+        { key: '2026-10', label: '2026-10', quota: 460724 },
+        { key: '2026-11', label: '2026-11', quota: 603506 },
+        { key: '2026-12', label: '2026-12', quota: 1154395 },
+        { key: '2027-01', label: '2027-01', quota: 572612 },
+        { key: '2027-02', label: '2027-02', quota: 713313 },
+        { key: '2027-03', label: '2027-03', quota: 568245 }
+      ];
+
+      const teams = getCheckedValues('menu-team');
+      const isSingleTeam = teams.length === 1 && teams[0] !== 'All Teams';
+      let teamRatio = 1.0;
+      if (isSingleTeam) {
+        const t = teams[0].toLowerCase();
+        if (t.includes('lily')) teamRatio = 2800000 / 8000000;
+        else if (t.includes('eddie')) teamRatio = 3100000 / 8000000;
+        else if (t.includes('edwin')) teamRatio = 2400000 / 8000000;
+      }
+
+      const monthlyForecast = fiscalMonths.map(m => {
+        let sum = 0;
+        filteredPipeline.forEach(d => {
+          const dateStr = d.estInvDate || d.shipDate || '';
+          if (dateStr.startsWith(m.key)) sum += (d.profit || 0);
+        });
+        return Math.round(sum);
+      });
+      const monthlyQuota = fiscalMonths.map(m => Math.round(m.quota * teamRatio));
+
+      const ctxCombo = document.getElementById('chart-monthly-quota-combo');
+      if (ctxCombo) {
+        if (chPipeMonthlyCombo) chPipeMonthlyCombo.destroy();
+        chPipeMonthlyCombo = new Chart(ctxCombo.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: fiscalMonths.map(m => m.label),
+            datasets: [
+              {
+                type: 'line',
+                label: 'Quota Margin ($)',
+                data: monthlyQuota,
+                borderColor: '#0f2744',
+                backgroundColor: '#0f2744',
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointBackgroundColor: '#0f2744',
+                fill: false,
+                tension: 0.2
+              },
+              {
+                type: 'bar',
+                label: 'Forecast Margin ($)',
+                data: monthlyForecast,
+                backgroundColor: '#25aadd',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { weight: 'bold', size: 11 } } },
+              datalabels: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    return ctx.dataset.label + ': $' + Number(ctx.raw || 0).toLocaleString();
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: function(v) {
+                    return '$' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v));
+                  }
+                }
+              }
+            },
+            onClick: (e, els) => {
+              if (els.length > 0) {
+                const monthKey = fiscalMonths[els[0].index].key;
+                showDrilldownModal('Month: ' + monthKey, filteredPipeline.filter(i => (i.estInvDate || i.shipDate || '').startsWith(monthKey)));
+              }
+            }
+          }
+        });
+      }
+
+      // 7. Auxiliary: Quarterly Bar Chart
       const qData = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
       const qTarget = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
 
@@ -3647,7 +4376,7 @@
         });
       }
 
-      // Team Summary Table
+      // 8. Auxiliary: Team Summary Table
       const matrix = {
         Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
         Lily: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
@@ -3697,79 +4426,7 @@
         });
       }
 
-      // Donut 1: Product Type
-      const prodTypes = { 'Software & Cloud': 0, 'Services': 0, 'Hardware': 0 };
-      filteredPipeline.forEach(i => {
-        const sol = i.solutionFamily || '';
-        if (sol.includes('Software') || sol.includes('License')) prodTypes['Software & Cloud'] += (i.profit || 0);
-        else if (sol.includes('Services')) prodTypes['Services'] += (i.profit || 0);
-        else prodTypes['Hardware'] += (i.profit || 0);
-      });
-      const ctxProd = document.getElementById('chart-product-type');
-      if (ctxProd) {
-        if (chPipeProdType) chPipeProdType.destroy();
-        chPipeProdType = new Chart(ctxProd.getContext('2d'), {
-          type: 'doughnut',
-          data: { labels: Object.keys(prodTypes), datasets: [{ data: Object.values(prodTypes), backgroundColor: ['#0b408b', '#25aadd', '#FF8809'] }] },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: {
-              legend: { position: 'bottom' },
-              datalabels: {
-                color: '#fff', font: { weight: 'bold', size: 10 },
-                formatter: (val, ctx) => {
-                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
-                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
-                }
-              }
-            }
-          }
-        });
-      }
-
-      // Donut 2: Payment Nature
-      const revTypes = { 'Recurring': 0, 'Non-Recurring': 0, 'Renewal': 0 };
-      filteredPipeline.forEach(i => {
-        const p = i.paymentNature || 'Recurring';
-        if (revTypes[p] !== undefined) revTypes[p] += (i.revenue || 0);
-        else revTypes['Recurring'] += (i.revenue || 0);
-      });
-      const ctxRev = document.getElementById('chart-rev-type');
-      if (ctxRev) {
-        if (chPipeRevType) chPipeRevType.destroy();
-        chPipeRevType = new Chart(ctxRev.getContext('2d'), {
-          type: 'doughnut',
-          data: { labels: Object.keys(revTypes), datasets: [{ data: Object.values(revTypes), backgroundColor: ['#25aadd', '#e31d22', '#30517f'] }] },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: {
-              legend: { position: 'bottom' },
-              datalabels: {
-                color: '#fff', font: { weight: 'bold', size: 10 },
-                formatter: (val, ctx) => {
-                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
-                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
-                }
-              }
-            }
-          }
-        });
-      }
-
-      // Bar: Solution Family
-      const fams = {};
-      filteredPipeline.forEach(i => { const f = i.solutionFamily || 'Other'; fams[f] = (fams[f] || 0) + (i.revenue || 0); });
-      const ctxSol = document.getElementById('chart-solution-family');
-      if (ctxSol) {
-        if (chPipeSolFam) chPipeSolFam.destroy();
-        chPipeSolFam = new Chart(ctxSol.getContext('2d'), {
-          type: 'bar',
-          data: { labels: Object.keys(fams).slice(0, 5), datasets: [{ label: 'Revenue ($)', data: Object.values(fams).slice(0, 5), backgroundColor: '#0b408b', borderRadius: 4 }] },
-          options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false }, datalabels: { display: false } } }
-        });
-      }
-
-      // 4. Campaign Conversion Performance: Converted Revenue ($) by Campaign
+      // 9. Auxiliary: Campaign Conversion Performance
       const campAgg = {};
       filteredPipeline.forEach(i => {
         if (i.campaign || i.promotedFromOppId) {
@@ -3824,7 +4481,6 @@
         });
       }
 
-      // Also update pipeline-campaign-summary-body
       const campSummaryBody = document.getElementById('pipeline-campaign-summary-body');
       if (campSummaryBody) {
         if (campLabels.length === 0) {

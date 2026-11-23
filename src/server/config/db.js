@@ -31,16 +31,39 @@ let auditLogs = [];
 let users = [];
 let activeUserEmail = 'sarwen.kumar@noventiq.com'; // Default to Sarwen Kumar Naidu (Owner & Super Admin)
 
-let systemTargets = {
-  revTarget: 0,
-  gpTarget: 0,
+const DEFAULT_TARGETS = {
+  fiscalYear: 'FY27',
+  revTarget: 72630000,
+  gpTarget: 8000000,
   qTargets: {
-    Q1: 0,
-    Q2: 0,
-    Q3: 0,
-    Q4: 0
+    Q1: 1867603,
+    Q2: 2059679,
+    Q3: 2218704,
+    Q4: 1854014
+  },
+  monthlyGpTargets: {
+    '2026-04': 222200,
+    '2026-05': 754787,
+    '2026-06': 890615,
+    '2026-07': 571240,
+    '2026-08': 611497,
+    '2026-09': 876942,
+    '2026-10': 460701,
+    '2026-11': 603543,
+    '2026-12': 1154460,
+    '2027-01': 572577,
+    '2027-02': 713332,
+    '2027-03': 568105
+  },
+  teamTargets: {
+    Lily: { revTarget: 25000000, gpTarget: 2800000, qTargets: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 } },
+    Eddie: { revTarget: 28000000, gpTarget: 3100000, qTargets: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 } },
+    Edwin: { revTarget: 22000000, gpTarget: 2400000, qTargets: { Q1: 547260, Q2: 590134, Q3: 676930, Q4: 585676 } },
+    Others: { revTarget: 0, gpTarget: 0, qTargets: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 } }
   }
 };
+
+let systemTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
 
 const DEFAULT_USERS = [
   { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 }
@@ -110,14 +133,17 @@ function loadData() {
       activeUserEmail = data.activeUserEmail || 'admin@noventiq.com';
       if (data.targets && typeof data.targets === 'object') {
         systemTargets = {
-          revTarget: data.targets.revTarget !== undefined && !isNaN(data.targets.revTarget) ? parseFloat(data.targets.revTarget) : 0,
-          gpTarget: data.targets.gpTarget !== undefined && !isNaN(data.targets.gpTarget) ? parseFloat(data.targets.gpTarget) : 0,
+          fiscalYear: data.targets.fiscalYear || DEFAULT_TARGETS.fiscalYear,
+          revTarget: data.targets.revTarget !== undefined && !isNaN(data.targets.revTarget) ? parseFloat(data.targets.revTarget) : DEFAULT_TARGETS.revTarget,
+          gpTarget: data.targets.gpTarget !== undefined && !isNaN(data.targets.gpTarget) ? parseFloat(data.targets.gpTarget) : DEFAULT_TARGETS.gpTarget,
           qTargets: {
-            Q1: data.targets.qTargets?.Q1 !== undefined && !isNaN(data.targets.qTargets.Q1) ? parseFloat(data.targets.qTargets.Q1) : 0,
-            Q2: data.targets.qTargets?.Q2 !== undefined && !isNaN(data.targets.qTargets.Q2) ? parseFloat(data.targets.qTargets.Q2) : 0,
-            Q3: data.targets.qTargets?.Q3 !== undefined && !isNaN(data.targets.qTargets.Q3) ? parseFloat(data.targets.qTargets.Q3) : 0,
-            Q4: data.targets.qTargets?.Q4 !== undefined && !isNaN(data.targets.qTargets.Q4) ? parseFloat(data.targets.qTargets.Q4) : 0
-          }
+            Q1: data.targets.qTargets?.Q1 !== undefined && !isNaN(data.targets.qTargets.Q1) ? parseFloat(data.targets.qTargets.Q1) : DEFAULT_TARGETS.qTargets.Q1,
+            Q2: data.targets.qTargets?.Q2 !== undefined && !isNaN(data.targets.qTargets.Q2) ? parseFloat(data.targets.qTargets.Q2) : DEFAULT_TARGETS.qTargets.Q2,
+            Q3: data.targets.qTargets?.Q3 !== undefined && !isNaN(data.targets.qTargets.Q3) ? parseFloat(data.targets.qTargets.Q3) : DEFAULT_TARGETS.qTargets.Q3,
+            Q4: data.targets.qTargets?.Q4 !== undefined && !isNaN(data.targets.qTargets.Q4) ? parseFloat(data.targets.qTargets.Q4) : DEFAULT_TARGETS.qTargets.Q4
+          },
+          monthlyGpTargets: data.targets.monthlyGpTargets || DEFAULT_TARGETS.monthlyGpTargets,
+          teamTargets: data.targets.teamTargets || DEFAULT_TARGETS.teamTargets
         };
       }
 
@@ -253,6 +279,7 @@ function safeRemarksArray(val, defaultAuthor = 'System') {
 }
 
 module.exports = {
+  saveData,
   getTeamForAM,
   calculateNoventiqQuarter,
   // Permission checks
@@ -1375,9 +1402,12 @@ module.exports = {
   // --- SYSTEM FORECAST TARGETS & QUOTAS ---
   getTargets: () => {
     return {
+      fiscalYear: systemTargets.fiscalYear || 'FY27',
       revTarget: systemTargets.revTarget,
       gpTarget: systemTargets.gpTarget,
-      qTargets: { ...systemTargets.qTargets }
+      qTargets: { ...systemTargets.qTargets },
+      monthlyGpTargets: { ...systemTargets.monthlyGpTargets },
+      teamTargets: JSON.parse(JSON.stringify(systemTargets.teamTargets || {}))
     };
   },
   updateTargets: (newTargets, actor) => {
@@ -1395,6 +1425,7 @@ module.exports = {
     const q4 = parseFloat(newTargets.qTargets?.Q4);
 
     systemTargets = {
+      fiscalYear: newTargets.fiscalYear || systemTargets.fiscalYear || 'FY27',
       revTarget: rev,
       gpTarget: gp,
       qTargets: {
@@ -1402,7 +1433,9 @@ module.exports = {
         Q2: isNaN(q2) ? (systemTargets.qTargets.Q2 || 0) : q2,
         Q3: isNaN(q3) ? (systemTargets.qTargets.Q3 || 0) : q3,
         Q4: isNaN(q4) ? (systemTargets.qTargets.Q4 || 0) : q4
-      }
+      },
+      monthlyGpTargets: newTargets.monthlyGpTargets ? { ...newTargets.monthlyGpTargets } : systemTargets.monthlyGpTargets,
+      teamTargets: newTargets.teamTargets ? JSON.parse(JSON.stringify(newTargets.teamTargets)) : systemTargets.teamTargets
     };
 
     auditLogs.unshift({

@@ -1,0 +1,112 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const db = require('../../src/server/config/db');
+
+test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t) => {
+  const htmlPath = path.join(__dirname, '../../src/client/index.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+
+  await t.test('Tier 1: Universal Excel-Style Filter Bar contains all 9 required criteria including Quarter', () => {
+    // Check Universal Filter Bar container
+    assert.ok(html.includes('class="filter-bar"'), 'Filter bar must exist in client markup');
+
+    // All dropdown menus
+    assert.ok(html.includes('id="filter-dd-team"'), 'Team Leader filter container exists');
+    assert.ok(html.includes('id="menu-team"'), 'menu-team container exists');
+
+    assert.ok(html.includes('id="filter-dd-am"'), 'Account Manager filter container exists');
+    assert.ok(html.includes('id="menu-am"'), 'menu-am container exists');
+
+    assert.ok(html.includes('id="filter-dd-campaign"'), 'Campaign filter container exists');
+    assert.ok(html.includes('id="menu-campaign"'), 'menu-campaign container exists');
+
+    assert.ok(html.includes('id="filter-dd-status"'), 'Status filter container exists');
+    assert.ok(html.includes('id="menu-status"'), 'menu-status container exists');
+
+    assert.ok(html.includes('id="filter-dd-commit"'), 'Commitment Level filter container exists');
+    assert.ok(html.includes('id="menu-commit"'), 'menu-commit container exists');
+
+    assert.ok(html.includes('id="filter-dd-family"'), 'Solution Family filter container exists');
+    assert.ok(html.includes('id="menu-family"'), 'menu-family container exists');
+
+    assert.ok(html.includes('id="filter-dd-ss"'), 'Solution Sales filter container exists');
+    assert.ok(html.includes('id="menu-ss"'), 'menu-ss container exists');
+
+    assert.ok(html.includes('id="filter-dd-quarter"'), 'Visible Quarter dropdown filter container exists');
+    assert.ok(html.includes('id="menu-quarter"'), 'menu-quarter container exists');
+    assert.ok(html.includes('id="lbl-quarter"'), 'Quarter label element exists');
+
+    // Reset and Search
+    assert.ok(html.includes('id="filter-search"'), 'Search input exists');
+    assert.ok(html.includes('resetFilters()'), 'Reset filters function call exists');
+  });
+
+  await t.test('Tier 2: Dual Executive KPI Cards (Revenue Performance & Margin Performance)', () => {
+    // Revenue Performance Row
+    assert.ok(html.includes('Revenue Performance'), 'Revenue Performance header exists');
+    assert.ok(html.includes('id="kpi-quota-rev"'), 'Quota Revenue element exists');
+    assert.ok(html.includes('id="kpi-rev"'), 'Forecast Revenue element exists');
+    assert.ok(html.includes('id="kpi-attain-rev-pct"'), 'Revenue Attainment % element exists');
+    assert.ok(html.includes('id="attain-rev-bar"'), 'Revenue Attainment progress bar element exists');
+    assert.ok(html.includes('id="gap-rev-val"'), 'Revenue Gap-to-Go element exists');
+
+    // Margin Performance Row
+    assert.ok(html.includes('Margin Performance'), 'Margin Performance header exists');
+    assert.ok(html.includes('id="kpi-quota-gp"'), 'Quota Margin element exists');
+    assert.ok(html.includes('id="kpi-gp"'), 'Forecast Margin element exists');
+    assert.ok(html.includes('id="kpi-gp-pct"'), 'Blended Margin % element exists');
+    assert.ok(html.includes('id="kpi-attain-gp-pct"'), 'Margin Attainment % element exists');
+    assert.ok(html.includes('id="attain-gp-bar"'), 'Margin Attainment progress bar element exists');
+    assert.ok(html.includes('id="gap-gp-val"'), 'Margin Gap-to-Go element exists');
+    assert.ok(html.includes('id="btn-edit-target-quota"'), 'Edit Quota Target button exists');
+    assert.ok(html.includes('id="kpi-quota-team-scope"'), 'Team Quota Scope label exists');
+  });
+
+  await t.test('Tier 2: Backend Targets Engine supports Country & Team Quotas', () => {
+    const targets = db.getTargets();
+    assert.ok(targets.revTarget >= 70000000, 'Country revenue quota must be ~$72.63M');
+    assert.ok(targets.gpTarget >= 5500000, 'Country GP quota must be set');
+    assert.ok(targets.teamTargets, 'teamTargets object must exist');
+    assert.equal(targets.teamTargets.Lily.gpTarget, 2800000, "Lily's quota must be $2.80M GP");
+    assert.equal(targets.teamTargets.Eddie.gpTarget, 3100000, "Eddie's quota must be $3.10M GP");
+    assert.equal(targets.teamTargets.Edwin.gpTarget, 2400000, "Edwin's quota must be $2.40M GP");
+    assert.ok(targets.monthlyGpTargets, 'monthlyGpTargets curve must exist for 12 months');
+    assert.equal(Object.keys(targets.monthlyGpTargets).length, 12, 'Must have 12 monthly targets');
+  });
+
+  await t.test('Tier 3: Micro-Level Activity & Velocity Storyteller components exist', () => {
+    // Header controls
+    assert.ok(html.includes('id="btn-vel-daily"'), 'Daily button exists');
+    assert.ok(html.includes('id="btn-vel-weekly"'), 'Weekly button exists');
+    assert.ok(html.includes('id="btn-vel-monthly"'), 'Monthly button exists');
+    assert.ok(html.includes('id="btn-vel-custom"'), 'Custom range button exists');
+    assert.ok(html.includes('id="vel-custom-date-container"'), 'Custom date pickers container exists');
+    assert.ok(html.includes('id="btn-vel-metric-count"'), 'Deal Count metric toggle exists');
+    assert.ok(html.includes('id="btn-vel-metric-gp"'), 'Margin metric toggle exists');
+
+    // Storyteller Narrative Box & Chart
+    assert.ok(html.includes('id="velocity-storyteller-box"'), 'Storyteller box exists');
+    assert.ok(html.includes('id="velocity-storyteller-text"'), 'Storyteller text element exists');
+    assert.ok(html.includes('id="chart-activity-velocity"'), 'Stacked bar velocity canvas exists');
+
+    // JS helper functions
+    assert.ok(html.includes('function setStorytellerMode'), 'setStorytellerMode function defined');
+    assert.ok(html.includes('function setStorytellerMetric'), 'setStorytellerMetric function defined');
+    assert.ok(html.includes('function renderVelocityStoryteller'), 'renderVelocityStoryteller function defined');
+  });
+
+  await t.test('Tier 4: Category Distribution 3x Donuts & Top Accounts Table exist', () => {
+    assert.ok(html.includes('id="chart-product-type"'), 'Product Type donut canvas exists');
+    assert.ok(html.includes('id="chart-product-brand"'), 'Product Brand donut canvas exists');
+    assert.ok(html.includes('id="chart-services-coe"'), 'Services COEs donut canvas exists');
+    assert.ok(html.includes('id="top-accounts-table"'), 'Top Accounts table exists');
+    assert.ok(html.includes('id="top-accounts-tbody"'), 'Top Accounts tbody exists');
+  });
+
+  await t.test('Tier 5: Monthly Forecast vs Quota Combo Chart exists', () => {
+    assert.ok(html.includes('id="chart-monthly-quota-combo"'), 'Monthly combo chart canvas exists');
+    assert.ok(html.includes('Forecast vs Quota Margin on Monthly Basis'), 'Chart title exists');
+  });
+});

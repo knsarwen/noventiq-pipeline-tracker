@@ -5,6 +5,32 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-057] Enterprise Analytical Dashboard 5-Tier Architecture, Micro-Activity Velocity Storyteller & Dynamic Target Engine
+* **Date / Time:** 2026-11-23 22:35:00 +08:00
+* **Category:** Core Feature / BI & Analytics Overhaul / Micro-Level Velocity / Dynamic Target Engine
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, PLT-FR-001, BRD-REV-003
+* **Changed Files:**
+  - `src/client/index.html` (Implemented 5-tier Power BI-inspired Analytical Dashboard:
+    - **Tier 1:** Relocated Universal Excel-Style Filter Bar to top of `#module-pipeline` above both views with visible `#filter-dd-quarter` dropdown for Noventiq fiscal quarters (`Q1`..`Q4`), Sales Team, AM, Campaign, Status, Commit Level, Solution Family, Solution Sales.
+    - **Tier 2:** Implemented dual-row Executive KPI performance cards (Row 1: Revenue Performance [Quota Revenue, Forecast Revenue, Revenue Attainment %, Revenue Gap-to-Go]; Row 2: Margin Performance [Quota Margin, Forecast Margin, Margin Attainment %, Margin Gap-to-Go]). Dynamic quota engine automatically switches between Country Quota ($8.00M GP / $72.63M Rev) and Team Quotas (Lily: $2.80M, Eddie: $3.10M, Edwin: $2.40M) with red deficit `($X.XXM)` and green surplus `+$X.XXM` styling, with gear button to configure future fiscal year quotas.
+    - **Tier 3:** Priority Feature — Micro-Level Activity & Lead Velocity (Pipeline Transition) with time switcher (`Daily [14D]`, `Weekly [8W]`, `Monthly`, `Custom Range`), metric toggle (`Deal Count [#]`, `Margin [$]`), multi-series stacked bar chart (`#chart-activity-velocity`) tracking `Committed` (#10b981), `At Risk` (#ef4444), `Upside` (#f59e0b), `Uncommitted` (#94a3b8) anchored on `Est. Inv. Date`, and dynamic AI Storyteller narrative (`#velocity-storyteller-text`) highlighting lead movement, commitment mix, and risk warnings for filtered AMs and teams.
+    - **Tier 4:** Category Distribution consisting of 3 Donut Charts (`% Margin by Product Type` [Cloud, Software, Services], `% Margin by Product Brand` [Microsoft, AWS, Adobe, Others], `% Margin by Services COEs` [Cloud, Security, Biz Solutions, Other Services]) and Top Accounts Table (`#top-accounts-table`) sorted by Margin descending.
+    - **Tier 5:** Monthly Forecast vs Quota Combo Chart (`#chart-monthly-quota-combo`) comparing actual monthly forecast margin bars against the official 12-month Noventiq quota curve line scaled dynamically by team.
+    - Retained quarterly GP bar chart, team matrix summary table, and campaign conversion analytics in a collapsible details section below Tier 5)
+  - `src/server/config/db.js` (Configured official FY27 Quota Model from `Sales_FY27_MY_KPII.xlsx`: Country Target: $8.00M GP / $72.63M Rev; Team Targets: Lily: $2.80M, Eddie: $3.10M, Edwin: $2.40M; 12-month quota curve across April through March; exported `saveData`)
+  - `tests/unit/rbacAndIngestion.test.js` (Added test store preservation hook so automated tests restore datastore without wiping out ingested deals)
+  - `tests/unit/analyticalDashboardEnhancements.test.js` (Added comprehensive 6-part test suite validating Tier 1 through Tier 5 architecture, DOM IDs, chart bindings, dynamic quota switching, and storyteller controls)
+  - `database/pipeline_store.json` (Preserved 1,979 deals with FY27 target configurations)
+* **Description:**
+  1. **Dual Executive KPI Cards:** Faithfully replicates the executive layout from Screenshot 1 with two distinct performance rows for Revenue and Margin. Attainment progress bars and Gap-to-Go variance dynamically adjust based on active team filter.
+  2. **Micro-Level Velocity Storyteller:** Delivers the priority requirement to track lead transitions at the AM or team level across time intervals (Daily, Weekly, Monthly, Custom) with a stacked bar chart and a natural language narrative explaining committed counts, upside, at-risk flags, and velocity trends.
+  3. **Universal Excel-Style Filters:** Sticky top bar with 9 interactive dropdowns accessible from both the Analytical Dashboard and the Data Table.
+  4. **Category Breakdown & Top Accounts:** 3 donut charts and top forecast accounts table providing instant visibility into Product Types, Brands, and Services COEs.
+  5. **Monthly Forecast vs Quota Curve:** 12 fiscal months combo chart comparing actual pipeline realization against official target seasonality.
+* **Verification:** 80/80 unit tests passing (100%). Live DOM and chart bindings verified.
+
+---
+
 ### [PATCH-20261123-056] Dynamic Noventiq Fiscal Quarter Engine & Data Table Quarter Column Integration
 * **Date / Time:** 2026-11-23 15:45:00 +08:00
 * **Category:** Core Feature / Financial Business Logic / Dynamic Computed Fields / Analytics Readiness
