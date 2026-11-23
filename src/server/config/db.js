@@ -1161,7 +1161,7 @@ module.exports = {
           isNewCustomer: 'Existing', // Default to Existing, user can change to New Logo
           customerType: 'Existing',
           remarks: rawRemark,
-          remarksHistory: rawRemark ? [{ timestamp: details.createdOn ? new Date(details.createdOn).toISOString() : new Date().toISOString(), author: actor ? (actor.fullName || actor.email) : 'Management Report', authorEmail: actor ? actor.email : 'report@noventiq.com', role: 'Report Note', text: rawRemark }] : [],
+          remarksHistory: rawRemark ? [{ timestamp: details.createdOn ? new Date(details.createdOn).toISOString() : new Date().toISOString(), author: 'Creatio (system)', authorEmail: 'creatio@noventiq.com', role: 'System', text: rawRemark }] : [],
           needsCreatioSync: false,
           creatioDiff: [],
           creatioSyncedBy: null,

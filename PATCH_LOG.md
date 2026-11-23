@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-054] Details Modal DOM Hierarchy Fix, Creatio (system) Attribution, Blank Campaign Fidelity & Remarks Column Realignment
+* **Date / Time:** 2026-11-23 15:06:00 +08:00
+* **Category:** UI / UX Craft / Design System Polish / CRM Attribution Fidelity
+* **Related Requirements:** BRD-UI-001, BRD-REV-003, TRD-FE-003, PLT-FR-001
+* **Changed Files:**
+  - `src/client/index.html` (Eliminated duplicate closing `</div>` in Details modal that caused the Close button to float outside the modal box; enlarged modal width to 760px with uncompacted, generous breathing room and modern card hierarchy; labeled all uploaded CRM remarks with author `Creatio (system)` and badge `System`; stopped defaulting blank campaigns to 'General', displaying clean `-` when empty and only genuine campaigns from the spreadsheet; rebuilt 'Remarks & Action' column with structured flex alignment keeping `📋 Details (N)` buttons in a straight vertical column and note pills cleanly truncated on the left)
+  - `src/server/config/db.js` (Ingestion engine labels all notes and descriptions originating from file upload with author `'Creatio (system)'` and role `'System'`)
+  - `database/pipeline_store.json` (Saved 1,979 deals with 0 'General' campaign defaults and clean `Creatio (system)` remarks attribution)
+* **Description:**
+  1. **Modal Layout & Close Button Alignment (Screenshot 1):** Removed redundant nested closing tag that truncated `modal-body` early, restoring the `Close` button cleanly inside the modal footer. Widened inspector modal to `760px` with generous card padding, eliminating the cramped, compacted layout.
+  2. **Creatio (system) Author Tagging (Screenshot 1):** Ingested and historical spreadsheet remarks now explicitly show author **`Creatio (system)`** with a clean slate `System` badge and `cpu` icon, while user in-app edits retain user attribution.
+  3. **Campaign Column Fidelity (Screenshot 2):** Eliminated the artificial `'General'` fallback badge. Organic pipeline deals with empty campaign cells in the spreadsheet now cleanly render `-`, while the 78 campaign-tagged deals render their blue campaign pill. The campaign filter dropdown strictly lists actual campaigns present in the file.
+  4. **Remarks & Action Column Realignment (Screenshot 3):** Rebuilt the messy inline layout into a structured, two-element flex container. Remarks are styled in a subtle slate pill on the left (or an em-dash `—` when empty), while the `📋 Details (N)` action button remains anchored in a fixed vertical alignment on the right.
+* **Verification:** 66/66 automated unit tests passing (100%). Synchronized to staging Azure SQL Database (1,979 deals).
+
+---
+
 ### [PATCH-20261123-053] Clean 1,979 Ingestion Resolution, Creatio Diff False-Positive Elimination & Details Inspector Overhaul
 * **Date / Time:** 2026-11-23 14:45:00 +08:00
 * **Category:** Critical Ingestion & Sync Engine Bugfix / UI Polish / Craft & Verification
