@@ -58,7 +58,16 @@
     }
   ],
   "activeUserEmail": "sarwen.kumar@noventiq.com",
-  "auditLogs": [],
+  "auditLogs": [
+    {
+      "id": "log-1795413634213",
+      "timestamp": "2026-11-23T06:00:34.213Z",
+      "operator": "sarwen.kumar@noventiq.com",
+      "action": "PURGE_ALL_DATA",
+      "target": "DATASTORE",
+      "details": "Full datastore purge performed. Reset to zero-state (0 pipeline, 0 opportunities)."
+    }
+  ],
   "targets": {
     "revTarget": 0,
     "gpTarget": 0,

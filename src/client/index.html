@@ -2881,10 +2881,11 @@
 
       // If served via HTTP, synchronize with server datastore
       if (window.location.protocol.startsWith('http')) {
+        const authHeaders = (currentUser && currentUser.email) ? { 'x-user-email': currentUser.email } : {};
         Promise.all([
-          fetch('/api/pipeline/deals?view=all').then(r => r.json()).catch(() => null),
-          fetch('/api/opportunities?view=all').then(r => r.json()).catch(() => null),
-          fetch('/api/system/targets').then(r => r.json()).catch(() => null)
+          fetch('/api/pipeline/deals?view=all', { headers: authHeaders }).then(r => r.json()).catch(() => null),
+          fetch('/api/opportunities?view=all', { headers: authHeaders }).then(r => r.json()).catch(() => null),
+          fetch('/api/system/targets', { headers: authHeaders }).then(r => r.json()).catch(() => null)
         ]).then(([pipeRes, oppRes, targetRes]) => {
           if (pipeRes && Array.isArray(pipeRes.data)) {
             pipelineData = pipeRes.data.map(d => {
@@ -3245,6 +3246,13 @@
       const oppStatusItems = OPPORTUNITY_STATUS_LIST.map(st => ({ value: st, label: st }));
       renderFilterDropdownMenu('menu-opp-status', oppStatusItems);
 
+      // 10. Pipeline Deals Status Filter (Open, Won, Lost, etc.)
+      const pipeStatusSet = new Set(['Open', 'Won', 'Lost', 'Cancelled']);
+      pipelineData.forEach(i => {
+        if (i.status && i.status.trim()) pipeStatusSet.add(i.status.trim());
+      });
+      renderFilterDropdownMenu('menu-status', Array.from(pipeStatusSet).sort().map(s => ({ value: s, label: s })));
+
       // Synced Select element in header banner
       const campSelect = document.getElementById('filter-campaign-opp');
       if (campSelect) {
@@ -3329,6 +3337,7 @@
       const campaigns = getCheckedValues('menu-campaign');
       const segments = getCheckedValues('menu-segment');
       const oppStatuses = getCheckedValues('menu-opp-status');
+      const statuses = getCheckedValues('menu-status');
       const search = document.getElementById('filter-search').value.toLowerCase().trim();
 
       const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
@@ -3340,6 +3349,7 @@
       const totalCamp = document.querySelectorAll('#menu-campaign input[type="checkbox"]:not(.filter-select-all)').length;
       const totalSeg = document.querySelectorAll('#menu-segment input[type="checkbox"]:not(.filter-select-all)').length;
       const totalOppStat = document.querySelectorAll('#menu-opp-status input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalStatus = document.querySelectorAll('#menu-status input[type="checkbox"]:not(.filter-select-all)').length;
 
       const isAllAM = totalAM === 0 || ams.length === totalAM;
       const isAllSS = totalSS === 0 || sss.length === totalSS;
@@ -3350,20 +3360,22 @@
       const isAllCamps = totalCamp === 0 || campaigns.length === totalCamp;
       const isAllSegs = totalSeg === 0 || segments.length === totalSeg;
       const isAllOppStats = totalOppStat === 0 || oppStatuses.length === totalOppStat;
+      const isAllStatuses = totalStatus === 0 || statuses.length === totalStatus;
 
       // Update dropdown button label texts
       document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : (ams.length === 1 ? ams[0] : ams.length + ' selected'));
       document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : (sss.length === 1 ? sss[0] : sss.length + ' selected'));
-      document.getElementById('lbl-quarter').innerText = isAllQuarters ? 'All Quarters' : (quarters.length === 0 ? 'None' : (quarters.length <= 2 ? quarters.join(', ') : quarters.length + ' selected'));
+      if (document.getElementById('lbl-quarter')) document.getElementById('lbl-quarter').innerText = isAllQuarters ? 'All Quarters' : (quarters.length === 0 ? 'None' : (quarters.length <= 2 ? quarters.join(', ') : quarters.length + ' selected'));
       document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : (teams.length <= 2 ? teams.join(', ') : teams.length + ' selected'));
       document.getElementById('lbl-commit').innerText = isAllCommits ? 'All Levels' : (commits.length === 0 ? 'None' : (commits.length === 1 ? commits[0] : commits.length + ' selected'));
       document.getElementById('lbl-family').innerText = isAllFamilies ? 'All Families' : (families.length === 0 ? 'None' : (families.length === 1 ? families[0] : families.length + ' selected'));
       if (document.getElementById('lbl-campaign')) document.getElementById('lbl-campaign').innerText = isAllCamps ? 'All Campaigns' : (campaigns.length === 0 ? 'None' : (campaigns.length === 1 ? campaigns[0] : campaigns.length + ' selected'));
       if (document.getElementById('lbl-segment')) document.getElementById('lbl-segment').innerText = isAllSegs ? 'All Segments' : (segments.length === 0 ? 'None' : (segments.length === 1 ? segments[0] : segments.length + ' selected'));
       if (document.getElementById('lbl-opp-status')) document.getElementById('lbl-opp-status').innerText = isAllOppStats ? 'All Statuses' : (oppStatuses.length === 0 ? 'None' : (oppStatuses.length === 1 ? oppStatuses[0] : oppStatuses.length + ' selected'));
+      if (document.getElementById('lbl-status')) document.getElementById('lbl-status').innerText = isAllStatuses ? 'All Statuses' : (statuses.length === 0 ? 'None' : (statuses.length === 1 ? statuses[0] : statuses.length + ' selected'));
 
       // Keep master (Select All) checkbox states visually synchronized
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status'].forEach(updateDropdownSelectAllState);
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -3380,10 +3392,11 @@
           if (!isAllAM && !ams.includes(item.am || '')) return false;
 
           if (trackerKey === 'pipeline') {
-            if (!isAllSS && !sss.includes(item.ss || '')) return false;
-            if (!isAllQuarters && !quarters.includes(item.quarter || '')) return false;
-            if (!isAllTeams && !teams.includes(item.team || '')) return false;
-            if (!isAllCamps && !campaigns.includes(item.campaign || '')) return false;
+            if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
+            if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
+            if (!isAllQuarters && quarters.length > 0 && item.quarter && !quarters.includes(item.quarter)) return false;
+            if (!isAllTeams && teams.length > 0 && !teams.includes(item.team || '')) return false;
+            if (!isAllCamps && campaigns.length > 0 && item.campaign && !campaigns.includes(item.campaign)) return false;
 
             if (!isAllCommits) {
               if (commits.length === 0) return false;
@@ -3399,7 +3412,7 @@
               if (!match) return false;
             }
 
-            if (!isAllFamilies && !families.includes(item.solutionFamily || '')) return false;
+            if (!isAllFamilies && families.length > 0 && !families.includes(item.solutionFamily || '')) return false;
           } else {
             // Opportunity Tracker filtering (Campaign, Segment, Status, FiscalQuarter)
             if (!isAllCamps && !campaigns.includes(item.campaign || '')) return false;
@@ -5489,7 +5502,8 @@
                 showToast('❌ Ingestion failed: ' + (res.data.error || 'HTTP ' + res.status));
               } else {
                 showToast(`🎉 <strong>Pipeline Ingested:</strong> Added ${res.data.importedCount} new deals, updated ${res.data.updatedCount} deals. Customer types, remarks and Creatio sync status preserved!`);
-                fetch('/api/pipeline/deals?view=all')
+                const authHeaders = (currentUser && currentUser.email) ? { 'x-user-email': currentUser.email } : {};
+                fetch('/api/pipeline/deals?view=all', { headers: authHeaders })
                   .then(r => r.json())
                   .then(d => {
                     if (d && Array.isArray(d.data)) {
