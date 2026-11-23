@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-048] CI/CD Pipeline Optimization & Deployment to Azure Web App
+* **Date / Time:** 2026-11-23 11:45:00 +08:00
+* **Category:** DevSecOps / CI/CD Architecture / Azure Deployment
+* **Related Requirements:** TRD-OPS-001, TRD-SEC-001
+* **Changed Files:**
+  - .github/workflows/main_noventiq-pipeline-staging.yml (Consolidated build and deploy stages into a single unified build-and-deploy job on ubuntu-latest. Removed actions/upload-artifact@v4 and actions/download-artifact@v4, eliminating GitHub Actions artifact storage quota bottlenecks. App deploys directly via azure/webapps-deploy@v3 with Azure OIDC Federated Credentials).
+* **Description:**
+  1. Purged 48 stale deployment artifacts (~1 GB) via GitHub API to clear the repository artifact storage quota.
+  2. Streamlined the deployment pipeline into a direct zero-artifact build-and-deploy workflow.
+  3. Validated GitHub Actions workflow run 45107327518 — successfully deployed package directly to Azure Web App (noventiq-pipeline-staging).
+* **Verification:** GitHub Actions workflow run 45107327518 completed with conclusion success. Live App Service received the updated deployment package.
+
+---
+
 ### [PATCH-20261123-047] Complete Platform Revamp: Single Pipeline Tracker, 83-Column Preservation & Creatio CRM Attention Highlight Engine
 * **Date / Time:** 2026-11-23 11:25:00 +08:00
 * **Category:** Major Architectural Overhaul / Enterprise UX / Schema Expansion / Creatio CRM Integration
