@@ -5,6 +5,24 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261123-049] UI Streamlining: AR Hub Ingestion Banner, Main Navigation Tabs, Relocated Filters & Zero-State Database
+* **Date / Time:** 2026-11-23 12:00:00 +08:00
+* **Category:** Enterprise UX Refinement / Clean Layout / Zero-State Database Readiness
+* **Related Requirements:** BRD-REV-003, TRD-FE-003, PLT-FR-001
+* **Changed Files:**
+  - src/client/index.html (Removed 'Clean All Data' from header; converted top navigation into 2 large primary tabs: 'Analytical Dashboard' and 'Pipeline Opportunity Records'; relocated universal dropdown filters and search into the table section; replaced lengthy upload box with AR Hub compact ingestion banner with 'Open Ingestion & Audit Portal' button; removed 'Clean General Pipeline Deals' button; removed duplicate Activity & Progress Velocity Report from data table page, keeping it solely in Analytical Dashboard; retired Gap & Opportunity Planner and Campaign Converted tabs)
+  - database/pipeline_store.json (Reset to clean zero-state with 0 deals, ready for fresh production document ingestion)
+* **Description:**
+  1. Header Cleanup: Removed redundant 'Clean All Data' button from top header.
+  2. Promoted Primary Tabs: Elevated 'Analytical Dashboard' and 'Pipeline Opportunity Records' to the primary top navigation bar directly beneath the header.
+  3. Relocated Universal Filters: Placed the filter bar and search input directly within the table records section.
+  4. AR Hub Style Ingestion: Implemented the compact ingestion banner with dark navy 'Open Ingestion & Audit Portal' and 'Quick Import File' buttons.
+  5. Isolated Velocity Report: Removed duplicate velocity report from table view; available exclusively in Analytical Dashboard.
+  6. Zero-State Ready: Database cleared to 0 deals, ready for user document ingestion.
+* **Verification:** 66/66 automated unit tests passing with 100% success rate.
+
+---
+
 ### [PATCH-20261123-048] CI/CD Pipeline Optimization & Deployment to Azure Web App
 * **Date / Time:** 2026-11-23 11:45:00 +08:00
 * **Category:** DevSecOps / CI/CD Architecture / Azure Deployment

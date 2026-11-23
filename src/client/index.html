@@ -1080,10 +1080,7 @@
       </button>
 
       <!-- Super Admin / Co-Admin Clean All Data Trigger -->
-      <button id="btn-purge-all-trigger" class="btn btn-outline" onclick="confirmPurgeAllData()" style="font-size:11px; padding:5px 10px; font-weight:700; color:#ef4444; border-color:#fca5a5; display:flex; align-items:center; gap:4px;" title="Reset both Pipeline and Opportunity Trackers to 0 records">
-        <i data-lucide="trash-2" style="width:13px;"></i>
-        <span>Clean All Data</span>
-      </button>
+      <!-- Clean All Data Button Removed -->
 
       
 
@@ -1098,109 +1095,26 @@
   <!-- ======================================================================
        PRIMARY NAVIGATION TABS (WITHOUT THE WORD 'PHASE')
        ====================================================================== -->
-  <nav class="main-nav">
-    <div class="main-nav-tabs">
-      <div class="nav-tab-item active" id="tab-pipeline">
-        <i data-lucide="line-chart" style="width:16px;"></i>
-        <span>Pipeline Tracker</span>
+  <nav class="main-nav" style="display:flex; justify-content:space-between; align-items:center; padding:0 24px; background:#ffffff; border-bottom:1px solid #e2e8f0;">
+    <div class="main-nav-tabs" style="display:flex; gap:8px;">
+      <div class="nav-tab-item active" id="main-nav-dashboard" onclick="switchToMainSection('dashboard')" style="padding:10px 18px; cursor:pointer; font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px; border-bottom:2px solid var(--nv-blue-dark); color:var(--nv-navy);">
+        <i data-lucide="layout-dashboard" style="width:16px;"></i>
+        <span>Analytical Dashboard</span>
       </div>
+      <div class="nav-tab-item" id="main-nav-table" onclick="switchToMainSection('table')" style="padding:10px 18px; cursor:pointer; font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px; border-bottom:2px solid transparent; color:var(--text-muted);">
+        <i data-lucide="table" style="width:16px;"></i>
+        <span>Pipeline Opportunity Records</span>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button class="btn btn-outline" onclick="exportCSV('pipeline')" style="font-size:11px; padding:5px 12px; font-weight:600;"><i data-lucide="download" style="width:12px;"></i> Export Filtered CSV</button>
     </div>
   </nav>
 
   <!-- ======================================================================
        HIGH-LEVEL TOP FILTER BAR (SHARED UNIVERSAL CRITERIA AS IN SCREENSHOT)
        ====================================================================== -->
-  <div class="filter-bar">
-    <!-- Team Leader / Team Filter (Shared across Pipeline & Opportunity) -->
-    <div class="filter-dropdown" id="filter-dd-team">
-      <button class="filter-btn" onclick="toggleMenu('menu-team')">
-        <span id="lbl-team-container"><span id="lbl-team-title">Sales Team</span>: <strong id="lbl-team">All Teams</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-team"></div>
-    </div>
-
-    <!-- AM Owner Filter -->
-    <div class="filter-dropdown" id="filter-dd-am">
-      <button class="filter-btn" onclick="toggleMenu('menu-am')">
-        <span>Account Manager: <strong id="lbl-am">All AMs</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-am"></div>
-    </div>
-
-    <!-- Campaign Filter -->
-    <div class="filter-dropdown" id="filter-dd-campaign">
-      <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
-        <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-campaign"></div>
-    </div>
-
-    <!-- Status Filter -->
-    <div class="filter-dropdown" id="filter-dd-status">
-      <button class="filter-btn" onclick="toggleMenu('menu-status')">
-        <span>Status: <strong id="lbl-status">All Statuses</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-status"></div>
-    </div>
-
-    <!-- Commitment Level Filter -->
-    <div class="filter-dropdown" id="filter-dd-commit">
-      <button class="filter-btn" onclick="toggleMenu('menu-commit')">
-        <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-commit"></div>
-    </div>
-
-    <!-- Solution Family Filter -->
-    <div class="filter-dropdown" id="filter-dd-family">
-      <button class="filter-btn" onclick="toggleMenu('menu-family')">
-        <span>Solution Family: <strong id="lbl-family">All Families</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-family"></div>
-    </div>
-
-    <!-- Solution Sales Filter -->
-    <div class="filter-dropdown" id="filter-dd-ss">
-      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
-        <span>Solution Sales: <strong id="lbl-ss">All SS Owners</strong></span>
-        <i data-lucide="chevron-down" style="width:13px;"></i>
-      </button>
-      <div class="filter-menu" id="menu-ss"></div>
-    </div>
-
-    
-    <!-- Hidden compatibility containers for legacy filter tests -->
-    <div style="display:none;">
-      <div id="menu-quarter"></div>
-      <div id="menu-segment"></div>
-      <div id="menu-opp-status"></div>
-    </div>
-
-    <!-- Creatio Sync Filter Pill -->
-    <button class="btn btn-outline" id="btn-filter-creatio-pending" onclick="toggleCreatioFilter()" style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#f59e0b; color:#b45309; display:flex; align-items:center; gap:5px;" title="Filter table to only deals waiting for update in Creatio CRM">
-      <span>⚠️ Pending Creatio (<span id="creatio-pending-counter">0</span>)</span>
-    </button>
-    </div>
-
-    <!-- Search Input Bar -->
-    <div class="search-input-box">
-      <i data-lucide="search" style="width:13px; color:var(--text-muted);"></i>
-      <input type="text" id="filter-search" placeholder="Search Oppty ID, Customer, AM, Line Item..." oninput="applyGlobalFilters()">
-    </div>
-
-    <!-- Reset Button -->
-    <button class="btn btn-outline" onclick="resetFilters()"><i data-lucide="rotate-ccw" style="width:13px;"></i> Reset Filters</button>
-  </div>
-
-  <!-- ======================================================================
-       MAIN CONTENT CONTAINER
-       ====================================================================== -->
+  <!-- Filter Bar relocated to Pipeline Opportunity Records table section -->
   <main class="app-canvas">
 
     <!-- ====================================================================
@@ -1209,26 +1123,6 @@
     <div id="module-pipeline" class="module-container active">
       
       <!-- Sub-Tabs for Pipeline Tracker -->
-      <div class="sub-nav" style="margin:-20px -24px 20px -24px;">
-        <div class="sub-tabs-group">
-          <div class="sub-tab-btn active" onclick="switchSubTab('pipeline', 'dashboard', this)">
-            <i data-lucide="layout-dashboard" style="width:14px;"></i> Analytical Dashboard
-          </div>
-          <div class="sub-tab-btn" onclick="switchSubTab('pipeline', 'table', this)">
-            <i data-lucide="table" style="width:14px;"></i> Data Table & Filters
-          </div>
-          <div class="sub-tab-btn" onclick="switchSubTab('pipeline', 'planner', this)">
-            <i data-lucide="target" style="width:14px;"></i> Gap & Opportunity Planner
-          </div>
-          <div class="sub-tab-btn" onclick="switchSubTab('pipeline', 'conversions', this)">
-            <i data-lucide="sparkles" style="width:14px; color:#10b981;"></i> Campaign Converted Opportunities
-          </div>
-        </div>
-        <div>
-          <button class="btn btn-outline" onclick="exportCSV('pipeline')"><i data-lucide="download" style="width:12px;"></i> Export Filtered CSV</button>
-        </div>
-      </div>
-
       <!-- Pipeline Sub-View 1: Analytical Dashboard -->
       <div id="pipeline-sub-dashboard" class="view-section active">
         <!-- KPI Cards -->
@@ -1402,14 +1296,127 @@
 
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
       <div id="pipeline-sub-table" class="view-section">
-        <!-- Upload Zone -->
-        <div id="pipeline-upload-zone" class="upload-zone" onclick="document.getElementById('file-upload-pipeline').click()" style="margin-bottom:16px; border:2px dashed #93c5fd; background:#f0f7ff; padding:16px 20px; border-radius:8px; cursor:pointer; text-align:center;">
-          <i data-lucide="upload-cloud" style="width:28px; height:28px; color:var(--nv-blue-dark); margin-bottom:4px;"></i>
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Upload Management Report (.xlsx)</h4>
-          <p style="font-size:11px; color:#64748b; margin:4px 0 0 0;">Drag & drop <code>Management report (2).xlsx</code> to refresh pipeline. In-app customer types and remarks are strictly preserved.</p>
-          <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handlePipelineFileUpload(event)">
+        <!-- AR Hub Style Ingestion Banner -->
+        <div id="pipeline-upload-zone" class="upload-zone" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:36px; height:36px; border-radius:8px; background:#0f2744; display:flex; align-items:center; justify-content:center; color:#38bdf8;">
+              <i data-lucide="database" style="width:18px; height:18px;"></i>
+            </div>
+            <div>
+              <div style="font-size:13px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:8px;">
+                Management Report Ingestion (.xlsx)
+                <span style="font-size:10px; font-weight:700; background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:4px;">Master Ingestion</span>
+              </div>
+              <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                Upload latest <code>Management report (2).xlsx</code> to refresh pipeline data. In-app customer types and remarks are strictly preserved.
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handlePipelineFileUpload(event)">
+            <button class="btn btn-primary" onclick="document.getElementById('file-upload-pipeline').click()" style="background:#0f2744; color:#ffffff; border:none; padding:7px 14px; font-size:12px; font-weight:700; border-radius:6px; display:flex; align-items:center; gap:6px; cursor:pointer; box-shadow:0 2px 4px rgba(15,39,68,0.2);">
+              <i data-lucide="sliders" style="width:14px;"></i>
+              <span>Open Ingestion & Audit Portal</span>
+            </button>
+            <button class="btn btn-outline" onclick="document.getElementById('file-upload-pipeline').click()" style="font-size:11px; padding:6px 12px; font-weight:600; border-color:#cbd5e1; display:flex; align-items:center; gap:5px; cursor:pointer;">
+              <i data-lucide="file-up" style="width:13px;"></i>
+              <span>Quick Import File</span>
+            </button>
+          </div>
         </div>
 
+        <!-- Universal Dropdown Filters (Relocated into Pipeline Records Section) -->
+        <div class="filter-bar">
+    <!-- Team Leader / Team Filter (Shared across Pipeline & Opportunity) -->
+    <div class="filter-dropdown" id="filter-dd-team">
+      <button class="filter-btn" onclick="toggleMenu('menu-team')">
+        <span id="lbl-team-container"><span id="lbl-team-title">Sales Team</span>: <strong id="lbl-team">All Teams</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-team"></div>
+    </div>
+
+    <!-- AM Owner Filter -->
+    <div class="filter-dropdown" id="filter-dd-am">
+      <button class="filter-btn" onclick="toggleMenu('menu-am')">
+        <span>Account Manager: <strong id="lbl-am">All AMs</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-am"></div>
+    </div>
+
+    <!-- Campaign Filter -->
+    <div class="filter-dropdown" id="filter-dd-campaign">
+      <button class="filter-btn" onclick="toggleMenu('menu-campaign')">
+        <span>Campaign: <strong id="lbl-campaign">All Campaigns</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-campaign"></div>
+    </div>
+
+    <!-- Status Filter -->
+    <div class="filter-dropdown" id="filter-dd-status">
+      <button class="filter-btn" onclick="toggleMenu('menu-status')">
+        <span>Status: <strong id="lbl-status">All Statuses</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-status"></div>
+    </div>
+
+    <!-- Commitment Level Filter -->
+    <div class="filter-dropdown" id="filter-dd-commit">
+      <button class="filter-btn" onclick="toggleMenu('menu-commit')">
+        <span>Commit Level: <strong id="lbl-commit">All Levels</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-commit"></div>
+    </div>
+
+    <!-- Solution Family Filter -->
+    <div class="filter-dropdown" id="filter-dd-family">
+      <button class="filter-btn" onclick="toggleMenu('menu-family')">
+        <span>Solution Family: <strong id="lbl-family">All Families</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-family"></div>
+    </div>
+
+    <!-- Solution Sales Filter -->
+    <div class="filter-dropdown" id="filter-dd-ss">
+      <button class="filter-btn" onclick="toggleMenu('menu-ss')">
+        <span>Solution Sales: <strong id="lbl-ss">All SS Owners</strong></span>
+        <i data-lucide="chevron-down" style="width:13px;"></i>
+      </button>
+      <div class="filter-menu" id="menu-ss"></div>
+    </div>
+
+    
+    <!-- Hidden compatibility containers for legacy filter tests -->
+    <div style="display:none;">
+      <div id="menu-quarter"></div>
+      <div id="menu-segment"></div>
+      <div id="menu-opp-status"></div>
+    </div>
+
+    <!-- Creatio Sync Filter Pill -->
+    <button class="btn btn-outline" id="btn-filter-creatio-pending" onclick="toggleCreatioFilter()" style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#f59e0b; color:#b45309; display:flex; align-items:center; gap:5px;" title="Filter table to only deals waiting for update in Creatio CRM">
+      <span>⚠️ Pending Creatio (<span id="creatio-pending-counter">0</span>)</span>
+    </button>
+    </div>
+
+    <!-- Search Input Bar -->
+    <div class="search-input-box">
+      <i data-lucide="search" style="width:13px; color:var(--text-muted);"></i>
+      <input type="text" id="filter-search" placeholder="Search Oppty ID, Customer, AM, Line Item..." oninput="applyGlobalFilters()">
+    </div>
+
+    <!-- Reset Button -->
+    <button class="btn btn-outline" onclick="resetFilters()"><i data-lucide="rotate-ccw" style="width:13px;"></i> Reset Filters</button>
+  </div>
+
+  <!-- ======================================================================
+       MAIN CONTENT CONTAINER
+       ====================================================================== -->
         <div class="panel-card">
           <div class="panel-header">
             <span class="panel-title"><i data-lucide="table"></i> Pipeline Opportunity Records</span>
@@ -1418,10 +1425,7 @@
                 <i data-lucide="filter" style="width:12px; display:inline;"></i> Column filters active
               </span>
               <button class="btn btn-outline" onclick="resetColumnFilters('pipeline')" style="font-size:11px; padding:3px 8px;">Clear Column Filters</button>
-              <button class="btn btn-outline admin-only" onclick="confirmPurgePipelineGeneral()" style="font-size:11px; padding:3px 8px; color:#ef4444; border-color:#fca5a5;" title="Clean only pipeline deals with campaign 'General'. Other pipeline campaigns and all Opportunity Tracker deals remain safe.">
-                <i data-lucide="trash-2" style="width:12px; display:inline;"></i>
-                <span>Clean 'General' Pipeline Deals</span>
-              </button>
+              <!-- Clean General Deals Option Removed -->
               <select id="sort-select-pipeline" class="select-input" onchange="handleSortChange('pipeline')">
                 <option value="profit-desc">Sort: Highest Gross Profit ($)</option>
                 <option value="revenue-desc">Sort: Highest Revenue ($)</option>
@@ -1484,41 +1488,11 @@
           </div>
         </div>
 
-        <!-- Team & Opportunity Progress Velocity Report (Weekly & Daily Activity Tracking) -->
-        <div class="panel-card" style="margin-top:16px;">
-          <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="panel-title"><i data-lucide="trending-up" style="color:#0284c7;"></i> Activity & Progress Velocity Report</span>
-              <span style="font-size:11px; color:var(--text-muted);">Real-time tracking of conversions, call attempts, appointments & customer progress</span>
-            </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <button class="btn btn-outline" id="btn-velocity-daily" onclick="setVelocityTimeframe('daily')" style="font-size:11px; padding:3px 10px; font-weight:700; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe;">Daily Progress (7 Days)</button>
-              <button class="btn btn-outline" id="btn-velocity-weekly" onclick="setVelocityTimeframe('weekly')" style="font-size:11px; padding:3px 10px; font-weight:600;">Weekly Progress (4 Weeks)</button>
-            </div>
-          </div>
-          <div class="table-container" style="max-height:260px;">
-            <table class="grid-table" id="velocity-report-table">
-              <thead>
-                <tr>
-                  <th style="min-width:140px;">Period</th>
-                  <th style="text-align:right;">Deals Scoped</th>
-                  <th style="text-align:right; color:#059669;">Confirmed (Won/Quoted)</th>
-                  <th style="text-align:right; color:#0284c7;">Call Attempts</th>
-                  <th style="text-align:right; color:#7c3aed;">Appointments</th>
-                  <th style="text-align:right; color:#d97706;">In Progress / Follow-Up</th>
-                  <th style="text-align:right;">Remarks / Logs Added</th>
-                </tr>
-              </thead>
-              <tbody id="velocity-report-tbody">
-                <!-- Dynamically populated based on active filters (Team, AM, Campaign) -->
-              </tbody>
-            </table>
-          </div>
-        </div>
+        
       </div>
 
       <!-- Pipeline Sub-View 3: Gap & Opportunity Planner -->
-      <div id="pipeline-sub-planner" class="view-section">
+      <div id="pipeline-sub-planner" class="view-section" style="display:none !important;">
         <div class="panel-card" style="margin-bottom:16px;">
           <div class="panel-header">
             <span class="panel-title"><i data-lucide="target"></i> Management Country Pipeline Summary & Gap Cover Modeling</span>
@@ -1600,7 +1574,7 @@
       </div>
 
       <!-- Pipeline Sub-View 4: Campaign Converted Opportunities -->
-      <div id="pipeline-sub-conversions" class="view-section">
+      <div id="pipeline-sub-conversions" class="view-section" style="display:none !important;">
         <!-- Top KPI Cards for Converted Opportunities -->
         <div class="kpi-grid">
           <div class="kpi-card green">
@@ -3021,24 +2995,38 @@
     }
 
     /* SUB-TAB SWITCHER (DASHBOARD vs DATA TABLE) */
-    function switchSubTab(tracker, subView, clickedBtn) {
-      syncRoleUI();
-      subTabs[tracker] = subView;
-      const parent = document.getElementById('module-' + tracker);
-      parent.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
-      parent.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+    
+    function switchToMainSection(section) {
+      const dashBtn = document.getElementById('main-nav-dashboard');
+      const tableBtn = document.getElementById('main-nav-table');
+      const dashView = document.getElementById('pipeline-sub-dashboard');
+      const tableView = document.getElementById('pipeline-sub-table');
 
-      clickedBtn.classList.add('active');
-      document.getElementById(tracker + '-sub-' + subView).classList.add('active');
-
-      if (subView === 'dashboard') {
-        if (tracker === 'pipeline') renderPipelineCharts();
-        else renderOpportunityCharts();
-      } else if (subView === 'conversions') {
-        renderPipelineCampaignConsolidated();
+      if (section === 'dashboard') {
+        if (dashBtn) { dashBtn.classList.add('active'); dashBtn.style.borderBottom = '2px solid var(--nv-blue-dark)'; dashBtn.style.color = 'var(--nv-navy)'; }
+        if (tableBtn) { tableBtn.classList.remove('active'); tableBtn.style.borderBottom = '2px solid transparent'; tableBtn.style.color = 'var(--text-muted)'; }
+        if (dashView) { dashView.classList.add('active'); dashView.style.display = 'block'; }
+        if (tableView) { tableView.classList.remove('active'); tableView.style.display = 'none'; }
+        renderPipelineCharts();
+      } else {
+        if (tableBtn) { tableBtn.classList.add('active'); tableBtn.style.borderBottom = '2px solid var(--nv-blue-dark)'; tableBtn.style.color = 'var(--nv-navy)'; }
+        if (dashBtn) { dashBtn.classList.remove('active'); dashBtn.style.borderBottom = '2px solid transparent'; dashBtn.style.color = 'var(--text-muted)'; }
+        if (tableView) { tableView.classList.add('active'); tableView.style.display = 'block'; }
+        if (dashView) { dashView.classList.remove('active'); dashView.style.display = 'none'; }
+        renderPipelineTable();
       }
-      lucide.createIcons();
+      syncRoleUI();
+      if (window.lucide) lucide.createIcons();
     }
+
+    function switchSubTab(tracker, subView, clickedBtn) {
+      if (subView === 'dashboard') {
+        switchToMainSection('dashboard');
+      } else {
+        switchToMainSection('table');
+      }
+    }
+
 
     /* TOP HIGH-LEVEL FILTER BAR LOGIC */
     function renderFilterDropdownMenu(menuId, items, emptyOptionText = null) {
