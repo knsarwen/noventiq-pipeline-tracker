@@ -5,6 +5,33 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261124-061] Full 83-Column Master Excel Export, Pending Creatio Download Engine & Ingestion Banner Spacing Fix
+* **Date / Time:** 2026-11-24 13:05:00 +08:00
+* **Category:** Core Feature / Excel Export / Data Fidelity / Creatio Sync Workflow / UI Polish
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, PLT-FR-001
+* **Changed Files:**
+  - `src/client/index.html`:
+    - **Full 83-Column Excel Export Engine (`exportPipelineExcel('filtered')`):**
+      - Built client-side SheetJS export engine generating authentic Microsoft Excel (`.xlsx`) workbooks directly in the browser.
+      - Iterates all 83 original uploaded columns preserved in `deal.rawAttributes` in exact upload sequence.
+      - Overlays live in-app operational updates (updated Status, Owner/AM, Sales Team, Customer, Stage/Commitment Level, Customer Type, Est. Inv. Date, Quarter, Revenue, Profit, Margin %, and Remarks).
+      - Applies auto-adjusted column width formatting (`!cols`).
+    - **Dedicated Pending Creatio Sync Export (`exportPipelineExcel('pendingCreatio')`):**
+      - Exports only deals marked as `needsCreatioSync === true` with all 83 columns plus a dedicated `Creatio Sync Attention` column detailing operational changes for batch updates in Creatio.
+      - Displays friendly notification if no deals currently require sync.
+    - **Top Action Bar & Master Totals Bar Export Controls:**
+      - Added green `📊 Export Excel (All Columns)` button in the top action bar.
+      - Added amber `⚠️ Export Pending Creatio (<count>)` badge button in the top action bar with real-time counter synchronization.
+      - Added quick `Export .xlsx` trigger directly inside the Master Pipeline Totals Bar Creatio alert badge.
+    - **Screenshot 2 Layout Cramp Fix (`#pipeline-upload-zone`):**
+      - Fixed RBAC permission script that was inadvertently overriding `#pipeline-upload-zone` to `display: block !important`.
+      - Enforced responsive flexbox styling (`display: flex !important; flex-wrap: wrap; gap: 24px; padding: 16px 22px; align-items: center; justify-content: space-between;`).
+      - Guaranteed generous whitespace and margin separation between the left cloud icon box and the right `Open Ingestion & Audit Portal` button.
+  - `tests/unit/managementReportAndCreatioSync.test.js`: Added unit tests verifying `exportPipelineExcel` definitions, triggers, and export filename patterns.
+* **Verification:** 82/82 automated unit tests passing (100%).
+
+---
+
 ### [PATCH-20261124-060] Account Manager Micro-Level Weighted Pipeline Scoping & Synchronized Breakdown
 * **Date / Time:** 2026-11-24 12:05:00 +08:00
 * **Category:** Core Feature / BI & Analytics / AM Micro-Breakdown / Probability Weighting / Interactive Scoping

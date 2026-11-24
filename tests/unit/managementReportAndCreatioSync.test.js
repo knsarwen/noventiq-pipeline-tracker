@@ -102,4 +102,18 @@ test('Management Report 83-Column Preservation & Creatio Sync Verification', asy
     assert.ok(deal.creatioSyncedAt);
     assert.equal(deal.creatioDiff.length, 0, 'creatioDiff must be cleared');
   });
+
+  await t.test('4. Frontend HTML contains exportPipelineExcel engine with all columns and Pending Creatio sync export', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, '../../src/client/index.html'), 'utf8');
+
+    assert.ok(html.includes('function exportPipelineExcel'), 'exportPipelineExcel function must be defined');
+    assert.ok(html.includes('exportPipelineExcel(\'filtered\')'), 'Export all columns trigger must exist');
+    assert.ok(html.includes('exportPipelineExcel(\'pendingCreatio\')'), 'Export Pending Creatio trigger must exist');
+    assert.ok(html.includes('id="btn-top-export-creatio"'), 'Top export pending creatio button must exist');
+    assert.ok(html.includes('id="top-creatio-count"'), 'Top creatio counter must exist');
+    assert.ok(html.includes('Noventiq_Pending_Creatio_Sync_'), 'Pending creatio filename pattern must exist');
+    assert.ok(html.includes('Noventiq_Pipeline_Master_Export_'), 'Master export filename pattern must exist');
+  });
 });

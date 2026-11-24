@@ -78,11 +78,7 @@
       if (pipeZone) pipeZone.style.setProperty('display', canIngest ? 'flex' : 'none', 'important');
 
       const oppZone = document.getElementById('opportunity-upload-zone');
-      if (oppZone) oppZone.style.setProperty('display', canIngest ? 'flex' : 'none', 'important');
-
-      document.querySelectorAll('.upload-zone').forEach(el => {
-        el.style.setProperty('display', canIngest ? 'block' : 'none', 'important');
-      });
+      if (oppZone) oppZone.style.setProperty('display', canIngest ? 'block' : 'none', 'important');
 
       // 2. User Management Button: ONLY Super Admin
       const btnMgmt = document.getElementById('btn-user-mgmt-trigger');
@@ -1106,8 +1102,18 @@
         <span>Pipeline Opportunity Records</span>
       </div>
     </div>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <button class="btn btn-outline" onclick="exportCSV('pipeline')" style="font-size:11px; padding:6px 12px; font-weight:600; border-color:#cbd5e1; display:flex; align-items:center; gap:5px;"><i data-lucide="download" style="width:12px;"></i> Export Filtered CSV</button>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="exportPipelineExcel('filtered')" style="font-size:11px; padding:6px 12px; font-weight:700; border-color:#059669; color:#065f46; background:#ecfdf5; display:flex; align-items:center; gap:5px; cursor:pointer;" title="Export all 83 original uploaded columns of filtered pipeline records as Excel (.xlsx)">
+        <i data-lucide="file-spreadsheet" style="width:13px; color:#10b981;"></i>
+        <span>Export Excel (All Columns)</span>
+      </button>
+      <button class="btn btn-outline" id="btn-top-export-creatio" onclick="exportPipelineExcel('pendingCreatio')" style="font-size:11px; padding:6px 12px; font-weight:700; border-color:#f59e0b; color:#92400e; background:#fffbeb; display:flex; align-items:center; gap:5px; cursor:pointer;" title="Export only deals pending sync in Creatio CRM with all 83 columns as Excel (.xlsx)">
+        <i data-lucide="alert-triangle" style="width:13px; color:#d97706;"></i>
+        <span>Export Pending Creatio (<span id="top-creatio-count">0</span>)</span>
+      </button>
+      <button class="btn btn-outline" onclick="exportCSV('pipeline')" style="font-size:11px; padding:6px 10px; font-weight:600; border-color:#cbd5e1; color:#475569; display:flex; align-items:center; gap:4px; cursor:pointer;" title="Export lightweight summary CSV">
+        <i data-lucide="download" style="width:12px;"></i> CSV
+      </button>
     </div>
   </nav>
 
@@ -1580,25 +1586,25 @@
       <!-- Pipeline Sub-View 2: Data Table & Filters (Editable) -->
       <div id="pipeline-sub-table" class="view-section">
         <!-- AR Hub Style Ingestion Banner -->
-        <div id="pipeline-upload-zone" class="upload-zone" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 20px; margin-bottom:14px; display:flex !important; flex-direction:row !important; justify-content:space-between !important; align-items:center !important; flex-wrap:nowrap !important; gap:16px; text-align:left; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
-          <div style="display:flex; align-items:center; gap:14px; flex:1 1 auto; min-width:0; text-align:left;">
-            <div style="width:38px; height:38px; min-width:38px; border-radius:8px; background:#0f2744; display:flex; align-items:center; justify-content:center; color:#38bdf8; flex-shrink:0;">
-              <i data-lucide="upload-cloud" style="width:20px; height:20px;"></i>
+        <div id="pipeline-upload-zone" class="upload-zone" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:16px 22px; margin-bottom:16px; display:flex !important; flex-direction:row !important; justify-content:space-between !important; align-items:center !important; flex-wrap:wrap !important; gap:24px; text-align:left; box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+          <div style="display:flex; align-items:center; gap:16px; flex:1 1 340px; min-width:0; text-align:left;">
+            <div style="width:42px; height:42px; min-width:42px; border-radius:8px; background:#0f2744; display:flex; align-items:center; justify-content:center; color:#38bdf8; flex-shrink:0;">
+              <i data-lucide="upload-cloud" style="width:22px; height:22px;"></i>
             </div>
             <div style="min-width:0; text-align:left;">
-              <div style="font-size:13px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:8px;">
+              <div style="font-size:13.5px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:8px;">
                 Report Upload (.xlsx)
-                <span style="font-size:10px; font-weight:700; background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:4px;">Master Ingestion</span>
+                <span style="font-size:10px; font-weight:700; background:#dbeafe; color:#1e40af; padding:2px 7px; border-radius:4px;">Master Ingestion</span>
               </div>
-              <div style="font-size:11px; color:#64748b; margin-top:2px;">
+              <div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.4;">
                 Upload latest report to refresh pipeline data. In-app customer classifications and historical remarks are strictly preserved.
               </div>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px; flex:0 0 auto; flex-shrink:0; white-space:nowrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex:0 0 auto; flex-shrink:0; white-space:nowrap; margin-left:auto;">
             <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handlePipelineFileUpload(event)">
-            <button class="btn btn-primary" onclick="document.getElementById('file-upload-pipeline').click()" style="background:#0f2744; color:#ffffff; border:none; padding:8px 16px; font-size:12px; font-weight:700; border-radius:6px; display:flex; align-items:center; gap:6px; cursor:pointer; box-shadow:0 2px 4px rgba(15,39,68,0.2); white-space:nowrap;">
-              <i data-lucide="sliders" style="width:14px;"></i>
+            <button class="btn btn-primary" onclick="document.getElementById('file-upload-pipeline').click()" style="background:#0f2744; color:#ffffff; border:none; padding:9px 18px; font-size:12px; font-weight:700; border-radius:6px; display:flex; align-items:center; gap:8px; cursor:pointer; box-shadow:0 2px 4px rgba(15,39,68,0.2); white-space:nowrap;">
+              <i data-lucide="sliders" style="width:14px; height:14px;"></i>
               <span>Open Ingestion & Audit Portal</span>
             </button>
           </div>
@@ -1636,8 +1642,9 @@
             <div>Gross Revenue: <strong id="master-pipe-total-rev" style="color:#ffffff; font-size:13px;">$0.00</strong></div>
             <div>Gross Profit: <strong id="master-pipe-total-gp" style="color:#4ade80; font-size:13px;">$0.00</strong></div>
             <div>Blended Margin: <strong id="master-pipe-margin-pct" style="color:#38bdf8; font-size:13px;">0.0%</strong></div>
-            <div id="master-pipe-creatio-badge" style="display:none; background:#d97706; color:#ffffff; padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px;">
-              ⚠️ <span id="master-pipe-creatio-count">0</span> Pending Creatio
+            <div id="master-pipe-creatio-badge" style="display:none; background:#d97706; color:#ffffff; padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px; align-items:center; gap:6px;">
+              <span>⚠️ <span id="master-pipe-creatio-count">0</span> Pending Creatio</span>
+              <button type="button" onclick="exportPipelineExcel('pendingCreatio')" style="background:#92400e; color:#ffffff; border:1px solid #fef3c7; border-radius:3px; padding:1px 6px; font-size:9.5px; font-weight:700; cursor:pointer;" title="Download Excel list of all pending Creatio records with all 83 columns">Export .xlsx</button>
             </div>
           </div>
         </div>
@@ -4052,7 +4059,9 @@
       const creatioBadge = document.getElementById('master-pipe-creatio-badge');
       const creatioCount = document.getElementById('master-pipe-creatio-count');
       const creatioCounter = document.getElementById('creatio-pending-counter');
+      const topCreatioCount = document.getElementById('top-creatio-count');
       if (creatioCounter) creatioCounter.innerText = pipePendingCreatio;
+      if (topCreatioCount) topCreatioCount.innerText = pipePendingCreatio;
       if (creatioBadge && creatioCount) {
         creatioBadge.style.display = pipePendingCreatio > 0 ? 'inline-flex' : 'none';
         creatioCount.innerText = pipePendingCreatio;
@@ -8064,6 +8073,145 @@
       }
       if (window.lucide) lucide.createIcons();
     }
+
+    function exportPipelineExcel(mode) {
+      if (typeof XLSX === 'undefined') {
+        alert('Excel export engine (SheetJS) is initializing. Please try again in a moment.');
+        return;
+      }
+
+      let targetDeals = [];
+      let filename = '';
+      const dateStamp = new Date().toISOString().slice(0, 10);
+
+      if (mode === 'pendingCreatio') {
+        targetDeals = pipelineData.filter(d => Boolean(d.needsCreatioSync || d.pendingCreatioSync));
+        if (targetDeals.length === 0) {
+          alert('No deals are currently marked as Pending Creatio sync.');
+          return;
+        }
+        filename = `Noventiq_Pending_Creatio_Sync_${dateStamp}.xlsx`;
+      } else {
+        targetDeals = filteredPipeline && filteredPipeline.length > 0 ? filteredPipeline : pipelineData;
+        if (targetDeals.length === 0) {
+          alert('No pipeline deals available to export.');
+          return;
+        }
+        filename = `Noventiq_Pipeline_Master_Export_${dateStamp}.xlsx`;
+      }
+
+      // 1. Gather all unique raw column keys in original uploaded order
+      const orderedKeys = [];
+      const seenKeys = new Set();
+      targetDeals.forEach(d => {
+        if (d.rawAttributes && typeof d.rawAttributes === 'object') {
+          Object.keys(d.rawAttributes).forEach(k => {
+            if (!seenKeys.has(k)) {
+              seenKeys.add(k);
+              orderedKeys.push(k);
+            }
+          });
+        }
+      });
+
+      // Standard fallback columns if rawAttributes is empty
+      const defaultCols = [
+        'Opportunity ID', 'Status', 'Sales Team', 'Opportunity owner', 'Customer (Account)',
+        'Customer (Account).Customer Type', 'Opportunity name', 'Est. Inv. Date', 'Quarter',
+        'Invoice amount, $', 'Gross Profit, $', 'Margin %', 'Commitment Level', 'Stages',
+        'Solution Family', 'Line of Business', 'Manufacturer', 'Main Line Item', 'Remarks'
+      ];
+      if (orderedKeys.length === 0) {
+        defaultCols.forEach(k => orderedKeys.push(k));
+      }
+
+      // If pendingCreatio mode, ensure Creatio Sync Attention column is present at the front
+      const finalHeaders = mode === 'pendingCreatio' ? ['Creatio Sync Attention', ...orderedKeys] : [...orderedKeys];
+
+      // 2. Build rows mapping raw attributes + authoritative in-app operational overrides
+      const rows = targetDeals.map(deal => {
+        const row = {};
+        const raw = (deal.rawAttributes && typeof deal.rawAttributes === 'object') ? deal.rawAttributes : {};
+
+        // Copy raw uploaded values
+        orderedKeys.forEach(k => {
+          row[k] = raw[k] !== undefined && raw[k] !== null ? raw[k] : '';
+        });
+
+        // Overlay authoritative in-app updates to corresponding fields
+        if (deal.status) {
+          if (row['Status'] !== undefined) row['Status'] = deal.status;
+        }
+        if (deal.am) {
+          if (row['Opportunity owner'] !== undefined) row['Opportunity owner'] = deal.am;
+          if (row['Account Manager'] !== undefined) row['Account Manager'] = deal.am;
+        }
+        if (deal.team) {
+          if (row['Sales Team'] !== undefined) row['Sales Team'] = deal.team;
+          if (row['Team'] !== undefined) row['Team'] = deal.team;
+        }
+        if (deal.customer) {
+          if (row['Customer (Account)'] !== undefined) row['Customer (Account)'] = deal.customer;
+        }
+        if (deal.oppName) {
+          if (row['Opportunity name'] !== undefined) row['Opportunity name'] = deal.oppName;
+          if (row['Opportunity Name'] !== undefined) row['Opportunity Name'] = deal.oppName;
+        }
+        if (deal.oppId || deal.displayId || deal.id) {
+          const oid = deal.oppId || deal.displayId || deal.id;
+          if (row['Opportunity ID'] !== undefined) row['Opportunity ID'] = oid;
+          else if (row['Opportunity Id'] !== undefined) row['Opportunity Id'] = oid;
+        }
+        if (deal.customerType || deal.isNewCustomer !== undefined) {
+          const ct = deal.customerType || (deal.isNewCustomer ? 'New Customer' : 'Existing Customer');
+          if (row['Customer (Account).Customer Type'] !== undefined) row['Customer (Account).Customer Type'] = ct;
+          if (row['Customer Type'] !== undefined) row['Customer Type'] = ct;
+        }
+        if (deal.stage || deal.commitmentLevel) {
+          const st = deal.commitmentLevel || deal.stage;
+          if (row['Commitment Level'] !== undefined) row['Commitment Level'] = st;
+          if (row['Stages'] !== undefined) row['Stages'] = deal.stage || st;
+        }
+        if (deal.estInvDate) {
+          if (row['Est. Inv. Date'] !== undefined) row['Est. Inv. Date'] = deal.estInvDate;
+        }
+        if (deal.quarter) {
+          if (row['Quarter'] !== undefined) row['Quarter'] = deal.quarter;
+        }
+        if (deal.revenue !== undefined || deal.invoiceAmount !== undefined) {
+          const rev = deal.revenue !== undefined ? deal.revenue : deal.invoiceAmount;
+          if (row['Invoice amount, $'] !== undefined) row['Invoice amount, $'] = rev;
+        }
+        if (deal.profit !== undefined) {
+          if (row['Gross Profit, $'] !== undefined) row['Gross Profit, $'] = deal.profit;
+        }
+        if (deal.marginPct !== undefined) {
+          if (row['Margin %'] !== undefined) row['Margin %'] = deal.marginPct;
+        }
+        if (deal.remarks) {
+          if (row['Remarks'] !== undefined) row['Remarks'] = deal.remarks;
+        }
+
+        if (mode === 'pendingCreatio') {
+          row['Creatio Sync Attention'] = deal.creatioDiff || 'Modified in Pipeline Tracker — pending update in Creatio';
+        }
+
+        return row;
+      });
+
+      // 3. Generate Excel workbook with SheetJS
+      const sheetName = mode === 'pendingCreatio' ? 'Pending Creatio' : 'Pipeline Master';
+      const ws = XLSX.utils.json_to_sheet(rows, { header: finalHeaders });
+      
+      // Auto-adjust column widths
+      const colWidths = finalHeaders.map(col => ({ wch: Math.min(45, Math.max(12, col.length + 3)) }));
+      ws['!cols'] = colWidths;
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, filename);
+    }
+    window.exportPipelineExcel = exportPipelineExcel;
 
     function exportConvertedCSV() {
       const convertedDeals = pipelineData.filter(d => d.promotedFromOppId || d.campaign);
