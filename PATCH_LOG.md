@@ -1098,3 +1098,25 @@ All architectural, code, schema, and configuration updates are systematically re
 * **Testing Evidence:**
   - Automated unit test suite executed (`npm test`): **54/54 tests passing** across 11 test suites with 100% success rate.
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261124-060] Analytics Visual Hierarchy Refinement: Expanded Centered Donuts, Symmetrical Top Accounts Card & Campaign Revenue Share Leaderboard
+* **Date / Time:** 2026-11-24 11:15:00 +08:00
+* **Category:** Enterprise UI/UX Refinement / Analytics Dashboard / Visual Hierarchy & Information Architecture
+* **Related Requirements:** BRD-REV-001, TRD-FE-001, PLT-FR-001, PLT-FR-005
+* **Changed Files:**
+  - `src/client/index.html` (Expanded Category Donut chart boxes to `height: 240px; min-height: 240px; flex: 1 1 auto;`, adjusted Chart.js donut cutout to `48%` and font size to `11px` bold; aligned 4-column Tier 4 grid with `align-items: stretch;`; set Top Accounts table to `max-height: 240px; overflow-y: auto;` to eliminate trailing whitespace; restructured Auxiliary section with `align-items: start;` and added Total Pipeline summary row to Team Performance Summary table; replaced squashed single-campaign bar chart with Campaign Revenue Share Leaderboard featuring inline gradient percentage bars and average deal sizes)
+* **Description & Rationale:**
+  1. **Tier 4 Donut Sizing & Centering (Screenshot 1 Resolution):**
+     - Scaled all 3 category distribution donut charts (`% Margin by Product Type`, `% Margin by Product Brand`, `% Margin by Services COEs`) to 240px height with thicker rings (`cutout: 48%`) and bottom legends with centered alignment.
+     - Pinned the Top Forecast Accounts table container to 240px with a smooth scrollbar, perfectly matching the height of the 3 donut cards and removing all awkward empty white space below the rings.
+  2. **Team Performance Summary Table Whitespace (Screenshot 2 Resolution):**
+     - Fixed CSS grid stretching by setting `align-items: start;` so the Team table card does not stretch artificially to match neighboring cards.
+     - Appended a bold, authoritative **`Total Pipeline`** summary row computing overall Committed, At Risk, Upside, Uncommitted, and Grand Total across all teams, giving the table visual closure and zero dead space.
+  3. **Campaign Pipeline Performance Leaderboard (Screenshot 2 Resolution):**
+     - Addressed the extreme revenue skew (where 1 major event campaign represented 95.4% of converted campaign revenue, crushing 7 other campaigns into unreadable 1px slivers in a horizontal bar chart).
+     - Upgraded the section to a clean, executive-ready Campaign Revenue Share Leaderboard displaying: Campaign Badge with full name tooltip, Deal Count, Authoritative Pipeline Revenue ($), an inline visual gradient Revenue Share Progress Bar (`% Share`), and Average Deal Size ($), all fully interactive with instant click-to-drilldown.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **80/80 tests passing** (100% success rate).
+* **Status:** ✅ Completed & Verified.
