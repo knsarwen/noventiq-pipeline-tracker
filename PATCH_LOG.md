@@ -1147,3 +1147,26 @@ All architectural, code, schema, and configuration updates are systematically re
 * **Testing Evidence:**
   - Automated unit test suite executed (`npm test`): **81/81 tests passing** (100% success rate).
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261124-062] Unified Side-by-Side Analytics Grid: Team/AM Breakdown & Weighted Pipeline with Synchronous Scope Switching & Full-Width Campaign Leaderboard
+* **Date / Time:** 2026-11-24 11:55:00 +08:00
+* **Category:** Enterprise UI/UX / Analytical Dashboard Layout / Synchronous Multi-Table Scoping
+* **Related Requirements:** BRD-REV-001, TRD-FE-001, PLT-FR-001, PLT-FR-005
+* **Changed Files:**
+  - `src/client/index.html` (Unified the Scope Switcher Strip above a 50/50 side-by-side grid pairing `Team & AM Performance Breakdown` with `Total by Commitment Levels (Weighted Pipeline)`. Scoped `weightedDeals` dynamically so switching to `Edwin's AMs`, `Eddie's AMs`, `Lily's AMs`, or `Others` instantly scopes both tables simultaneously. Repositioned `Campaign Pipeline Performance & Contribution` directly below centered and full-width)
+* **Description & Rationale:**
+  1. **Unified Scope Switcher Strip:**
+     - Created a clean dedicated Scope Switcher bar (`[ Teams (All) | Eddie's AMs | Lily's AMs | Edwin's AMs | Others ]`) at the top of the auxiliary analytics section.
+  2. **Side-by-Side Synchronous Tables (Screenshot 2 Resolution):**
+     - Aligned **Team & AM Performance Breakdown** (Left) and **Total by Commitment Levels (Weighted Pipeline)** (Right) in a balanced 1fr 1fr grid.
+     - When an AM team is selected (e.g. `Edwin's AMs`):
+       - Left table shows the micro-breakdown of Edwin's AMs (Zulia, Sy Jiunn, Isabel, Ryugi, etc.).
+       - Right table recalculates the exact probability-weighted pipeline (Committed 100%, At Risk 80%, Upside 40%, Uncommitted 10%) specifically for Team Edwin!
+     - When `Teams (All)` is selected, both tables automatically revert to company-wide totals.
+  3. **Centered Full-Width Campaign Leaderboard:**
+     - Moved the `Campaign Pipeline Performance & Contribution` leaderboard below the two tables, giving it full horizontal width with clean column alignment, deal counts, monetary pipeline totals, inline visual revenue share bars, and average deal sizes.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **81/81 tests passing** (100% success rate).
+* **Status:** ✅ Completed & Verified.

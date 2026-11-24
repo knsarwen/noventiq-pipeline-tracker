@@ -1448,26 +1448,39 @@
             <span style="font-size:10.5px; color:#64748b; font-weight:normal;">(Click to expand Team matrix & campaign pipeline analytics)</span>
           </summary>
           <div style="margin-top:14px;">
-            <!-- Team Summary Table & Campaign Breakdown in Clean Split -->
-            <div style="display:grid; grid-template-columns: 1.1fr 1.25fr; gap:16px; align-items:start;">
-              <!-- Left Column: Team & AM Summary + Weighted Realization Table -->
-              <div style="display:flex; flex-direction:column; gap:16px;">
-                <!-- Card 1: Team & AM Breakdown -->
-                <div class="panel-card" style="margin-bottom:0; height:auto;">
-                  <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <!-- Scope Switcher Strip: Unified for Both Tables -->
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div style="width:28px; height:28px; border-radius:6px; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center;">
+                  <i data-lucide="layers" style="width:16px; height:16px;"></i>
+                </div>
+                <div>
+                  <span style="font-size:12px; font-weight:700; color:#0f2744;">Sales Team & AM Performance Scope</span>
+                  <div style="font-size:10px; color:#64748b;">Select a team or view all teams to update both tables simultaneously</div>
+                </div>
+              </div>
+              <div class="team-am-view-tabs" style="display:inline-flex; background:#f1f5f9; padding:3px; border-radius:6px; font-size:10.5px; font-weight:600; gap:3px;">
+                <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:700;">Teams (All)</button>
+                <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Eddie's AMs</button>
+                <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Lily's AMs</button>
+                <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Edwin's AMs</button>
+                <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Others</button>
+              </div>
+            </div>
+
+            <!-- Top Row: Team & AM Summary and Total by Commitment Levels Side by Side -->
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; align-items:stretch; margin-bottom:16px;">
+              <!-- Left: Team & AM Performance Breakdown -->
+              <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
                       <span class="panel-title" style="font-size:12px;"><i data-lucide="users"></i> Team & AM Performance Breakdown</span>
-                      <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Toggle view to see AM-level micro breakdown for each sales team</div>
+                      <div id="lbl-team-am-subtitle" style="font-size:10px; color:var(--text-muted); margin-top:1px;">High-level summary across all sales teams</div>
                     </div>
-                    <div class="team-am-view-tabs" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; font-size:10px; font-weight:600; gap:2px;">
-                      <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:700;">Teams</button>
-                      <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Eddie's AMs</button>
-                      <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Lily's AMs</button>
-                      <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Edwin's AMs</button>
-                      <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Others</button>
-                    </div>
+                    <span id="badge-team-am-scope" style="font-size:10px; font-weight:700; background:#f1f5f9; color:#475569; padding:2px 7px; border-radius:4px;">Teams (All)</span>
                   </div>
-                  <div class="table-container" style="max-height:240px; overflow-y:auto;">
+                  <div class="table-container" style="max-height:280px; overflow-y:auto;">
                     <table class="grid-table" id="team-summary-table">
                       <thead>
                         <tr>
@@ -1482,21 +1495,23 @@
                       <tbody><!-- Dynamic --></tbody>
                     </table>
                   </div>
-                  <div style="font-size:10px; color:#64748b; margin-top:6px; padding:4px 0 2px 0; border-top:1px dashed #e2e8f0; text-align:center;">
-                    👉 Click any row to view full deal drilldown.
-                  </div>
                 </div>
+                <div style="font-size:10px; color:#64748b; margin-top:6px; padding:4px 0 2px 0; border-top:1px dashed #e2e8f0; text-align:center;">
+                  👉 Click any row to view full deal drilldown.
+                </div>
+              </div>
 
-                <!-- Card 2: Total by Commitment Levels (Weighted Pipeline - Screenshot 4) -->
-                <div class="panel-card" style="margin-bottom:0; height:auto;">
+              <!-- Right: Total by Commitment Levels (Weighted Pipeline) -->
+              <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
                   <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
                     <div>
                       <span class="panel-title" style="font-size:12px;"><i data-lucide="scale" style="color:#0284c7;"></i> Total by Commitment Levels (Weighted Pipeline)</span>
                       <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)</div>
                     </div>
-                    <span style="font-size:10px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:4px;">Probability Weighted</span>
+                    <span id="lbl-weighted-scope" style="font-size:10px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:4px;">All Teams</span>
                   </div>
-                  <div class="table-container" style="overflow-y:visible;">
+                  <div class="table-container" style="max-height:280px; overflow-y:auto;">
                     <table class="grid-table" id="weighted-commitment-table">
                       <thead>
                         <tr>
@@ -1511,36 +1526,40 @@
                     </table>
                   </div>
                 </div>
-              </div>
-
-              <!-- Right: Campaign Pipeline Performance (Clean Leaderboard with Visual Contribution Bars) -->
-              <div class="panel-card" style="margin-bottom:0; height:auto;">
-                <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px;">
-                  <div>
-                    <span class="panel-title" style="font-size:12px;"><i data-lucide="sparkles" style="color:#10b981;"></i> Campaign Pipeline Performance & Contribution</span>
-                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Ranked by pipeline revenue with clear visual contribution share bars.</div>
-                  </div>
+                <div style="font-size:10px; color:#64748b; margin-top:6px; padding:4px 0 2px 0; border-top:1px dashed #e2e8f0; text-align:center;">
+                  👉 Click any row to drill down into corresponding deals.
                 </div>
-                <div class="table-container" style="max-height:490px; overflow-y:auto;">
-                  <table class="grid-table" id="pipeline-campaign-summary-table">
-                    <thead>
-                      <tr>
-                        <th>Campaign</th>
-                        <th style="text-align:right;">Deals</th>
-                        <th style="text-align:right;">Pipeline Rev ($)</th>
-                        <th style="width:130px; text-align:left;">Revenue Share</th>
-                        <th style="text-align:right;">Avg Deal ($)</th>
-                      </tr>
-                    </thead>
-                    <tbody id="pipeline-campaign-summary-body">
-                      <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">No campaign deals found.</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-                <!-- Hidden compatibility canvas for tests -->
-                <div style="display:none;"><canvas id="chart-pipeline-campaign-perf"></canvas></div>
               </div>
             </div>
+
+            <!-- Bottom: Campaign Pipeline Performance & Contribution (Centered & Full Width) -->
+            <div class="panel-card" style="margin-bottom:0; height:auto;">
+              <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <span class="panel-title" style="font-size:12px;"><i data-lucide="sparkles" style="color:#10b981;"></i> Campaign Pipeline Performance & Contribution</span>
+                  <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Authoritative volume of pipeline opportunities by marketing campaign ranked by pipeline revenue.</div>
+                </div>
+              </div>
+              <div class="table-container" style="max-height:280px; overflow-y:auto;">
+                <table class="grid-table" id="pipeline-campaign-summary-table">
+                  <thead>
+                    <tr>
+                      <th>Campaign</th>
+                      <th style="text-align:right;">Deals</th>
+                      <th style="text-align:right;">Pipeline Rev ($)</th>
+                      <th style="width:160px; text-align:left;">Revenue Share</th>
+                      <th style="text-align:right;">Avg Deal ($)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pipeline-campaign-summary-body">
+                    <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">No campaign deals found.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <!-- Hidden compatibility canvas for tests -->
+              <div style="display:none;"><canvas id="chart-pipeline-campaign-perf"></canvas></div>
+            </div>
+          </div>
           </div>
         </details>
 
@@ -2880,6 +2899,20 @@
           }
         }
       });
+      const badge = document.getElementById('badge-team-am-scope');
+      if (badge) {
+        badge.innerText = currentTeamAMView === 'teams' ? 'Teams (All)' : `Team ${currentTeamAMView}`;
+      }
+      const sub = document.getElementById('lbl-team-am-subtitle');
+      if (sub) {
+        sub.innerText = currentTeamAMView === 'teams' 
+          ? 'High-level summary across all sales teams' 
+          : `AM-level micro breakdown for Team ${currentTeamAMView}`;
+      }
+      const wScope = document.getElementById('lbl-weighted-scope');
+      if (wScope) {
+        wScope.innerText = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
+      }
     }
     window.updateTeamAMViewTabs = updateTeamAMViewTabs;
 
@@ -4880,15 +4913,28 @@
         }
       }
 
-      // 7b. Weighted Commitment Table (Probability Realization - Screenshot 4)
+      // 7b. Weighted Commitment Table (Probability Realization - Scoped to currentTeamAMView)
       const wTbody = document.getElementById('weighted-commitment-tbody');
+      const lblWeightedScope = document.getElementById('lbl-weighted-scope');
+      if (lblWeightedScope) {
+        lblWeightedScope.innerText = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
+      }
+
       if (wTbody) {
+        let weightedDeals = filteredPipeline;
+        if (currentTeamAMView !== 'teams') {
+          weightedDeals = filteredPipeline.filter(i => {
+            let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
+            return t.toLowerCase() === currentTeamAMView.toLowerCase();
+          });
+        }
+
         let revComm = 0, gpComm = 0;
         let revRisk = 0, gpRisk = 0;
         let revUncomm = 0, gpUncomm = 0;
         let revUp = 0, gpUp = 0;
 
-        filteredPipeline.forEach(i => {
+        weightedDeals.forEach(i => {
           const r = parseFloat(i.revenue) || 0;
           const p = parseFloat(i.profit) || (r * ((parseFloat(i.marginPct) || 0) / 100)) || 0;
           const s = (i.stage || '').toLowerCase();
@@ -4916,12 +4962,13 @@
         const totWP = (gpComm * 1.0) + (gpRisk * 0.8) + (gpUncomm * 0.1) + (gpUp * 0.4);
 
         const fmt = (val) => '$' + Math.round(val).toLocaleString();
+        const scopeTitle = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
 
         wTbody.innerHTML = rows.map(row => {
           const wAmount = row.r * row.weight;
           const wProfit = row.p * row.weight;
           return `
-            <tr style="cursor:pointer;" onclick="showDrilldownModal('Commitment: ${row.name}', filteredPipeline.filter(i => (i.stage||'').toLowerCase().includes('${row.filterStage}')))">
+            <tr style="cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} - ${row.name}', weightedDeals.filter(i => (i.stage||'').toLowerCase().includes('${row.filterStage}')))">
               <td><strong style="color:var(--nv-navy);">${row.name}</strong> <span style="font-size:10px; color:#64748b; background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-left:4px;">${row.factorLabel}</span></td>
               <td style="text-align:right; font-family:monospace; font-weight:600; color:#334155;">${fmt(row.r)}</td>
               <td style="text-align:right; font-family:monospace; font-weight:600; color:#059669;">${fmt(row.p)}</td>
@@ -4930,7 +4977,7 @@
             </tr>
           `;
         }).join('') + `
-          <tr style="background:#f8fafc; border-top:2px solid #cbd5e1; font-weight:800; cursor:pointer;" onclick="showDrilldownModal('Total Pipeline Deals', filteredPipeline)">
+          <tr style="background:#f8fafc; border-top:2px solid #cbd5e1; font-weight:800; cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} (Total Pipeline)', weightedDeals)">
             <td style="color:var(--nv-navy); font-weight:800;">Total Pipeline</td>
             <td style="text-align:right; font-family:monospace; font-weight:800; color:#0f2744;">${fmt(totR)}</td>
             <td style="text-align:right; font-family:monospace; font-weight:800; color:#059669;">${fmt(totP)}</td>
