@@ -1449,30 +1449,67 @@
           </summary>
           <div style="margin-top:14px;">
             <!-- Team Summary Table & Campaign Breakdown in Clean Split -->
-            <div style="display:grid; grid-template-columns: 1fr 1.35fr; gap:16px; align-items:start;">
-              <!-- Left: Team Performance Summary (Tight fit, no empty bottom whitespace) -->
-              <div class="panel-card" style="margin-bottom:0; height:auto;">
-                <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px;">
-                  <span class="panel-title" style="font-size:12px;"><i data-lucide="users"></i> Team Performance Summary</span>
-                  <span style="font-size:10.5px; color:var(--text-muted);">👉 Click row for AM drilldown</span>
+            <div style="display:grid; grid-template-columns: 1.1fr 1.25fr; gap:16px; align-items:start;">
+              <!-- Left Column: Team & AM Summary + Weighted Realization Table -->
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                <!-- Card 1: Team & AM Breakdown -->
+                <div class="panel-card" style="margin-bottom:0; height:auto;">
+                  <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                    <div>
+                      <span class="panel-title" style="font-size:12px;"><i data-lucide="users"></i> Team & AM Performance Breakdown</span>
+                      <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Toggle view to see AM-level micro breakdown for each sales team</div>
+                    </div>
+                    <div class="team-am-view-tabs" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; font-size:10px; font-weight:600; gap:2px;">
+                      <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:700;">Teams</button>
+                      <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Eddie's AMs</button>
+                      <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Lily's AMs</button>
+                      <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Edwin's AMs</button>
+                      <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 7px; cursor:pointer; font-size:10px; font-weight:600;">Others</button>
+                    </div>
+                  </div>
+                  <div class="table-container" style="max-height:240px; overflow-y:auto;">
+                    <table class="grid-table" id="team-summary-table">
+                      <thead>
+                        <tr>
+                          <th id="th-team-summary-name">Team</th>
+                          <th style="text-align:right;">Committed ($)</th>
+                          <th style="text-align:right;">At Risk ($)</th>
+                          <th style="text-align:right;">Upside ($)</th>
+                          <th>Uncommitted ($)</th>
+                          <th style="text-align:right;">Total FCST ($)</th>
+                        </tr>
+                      </thead>
+                      <tbody><!-- Dynamic --></tbody>
+                    </table>
+                  </div>
+                  <div style="font-size:10px; color:#64748b; margin-top:6px; padding:4px 0 2px 0; border-top:1px dashed #e2e8f0; text-align:center;">
+                    👉 Click any row to view full deal drilldown.
+                  </div>
                 </div>
-                <div class="table-container" style="overflow-y:visible;">
-                  <table class="grid-table" id="team-summary-table">
-                    <thead>
-                      <tr>
-                        <th>Team</th>
-                        <th>Committed ($)</th>
-                        <th>At Risk ($)</th>
-                        <th>Upside ($)</th>
-                        <th>Uncommitted ($)</th>
-                        <th>Total FCST ($)</th>
-                      </tr>
-                    </thead>
-                    <tbody><!-- Dynamic --></tbody>
-                  </table>
-                </div>
-                <div style="font-size:10px; color:#64748b; margin-top:8px; padding-top:6px; border-top:1px dashed #e2e8f0; text-align:center;">
-                  Clicking any team row shows its detailed opportunity list.
+
+                <!-- Card 2: Total by Commitment Levels (Weighted Pipeline - Screenshot 4) -->
+                <div class="panel-card" style="margin-bottom:0; height:auto;">
+                  <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                      <span class="panel-title" style="font-size:12px;"><i data-lucide="scale" style="color:#0284c7;"></i> Total by Commitment Levels (Weighted Pipeline)</span>
+                      <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)</div>
+                    </div>
+                    <span style="font-size:10px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:4px;">Probability Weighted</span>
+                  </div>
+                  <div class="table-container" style="overflow-y:visible;">
+                    <table class="grid-table" id="weighted-commitment-table">
+                      <thead>
+                        <tr>
+                          <th>Commitment Level</th>
+                          <th style="text-align:right;">Revenue, $</th>
+                          <th style="text-align:right;">Profit, $</th>
+                          <th style="text-align:right;">Weighted Amount, $</th>
+                          <th style="text-align:right;">Weighted Profit, $</th>
+                        </tr>
+                      </thead>
+                      <tbody id="weighted-commitment-tbody"><!-- Dynamic --></tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
 
@@ -1484,7 +1521,7 @@
                     <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Ranked by pipeline revenue with clear visual contribution share bars.</div>
                   </div>
                 </div>
-                <div class="table-container" style="max-height:280px; overflow-y:auto;">
+                <div class="table-container" style="max-height:490px; overflow-y:auto;">
                   <table class="grid-table" id="pipeline-campaign-summary-table">
                     <thead>
                       <tr>
@@ -2818,6 +2855,33 @@
     let drilldownSearchQuery = '';
     let currentDrilldownMeta = { type: 'all', title: 'Opportunities', count: 0, revenue: 0 };
     let userCustomFilters = {};
+    let currentTeamAMView = 'teams'; // 'teams' | 'Eddie' | 'Lily' | 'Edwin' | 'Others'
+
+    function setTeamAMView(viewMode) {
+      currentTeamAMView = viewMode;
+      updateTeamAMViewTabs();
+      renderPipelineCharts();
+    }
+    window.setTeamAMView = setTeamAMView;
+
+    function updateTeamAMViewTabs() {
+      const tabs = ['teams', 'Eddie', 'Lily', 'Edwin', 'Others'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-view-' + t.toLowerCase());
+        if (btn) {
+          if (currentTeamAMView.toLowerCase() === t.toLowerCase()) {
+            btn.style.background = '#0f2744';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+          } else {
+            btn.style.background = 'transparent';
+            btn.style.color = '#64748b';
+            btn.style.fontWeight = '600';
+          }
+        }
+      });
+    }
+    window.updateTeamAMViewTabs = updateTeamAMViewTabs;
 
     // Authoritative 13 Opportunity Statuses
     const OPPORTUNITY_STATUS_LIST = [
@@ -3098,7 +3162,17 @@
 
 
     /* TOP HIGH-LEVEL FILTER BAR LOGIC */
-    function renderFilterDropdownMenu(menuId, items, emptyOptionText = null) {
+    function filterDropdownSearch(menuId, query) {
+      const q = (query || '').toLowerCase().trim();
+      const options = document.querySelectorAll(`#${menuId} .filter-options-container .filter-option`);
+      options.forEach(opt => {
+        const text = opt.innerText.toLowerCase();
+        opt.style.display = (!q || text.includes(q)) ? '' : 'none';
+      });
+    }
+    window.filterDropdownSearch = filterDropdownSearch;
+
+    function renderFilterDropdownMenu(menuId, items, emptyOptionText = null, searchPlaceholder = null) {
       const container = document.getElementById(menuId);
       if (!container) return;
 
@@ -3139,6 +3213,18 @@
         }
       }
 
+      // Show search bar if items.length >= 5 or for campaign / AM / SS / segment
+      const showSearch = items.length >= 5 || menuId === 'menu-campaign' || menuId === 'menu-am' || menuId === 'menu-ss';
+      const ph = searchPlaceholder || (menuId === 'menu-campaign' ? 'Search campaigns...' : (menuId === 'menu-am' ? 'Search AMs...' : 'Search...'));
+      const searchBoxHtml = showSearch ? `
+        <div class="filter-search-box" style="padding:4px 8px 6px 8px; border-bottom:1px solid #f1f5f9; background:#f8fafc;">
+          <div style="display:flex; align-items:center; gap:6px; background:#ffffff; border:1px solid #cbd5e1; border-radius:4px; padding:3px 7px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" class="filter-search-input" placeholder="${ph}" oninput="filterDropdownSearch('${menuId}', this.value)" onclick="event.stopPropagation();" style="border:none; outline:none; font-size:11px; width:100%; background:transparent; color:#0f172a;">
+          </div>
+        </div>
+      ` : '';
+
       container.innerHTML = `
         <div class="filter-menu-header">
           <label class="filter-option" style="font-weight:700; margin:0; padding:0; cursor:pointer; user-select:none;">
@@ -3151,6 +3237,7 @@
             <button type="button" class="filter-action-btn" onclick="setDropdownAll('${menuId}', false)" style="color:#64748b;">Deselect All</button>
           </div>
         </div>
+        ${searchBoxHtml}
         <div class="filter-options-container" style="display:flex; flex-direction:column; gap:2px;">
           ${optionsHtml}
         </div>
@@ -3181,6 +3268,31 @@
       }
     }
 
+    function updateAMFilterDropdownForTeams() {
+      const activeData = activeTracker === 'pipeline' ? pipelineData : opportunityData;
+      const selectedTeams = getCheckedValues('menu-team');
+      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllTeams = totalTeam === 0 || selectedTeams.length === totalTeam;
+      const allowedTeams = isAllTeams ? ['Eddie', 'Lily', 'Edwin', 'Others'] : selectedTeams;
+
+      const amSet = new Set();
+      let hasEmptyAM = false;
+      activeData.forEach(i => {
+        let tVal = (i.team || getTeamForAM(i.am) || '').trim();
+        if (!tVal || tVal === '0') tVal = 'Others';
+        if (allowedTeams.includes(tVal)) {
+          if (i.am && i.am.trim()) amSet.add(i.am.trim());
+          else hasEmptyAM = true;
+        }
+      });
+      const ams = Array.from(amSet).sort();
+      userCustomFilters['menu-am'] = false;
+      renderFilterDropdownMenu('menu-am', ams.map(a => ({ value: a, label: a })), hasEmptyAM ? 'To Be Assigned / (No AM)' : null, 'Search AMs...');
+      const lblAm = document.getElementById('lbl-am');
+      if (lblAm) lblAm.innerText = 'All AMs';
+    }
+    window.updateAMFilterDropdownForTeams = updateAMFilterDropdownForTeams;
+
     function toggleDropdownSelectAll(menuId, isChecked) {
       userCustomFilters[menuId] = true;
       const items = document.querySelectorAll(`#${menuId} input[type="checkbox"]:not(.filter-select-all)`);
@@ -3188,6 +3300,11 @@
         if (!cb.disabled) cb.checked = isChecked;
       });
       updateDropdownSelectAllState(menuId);
+      if (menuId === 'menu-team') {
+        updateAMFilterDropdownForTeams();
+        currentTeamAMView = 'teams';
+        updateTeamAMViewTabs();
+      }
       applyGlobalFilters();
     }
 
@@ -3204,21 +3321,33 @@
     function onFilterItemChange(menuId) {
       userCustomFilters[menuId] = true;
       updateDropdownSelectAllState(menuId);
+      if (menuId === 'menu-team') {
+        updateAMFilterDropdownForTeams();
+        const teams = getCheckedValues('menu-team');
+        if (teams.length === 1 && ['Eddie', 'Lily', 'Edwin', 'Others'].includes(teams[0])) {
+          currentTeamAMView = teams[0];
+        } else {
+          currentTeamAMView = 'teams';
+        }
+        updateTeamAMViewTabs();
+      }
       applyGlobalFilters();
     }
 
     function populateDynamicFilterDropdowns() {
       const activeData = activeTracker === 'pipeline' ? pipelineData : opportunityData;
 
-      // 1. AM Filter
-      const amSet = new Set();
-      let hasEmptyAM = false;
+      // 4. Team Leader Filter (render first so AM can cascade cleanly)
+      const teamSet = new Set(['Eddie', 'Lily', 'Edwin', 'Others']);
       activeData.forEach(i => {
-        if (i.am && i.am.trim()) amSet.add(i.am.trim());
-        else hasEmptyAM = true;
+        let tVal = (i.team || getTeamForAM(i.am) || '').trim();
+        if (!tVal || tVal === '0') tVal = 'Others';
+        teamSet.add(tVal);
       });
-      const ams = Array.from(amSet).sort();
-      renderFilterDropdownMenu('menu-am', ams.map(a => ({ value: a, label: a })), hasEmptyAM ? 'To Be Assigned / (No AM)' : null);
+      renderFilterDropdownMenu('menu-team', Array.from(teamSet).map(tm => ({ value: tm, label: tm })));
+
+      // 1. AM Filter (cascaded from selected teams)
+      updateAMFilterDropdownForTeams();
 
       // 2. SS Filter
       const ssSet = new Set();
@@ -3246,15 +3375,6 @@
         quartersList.map(q => ({ value: q, label: q.length === 2 && q.startsWith('Q') ? `Quarter ${q[1]} (${q})` : q })),
         hasEmptyQ ? '(No Quarter)' : null
       );
-
-      // 4. Team Leader Filter
-      const teamSet = new Set(['Eddie', 'Lily', 'Edwin', 'Others']);
-      activeData.forEach(i => {
-        let tVal = (i.team || getTeamForAM(i.am) || '').trim();
-        if (!tVal || tVal === '0') tVal = 'Others';
-        teamSet.add(tVal);
-      });
-      renderFilterDropdownMenu('menu-team', Array.from(teamSet).map(tm => ({ value: tm, label: tm })));
 
       // 5. Commit Level Filter
       const commitItems = [
@@ -3344,6 +3464,9 @@
       document.getElementById('filter-search').value = '';
       resetColumnFilters('pipeline');
       resetColumnFilters('opportunity');
+      currentTeamAMView = 'teams';
+      updateTeamAMViewTabs();
+      updateAMFilterDropdownForTeams();
       ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status'].forEach(updateDropdownSelectAllState);
       applyGlobalFilters();
     }
@@ -4609,77 +4732,212 @@
         });
       }
 
-      // 7. Auxiliary: Team Summary Table
-      const matrix = {
-        Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
-        Lily: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
-        Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
-        Others: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 }
-      };
-      filteredPipeline.forEach(i => {
-        let t = i.team;
-        if (!t || t === '0' || t === 0 || !String(t).trim()) {
-          t = 'Others';
-        } else if (!matrix[t]) {
-          const lower = String(t).toLowerCase();
-          if (lower.includes('eddie')) t = 'Eddie';
-          else if (lower.includes('lily')) t = 'Lily';
-          else if (lower.includes('edwin')) t = 'Edwin';
-          else t = 'Others';
-        }
-        const val = i.revenue || 0;
-        const s = (i.stage || '').toLowerCase();
-        if (s.includes('risk')) matrix[t].AtRisk += val;
-        else if (s === 'committed') matrix[t].Committed += val;
-        else if (s.includes('upside')) matrix[t].Upside += val;
-        else if (s.includes('uncommitted') || s.includes('uncommit') || s === 'open') matrix[t].Uncommitted += val;
-        matrix[t].Total += val;
-      });
-
+      // 7. Auxiliary: Team & AM Summary Breakdown (Screenshot 3 & Request 3)
+      const thName = document.getElementById('th-team-summary-name');
       const tbody = document.querySelector('#team-summary-table tbody');
+
       if (tbody) {
         tbody.innerHTML = '';
-        let totCommitted = 0, totAtRisk = 0, totUpside = 0, totUncommitted = 0, totTotal = 0;
-        ['Eddie', 'Lily', 'Edwin', 'Others'].forEach(team => {
-          const m = matrix[team];
-          totCommitted += m.Committed;
-          totAtRisk += m.AtRisk;
-          totUpside += m.Upside;
-          totUncommitted += m.Uncommitted;
-          totTotal += m.Total;
+        if (currentTeamAMView === 'teams') {
+          if (thName) thName.innerText = 'Team';
+          const matrix = {
+            Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
+            Lily: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
+            Edwin: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
+            Others: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 }
+          };
+          filteredPipeline.forEach(i => {
+            let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
+            if (!matrix[t]) {
+              const lower = String(t).toLowerCase();
+              if (lower.includes('eddie')) t = 'Eddie';
+              else if (lower.includes('lily')) t = 'Lily';
+              else if (lower.includes('edwin')) t = 'Edwin';
+              else t = 'Others';
+            }
+            const val = parseFloat(i.revenue) || 0;
+            const s = (i.stage || '').toLowerCase();
+            if (s.includes('risk')) matrix[t].AtRisk += val;
+            else if (s === 'committed') matrix[t].Committed += val;
+            else if (s.includes('upside')) matrix[t].Upside += val;
+            else matrix[t].Uncommitted += val;
+            matrix[t].Total += val;
+          });
 
-          const tr = document.createElement('tr');
-          tr.style.cursor = 'pointer';
-          tr.onclick = () => showDrilldownModal('Team: ' + team, filteredPipeline.filter(i => {
-            const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : 'Others';
-            return dealTeam === team;
-          }));
-          tr.innerHTML = `
-            <td><strong style="color:var(--nv-navy);">${team}</strong></td>
-            <td style="color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
-            <td style="color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
-            <td style="color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
-            <td style="color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
-            <td style="font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
+          let totCommitted = 0, totAtRisk = 0, totUpside = 0, totUncommitted = 0, totTotal = 0;
+          ['Eddie', 'Lily', 'Edwin', 'Others'].forEach(team => {
+            const m = matrix[team];
+            totCommitted += m.Committed;
+            totAtRisk += m.AtRisk;
+            totUpside += m.Upside;
+            totUncommitted += m.Uncommitted;
+            totTotal += m.Total;
+
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+            tr.onclick = () => showDrilldownModal('Team: ' + team, filteredPipeline.filter(i => {
+              const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
+              return dealTeam === team;
+            }));
+            tr.innerHTML = `
+              <td>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                  <strong style="color:var(--nv-navy);">${team}</strong>
+                  <button type="button" onclick="event.stopPropagation(); setTeamAMView('${team}');" title="View ${team}'s AM breakdown" style="background:#e0f2fe; color:#0369a1; border:none; border-radius:3px; padding:1px 5px; font-size:9.5px; font-weight:700; cursor:pointer;">AMs &rsaquo;</button>
+                </div>
+              </td>
+              <td style="text-align:right; color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
+              <td style="text-align:right; color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
+              <td style="text-align:right; color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
+              <td style="text-align:right; color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
+              <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+
+          // Total Pipeline Summary Row
+          const trTotal = document.createElement('tr');
+          trTotal.style.background = '#f8fafc';
+          trTotal.style.borderTop = '2px solid #cbd5e1';
+          trTotal.style.cursor = 'pointer';
+          trTotal.onclick = () => showDrilldownModal('All Teams (Total Pipeline)', filteredPipeline);
+          trTotal.innerHTML = `
+            <td><strong style="color:var(--nv-navy); font-weight:800;">Total Pipeline</strong></td>
+            <td style="text-align:right; color:var(--nv-blue-dark); font-weight:700;">${formatMoney(totCommitted)}</td>
+            <td style="text-align:right; color:var(--nv-orange); font-weight:700;">${formatMoney(totAtRisk)}</td>
+            <td style="text-align:right; color:var(--nv-olive); font-weight:700;">${formatMoney(totUpside)}</td>
+            <td style="text-align:right; color:#64748b; font-weight:700;">${formatMoney(totUncommitted)}</td>
+            <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(totTotal)}</td>
           `;
-          tbody.appendChild(tr);
+          tbody.appendChild(trTotal);
+        } else {
+          // Account Manager micro breakdown for chosen team (Eddie, Lily, Edwin, Others)
+          const chosenTeam = currentTeamAMView;
+          if (thName) thName.innerText = `Account Manager (${chosenTeam})`;
+
+          const amMatrix = {};
+          filteredPipeline.forEach(i => {
+            let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
+            if (t.toLowerCase() === chosenTeam.toLowerCase()) {
+              const amName = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
+              if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, count: 0 };
+              const val = parseFloat(i.revenue) || 0;
+              const s = (i.stage || '').toLowerCase();
+              if (s.includes('risk')) amMatrix[amName].AtRisk += val;
+              else if (s === 'committed') amMatrix[amName].Committed += val;
+              else if (s.includes('upside')) amMatrix[amName].Upside += val;
+              else amMatrix[amName].Uncommitted += val;
+              amMatrix[amName].Total += val;
+              amMatrix[amName].count++;
+            }
+          });
+
+          const sortedAMs = Object.entries(amMatrix).sort((a,b) => b[1].Total - a[1].Total);
+          if (sortedAMs.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">No deals found for Team ${escapeHtml(chosenTeam)} in current filter scope.</td></tr>`;
+          } else {
+            let teamComm = 0, teamRisk = 0, teamUp = 0, teamUncomm = 0, teamTot = 0;
+            sortedAMs.forEach(([amName, m]) => {
+              teamComm += m.Committed;
+              teamRisk += m.AtRisk;
+              teamUp += m.Upside;
+              teamUncomm += m.Uncommitted;
+              teamTot += m.Total;
+
+              const tr = document.createElement('tr');
+              tr.style.cursor = 'pointer';
+              tr.onclick = () => showDrilldownModal(`Team ${chosenTeam} - AM: ${amName}`, filteredPipeline.filter(i => (i.am || 'Unassigned') === amName));
+              tr.innerHTML = `
+                <td><strong style="color:var(--nv-navy);">${escapeHtml(amName)}</strong></td>
+                <td style="text-align:right; color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
+                <td style="text-align:right; color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
+                <td style="text-align:right; color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
+                <td style="text-align:right; color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
+                <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
+              `;
+              tbody.appendChild(tr);
+            });
+
+            // Team Subtotal Row
+            const trTeamTot = document.createElement('tr');
+            trTeamTot.style.background = '#f8fafc';
+            trTeamTot.style.borderTop = '2px solid #cbd5e1';
+            trTeamTot.style.cursor = 'pointer';
+            trTeamTot.onclick = () => showDrilldownModal(`Team ${chosenTeam} (All Deals)`, filteredPipeline.filter(i => {
+              const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
+              return dealTeam === chosenTeam;
+            }));
+            trTeamTot.innerHTML = `
+              <td><strong style="color:var(--nv-navy); font-weight:800;">Team ${chosenTeam} Total</strong></td>
+              <td style="text-align:right; color:var(--nv-blue-dark); font-weight:700;">${formatMoney(teamComm)}</td>
+              <td style="text-align:right; color:var(--nv-orange); font-weight:700;">${formatMoney(teamRisk)}</td>
+              <td style="text-align:right; color:var(--nv-olive); font-weight:700;">${formatMoney(teamUp)}</td>
+              <td style="text-align:right; color:#64748b; font-weight:700;">${formatMoney(teamUncomm)}</td>
+              <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(teamTot)}</td>
+            `;
+            tbody.appendChild(trTeamTot);
+          }
+        }
+      }
+
+      // 7b. Weighted Commitment Table (Probability Realization - Screenshot 4)
+      const wTbody = document.getElementById('weighted-commitment-tbody');
+      if (wTbody) {
+        let revComm = 0, gpComm = 0;
+        let revRisk = 0, gpRisk = 0;
+        let revUncomm = 0, gpUncomm = 0;
+        let revUp = 0, gpUp = 0;
+
+        filteredPipeline.forEach(i => {
+          const r = parseFloat(i.revenue) || 0;
+          const p = parseFloat(i.profit) || (r * ((parseFloat(i.marginPct) || 0) / 100)) || 0;
+          const s = (i.stage || '').toLowerCase();
+          if (s.includes('risk')) {
+            revRisk += r; gpRisk += p;
+          } else if (s === 'committed') {
+            revComm += r; gpComm += p;
+          } else if (s.includes('upside')) {
+            revUp += r; gpUp += p;
+          } else {
+            revUncomm += r; gpUncomm += p;
+          }
         });
 
-        // Add Total Summary Row to eliminate empty whitespace and provide complete closure
-        const trTotal = document.createElement('tr');
-        trTotal.style.background = '#f8fafc';
-        trTotal.style.borderTop = '2px solid #cbd5e1';
-        trTotal.style.cursor = 'pointer';
-        trTotal.onclick = () => showDrilldownModal('All Teams (Total Pipeline)', filteredPipeline);
-        trTotal.innerHTML = `
-          <td><strong style="color:var(--nv-navy); font-weight:800;">Total Pipeline</strong></td>
-          <td style="color:var(--nv-blue-dark); font-weight:700;">${formatMoney(totCommitted)}</td>
-          <td style="color:var(--nv-orange); font-weight:700;">${formatMoney(totAtRisk)}</td>
-          <td style="color:var(--nv-olive); font-weight:700;">${formatMoney(totUpside)}</td>
-          <td style="color:#64748b; font-weight:700;">${formatMoney(totUncommitted)}</td>
-          <td style="font-weight:800; color:var(--nv-navy);">${formatMoney(totTotal)}</td>
+        const rows = [
+          { name: 'Committed', weight: 1.0, factorLabel: '100%', r: revComm, p: gpComm, filterStage: 'committed' },
+          { name: 'Committed At Risk', weight: 0.8, factorLabel: '80%', r: revRisk, p: gpRisk, filterStage: 'risk' },
+          { name: 'Uncommitted', weight: 0.1, factorLabel: '10%', r: revUncomm, p: gpUncomm, filterStage: 'uncommitted' },
+          { name: 'Upside', weight: 0.4, factorLabel: '40%', r: revUp, p: gpUp, filterStage: 'upside' }
+        ];
+
+        const totR = revComm + revRisk + revUncomm + revUp;
+        const totP = gpComm + gpRisk + gpUncomm + gpUp;
+        const totWR = (revComm * 1.0) + (revRisk * 0.8) + (revUncomm * 0.1) + (revUp * 0.4);
+        const totWP = (gpComm * 1.0) + (gpRisk * 0.8) + (gpUncomm * 0.1) + (gpUp * 0.4);
+
+        const fmt = (val) => '$' + Math.round(val).toLocaleString();
+
+        wTbody.innerHTML = rows.map(row => {
+          const wAmount = row.r * row.weight;
+          const wProfit = row.p * row.weight;
+          return `
+            <tr style="cursor:pointer;" onclick="showDrilldownModal('Commitment: ${row.name}', filteredPipeline.filter(i => (i.stage||'').toLowerCase().includes('${row.filterStage}')))">
+              <td><strong style="color:var(--nv-navy);">${row.name}</strong> <span style="font-size:10px; color:#64748b; background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-left:4px;">${row.factorLabel}</span></td>
+              <td style="text-align:right; font-family:monospace; font-weight:600; color:#334155;">${fmt(row.r)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:600; color:#059669;">${fmt(row.p)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:700; color:var(--nv-blue-dark);">${fmt(wAmount)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:700; color:#0f766e;">${fmt(wProfit)}</td>
+            </tr>
+          `;
+        }).join('') + `
+          <tr style="background:#f8fafc; border-top:2px solid #cbd5e1; font-weight:800; cursor:pointer;" onclick="showDrilldownModal('Total Pipeline Deals', filteredPipeline)">
+            <td style="color:var(--nv-navy); font-weight:800;">Total Pipeline</td>
+            <td style="text-align:right; font-family:monospace; font-weight:800; color:#0f2744;">${fmt(totR)}</td>
+            <td style="text-align:right; font-family:monospace; font-weight:800; color:#059669;">${fmt(totP)}</td>
+            <td style="text-align:right; font-family:monospace; font-weight:800; color:var(--nv-blue-dark);">${fmt(totWR)}</td>
+            <td style="text-align:right; font-family:monospace; font-weight:800; color:#0f766e;">${fmt(totWP)}</td>
+          </tr>
         `;
-        tbody.appendChild(trTotal);
       }
 
       // 8. Auxiliary: Campaign Performance Leaderboard (Clean visual contribution share bars)

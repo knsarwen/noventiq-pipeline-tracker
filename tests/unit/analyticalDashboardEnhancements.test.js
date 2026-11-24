@@ -119,4 +119,29 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('function setComboGranularity'), 'setComboGranularity function defined');
     assert.ok(html.includes('function drilldownAccount'), 'drilldownAccount function defined');
   });
+
+  await t.test('Tier 6: Cascading AM Dropdown, Searchable Filter Menus, AM Micro-Breakdown & Weighted Pipeline Table', () => {
+    // 1. Cascading AM Dropdown & Filter Menu Search
+    assert.ok(html.includes('function updateAMFilterDropdownForTeams'), 'updateAMFilterDropdownForTeams exists');
+    assert.ok(html.includes('function filterDropdownSearch'), 'filterDropdownSearch exists');
+    assert.ok(html.includes('filter-search-input'), 'filter-search-input class exists');
+
+    // 2. Team & AM Breakdown with segmented tabs
+    assert.ok(html.includes('id="tab-view-teams"'), 'tab-view-teams exists');
+    assert.ok(html.includes('id="tab-view-eddie"'), 'tab-view-eddie exists');
+    assert.ok(html.includes('id="tab-view-lily"'), 'tab-view-lily exists');
+    assert.ok(html.includes('id="tab-view-edwin"'), 'tab-view-edwin exists');
+    assert.ok(html.includes('function setTeamAMView'), 'setTeamAMView exists');
+    assert.ok(html.includes('id="th-team-summary-name"'), 'Dynamic summary table header exists');
+
+    // 3. Weighted Realization Table (Screenshot 4)
+    assert.ok(html.includes('id="weighted-commitment-table"'), 'weighted-commitment-table exists');
+    assert.ok(html.includes('id="weighted-commitment-tbody"'), 'weighted-commitment-tbody exists');
+    assert.ok(html.includes('Weighted Amount, $'), 'Weighted Amount header exists');
+    assert.ok(html.includes('Weighted Profit, $'), 'Weighted Profit header exists');
+    assert.ok(html.includes('weight: 1.0'), 'Committed 100% weight exists');
+    assert.ok(html.includes('weight: 0.8'), 'At Risk 80% weight exists');
+    assert.ok(html.includes('weight: 0.4'), 'Upside 40% weight exists');
+    assert.ok(html.includes('weight: 0.1'), 'Uncommitted 10% weight exists');
+  });
 });

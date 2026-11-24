@@ -1120,3 +1120,30 @@ All architectural, code, schema, and configuration updates are systematically re
 * **Testing Evidence:**
   - Automated unit test suite executed (`npm test`): **80/80 tests passing** (100% success rate).
 * **Status:** ✅ Completed & Verified.
+
+---
+
+### [PATCH-20261124-061] Cascading AM Filter by Sales Team, Searchable Dropdown Menus, AM Micro-Breakdown & Weighted Pipeline Realization Table
+* **Date / Time:** 2026-11-24 11:38:00 +08:00
+* **Category:** Enterprise Commercial Architecture / Dynamic Filtering / Sales Hierarchy Cascading / Probability-Weighted Pipeline Analytics
+* **Related Requirements:** BRD-REV-001, TRD-FE-001, PLT-FR-001, PLT-FR-005
+* **Changed Files:**
+  - `src/client/index.html` (Implemented `updateAMFilterDropdownForTeams` to cascade Account Manager options dynamically based on selected Sales Team; added inline sticky search input `filterDropdownSearch` across filter dropdowns; added segmented tabs `setTeamAMView` on Team Performance card allowing drilldown into AM micro breakdown for Eddie, Lily, Edwin, and Others; implemented Screenshot 4 Weighted Realization Table with exact probability factors: Committed 1.0, Committed At Risk 0.8, Upside 0.4, Uncommitted 0.1, displaying Revenue, Profit, Weighted Revenue, and Weighted Profit with full deal drilldowns)
+  - `tests/unit/analyticalDashboardEnhancements.test.js` (Added Tier 6 unit verification suite asserting cascading AM filter, search input, segmented view tabs, and weighted commitment calculation)
+* **Description & Rationale:**
+  1. **Cascading AM Dropdown by Sales Team (Screenshot 1):**
+     - When a sales team (e.g. `Lily`, `Eddie`, `Edwin`) is selected in the top filter bar, `updateAMFilterDropdownForTeams()` cascades the Account Manager dropdown immediately so only AMs belonging to the selected team(s) are listed.
+  2. **Search / Type Bar for Campaign & Long Filter Lists (Screenshot 2):**
+     - Added an inline sticky search bar inside `renderFilterDropdownMenu` with live-filtering `filterDropdownSearch()`. Users can type keywords (e.g., "Azure", "Immersion", "VMware") to filter campaigns, AMs, or Solution Sales owners with zero latency.
+  3. **AM Micro-Breakdown View Switching (Screenshot 3):**
+     - Added segmented tab control (`[ Teams | Eddie's AMs | Lily's AMs | Edwin's AMs | Others ]`) to the Team Performance Summary card. Clicking a team tab or the inline `AMs >` button shows all Account Managers for that team with their individual Committed, At Risk, Upside, Uncommitted, and Total FCST figures, with clickable deal drilldowns and team subtotal.
+  4. **Total by Commitment Levels Weighted Table (Screenshot 4):**
+     - Integrated the exact probability-weighted pipeline table requested by leadership:
+       - `Committed` -> Weight 1.0 (100%)
+       - `Committed At Risk` -> Weight 0.8 (80%)
+       - `Uncommitted` -> Weight 0.1 (10%)
+       - `Upside` -> Weight 0.4 (40%)
+       - Computes `Revenue, $`, `Profit, $`, `Weighted Amount, $`, and `Weighted Profit, $` alongside bold `Total Pipeline` realization figures with full drilldown support.
+* **Testing Evidence:**
+  - Automated unit test suite executed (`npm test`): **81/81 tests passing** (100% success rate).
+* **Status:** ✅ Completed & Verified.
