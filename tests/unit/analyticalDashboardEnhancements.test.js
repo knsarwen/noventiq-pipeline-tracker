@@ -111,8 +111,12 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('id="top-accounts-tbody"'), 'Top Accounts tbody exists');
   });
 
-  await t.test('Tier 5: Monthly Forecast vs Quota Combo Chart exists', () => {
+  await t.test('Tier 5: Forecast vs Quota Combo Chart with Monthly & Quarterly Toggle exists', () => {
     assert.ok(html.includes('id="chart-monthly-quota-combo"'), 'Monthly combo chart canvas exists');
-    assert.ok(html.includes('Forecast vs Quota Margin on Monthly Basis'), 'Chart title exists');
+    assert.ok(html.includes('Forecast vs Quota Margin Performance'), 'Chart title exists');
+    assert.ok(html.includes('id="btn-combo-monthly"'), 'Monthly button toggle exists');
+    assert.ok(html.includes('id="btn-combo-quarterly"'), 'Quarterly button toggle exists');
+    assert.ok(html.includes('function setComboGranularity'), 'setComboGranularity function defined');
+    assert.ok(html.includes('function drilldownAccount'), 'drilldownAccount function defined');
   });
 });

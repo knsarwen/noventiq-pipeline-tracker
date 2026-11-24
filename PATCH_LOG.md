@@ -5,6 +5,31 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261124-059] Analytical Dashboard Executive UX Polish, Deep Drilldowns & Forecast Granularity
+* **Date / Time:** 2026-11-24 10:55:00 +08:00
+* **Category:** Core Feature / BI & Analytics Polish / Executive Storyboard / Interactive Drilldowns
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, PLT-FR-001
+* **Changed Files:**
+  - `src/client/index.html`:
+    - **Screenshot 1 (Velocity Chart & Storyteller):**
+      - Added interactive bar drilldown (`onClick`) to `#chart-activity-velocity` so clicking any bar segment opens the modal listing matching deals for that specific timeframe and commitment stage.
+      - Transformed the narrative prose box into an **Executive Storyboard**: high-contrast Scope badge, Macro totals row, 4 distinct commitment health cards (🟢 Committed, 🟡 Upside, 🔴 At Risk alert, ⚪ Uncommitted), and a dedicated peak velocity & risk takeaway strip tailored for GMs and Presidents.
+    - **Screenshot 2 (Tier 4 Category Breakdown & Top Accounts):**
+      - Added interactive slice drilldowns (`onClick`) to all 3 Donut Charts (`% Margin by Product Type`, `% Margin by Product Brand`, `% Margin by Services COEs`), opening detailed deal listings.
+      - Fixed excess whitespace below donuts by optimizing container heights (`175px`), centering canvases, and reducing legend padding.
+      - Fixed broken HTML syntax symbols in the Top Forecast Accounts table via dedicated `drilldownAccount` function with clean URL-safe encoding.
+    - **Screenshot 3 (Tier 5 Forecast vs Quota Combo Chart):**
+      - Added interactive segmented view switcher: **`[ Monthly (12M) ]`** vs **`[ Quarterly (4Q) ]`**.
+      - Dynamically renders actual monthly forecast bars vs monthly quota curve line, or quarterly forecast bars vs quarterly targets curve (`systemTargets.qTargets` scaled by team), with interactive click drilldown.
+    - **Screenshot 4 (Collapsible Auxiliary Analytics):**
+      - Removed the word `'Converted'` across campaign analytics titles, tables, tooltips, and badges.
+      - Removed duplicate redundant quarterly business performance chart in favor of Tier 5's unified quarterly view.
+      - Streamlined Team Performance Summary and Campaign Performance into a balanced 2-column layout. Converted Campaign Performance into a clean **Horizontal Bar Chart** (`indexAxis: 'y'`) for non-colliding, readable campaign names.
+  - `tests/unit/analyticalDashboardEnhancements.test.js`: Updated and added verification assertions for `setComboGranularity`, `drilldownAccount`, and executive layout components.
+* **Verification:** 80/80 unit tests passing (100%).
+
+---
+
 ### [PATCH-20261123-058] Dynamic Multi-Year & Team Quota Target Management System
 * **Date / Time:** 2026-11-23 22:50:00 +08:00
 * **Category:** Core Feature / Executive Forecasting / Target Lifecycle & Governance

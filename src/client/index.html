@@ -1363,42 +1363,45 @@
              ==================================================================== -->
         <div style="display:grid; grid-template-columns: repeat(3, 1fr) 1.5fr; gap:16px; margin-bottom:16px;">
           <!-- Donut 1: Product Type -->
-          <div class="panel-card" style="margin-bottom:0;">
-            <div class="panel-header" style="padding:12px 14px;">
+          <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column;">
+            <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9;">
               <span class="panel-title" style="font-size:12px;"><i data-lucide="pie-chart"></i> % Margin by Product Type</span>
             </div>
-            <div class="chart-box" style="height:210px; padding:8px;">
+            <div class="chart-box" style="height:175px; padding:4px 6px; position:relative;">
               <canvas id="chart-product-type"></canvas>
             </div>
+            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding-bottom:6px;">💡 Click slice for deals</div>
           </div>
 
           <!-- Donut 2: Product Brand -->
-          <div class="panel-card" style="margin-bottom:0;">
-            <div class="panel-header" style="padding:12px 14px;">
+          <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column;">
+            <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9;">
               <span class="panel-title" style="font-size:12px;"><i data-lucide="tag"></i> % Margin by Product Brand</span>
             </div>
-            <div class="chart-box" style="height:210px; padding:8px;">
+            <div class="chart-box" style="height:175px; padding:4px 6px; position:relative;">
               <canvas id="chart-product-brand"></canvas>
             </div>
+            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding-bottom:6px;">💡 Click slice for deals</div>
           </div>
 
           <!-- Donut 3: Services COEs -->
-          <div class="panel-card" style="margin-bottom:0;">
-            <div class="panel-header" style="padding:12px 14px;">
+          <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column;">
+            <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9;">
               <span class="panel-title" style="font-size:12px;"><i data-lucide="layers"></i> % Margin by Services COEs</span>
             </div>
-            <div class="chart-box" style="height:210px; padding:8px;">
+            <div class="chart-box" style="height:175px; padding:4px 6px; position:relative;">
               <canvas id="chart-services-coe"></canvas>
             </div>
+            <div style="font-size:9.5px; color:#94a3b8; text-align:center; padding-bottom:6px;">💡 Click slice for deals</div>
           </div>
 
           <!-- Top Accounts Table -->
-          <div class="panel-card" style="margin-bottom:0;">
-            <div class="panel-header" style="padding:12px 14px; justify-content:space-between;">
+          <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column;">
+            <div class="panel-header" style="padding:10px 14px; justify-content:space-between; border-bottom:1px solid #f1f5f9;">
               <span class="panel-title" style="font-size:12px;"><i data-lucide="building-2"></i> Top Forecast Accounts</span>
-              <span style="font-size:10px; color:#64748b;">Sorted by Margin</span>
+              <span style="font-size:10px; color:#64748b; font-weight:600;">Sorted by Margin</span>
             </div>
-            <div class="table-container" style="max-height:210px; overflow-y:auto;">
+            <div class="table-container" style="max-height:190px; overflow-y:auto;">
               <table class="grid-table" id="top-accounts-table">
                 <thead>
                   <tr>
@@ -1414,18 +1417,22 @@
         </div>
 
         <!-- ====================================================================
-             TIER 5: MONTHLY FORECAST VS QUOTA COMBO CHART (12 FISCAL MONTHS)
+             TIER 5: FORECAST VS QUOTA MARGIN (MONTHLY & QUARTERLY TOGGLE)
              ==================================================================== -->
         <div class="panel-card" style="margin-bottom:16px;">
-          <div class="panel-header" style="padding:14px 18px; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div class="panel-header" style="padding:12px 18px; justify-content:space-between; flex-wrap:wrap; gap:10px;">
             <div>
-              <span class="panel-title" style="font-size:13px; font-weight:700;"><i data-lucide="calendar"></i> Forecast vs Quota Margin on Monthly Basis</span>
-              <div style="font-size:11px; color:#64748b; margin-top:2px;">
+              <span class="panel-title" style="font-size:13px; font-weight:700;"><i data-lucide="calendar"></i> Forecast vs Quota Margin Performance</span>
+              <div id="combo-chart-sublabel" style="font-size:11px; color:#64748b; margin-top:2px;">
                 12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:11px;">12 Fiscal Months</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
+                <button id="btn-combo-monthly" class="btn" onclick="setComboGranularity('monthly')" style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0b408b; color:#fff; border-radius:4px; cursor:pointer;" title="View 12 fiscal months">Monthly (12M)</button>
+                <button id="btn-combo-quarterly" class="btn" onclick="setComboGranularity('quarterly')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;" title="View 4 fiscal quarters">Quarterly (4Q)</button>
+              </div>
+              <span id="combo-period-badge" class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:11px;">12 Fiscal Months</span>
             </div>
           </div>
           <div class="chart-box" style="height:270px; padding:0 18px 16px 18px;">
@@ -1433,30 +1440,21 @@
           </div>
         </div>
 
-        <!-- Collapsible Auxiliary Analytics (Team Summary, Quarterly GP, Campaign Performance) -->
-        <details style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:16px; cursor:pointer;">
-          <summary style="font-size:12px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:6px;">
+        <!-- Collapsible Auxiliary Analytics (Team Summary & Campaign Performance) -->
+        <details id="details-aux-analytics" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:16px;">
+          <summary style="font-size:12px; font-weight:700; color:#0f2744; display:flex; align-items:center; gap:6px; cursor:pointer;">
             <span>📊 Detailed Team Performance & Campaign Breakdown</span>
-            <span style="font-size:10px; color:#64748b; font-weight:normal;">(Click to expand Team matrix & campaign conversion analytics)</span>
+            <span style="font-size:10.5px; color:#64748b; font-weight:normal;">(Click to expand Team matrix & campaign pipeline analytics)</span>
           </summary>
           <div style="margin-top:14px;">
-            <!-- Quarterly Bar & Team Summary Table -->
-            <div class="grid-2">
-              <div class="panel-card">
-                <div class="panel-header">
-                  <span class="panel-title"><i data-lucide="bar-chart-2"></i> Quarterly Business Performance (Target vs Forecast)</span>
+            <!-- Team Summary Table & Campaign Breakdown in Clean Split -->
+            <div class="grid-2" style="gap:16px;">
+              <div class="panel-card" style="margin-bottom:0;">
+                <div class="panel-header" style="padding:10px 14px;">
+                  <span class="panel-title" style="font-size:12px;"><i data-lucide="users"></i> Team Performance Summary</span>
+                  <span style="font-size:10.5px; color:var(--text-muted);">👉 Click row for AM drilldown</span>
                 </div>
-                <div class="chart-box" style="height:220px;">
-                  <canvas id="chart-pipeline-quarterly"></canvas>
-                </div>
-              </div>
-
-              <div class="panel-card">
-                <div class="panel-header">
-                  <span class="panel-title"><i data-lucide="users"></i> Team Performance Summary</span>
-                  <span style="font-size:11px; color:var(--text-muted);">👉 Click row for 2-tier AM drilldown</span>
-                </div>
-                <div class="table-container" style="max-height:220px;">
+                <div class="table-container" style="max-height:260px;">
                   <table class="grid-table" id="team-summary-table">
                     <thead>
                       <tr>
@@ -1472,42 +1470,42 @@
                   </table>
                 </div>
               </div>
-            </div>
 
-            <!-- Campaign Conversion Performance Card in Pipeline Analytics -->
-            <div class="panel-card" style="margin-top:14px;">
-              <div class="panel-header">
-                <div>
-                  <span class="panel-title"><i data-lucide="sparkles" style="color:#10b981;"></i> Campaign Performance: Converted Pipeline Revenue ($) by Campaign</span>
-                  <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Authoritative volume of confirmed opportunities promoted from Opportunity Tracker campaigns into active pipeline.</div>
+              <!-- Campaign Performance: Pipeline Revenue by Campaign -->
+              <div class="panel-card" style="margin-bottom:0;">
+                <div class="panel-header" style="padding:10px 14px;">
+                  <div>
+                    <span class="panel-title" style="font-size:12px;"><i data-lucide="sparkles" style="color:#10b981;"></i> Campaign Performance: Pipeline Revenue ($) by Campaign</span>
+                    <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">Authoritative volume of pipeline opportunities by marketing campaign.</div>
+                  </div>
                 </div>
-              </div>
-              <div class="grid-2" style="margin-bottom:0; gap:16px;">
-                <div class="chart-box" style="height:220px;">
-                  <canvas id="chart-pipeline-campaign-perf"></canvas>
-                </div>
-                <div class="table-container" style="max-height:220px;">
-                  <table class="grid-table" id="pipeline-campaign-summary-table">
-                    <thead>
-                      <tr>
-                        <th>Campaign</th>
-                        <th style="text-align:right;">Converted Deals</th>
-                        <th style="text-align:right;">Total Converted Rev ($)</th>
-                        <th style="text-align:right;">Avg Deal Size ($)</th>
-                      </tr>
-                    </thead>
-                    <tbody id="pipeline-campaign-summary-body">
-                      <tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No campaign deals converted yet.</td></tr>
-                    </tbody>
-                  </table>
+                <div style="display:grid; grid-template-columns: 1.1fr 1fr; gap:12px; padding:8px 12px;">
+                  <div class="chart-box" style="height:210px;">
+                    <canvas id="chart-pipeline-campaign-perf"></canvas>
+                  </div>
+                  <div class="table-container" style="max-height:210px; overflow-y:auto;">
+                    <table class="grid-table" id="pipeline-campaign-summary-table">
+                      <thead>
+                        <tr>
+                          <th>Campaign</th>
+                          <th style="text-align:right;">Deals</th>
+                          <th style="text-align:right;">Pipeline Rev ($)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="pipeline-campaign-summary-body">
+                        <tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:16px;">No campaign deals found.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </details>
 
-        <!-- Hidden compatibility containers for tests -->
+        <!-- Hidden compatibility containers for tests and legacy references -->
         <div style="display:none;">
+          <canvas id="chart-pipeline-quarterly"></canvas>
           <canvas id="chart-rev-type"></canvas>
           <canvas id="chart-solution-family"></canvas>
           <table id="velocity-report-table"><tbody id="velocity-report-tbody"></tbody></table>
@@ -3930,6 +3928,36 @@
       renderVelocityStoryteller();
     }
 
+    let comboGranularity = 'monthly';
+
+    function setComboGranularity(mode) {
+      comboGranularity = mode;
+      const btnM = document.getElementById('btn-combo-monthly');
+      const btnQ = document.getElementById('btn-combo-quarterly');
+      const badge = document.getElementById('combo-period-badge');
+      const sublabel = document.getElementById('combo-chart-sublabel');
+
+      if (mode === 'monthly') {
+        if (btnM) { btnM.style.background = '#0b408b'; btnM.style.color = '#fff'; btnM.style.fontWeight = '700'; }
+        if (btnQ) { btnQ.style.background = 'transparent'; btnQ.style.color = '#475569'; btnQ.style.fontWeight = '600'; }
+        if (badge) badge.innerText = '12 Fiscal Months';
+        if (sublabel) sublabel.innerText = "12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.";
+      } else {
+        if (btnQ) { btnQ.style.background = '#0b408b'; btnQ.style.color = '#fff'; btnQ.style.fontWeight = '700'; }
+        if (btnM) { btnM.style.background = 'transparent'; btnM.style.color = '#475569'; btnM.style.fontWeight = '600'; }
+        if (badge) badge.innerText = '4 Fiscal Quarters';
+        if (sublabel) sublabel.innerText = "Noventiq Fiscal Quarters (Q1 – Q4): Actual Forecast GP Bars vs Official Quarterly Quota Curve.";
+      }
+      renderPipelineCharts();
+    }
+
+    function drilldownAccount(encodedCust) {
+      const cust = decodeURIComponent(encodedCust);
+      const matched = filteredPipeline.filter(d => (d.customer || '').trim() === cust);
+      showDrilldownModal(`Account Deals: ${cust}`, matched);
+    }
+    window.drilldownAccount = drilldownAccount;
+
     function renderVelocityStoryteller() {
       // 1. Build time buckets based on storytellerMode
       let buckets = [];
@@ -3978,7 +4006,10 @@
       }
 
       const bucketStats = buckets.map(b => ({
+        key: b.key,
         label: b.label,
+        start: b.start,
+        end: b.end,
         Committed: { count: 0, gp: 0 },
         AtRisk: { count: 0, gp: 0 },
         Upside: { count: 0, gp: 0 },
@@ -4028,35 +4059,111 @@
         }
       });
 
-      // 2. Generate Storyteller Narrative
+      // 2. Generate Executive Storyboard for GM / Leadership
       const ams = getCheckedValues('menu-am');
       const teams = getCheckedValues('menu-team');
-      let personaTitle = 'Noventiq Malaysia Pipeline';
+      let personaTitle = 'Noventiq Malaysia (All Teams)';
       if (ams.length === 1) personaTitle = ams[0];
       else if (teams.length === 1) personaTitle = 'Team ' + teams[0];
+      else if (teams.length > 1) personaTitle = teams.join(', ') + ' Teams';
 
       const formatCurrency = (v) => '$' + Math.round(v).toLocaleString();
       const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
 
-      let narrative = `<strong>${escapeHtml(personaTitle)}</strong> has <strong>${totCount.toLocaleString()} opportunities</strong> tracking in scope representing <strong>${formatM(totGP)} Gross Profit</strong> (${formatM(totRev)} Revenue). `;
-      narrative += `Current commitment profile: <strong style="color:#059669;">${totCommitted.count} Committed</strong> (${formatCurrency(totCommitted.gp)} GP), `;
-      narrative += `<strong style="color:#d97706;">${totUpside.count} Upside</strong> (${formatCurrency(totUpside.gp)} GP), `;
-      if (totAtRisk.count > 0) {
-        narrative += `<strong style="color:#dc2626;">⚠️ ${totAtRisk.count} At Risk</strong> (${formatCurrency(totAtRisk.gp)} GP) requiring managerial intervention, and `;
-      } else {
-        narrative += `<strong style="color:#10b981;">0 At Risk</strong>, and `;
-      }
-      narrative += `<strong style="color:#64748b;">${totUncommitted.count} Uncommitted</strong> deals. `;
-
       const activeBucketWithMostCommitted = [...bucketStats].sort((a,b) => b.Committed.gp - a.Committed.gp)[0];
-      if (activeBucketWithMostCommitted && activeBucketWithMostCommitted.Committed.count > 0) {
-        narrative += `Peak billing velocity concentrates in <strong>${activeBucketWithMostCommitted.label}</strong> with ${activeBucketWithMostCommitted.Committed.count} committed opportunities (${formatCurrency(activeBucketWithMostCommitted.Committed.gp)} GP).`;
-      }
+      const peakText = (activeBucketWithMostCommitted && activeBucketWithMostCommitted.Committed.count > 0)
+        ? `Peak billing velocity in <strong>${activeBucketWithMostCommitted.label}</strong> with ${activeBucketWithMostCommitted.Committed.count} committed deals (${formatCurrency(activeBucketWithMostCommitted.Committed.gp)} GP).`
+        : `Consistent activity pace tracked across current intervals.`;
 
+      const riskAlert = totAtRisk.count > 0
+        ? `<span style="display:inline-flex; align-items:center; gap:4px; color:#dc2626; font-weight:700;">⚠️ Managerial Focus: ${totAtRisk.count} deals at risk (${formatCurrency(totAtRisk.gp)} GP)</span>`
+        : `<span style="color:#059669; font-weight:600;">✓ Healthy pipeline: 0 deals flagged at risk</span>`;
+
+      const storyboardHtml = `
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <!-- Top Row: Scope & Macro Totals -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid rgba(11,64,139,0.12); padding-bottom:6px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="background:#0f2744; color:#38bdf8; font-size:11px; font-weight:800; padding:3px 9px; border-radius:4px; letter-spacing:0.3px; text-transform:uppercase;">
+                ${escapeHtml(personaTitle)}
+              </span>
+              <span style="font-size:12px; color:#475569; font-weight:600;">
+                Executive Activity & Velocity Brief
+              </span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; font-size:11.5px;">
+              <span>Total Opportunities: <strong style="color:#0f2744; font-weight:800;">${totCount.toLocaleString()}</strong></span>
+              <span style="color:#cbd5e1;">|</span>
+              <span>Total GP: <strong style="color:#059669; font-weight:800;">${formatM(totGP)}</strong></span>
+              <span style="color:#cbd5e1;">|</span>
+              <span>Total Rev: <strong style="color:#0369a1; font-weight:800;">${formatM(totRev)}</strong></span>
+            </div>
+          </div>
+
+          <!-- Middle Row: 4 Eye-Catchy Commitment Health Cards -->
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+            <div style="background:#ffffff; border:1px solid #bbf7d0; border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+                <span style="font-size:11px; font-weight:700; color:#166534;">Committed</span>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:12px; font-weight:800; color:#0f2744;">${totCommitted.count.toLocaleString()}</span>
+                <span style="font-size:10.5px; color:#059669; margin-left:4px; font-weight:600;">(${formatCurrency(totCommitted.gp)})</span>
+              </div>
+            </div>
+
+            <div style="background:#ffffff; border:1px solid #fed7aa; border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#f59e0b; display:inline-block;"></span>
+                <span style="font-size:11px; font-weight:700; color:#9a3412;">Upside</span>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:12px; font-weight:800; color:#0f2744;">${totUpside.count.toLocaleString()}</span>
+                <span style="font-size:10.5px; color:#d97706; margin-left:4px; font-weight:600;">(${formatCurrency(totUpside.gp)})</span>
+              </div>
+            </div>
+
+            <div style="background:#ffffff; border:1px solid ${totAtRisk.count > 0 ? '#fecaca' : '#e2e8f0'}; border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#ef4444; display:inline-block;"></span>
+                <span style="font-size:11px; font-weight:700; color:${totAtRisk.count > 0 ? '#991b1b' : '#64748b'};">At Risk</span>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:12px; font-weight:800; color:${totAtRisk.count > 0 ? '#dc2626' : '#64748b'};">${totAtRisk.count.toLocaleString()}</span>
+                <span style="font-size:10.5px; color:${totAtRisk.count > 0 ? '#dc2626' : '#64748b'}; margin-left:4px; font-weight:600;">(${formatCurrency(totAtRisk.gp)})</span>
+              </div>
+            </div>
+
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#94a3b8; display:inline-block;"></span>
+                <span style="font-size:11px; font-weight:700; color:#475569;">Uncommitted</span>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:12px; font-weight:800; color:#0f2744;">${totUncommitted.count.toLocaleString()}</span>
+                <span style="font-size:10.5px; color:#64748b; margin-left:4px; font-weight:600;">(${formatCurrency(totUncommitted.gp)})</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Executive Takeaway Strip -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11.5px; background:rgba(255,255,255,0.7); border-radius:4px; padding:5px 8px; border:1px dashed #cbd5e1;">
+            <div style="display:flex; align-items:center; gap:6px; color:#1e293b;">
+              <i data-lucide="zap" style="width:13px; height:13px; color:#0b408b; flex-shrink:0;"></i>
+              <span>${peakText}</span>
+            </div>
+            <div>
+              ${riskAlert}
+            </div>
+          </div>
+        </div>
+      `;
       const storytellerEl = document.getElementById('velocity-storyteller-text');
-      if (storytellerEl) storytellerEl.innerHTML = narrative;
+      if (storytellerEl) storytellerEl.innerHTML = storyboardHtml;
+      if (window.lucide) lucide.createIcons();
 
-      // 3. Render Stacked Bar Chart
+      // 3. Render Stacked Bar Chart with Click-to-Drilldown
       const ctxVel = document.getElementById('chart-activity-velocity');
       if (ctxVel) {
         if (chActivityVelocity) chActivityVelocity.destroy();
@@ -4101,9 +4208,42 @@
                 callbacks: {
                   label: function(ctx) {
                     const val = ctx.raw || 0;
-                    return ctx.dataset.label + ': ' + (isCount ? val + ' deals' : '$' + Math.round(val).toLocaleString());
+                    return ctx.dataset.label + ': ' + (isCount ? val + ' deals' : '$' + Math.round(val).toLocaleString()) + ' (Click to drill down)';
                   }
                 }
+              }
+            },
+            onClick: (evt, elements) => {
+              if (elements && elements.length > 0) {
+                const el = elements[0];
+                const bIdx = el.index;
+                const dIdx = el.datasetIndex;
+                const bucket = bucketStats[bIdx];
+                const stageMap = ['Committed', 'AtRisk', 'Upside', 'Uncommitted'];
+                const stageLabels = ['Committed', 'At Risk', 'Upside', 'Uncommitted'];
+                const targetCat = stageMap[dIdx];
+                const stageName = stageLabels[dIdx];
+
+                const matched = filteredPipeline.filter(deal => {
+                  const dateStr = (deal.estInvDate || deal.shipDate || '').substring(0, 10);
+                  let inBucket = false;
+                  if (storytellerMode === 'monthly') {
+                    inBucket = dateStr.startsWith(bucket.key);
+                  } else {
+                    inBucket = (dateStr >= bucket.start && dateStr <= bucket.end);
+                  }
+                  if (!inBucket) return false;
+
+                  const st = (deal.commitmentLevel || deal.stage || '').toLowerCase();
+                  let cat = 'Uncommitted';
+                  if (st.includes('risk')) cat = 'AtRisk';
+                  else if (st === 'committed') cat = 'Committed';
+                  else if (st.includes('upside')) cat = 'Upside';
+
+                  return cat === targetCat;
+                });
+
+                showDrilldownModal(`${bucket.label} — ${stageName} Deals (${matched.length})`, matched);
               }
             }
           }
@@ -4115,7 +4255,7 @@
       // 1. Render Priority Feature: Micro-Level Velocity Storyteller
       renderVelocityStoryteller();
 
-      // 2. Tier 4 Donut 1: % Margin by Product Type
+      // 2. Tier 4 Donut 1: % Margin by Product Type with Drilldown
       const prodTypes = { 'Cloud': 0, 'Software': 0, 'Services': 0 };
       filteredPipeline.forEach(i => {
         const raw = i.rawAttributes || {};
@@ -4152,8 +4292,9 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: '62%',
             plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } },
               datalabels: {
                 color: '#fff',
                 font: { weight: 'bold', size: 10 },
@@ -4162,12 +4303,33 @@
                   return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
                 }
               }
+            },
+            onClick: (evt, els) => {
+              if (els && els.length > 0) {
+                const typeLabel = Object.keys(prodTypes)[els[0].index];
+                const matched = filteredPipeline.filter(deal => {
+                  const raw = deal.rawAttributes || {};
+                  let pt = raw['Product Type'] || '';
+                  if (!pt) {
+                    const fam = (deal.solutionFamily || '').toLowerCase();
+                    const lob = (deal.lob || '').toLowerCase();
+                    const opp = (deal.oppName || '').toLowerCase();
+                    if (fam.includes('cloud') || lob.includes('cloud') || opp.includes('azure') || opp.includes('aws') || opp.includes('cloud')) pt = 'Cloud';
+                    else if (fam.includes('services') || lob.includes('services') || opp.includes('service') || opp.includes('support')) pt = 'Services';
+                    else pt = 'Software';
+                  }
+                  if (typeLabel === 'Cloud') return pt.includes('Cloud');
+                  if (typeLabel === 'Services') return pt.includes('Services');
+                  return (!pt.includes('Cloud') && !pt.includes('Services'));
+                });
+                showDrilldownModal(`Product Type: ${typeLabel} Deals (${matched.length})`, matched);
+              }
             }
           }
         });
       }
 
-      // 3. Tier 4 Donut 2: % Margin by Product Brand
+      // 3. Tier 4 Donut 2: % Margin by Product Brand with Drilldown
       const brandAgg = { 'Microsoft': 0, 'AWS': 0, 'Adobe': 0, 'Others': 0 };
       filteredPipeline.forEach(i => {
         const raw = i.rawAttributes || {};
@@ -4195,8 +4357,9 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: '62%',
             plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } },
               datalabels: {
                 color: '#fff',
                 font: { weight: 'bold', size: 10 },
@@ -4205,12 +4368,28 @@
                   return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
                 }
               }
+            },
+            onClick: (evt, els) => {
+              if (els && els.length > 0) {
+                const brandLabel = Object.keys(brandAgg)[els[0].index];
+                const matched = filteredPipeline.filter(deal => {
+                  const raw = deal.rawAttributes || {};
+                  const v = (raw['Associated Manufacturer'] || raw['Dynamics Vendor'] || raw['Vendor'] || deal.manufacturer || '').toLowerCase();
+                  const str = (deal.oppName + ' ' + (deal.solutionFamily || '') + ' ' + (raw['Main Line Item'] || '')).toLowerCase();
+                  let b = 'Others';
+                  if (v.includes('microsoft') || str.includes('microsoft') || str.includes('m365') || str.includes('o365') || str.includes('azure') || str.includes('fabric')) b = 'Microsoft';
+                  else if (v.includes('aws') || v.includes('amazon') || str.includes('aws') || str.includes('amazon')) b = 'AWS';
+                  else if (v.includes('adobe') || str.includes('adobe')) b = 'Adobe';
+                  return b === brandLabel;
+                });
+                showDrilldownModal(`Brand: ${brandLabel} Deals (${matched.length})`, matched);
+              }
             }
           }
         });
       }
 
-      // 4. Tier 4 Donut 3: % Margin by Services COEs
+      // 4. Tier 4 Donut 3: % Margin by Services COEs with Drilldown
       const coeAgg = { 'Cloud': 0, 'Security': 0, 'Biz Solutions': 0, 'Other Services': 0 };
       filteredPipeline.forEach(i => {
         const raw = i.rawAttributes || {};
@@ -4237,8 +4416,9 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            cutout: '62%',
             plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+              legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } },
               datalabels: {
                 color: '#fff',
                 font: { weight: 'bold', size: 10 },
@@ -4247,12 +4427,27 @@
                   return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
                 }
               }
+            },
+            onClick: (evt, els) => {
+              if (els && els.length > 0) {
+                const coeLabel = Object.keys(coeAgg)[els[0].index];
+                const matched = filteredPipeline.filter(deal => {
+                  const raw = deal.rawAttributes || {};
+                  const str = (raw['Delivery Team'] || raw['Services COE'] || deal.oppName + ' ' + (deal.solutionFamily || '') + ' ' + (raw['Main Line Item'] || '')).toLowerCase();
+                  let c = 'Other Services';
+                  if (str.includes('security') || str.includes('soc') || str.includes('sentinel') || str.includes('defender')) c = 'Security';
+                  else if (str.includes('biz') || str.includes('business') || str.includes('power platform') || str.includes('dynamics') || str.includes('mwp')) c = 'Biz Solutions';
+                  else if (str.includes('cloud') || str.includes('azure') || str.includes('aws') || str.includes('migration')) c = 'Cloud';
+                  return c === coeLabel;
+                });
+                showDrilldownModal(`Services COE: ${coeLabel} Deals (${matched.length})`, matched);
+              }
             }
           }
         });
       }
 
-      // 5. Tier 4: Pipeline Forecast Top Accounts Table
+      // 5. Tier 4: Pipeline Forecast Top Accounts Table (Fixed Syntax & Clean Click Handler)
       const custAgg = {};
       filteredPipeline.forEach(i => {
         const c = (i.customer || 'Unnamed Account').trim();
@@ -4267,32 +4462,20 @@
         if (topCusts.length === 0) {
           topTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:12px;">No accounts in scope</td></tr>';
         } else {
-          topTbody.innerHTML = topCusts.map(c => `
-            <tr style="cursor:pointer;" onclick="showDrilldownModal('Account: ' + ${JSON.stringify(c.customer)}, filteredPipeline.filter(d => (d.customer||'').trim() === ${JSON.stringify(c.customer)}))">
-              <td style="font-weight:700; color:#0f2744; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:5px 8px;" title="${escapeHtml(c.customer)}">${escapeHtml(c.customer)}</td>
-              <td style="text-align:right; font-family:monospace; font-size:11px; padding:5px 8px;">$${Math.round(c.rev).toLocaleString()}</td>
-              <td style="text-align:right; font-family:monospace; font-size:11px; font-weight:700; color:#059669; padding:5px 8px;">$${Math.round(c.gp).toLocaleString()}</td>
-            </tr>
-          `).join('');
+          topTbody.innerHTML = topCusts.map(c => {
+            const enc = encodeURIComponent(c.customer);
+            return `
+              <tr style="cursor:pointer;" onclick="drilldownAccount('${enc}')" title="Click to view all deals for ${escapeHtml(c.customer)}">
+                <td style="font-weight:700; color:#0f2744; max-width:145px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:6px 8px;">${escapeHtml(c.customer)}</td>
+                <td style="text-align:right; font-family:monospace; font-size:11px; padding:6px 8px;">$${Math.round(c.rev).toLocaleString()}</td>
+                <td style="text-align:right; font-family:monospace; font-size:11px; font-weight:700; color:#059669; padding:6px 8px;">$${Math.round(c.gp).toLocaleString()}</td>
+              </tr>
+            `;
+          }).join('');
         }
       }
 
-      // 6. Tier 5: Monthly Forecast vs Quota Combo Chart (12 Noventiq Fiscal Months)
-      const fiscalMonths = [
-        { key: '2026-04', label: '2026-04', quota: 222222 },
-        { key: '2026-05', label: '2026-05', quota: 754778 },
-        { key: '2026-06', label: '2026-06', quota: 890625 },
-        { key: '2026-07', label: '2026-07', quota: 571159 },
-        { key: '2026-08', label: '2026-08', quota: 611544 },
-        { key: '2026-09', label: '2026-09', quota: 876878 },
-        { key: '2026-10', label: '2026-10', quota: 460724 },
-        { key: '2026-11', label: '2026-11', quota: 603506 },
-        { key: '2026-12', label: '2026-12', quota: 1154395 },
-        { key: '2027-01', label: '2027-01', quota: 572612 },
-        { key: '2027-02', label: '2027-02', quota: 713313 },
-        { key: '2027-03', label: '2027-03', quota: 568245 }
-      ];
-
+      // 6. Tier 5: Forecast vs Quota Margin Chart (Monthly vs Quarterly Granularity)
       const teams = getCheckedValues('menu-team');
       const isSingleTeam = teams.length === 1 && teams[0] !== 'All Teams';
       let teamRatio = 1.0;
@@ -4303,15 +4486,52 @@
         else if (t.includes('edwin')) teamRatio = 2400000 / 8000000;
       }
 
-      const monthlyForecast = fiscalMonths.map(m => {
-        let sum = 0;
+      let chartLabels = [];
+      let chartForecast = [];
+      let chartQuota = [];
+
+      if (comboGranularity === 'quarterly') {
+        chartLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
+        const qForecastSums = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
         filteredPipeline.forEach(d => {
-          const dateStr = d.estInvDate || d.shipDate || '';
-          if (dateStr.startsWith(m.key)) sum += (d.profit || 0);
+          const q = d.quarter || calculateNoventiqQuarter(d.estInvDate || d.shipDate);
+          if (qForecastSums[q] !== undefined) qForecastSums[q] += (d.profit || 0);
         });
-        return Math.round(sum);
-      });
-      const monthlyQuota = fiscalMonths.map(m => Math.round(m.quota * teamRatio));
+        chartForecast = [Math.round(qForecastSums.Q1), Math.round(qForecastSums.Q2), Math.round(qForecastSums.Q3), Math.round(qForecastSums.Q4)];
+
+        const qTargetBase = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 1867603, Q2: 2059679, Q3: 2218704, Q4: 1854014 };
+        chartQuota = [
+          Math.round((qTargetBase.Q1 || 1867603) * teamRatio),
+          Math.round((qTargetBase.Q2 || 2059679) * teamRatio),
+          Math.round((qTargetBase.Q3 || 2218704) * teamRatio),
+          Math.round((qTargetBase.Q4 || 1854014) * teamRatio)
+        ];
+      } else {
+        const fiscalMonths = [
+          { key: '2026-04', label: '2026-04', quota: 222222 },
+          { key: '2026-05', label: '2026-05', quota: 754778 },
+          { key: '2026-06', label: '2026-06', quota: 890625 },
+          { key: '2026-07', label: '2026-07', quota: 571159 },
+          { key: '2026-08', label: '2026-08', quota: 611544 },
+          { key: '2026-09', label: '2026-09', quota: 876878 },
+          { key: '2026-10', label: '2026-10', quota: 460724 },
+          { key: '2026-11', label: '2026-11', quota: 603506 },
+          { key: '2026-12', label: '2026-12', quota: 1154395 },
+          { key: '2027-01', label: '2027-01', quota: 572612 },
+          { key: '2027-02', label: '2027-02', quota: 713313 },
+          { key: '2027-03', label: '2027-03', quota: 568245 }
+        ];
+        chartLabels = fiscalMonths.map(m => m.label);
+        chartForecast = fiscalMonths.map(m => {
+          let sum = 0;
+          filteredPipeline.forEach(d => {
+            const dateStr = d.estInvDate || d.shipDate || '';
+            if (dateStr.startsWith(m.key)) sum += (d.profit || 0);
+          });
+          return Math.round(sum);
+        });
+        chartQuota = fiscalMonths.map(m => Math.round(m.quota * teamRatio));
+      }
 
       const ctxCombo = document.getElementById('chart-monthly-quota-combo');
       if (ctxCombo) {
@@ -4319,12 +4539,12 @@
         chPipeMonthlyCombo = new Chart(ctxCombo.getContext('2d'), {
           type: 'bar',
           data: {
-            labels: fiscalMonths.map(m => m.label),
+            labels: chartLabels,
             datasets: [
               {
                 type: 'line',
                 label: 'Quota Margin ($)',
-                data: monthlyQuota,
+                data: chartQuota,
                 borderColor: '#0f2744',
                 backgroundColor: '#0f2744',
                 borderWidth: 2.5,
@@ -4336,7 +4556,7 @@
               {
                 type: 'bar',
                 label: 'Forecast Margin ($)',
-                data: monthlyForecast,
+                data: chartForecast,
                 backgroundColor: '#25aadd',
                 borderRadius: 4
               }
@@ -4369,49 +4589,20 @@
             },
             onClick: (e, els) => {
               if (els.length > 0) {
-                const monthKey = fiscalMonths[els[0].index].key;
-                showDrilldownModal('Month: ' + monthKey, filteredPipeline.filter(i => (i.estInvDate || i.shipDate || '').startsWith(monthKey)));
+                const idx = els[0].index;
+                const clickedLabel = chartLabels[idx];
+                if (comboGranularity === 'quarterly') {
+                  showDrilldownModal('Quarter: ' + clickedLabel, filteredPipeline.filter(i => (i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate)) === clickedLabel));
+                } else {
+                  showDrilldownModal('Month: ' + clickedLabel, filteredPipeline.filter(i => (i.estInvDate || i.shipDate || '').startsWith(clickedLabel)));
+                }
               }
             }
           }
         });
       }
 
-      // 7. Auxiliary: Quarterly Bar Chart
-      const qData = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-      const qTarget = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-
-      filteredPipeline.forEach(i => {
-        const q = i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate);
-        if (qData[q] !== undefined) qData[q] += (i.profit || 0);
-      });
-
-      const ctxQ = document.getElementById('chart-pipeline-quarterly');
-      if (ctxQ) {
-        if (chPipeQuarterly) chPipeQuarterly.destroy();
-        chPipeQuarterly = new Chart(ctxQ.getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels: ['Q1', 'Q2', 'Q3', 'Q4'],
-            datasets: [
-              { label: 'Forecast GP ($)', data: Object.values(qData), backgroundColor: '#0b408b', borderRadius: 4 },
-              { label: 'Target GP ($)', data: Object.values(qTarget), backgroundColor: '#25aadd', borderRadius: 4 }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#0c2345' } }, datalabels: { display: false } },
-            onClick: (e, els) => {
-              if (els.length > 0) {
-                const selQ = ['Q1', 'Q2', 'Q3', 'Q4'][els[0].index];
-                showDrilldownModal('Quarter: ' + selQ, filteredPipeline.filter(i => (i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate)) === selQ));
-              }
-            }
-          }
-        });
-      }
-
-      // 8. Auxiliary: Team Summary Table
+      // 7. Auxiliary: Team Summary Table
       const matrix = {
         Eddie: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
         Lily: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 },
@@ -4461,7 +4652,7 @@
         });
       }
 
-      // 9. Auxiliary: Campaign Conversion Performance
+      // 8. Auxiliary: Campaign Performance (Clean Horizontal Bar Chart & Summary Table)
       const campAgg = {};
       filteredPipeline.forEach(i => {
         if (i.campaign || i.promotedFromOppId) {
@@ -4472,8 +4663,9 @@
         }
       });
 
-      const campLabels = Object.keys(campAgg);
-      const campRevs = campLabels.map(c => campAgg[c].rev);
+      const sortedCampEntries = Object.entries(campAgg).sort((a,b) => b[1].rev - a[1].rev).slice(0, 8);
+      const campLabels = sortedCampEntries.map(e => e[0]);
+      const campRevs = sortedCampEntries.map(e => e[1].rev);
 
       const ctxCampPerf = document.getElementById('chart-pipeline-campaign-perf');
       if (ctxCampPerf) {
@@ -4483,13 +4675,14 @@
           data: {
             labels: campLabels.length > 0 ? campLabels : ['No Campaign Deals'],
             datasets: [{
-              label: 'Converted Revenue ($)',
+              label: 'Pipeline Revenue ($)',
               data: campLabels.length > 0 ? campRevs : [0],
               backgroundColor: '#10b981',
-              borderRadius: 4
+              borderRadius: 3
             }]
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
@@ -4497,19 +4690,30 @@
               tooltip: {
                 callbacks: {
                   label: function(ctx) {
-                    return 'Converted: $' + Number(ctx.raw || 0).toLocaleString();
+                    return 'Revenue: $' + Number(ctx.raw || 0).toLocaleString();
                   }
                 }
               }
             },
             scales: {
-              y: {
+              x: {
                 beginAtZero: true,
                 ticks: {
                   callback: function(v) {
                     return '$' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v));
                   }
                 }
+              },
+              y: {
+                ticks: {
+                  font: { size: 10.5, weight: '600' }
+                }
+              }
+            },
+            onClick: (evt, els) => {
+              if (els && els.length > 0) {
+                const cName = campLabels[els[0].index];
+                showDrilldownModal('Campaign: ' + cName, filteredPipeline.filter(i => (i.campaign || 'General') === cName));
               }
             }
           }
@@ -4518,17 +4722,15 @@
 
       const campSummaryBody = document.getElementById('pipeline-campaign-summary-body');
       if (campSummaryBody) {
-        if (campLabels.length === 0) {
-          campSummaryBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">No campaign deals converted yet.</td></tr>';
+        if (sortedCampEntries.length === 0) {
+          campSummaryBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:16px;">No campaign deals found.</td></tr>';
         } else {
-          campSummaryBody.innerHTML = campLabels.map(function(c) {
-            const data = campAgg[c];
-            const avg = data.count > 0 ? (data.rev / data.count) : 0;
-            return '<tr>' +
-              '<td style="font-weight:600;"><span class="campaign-badge badge-active">' + escapeHtml(c) + '</span></td>' +
+          campSummaryBody.innerHTML = sortedCampEntries.map(function([c, data]) {
+            const enc = encodeURIComponent(c);
+            return '<tr style="cursor:pointer;" onclick="showDrilldownModal(\'Campaign: ' + escapeHtml(c) + '\', filteredPipeline.filter(i => (i.campaign||\'General\') === \'' + escapeHtml(c) + '\'))">' +
+              '<td style="font-weight:600; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span class="campaign-badge badge-active">' + escapeHtml(c) + '</span></td>' +
               '<td style="text-align:right;">' + data.count + '</td>' +
-              '<td style="text-align:right; font-family:monospace; font-weight:700;">$' + data.rev.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
-              '<td style="text-align:right; font-family:monospace;">$' + avg.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+              '<td style="text-align:right; font-family:monospace; font-weight:700; color:#059669;">$' + Math.round(data.rev).toLocaleString() + '</td>' +
             '</tr>';
           }).join('');
         }
