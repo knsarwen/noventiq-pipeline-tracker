@@ -45,17 +45,18 @@ npm install
 npm start
 ```
 
-Open your browser to: **`http://localhost:3000`**
+Open your browser to: **`http://localhost:8080`**
 
 ### Running Automated Tests
 ```bash
 npm test
 ```
-13 unit tests verify financial calculations, role permissions, and Phase 2 competitor ingestion rules.
+81 automated unit and regression tests verify financial calculations, role permissions, fiscal quarters, analytical dashboard metrics, and Phase 2 competitor ingestion rules.
 
 ---
 
 ## 4. Governance & Architecture Documents
+* 📘 **[`docs/guides/ENGINEER_HANDOVER_GUIDE.md`](./docs/guides/ENGINEER_HANDOVER_GUIDE.md)**: **Complete Engineer Handover, Database Setup & GitHub Collaboration Guide.**
 * [`PROJECT_STATUS.md`](./PROJECT_STATUS.md): Current engineering health check and readiness gates.
 * [`CHANGELOG.md`](./CHANGELOG.md): Historical record of application releases.
 * [`PATCH_LOG.md`](./PATCH_LOG.md): Granular technical log of all applied patches.
