@@ -5,6 +5,24 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261124-060] Account Manager Micro-Level Weighted Pipeline Scoping & Synchronized Breakdown
+* **Date / Time:** 2026-11-24 12:05:00 +08:00
+* **Category:** Core Feature / BI & Analytics / AM Micro-Breakdown / Probability Weighting / Interactive Scoping
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, PLT-FR-001
+* **Changed Files:**
+  - `src/client/index.html`:
+    - **AM Micro-Level Scoping for Weighted Pipeline:**
+      - Added dynamic `<select id="select-weighted-am-scope">` dropdown in the panel header of `Total by Commitment Levels (Weighted Pipeline)`.
+      - Integrated two-way interactive row click synchronization: clicking any Account Manager row in the left table (`Team & AM Performance Breakdown`, e.g., **Zulia Zulkifli** in Team Edwin) highlights the row with an active indicator badge (`SCOPED`) and instantly filters the right table (`Total by Commitment Levels (Weighted Pipeline)`) down to that specific AM's deals.
+      - Applied authoritative probability weights ($1.0 \times \text{Committed}$, $0.8 \times \text{At Risk}$, $0.4 \times \text{Upside}$, $0.1 \times \text{Uncommitted}$) to compute the AM's individual weighted revenue and weighted gross profit.
+      - Clicking the team total row (`Team Edwin Total`) or toggling the active row/dropdown resets the scope back to the full team.
+      - Embedded dedicated `Deals ›` action buttons in AM rows and team total rows, allowing users to drill down into the underlying deal records without deselecting the active AM scope.
+      - Bound `window.currentWeightedDeals` to eliminate global inline event reference errors when clicking rows on the weighted realization table.
+  - `tests/unit/analyticalDashboardEnhancements.test.js`: Added unit tests verifying `select-weighted-am-scope`, `setSelectedScopedAM`, `window.currentWeightedDeals`, and AM micro-level scoping components.
+* **Verification:** 81/81 automated unit tests passing (100%).
+
+---
+
 ### [PATCH-20261124-059] Analytical Dashboard Executive UX Polish, Deep Drilldowns & Forecast Granularity
 * **Date / Time:** 2026-11-24 10:55:00 +08:00
 * **Category:** Core Feature / BI & Analytics Polish / Executive Storyboard / Interactive Drilldowns

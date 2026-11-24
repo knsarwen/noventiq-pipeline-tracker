@@ -1504,12 +1504,17 @@
               <!-- Right: Total by Commitment Levels (Weighted Pipeline) -->
               <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
                 <div>
-                  <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                  <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                     <div>
                       <span class="panel-title" style="font-size:12px;"><i data-lucide="scale" style="color:#0284c7;"></i> Total by Commitment Levels (Weighted Pipeline)</span>
-                      <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)</div>
+                      <div id="lbl-weighted-subtitle" style="font-size:10px; color:var(--text-muted); margin-top:1px;">Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)</div>
                     </div>
-                    <span id="lbl-weighted-scope" style="font-size:10px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:4px;">All Teams</span>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                      <select id="select-weighted-am-scope" onchange="setSelectedScopedAM(this.value || null)" style="font-size:11px; padding:3px 8px; border:1px solid #cbd5e1; border-radius:4px; font-weight:600; color:#0f2744; background:#fff; cursor:pointer;" title="Filter Weighted Pipeline by individual Account Manager">
+                        <option value="">All AMs</option>
+                      </select>
+                      <span id="lbl-weighted-scope" style="font-size:10px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:4px; white-space:nowrap;">All Teams</span>
+                    </div>
                   </div>
                   <div class="table-container" style="max-height:280px; overflow-y:auto;">
                     <table class="grid-table" id="weighted-commitment-table">
@@ -2875,8 +2880,20 @@
     let currentDrilldownMeta = { type: 'all', title: 'Opportunities', count: 0, revenue: 0 };
     let userCustomFilters = {};
     let currentTeamAMView = 'teams'; // 'teams' | 'Eddie' | 'Lily' | 'Edwin' | 'Others'
+    let selectedScopedAM = null; // null for full team/all teams, or specific AM name (e.g. 'Zulia Zulkifli')
+
+    function setSelectedScopedAM(amName) {
+      if (!amName || selectedScopedAM === amName) {
+        selectedScopedAM = null;
+      } else {
+        selectedScopedAM = amName.trim();
+      }
+      renderPipelineCharts();
+    }
+    window.setSelectedScopedAM = setSelectedScopedAM;
 
     function setTeamAMView(viewMode) {
+      selectedScopedAM = null;
       currentTeamAMView = viewMode;
       updateTeamAMViewTabs();
       renderPipelineCharts();
@@ -2911,7 +2928,10 @@
       }
       const wScope = document.getElementById('lbl-weighted-scope');
       if (wScope) {
-        wScope.innerText = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
+        const scopeTitle = selectedScopedAM 
+          ? (currentTeamAMView === 'teams' ? `Team ${selectedScopedAM}` : `${selectedScopedAM} (${currentTeamAMView})`)
+          : (currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`);
+        wScope.innerText = scopeTitle;
       }
     }
     window.updateTeamAMViewTabs = updateTeamAMViewTabs;
@@ -4877,11 +4897,28 @@
               teamUncomm += m.Uncommitted;
               teamTot += m.Total;
 
+              const isSelected = selectedScopedAM && (selectedScopedAM.toLowerCase() === amName.toLowerCase());
               const tr = document.createElement('tr');
               tr.style.cursor = 'pointer';
-              tr.onclick = () => showDrilldownModal(`Team ${chosenTeam} - AM: ${amName}`, filteredPipeline.filter(i => (i.am || 'Unassigned') === amName));
+              tr.style.transition = 'all 0.15s ease';
+              if (isSelected) {
+                tr.style.background = '#e0f2fe';
+                tr.style.boxShadow = 'inset 3px 0 0 #0284c7';
+              }
+              tr.title = `Click to filter Weighted Pipeline by ${amName}`;
+              tr.onclick = () => {
+                setSelectedScopedAM(isSelected ? null : amName);
+              };
               tr.innerHTML = `
-                <td><strong style="color:var(--nv-navy);">${escapeHtml(amName)}</strong></td>
+                <td>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                    <div>
+                      <strong style="color:var(--nv-navy);">${escapeHtml(amName)}</strong>
+                      ${isSelected ? '<span style="font-size:9px; background:#0284c7; color:#fff; padding:1px 5px; border-radius:3px; margin-left:4px; font-weight:700;">SCOPED</span>' : ''}
+                    </div>
+                    <button type="button" class="btn" style="font-size:9.5px; padding:1px 6px; background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; border-radius:3px; cursor:pointer;" onclick="event.stopPropagation(); showDrilldownModal('Team ${escapeHtml(chosenTeam)} - AM: ${escapeHtml(amName)}', filteredPipeline.filter(i => (i.am || 'Unassigned') === '${escapeHtml(amName)}'))" title="View deals for ${escapeHtml(amName)}">Deals &rsaquo;</button>
+                  </div>
+                </td>
                 <td style="text-align:right; color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
                 <td style="text-align:right; color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
                 <td style="text-align:right; color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
@@ -4892,16 +4929,29 @@
             });
 
             // Team Subtotal Row
+            const isTeamAllSelected = !selectedScopedAM;
             const trTeamTot = document.createElement('tr');
-            trTeamTot.style.background = '#f8fafc';
+            trTeamTot.style.background = isTeamAllSelected ? '#f8fafc' : '#ffffff';
             trTeamTot.style.borderTop = '2px solid #cbd5e1';
             trTeamTot.style.cursor = 'pointer';
-            trTeamTot.onclick = () => showDrilldownModal(`Team ${chosenTeam} (All Deals)`, filteredPipeline.filter(i => {
-              const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
-              return dealTeam === chosenTeam;
-            }));
+            trTeamTot.title = `Click to reset Weighted Pipeline to entire Team ${chosenTeam}`;
+            trTeamTot.onclick = () => {
+              if (selectedScopedAM) {
+                setSelectedScopedAM(null);
+              } else {
+                showDrilldownModal(`Team ${chosenTeam} (All Deals)`, filteredPipeline.filter(i => {
+                  const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
+                  return dealTeam.toLowerCase() === chosenTeam.toLowerCase();
+                }));
+              }
+            };
             trTeamTot.innerHTML = `
-              <td><strong style="color:var(--nv-navy); font-weight:800;">Team ${chosenTeam} Total</strong></td>
+              <td>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                  <strong style="color:var(--nv-navy); font-weight:800;">Team ${escapeHtml(chosenTeam)} Total</strong>
+                  <button type="button" class="btn" style="font-size:9.5px; padding:1px 6px; background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; border-radius:3px; cursor:pointer;" onclick="event.stopPropagation(); showDrilldownModal('Team ${escapeHtml(chosenTeam)} (All Deals)', filteredPipeline.filter(i => { const dealTeam = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others'); return dealTeam.toLowerCase() === '${chosenTeam.toLowerCase()}'; }))" title="View all deals for Team ${escapeHtml(chosenTeam)}">Deals &rsaquo;</button>
+                </div>
+              </td>
               <td style="text-align:right; color:var(--nv-blue-dark); font-weight:700;">${formatMoney(teamComm)}</td>
               <td style="text-align:right; color:var(--nv-orange); font-weight:700;">${formatMoney(teamRisk)}</td>
               <td style="text-align:right; color:var(--nv-olive); font-weight:700;">${formatMoney(teamUp)}</td>
@@ -4913,12 +4963,11 @@
         }
       }
 
-      // 7b. Weighted Commitment Table (Probability Realization - Scoped to currentTeamAMView)
+      // 7b. Weighted Commitment Table (Probability Realization - Scoped to currentTeamAMView & selectedScopedAM)
       const wTbody = document.getElementById('weighted-commitment-tbody');
       const lblWeightedScope = document.getElementById('lbl-weighted-scope');
-      if (lblWeightedScope) {
-        lblWeightedScope.innerText = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
-      }
+      const lblWeightedSubtitle = document.getElementById('lbl-weighted-subtitle');
+      const selectWeightedAMScope = document.getElementById('select-weighted-am-scope');
 
       if (wTbody) {
         let weightedDeals = filteredPipeline;
@@ -4928,6 +4977,48 @@
             return t.toLowerCase() === currentTeamAMView.toLowerCase();
           });
         }
+
+        // Dynamically populate AM options in select-weighted-am-scope
+        if (selectWeightedAMScope) {
+          const amCounts = new Map();
+          weightedDeals.forEach(i => {
+            const a = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
+            amCounts.set(a, (amCounts.get(a) || 0) + 1);
+          });
+          const teamLabel = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
+          let optHtml = `<option value="">${teamLabel} (All AMs)</option>`;
+          Array.from(amCounts.keys()).sort().forEach(amName => {
+            const isSel = selectedScopedAM && selectedScopedAM.toLowerCase() === amName.toLowerCase();
+            optHtml += `<option value="${escapeHtml(amName)}"${isSel ? ' selected' : ''}>👤 ${escapeHtml(amName)} (${amCounts.get(amName)} deals)</option>`;
+          });
+          selectWeightedAMScope.innerHTML = optHtml;
+          selectWeightedAMScope.value = selectedScopedAM || '';
+        }
+
+        // Scope to selected AM if active
+        if (selectedScopedAM) {
+          weightedDeals = weightedDeals.filter(i => (i.am || 'Unassigned').toLowerCase() === selectedScopedAM.toLowerCase());
+        }
+
+        // Update badge and subtitle
+        const teamLabel = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
+        if (lblWeightedScope) {
+          if (selectedScopedAM) {
+            lblWeightedScope.innerHTML = `👤 ${escapeHtml(selectedScopedAM)} <span style="font-size:9px; opacity:0.8;">(${teamLabel})</span>`;
+          } else {
+            lblWeightedScope.innerText = teamLabel;
+          }
+        }
+        if (lblWeightedSubtitle) {
+          if (selectedScopedAM) {
+            lblWeightedSubtitle.innerHTML = `Probability-weighted pipeline specifically for <strong>${escapeHtml(selectedScopedAM)}</strong> (${teamLabel}).`;
+          } else {
+            lblWeightedSubtitle.innerText = 'Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)';
+          }
+        }
+
+        // Store globally for inline onclick handlers without reference errors
+        window.currentWeightedDeals = weightedDeals;
 
         let revComm = 0, gpComm = 0;
         let revRisk = 0, gpRisk = 0;
@@ -4962,13 +5053,13 @@
         const totWP = (gpComm * 1.0) + (gpRisk * 0.8) + (gpUncomm * 0.1) + (gpUp * 0.4);
 
         const fmt = (val) => '$' + Math.round(val).toLocaleString();
-        const scopeTitle = currentTeamAMView === 'teams' ? 'All Teams' : `Team ${currentTeamAMView}`;
+        const scopeTitle = selectedScopedAM ? `${selectedScopedAM} (${teamLabel})` : teamLabel;
 
         wTbody.innerHTML = rows.map(row => {
           const wAmount = row.r * row.weight;
           const wProfit = row.p * row.weight;
           return `
-            <tr style="cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} - ${row.name}', weightedDeals.filter(i => (i.stage||'').toLowerCase().includes('${row.filterStage}')))">
+            <tr style="cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} - ${row.name}', (window.currentWeightedDeals || []).filter(i => (i.stage||'').toLowerCase().includes('${row.filterStage}')))">
               <td><strong style="color:var(--nv-navy);">${row.name}</strong> <span style="font-size:10px; color:#64748b; background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-left:4px;">${row.factorLabel}</span></td>
               <td style="text-align:right; font-family:monospace; font-weight:600; color:#334155;">${fmt(row.r)}</td>
               <td style="text-align:right; font-family:monospace; font-weight:600; color:#059669;">${fmt(row.p)}</td>
@@ -4977,7 +5068,7 @@
             </tr>
           `;
         }).join('') + `
-          <tr style="background:#f8fafc; border-top:2px solid #cbd5e1; font-weight:800; cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} (Total Pipeline)', weightedDeals)">
+          <tr style="background:#f8fafc; border-top:2px solid #cbd5e1; font-weight:800; cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} (Total Pipeline)', window.currentWeightedDeals || [])">
             <td style="color:var(--nv-navy); font-weight:800;">Total Pipeline</td>
             <td style="text-align:right; font-family:monospace; font-weight:800; color:#0f2744;">${fmt(totR)}</td>
             <td style="text-align:right; font-family:monospace; font-weight:800; color:#059669;">${fmt(totP)}</td>

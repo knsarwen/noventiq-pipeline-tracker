@@ -134,9 +134,12 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('function setTeamAMView'), 'setTeamAMView exists');
     assert.ok(html.includes('id="th-team-summary-name"'), 'Dynamic summary table header exists');
 
-    // 3. Weighted Realization Table (Screenshot 4)
+    // 3. Weighted Realization Table (Screenshot 4) & AM Micro-Level Scoping
     assert.ok(html.includes('id="weighted-commitment-table"'), 'weighted-commitment-table exists');
     assert.ok(html.includes('id="weighted-commitment-tbody"'), 'weighted-commitment-tbody exists');
+    assert.ok(html.includes('id="select-weighted-am-scope"'), 'select-weighted-am-scope selector exists');
+    assert.ok(html.includes('function setSelectedScopedAM'), 'setSelectedScopedAM function defined');
+    assert.ok(html.includes('window.currentWeightedDeals'), 'window.currentWeightedDeals defined');
     assert.ok(html.includes('Weighted Amount, $'), 'Weighted Amount header exists');
     assert.ok(html.includes('Weighted Profit, $'), 'Weighted Profit header exists');
     assert.ok(html.includes('weight: 1.0'), 'Committed 100% weight exists');
