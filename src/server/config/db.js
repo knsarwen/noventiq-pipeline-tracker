@@ -60,6 +60,30 @@ const DEFAULT_TARGETS = {
     Eddie: { revTarget: 28000000, gpTarget: 3100000, qTargets: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 } },
     Edwin: { revTarget: 22000000, gpTarget: 2400000, qTargets: { Q1: 547260, Q2: 590134, Q3: 676930, Q4: 585676 } },
     Others: { revTarget: 0, gpTarget: 0, qTargets: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 } }
+  },
+  amTargets: {
+    // Team Edwin
+    'Zulia Zulkifli': 670000,
+    'Sy Jiunn Wong': 520000,
+    'Ryugi Yap': 370000,
+    'Isabel Loo': 370000,
+    'Lee Will': 680000,
+    'Wai Lun Choong': 630000,
+    'Sharon Ng': 161300,
+    // Team Lily
+    'Muhammad Syafiq Mahadzir': 512000,
+    'Sharul Sofian Sharom': 1550000,
+    'Lee Yvonne': 370000,
+    'Waijian Shum': 350000,
+    'Raja Aqilah': 336000,
+    'Kukuh Pratama': 269760,
+    'Eng Eng': 152800,
+    // Team Eddie
+    'Amirul Yaman': 1050000,
+    'Shukri Ali': 600000,
+    'Effa Syedyusof': 550000,
+    'Ameer Firdaus': 500000,
+    'Norazmila Ismail': 303108
   }
 };
 
@@ -1407,7 +1431,8 @@ module.exports = {
       gpTarget: systemTargets.gpTarget,
       qTargets: { ...systemTargets.qTargets },
       monthlyGpTargets: { ...systemTargets.monthlyGpTargets },
-      teamTargets: JSON.parse(JSON.stringify(systemTargets.teamTargets || {}))
+      teamTargets: JSON.parse(JSON.stringify(systemTargets.teamTargets || {})),
+      amTargets: JSON.parse(JSON.stringify(systemTargets.amTargets || DEFAULT_TARGETS.amTargets || {}))
     };
   },
   updateTargets: (newTargets, actor) => {
@@ -1435,7 +1460,8 @@ module.exports = {
         Q4: isNaN(q4) ? (systemTargets.qTargets.Q4 || 0) : q4
       },
       monthlyGpTargets: newTargets.monthlyGpTargets ? { ...newTargets.monthlyGpTargets } : systemTargets.monthlyGpTargets,
-      teamTargets: newTargets.teamTargets ? JSON.parse(JSON.stringify(newTargets.teamTargets)) : systemTargets.teamTargets
+      teamTargets: newTargets.teamTargets ? JSON.parse(JSON.stringify(newTargets.teamTargets)) : systemTargets.teamTargets,
+      amTargets: newTargets.amTargets ? JSON.parse(JSON.stringify(newTargets.amTargets)) : (systemTargets.amTargets || DEFAULT_TARGETS.amTargets)
     };
 
     auditLogs.unshift({

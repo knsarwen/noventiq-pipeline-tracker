@@ -33,6 +33,10 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   assert.ok(initial.revTarget !== undefined);
   assert.ok(initial.gpTarget !== undefined);
   assert.ok(initial.qTargets !== undefined);
+  assert.ok(initial.amTargets !== undefined, 'amTargets dictionary should exist in initial targets');
+  assert.equal(initial.amTargets['Zulia Zulkifli'], 670000, 'Zulia Zulkifli GP target should match FY27 KPI baseline ($670K)');
+  assert.equal(initial.amTargets['Sharul Sofian Sharom'], 1550000, 'Sharul Sofian Sharom GP target should match baseline ($1.55M)');
+  assert.equal(initial.amTargets['Amirul Yaman'], 1050000, 'Amirul Yaman GP target should match baseline ($1.05M)');
 
   // 2. Viewer cannot update targets directly in DB
   const viewerRes = db.updateTargets({ revTarget: 80000000, gpTarget: 6000000 }, viewer);
@@ -101,6 +105,42 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
     body: JSON.stringify({ revTarget: 100000000, gpTarget: 9000000 })
   });
   assert.equal(blockedRes.status, 403);
+
+  // 7. Verification of updating individual AM targets via POST API as Super Admin
+  await fetch(`${baseUrl}/api/auth/switch-persona`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emailOrId: 'admin@noventiq.com' })
+  });
+
+  const amPostRes = await fetch(`${baseUrl}/api/system/targets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      revTarget: 90000000,
+      gpTarget: 7500000,
+      amTargets: {
+        'Zulia Zulkifli': 750000,
+        'Sharul Sofian Sharom': 1600000
+      }
+    })
+  });
+  assert.equal(amPostRes.status, 200);
+  const amPostData = await amPostRes.json();
+  assert.equal(amPostData.targets.amTargets['Zulia Zulkifli'], 750000);
+  assert.equal(amPostData.targets.amTargets['Sharul Sofian Sharom'], 1600000);
+
+  // 8. Verification that frontend index.html includes AM target controls and logic
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../../src/client/index.html'), 'utf-8');
+  assert.ok(indexHtml.includes('Individual Account Manager KPIs ($)'), 'HTML should have AM KPI section header');
+  assert.ok(indexHtml.includes('switchKpiTab'), 'HTML should define switchKpiTab function');
+  assert.ok(indexHtml.includes('getAMTargetGP'), 'HTML should define getAMTargetGP function');
+  assert.ok(indexHtml.includes('target-input-am-zulia'), 'HTML should have input for Zulia Zulkifli');
+  assert.ok(indexHtml.includes('btn-kpi-tab-edwin'), 'HTML should have Edwin tab');
+  assert.ok(indexHtml.includes('btn-kpi-tab-lily'), 'HTML should have Lily tab');
+  assert.ok(indexHtml.includes('btn-kpi-tab-eddie'), 'HTML should have Eddie tab');
 
   // Reset to clean test state
   await fetch(`${baseUrl}/api/auth/switch-persona`, {

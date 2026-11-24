@@ -5,6 +5,36 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261124-062] Individual Account Manager (AM) Forecast Quotas, Targets Modal & Dynamic Attainment Tracking
+* **Date / Time:** 2026-11-24 14:30:00 +08:00
+* **Category:** Core Feature / Forecast Targets & Quotas / Account Manager Performance / Dynamic Attainment / BI & Analytics
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, PLT-FR-001
+* **Source Reference:** `Sales_FY27_MY_KPII.xlsx` official FY27 sales commission & quota baseline
+* **Changed Files:**
+  - `src/server/config/db.js`:
+    - Added `amTargets` dictionary to `DEFAULT_TARGETS` containing official individual Gross Profit quotas across all 19 Account Managers:
+      - **Team Edwin:** Zulia Zulkifli ($670K), Sy Jiunn Wong ($520K), Ryugi Yap ($370K), Isabel Loo ($370K), Lee Will ($680K), Wai Lun Choong ($630K), Sharon Ng ($161.3K).
+      - **Team Lily:** Muhammad Syafiq Mahadzir ($512K), Sharul Sofian Sharom ($1.55M), Lee Yvonne ($370K), Waijian Shum (Ken) ($350K), Raja Aqilah ($336K), Kukuh Pratama ($269.8K), Eng Eng ($152.8K).
+      - **Team Eddie:** Amirul Yaman ($1.05M), Shukri Ali ($600K), Effa Syedyusof ($550K), Ameer Firdaus ($500K), Norazmila Ismail ($303.1K).
+    - Updated `getTargets()` and `updateTargets()` to persist and retrieve `amTargets` with audit trail recording.
+  - `src/client/index.html`:
+    - **Forecast Targets Configuration Modal (`targets-modal`):**
+      - Added new `Individual Account Manager KPIs ($)` management card with team tabs (`Edwin`, `Lily`, `Eddie`) powered by `switchKpiTab(team)`.
+      - Rendered 19 styled numeric input fields with baseline placeholders.
+      - Updated `openTargetsModal()` and `handleSaveTargets()` to synchronize and persist individual AM quotas.
+    - **Dynamic Tier 2 KPI Scorecard Switching:**
+      - Enhanced `updatePipelineKPIs()` to detect when an AM is actively scoped (either through the universal dropdown filter or by clicking an AM row in the micro-breakdown table).
+      - Dynamically substitutes the country/team quota with the AM's individual GP KPI, calculating their personalized Attainment % and Gap-to-Go / Surplus.
+    - **Team & AM Performance Breakdown Table:**
+      - In `renderPipelineCharts()`, tracks accumulated GP for each AM and displays `Target: <TargetGP> (<AttainmentPct>%)` directly under Total FCST.
+      - Displays team total quota and team attainment % on the `Team Total` subtotal row.
+      - Integrated `setSelectedScopedAM` to update both the weighted realization table and the executive scorecard simultaneously.
+  - `tests/unit/forecastTargets.test.js`:
+    - Added test assertions verifying `amTargets` baseline data, Super Admin API updates, and frontend DOM element presence.
+* **Verification:** 82/82 automated unit tests passing (100%).
+
+---
+
 ### [PATCH-20261124-061] Full 83-Column Master Excel Export, Pending Creatio Download Engine & Ingestion Banner Spacing Fix
 * **Date / Time:** 2026-11-24 13:05:00 +08:00
 * **Category:** Core Feature / Excel Export / Data Fidelity / Creatio Sync Workflow / UI Polish

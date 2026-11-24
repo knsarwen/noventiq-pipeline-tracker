@@ -2175,6 +2175,128 @@
           </div>
         </div>
 
+        <!-- Individual Account Manager Gross Profit Quotas ($) -->
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Individual Account Manager KPIs ($)</h4>
+              <p style="font-size:11px; color:var(--text-muted); margin:2px 0 0 0;">Applied automatically when the Universal Filter or Micro Scope is focused on an individual AM.</p>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-outline" id="btn-kpi-tab-edwin" onclick="switchKpiTab('edwin')" style="font-size:10.5px; padding:3px 9px; font-weight:700; background:#0f2744; color:#fff; cursor:pointer;">Edwin</button>
+              <button type="button" class="btn btn-outline" id="btn-kpi-tab-lily" onclick="switchKpiTab('lily')" style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Lily</button>
+              <button type="button" class="btn btn-outline" id="btn-kpi-tab-eddie" onclick="switchKpiTab('eddie')" style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Eddie</button>
+            </div>
+          </div>
+
+          <!-- Edwin AMs -->
+          <div id="kpi-panel-edwin" class="kpi-team-panel" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:10px;">
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Zulia Zulkifli ($)</label>
+              <input type="number" id="target-input-am-zulia" step="any" min="0" placeholder="670000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $670,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Sy Jiunn Wong ($)</label>
+              <input type="number" id="target-input-am-syjiunn" step="any" min="0" placeholder="520000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $520,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Ryugi Yap ($)</label>
+              <input type="number" id="target-input-am-ryugi" step="any" min="0" placeholder="370000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $370,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Isabel Loo ($)</label>
+              <input type="number" id="target-input-am-isabel" step="any" min="0" placeholder="370000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $370,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Lee Will ($)</label>
+              <input type="number" id="target-input-am-leewill" step="any" min="0" placeholder="680000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $680,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Wai Lun Choong ($)</label>
+              <input type="number" id="target-input-am-wailun" step="any" min="0" placeholder="630000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $630,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Sharon Ng ($)</label>
+              <input type="number" id="target-input-am-sharon" step="any" min="0" placeholder="161300" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $161,300</span>
+            </div>
+          </div>
+
+          <!-- Lily AMs -->
+          <div id="kpi-panel-lily" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:10px;">
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Muhammad Syafiq Mahadzir ($)</label>
+              <input type="number" id="target-input-am-syafiq" step="any" min="0" placeholder="512000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $512,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Sharul Sofian Sharom ($)</label>
+              <input type="number" id="target-input-am-sharul" step="any" min="0" placeholder="1550000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $1,550,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Lee Yvonne ($)</label>
+              <input type="number" id="target-input-am-yvonne" step="any" min="0" placeholder="370000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $370,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Waijian Shum (Ken) ($)</label>
+              <input type="number" id="target-input-am-waijian" step="any" min="0" placeholder="350000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $350,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Raja Aqilah ($)</label>
+              <input type="number" id="target-input-am-raja" step="any" min="0" placeholder="336000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $336,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Kukuh Pratama ($)</label>
+              <input type="number" id="target-input-am-kukuh" step="any" min="0" placeholder="269760" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $269,760</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Eng Eng ($)</label>
+              <input type="number" id="target-input-am-engeng" step="any" min="0" placeholder="152800" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $152,800</span>
+            </div>
+          </div>
+
+          <!-- Eddie AMs -->
+          <div id="kpi-panel-eddie" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:10px;">
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Amirul Yaman ($)</label>
+              <input type="number" id="target-input-am-amirul" step="any" min="0" placeholder="1050000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $1,050,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Shukri Ali ($)</label>
+              <input type="number" id="target-input-am-shukri" step="any" min="0" placeholder="600000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $600,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Effa Syedyusof ($)</label>
+              <input type="number" id="target-input-am-effa" step="any" min="0" placeholder="550000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $550,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Ameer Firdaus ($)</label>
+              <input type="number" id="target-input-am-ameer" step="any" min="0" placeholder="500000" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $500,000</span>
+            </div>
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Norazmila Ismail ($)</label>
+              <input type="number" id="target-input-am-norazmila" step="any" min="0" placeholder="303108" class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+              <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $303,108</span>
+            </div>
+          </div>
+        </div>
+
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:20px;">
           <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 10px 0;">Quarterly Gross Profit Targets ($)</h4>
           <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
@@ -2756,6 +2878,94 @@
     let pipelineData = [];
     let opportunityData = [];
 
+    // Default Account Manager Gross Profit Targets ($) from Sales_FY27_MY_KPII
+    const DEFAULT_AM_TARGETS = {
+      // Team Edwin
+      'Zulia Zulkifli': 670000,
+      'Sy Jiunn Wong': 520000,
+      'Ryugi Yap': 370000,
+      'Isabel Loo': 370000,
+      'Lee Will': 680000,
+      'Wai Lun Choong': 630000,
+      'Sharon Ng': 161300,
+      // Team Lily
+      'Muhammad Syafiq Mahadzir': 512000,
+      'Sharul Sofian Sharom': 1550000,
+      'Lee Yvonne': 370000,
+      'Waijian Shum': 350000,
+      'Raja Aqilah': 336000,
+      'Kukuh Pratama': 269760,
+      'Eng Eng': 152800,
+      // Team Eddie
+      'Amirul Yaman': 1050000,
+      'Shukri Ali': 600000,
+      'Effa Syedyusof': 550000,
+      'Ameer Firdaus': 500000,
+      'Norazmila Ismail': 303108
+    };
+
+    const AM_INPUT_ID_MAP = {
+      'target-input-am-zulia': 'Zulia Zulkifli',
+      'target-input-am-syjiunn': 'Sy Jiunn Wong',
+      'target-input-am-ryugi': 'Ryugi Yap',
+      'target-input-am-isabel': 'Isabel Loo',
+      'target-input-am-leewill': 'Lee Will',
+      'target-input-am-wailun': 'Wai Lun Choong',
+      'target-input-am-sharon': 'Sharon Ng',
+      'target-input-am-syafiq': 'Muhammad Syafiq Mahadzir',
+      'target-input-am-sharul': 'Sharul Sofian Sharom',
+      'target-input-am-yvonne': 'Lee Yvonne',
+      'target-input-am-waijian': 'Waijian Shum',
+      'target-input-am-raja': 'Raja Aqilah',
+      'target-input-am-kukuh': 'Kukuh Pratama',
+      'target-input-am-engeng': 'Eng Eng',
+      'target-input-am-amirul': 'Amirul Yaman',
+      'target-input-am-shukri': 'Shukri Ali',
+      'target-input-am-effa': 'Effa Syedyusof',
+      'target-input-am-ameer': 'Ameer Firdaus',
+      'target-input-am-norazmila': 'Norazmila Ismail'
+    };
+
+    function switchKpiTab(team) {
+      const teams = ['edwin', 'lily', 'eddie'];
+      teams.forEach(t => {
+        const btn = document.getElementById('btn-kpi-tab-' + t);
+        const panel = document.getElementById('kpi-panel-' + t);
+        if (t === team) {
+          if (btn) {
+            btn.style.background = '#0f2744';
+            btn.style.color = '#ffffff';
+            btn.style.fontWeight = '700';
+          }
+          if (panel) panel.style.display = 'grid';
+        } else {
+          if (btn) {
+            btn.style.background = 'transparent';
+            btn.style.color = '#475569';
+            btn.style.fontWeight = '600';
+          }
+          if (panel) panel.style.display = 'none';
+        }
+      });
+    }
+    window.switchKpiTab = switchKpiTab;
+
+    function getAMTargetGP(amName) {
+      if (!amName) return 0;
+      const clean = amName.trim().toLowerCase();
+      const targets = (systemTargets && systemTargets.amTargets) ? systemTargets.amTargets : DEFAULT_AM_TARGETS;
+      for (const [name, target] of Object.entries(targets)) {
+        if (name.toLowerCase() === clean) return Number(target) || 0;
+      }
+      for (const [name, target] of Object.entries(targets)) {
+        if (clean.includes(name.toLowerCase()) || name.toLowerCase().includes(clean)) {
+          return Number(target) || 0;
+        }
+      }
+      return 0;
+    }
+    window.getAMTargetGP = getAMTargetGP;
+
     // System Forecast Targets & Quotas (Configured by Super Admin & Co-Admin)
     let systemTargets = {
       revTarget: 0,
@@ -2765,7 +2975,8 @@
         Q2: 0,
         Q3: 0,
         Q4: 0
-      }
+      },
+      amTargets: { ...DEFAULT_AM_TARGETS }
     };
 
     async function loadSystemTargets() {
@@ -2895,6 +3106,7 @@
       } else {
         selectedScopedAM = amName.trim();
       }
+      updatePipelineKPIs();
       renderPipelineCharts();
     }
     window.setSelectedScopedAM = setSelectedScopedAM;
@@ -2903,6 +3115,7 @@
       selectedScopedAM = null;
       currentTeamAMView = viewMode;
       updateTeamAMViewTabs();
+      updatePipelineKPIs();
       renderPipelineCharts();
     }
     window.setTeamAMView = setTeamAMView;
@@ -3757,11 +3970,22 @@
        PIPELINE TRACKER LOGIC
        ====================================================================== */
     function updatePipelineKPIs() {
-      const totalRev = filteredPipeline.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
-      const totalGP = filteredPipeline.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
+      // Check if an individual AM is specifically in scope (either by micro-scope table click or by universal filter dropdown)
+      const ams = getCheckedValues('menu-am');
+      const totalAm = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
+      const isSingleFilteredAM = (totalAm > 0 && ams.length === 1);
+      const activeAM = selectedScopedAM || (isSingleFilteredAM ? ams[0] : null);
+
+      // Scoped dataset for KPIs (if user specifically clicked an individual AM in the micro-breakdown)
+      const kpiDeals = selectedScopedAM 
+        ? filteredPipeline.filter(i => (i.am || 'Unassigned').toLowerCase() === selectedScopedAM.toLowerCase())
+        : filteredPipeline;
+
+      const totalRev = kpiDeals.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const totalGP = kpiDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
       const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
       const newClients = new Set(
-        filteredPipeline
+        kpiDeals
           .filter(i => i.isNewCustomer === 'New Logo' || i.customerType === 'New Logo' || i.isNewCustomer === 'New' || i.customerType === 'New' || i.isNewCustomer === true)
           .map(i => (i.customer || '').toLowerCase().trim())
           .filter(Boolean)
@@ -3788,7 +4012,18 @@
         quotaScopeText = 'Country Quota (' + formatM(targetGP) + ')';
       }
 
-      if (!isAllTeams && teams.length === 1) {
+      if (activeAM) {
+        const amTargetGP = getAMTargetGP(activeAM);
+        if (amTargetGP > 0) {
+          targetGP = amTargetGP;
+          targetRev = Math.round(amTargetGP * 9.078);
+          quotaScopeText = `${activeAM}'s FY27 Quota (${formatM(targetGP)})`;
+          quotaRevSubText = `${activeAM}'s Individual Budget`;
+        } else {
+          quotaScopeText = `${activeAM}'s Quota`;
+          quotaRevSubText = `${activeAM}'s Budget`;
+        }
+      } else if (!isAllTeams && teams.length === 1) {
         const t = teams[0].toLowerCase();
         if (t.includes('lily')) {
           const lTarget = systemTargets?.teamTargets?.Lily;
@@ -4882,14 +5117,16 @@
             let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
             if (t.toLowerCase() === chosenTeam.toLowerCase()) {
               const amName = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
-              if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, count: 0 };
+              if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, TotalGP: 0, count: 0 };
               const val = parseFloat(i.revenue) || 0;
+              const gpVal = parseFloat(i.profit) || 0;
               const s = (i.stage || '').toLowerCase();
               if (s.includes('risk')) amMatrix[amName].AtRisk += val;
               else if (s === 'committed') amMatrix[amName].Committed += val;
               else if (s.includes('upside')) amMatrix[amName].Upside += val;
               else amMatrix[amName].Uncommitted += val;
               amMatrix[amName].Total += val;
+              amMatrix[amName].TotalGP += gpVal;
               amMatrix[amName].count++;
             }
           });
@@ -4898,13 +5135,17 @@
           if (sortedAMs.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">No deals found for Team ${escapeHtml(chosenTeam)} in current filter scope.</td></tr>`;
           } else {
-            let teamComm = 0, teamRisk = 0, teamUp = 0, teamUncomm = 0, teamTot = 0;
+            let teamComm = 0, teamRisk = 0, teamUp = 0, teamUncomm = 0, teamTot = 0, teamTotGP = 0;
             sortedAMs.forEach(([amName, m]) => {
               teamComm += m.Committed;
               teamRisk += m.AtRisk;
               teamUp += m.Upside;
               teamUncomm += m.Uncommitted;
               teamTot += m.Total;
+              teamTotGP += m.TotalGP;
+
+              const amTarget = getAMTargetGP(amName);
+              const attainPct = amTarget > 0 ? ((m.TotalGP / amTarget) * 100).toFixed(1) : null;
 
               const isSelected = selectedScopedAM && (selectedScopedAM.toLowerCase() === amName.toLowerCase());
               const tr = document.createElement('tr');
@@ -4932,12 +5173,18 @@
                 <td style="text-align:right; color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
                 <td style="text-align:right; color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
                 <td style="text-align:right; color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
-                <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
+                <td style="text-align:right; font-weight:800; color:var(--nv-navy);">
+                  <div>${formatMoney(m.Total)}</div>
+                  ${amTarget > 0 ? `<div style="font-size:9.5px; font-weight:600; color:${parseFloat(attainPct) >= 100 ? '#16a34a' : '#d97706'}; white-space:nowrap;" title="Gross Profit Target: ${formatMoney(amTarget)}">Target: ${formatMoney(amTarget)} (${attainPct}%)</div>` : ''}
+                </td>
               `;
               tbody.appendChild(tr);
             });
 
             // Team Subtotal Row
+            const teamQuotaGP = (systemTargets?.teamTargets?.[chosenTeam]?.gpTarget) || (chosenTeam.toLowerCase().includes('lily') ? 2800000 : chosenTeam.toLowerCase().includes('eddie') ? 3100000 : chosenTeam.toLowerCase().includes('edwin') ? 2400000 : 0);
+            const teamAttainPct = teamQuotaGP > 0 ? ((teamTotGP / teamQuotaGP) * 100).toFixed(1) : null;
+
             const isTeamAllSelected = !selectedScopedAM;
             const trTeamTot = document.createElement('tr');
             trTeamTot.style.background = isTeamAllSelected ? '#f8fafc' : '#ffffff';
@@ -4965,7 +5212,10 @@
               <td style="text-align:right; color:var(--nv-orange); font-weight:700;">${formatMoney(teamRisk)}</td>
               <td style="text-align:right; color:var(--nv-olive); font-weight:700;">${formatMoney(teamUp)}</td>
               <td style="text-align:right; color:#64748b; font-weight:700;">${formatMoney(teamUncomm)}</td>
-              <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(teamTot)}</td>
+              <td style="text-align:right; font-weight:800; color:var(--nv-navy);">
+                <div>${formatMoney(teamTot)}</div>
+                ${teamQuotaGP > 0 ? `<div style="font-size:9.5px; font-weight:700; color:${parseFloat(teamAttainPct) >= 100 ? '#16a34a' : '#d97706'}; white-space:nowrap;" title="Team Gross Profit Quota: ${formatMoney(teamQuotaGP)}">Quota: ${formatMoney(teamQuotaGP)} (${teamAttainPct}%)</div>` : ''}
+              </td>
             `;
             tbody.appendChild(trTeamTot);
           }
@@ -6440,6 +6690,16 @@
       document.getElementById('target-input-q2').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q2 !== undefined) ? systemTargets.qTargets.Q2 : 2059679;
       document.getElementById('target-input-q3').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q3 !== undefined) ? systemTargets.qTargets.Q3 : 2218704;
       document.getElementById('target-input-q4').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q4 !== undefined) ? systemTargets.qTargets.Q4 : 1854014;
+
+      // Populate individual Account Manager Gross Profit Targets
+      const curAmTargets = (systemTargets && systemTargets.amTargets) ? systemTargets.amTargets : DEFAULT_AM_TARGETS;
+      for (const [inputId, amName] of Object.entries(AM_INPUT_ID_MAP)) {
+        const el = document.getElementById(inputId);
+        if (el) {
+          el.value = curAmTargets[amName] !== undefined ? curAmTargets[amName] : (DEFAULT_AM_TARGETS[amName] || '');
+        }
+      }
+
       document.getElementById('targets-modal').style.display = 'flex';
       if (window.lucide) lucide.createIcons();
     }
@@ -6471,6 +6731,17 @@
         return;
       }
 
+      const collectedAmTargets = {};
+      for (const [inputId, amName] of Object.entries(AM_INPUT_ID_MAP)) {
+        const el = document.getElementById(inputId);
+        if (el && el.value !== '') {
+          const val = parseFloat(el.value);
+          collectedAmTargets[amName] = isNaN(val) ? (DEFAULT_AM_TARGETS[amName] || 0) : val;
+        } else {
+          collectedAmTargets[amName] = DEFAULT_AM_TARGETS[amName] || 0;
+        }
+      }
+
       const payload = {
         fiscalYear: fiscalYear || 'FY27',
         revTarget: rev,
@@ -6486,7 +6757,8 @@
           Eddie: { gpTarget: isNaN(eddieGp) ? 3100000 : eddieGp, revTarget: Math.round((isNaN(eddieGp) ? 3100000 : eddieGp) * 9.078) },
           Edwin: { gpTarget: isNaN(edwinGp) ? 2400000 : edwinGp, revTarget: Math.round((isNaN(edwinGp) ? 2400000 : edwinGp) * 9.078) },
           Others: { gpTarget: 0, revTarget: 0 }
-        }
+        },
+        amTargets: collectedAmTargets
       };
 
       try {
