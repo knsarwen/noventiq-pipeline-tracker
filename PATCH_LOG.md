@@ -5,6 +5,27 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261125-064] Data Labels on Velocity/Combo Charts, Managerial Focus Removal, and Label Streamlining
+* **Date / Time:** 2026-11-25 14:52:00 +08:00
+* **Category:** UI/UX Polish / Analytical Dashboard / Data Visualizations / Micro-Level Activity / Combo Chart
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001
+* **Changes Delivered:**
+  1. **Time Toggle Granularity Button Streamlining (Screenshot 1):**
+     - Renamed `Daily (14D)` to `Daily` and `Weekly (8W)` to `Weekly`.
+  2. **Micro-Level Activity & Velocity Chart Enhancements (Screenshot 2):**
+     - Removed the red `⚠️ Managerial Focus: ...` warning from the Executive Takeaway strip, leaving the positive peak velocity operational highlight.
+     - Added `stackedTotals` custom canvas plugin to render exact total counts (in count mode: e.g. `68`, `118`) or total GP amounts (in margin mode: e.g. `$241k`, `$446k`) centered directly above each stacked column.
+     - Enabled crisp white data labels inside stacked bar segments that have substantial volume (`>= 8` deals or `>= $35k`), suppressing text for tiny slivers to prevent visual clutter.
+     - Added `grace: '15%'` headroom to the Y-axis so totals above the tallest bars never touch the top border.
+  3. **Forecast vs Quota Margin Performance Chart & Header Streamlining (Screenshot 3):**
+     - Renamed `Monthly (12M)` to `Monthly` and `Quarterly (4Q)` to `Quarterly`.
+     - Removed the `12 Fiscal Months` period badge and streamlined sublabels by removing redundant `12M`, `4Q`, and `12 Fiscal Months` text.
+     - Added intelligent data labels to the Forecast Margin bars: values are displayed in bold white inside tall bars (with `align: 'bottom'`) or above short bars (with `align: 'top'`), formatted concisely (e.g. `$1.54M`, `$676k`, `$115k`).
+     - Kept the Quota Margin benchmark line clean without overlapping numbers, completely eliminating visual confusion and collisions between bar and line values while preserving full hover tooltips.
+* **Verification:** 82/82 automated unit tests passing (100%).
+
+---
+
 ### [PATCH-20261125-063] Dynamic AM/Team Monthly Quota Curves in Combo Chart & Commitment Level Re-ordering
 * **Date / Time:** 2026-11-25 14:35:00 +08:00
 * **Category:** BI & Analytics / Forecast vs Quota Combo Chart / Quota Profiles / Weighted Pipeline / UX Precision

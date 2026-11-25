@@ -1327,8 +1327,8 @@
             <!-- Granularity Switcher & Measure Toggle -->
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <div class="btn-group" style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
-                <button id="btn-vel-daily" class="btn" onclick="setStorytellerMode('daily')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Daily (14D)</button>
-                <button id="btn-vel-weekly" class="btn" onclick="setStorytellerMode('weekly')" style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0f2744; color:#ffffff; border-radius:4px; cursor:pointer;">Weekly (8W)</button>
+                <button id="btn-vel-daily" class="btn" onclick="setStorytellerMode('daily')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Daily</button>
+                <button id="btn-vel-weekly" class="btn" onclick="setStorytellerMode('weekly')" style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0f2744; color:#ffffff; border-radius:4px; cursor:pointer;">Weekly</button>
                 <button id="btn-vel-monthly" class="btn" onclick="setStorytellerMode('monthly')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Monthly</button>
                 <button id="btn-vel-custom" class="btn" onclick="setStorytellerMode('custom')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Custom</button>
               </div>
@@ -1431,15 +1431,14 @@
             <div>
               <span class="panel-title" style="font-size:13px; font-weight:700;"><i data-lucide="calendar"></i> Forecast vs Quota Margin Performance</span>
               <div id="combo-chart-sublabel" style="font-size:11px; color:#64748b; margin-top:2px;">
-                12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.
+                Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:10px;">
               <div style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
-                <button id="btn-combo-monthly" class="btn" onclick="setComboGranularity('monthly')" style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0b408b; color:#fff; border-radius:4px; cursor:pointer;" title="View 12 fiscal months">Monthly (12M)</button>
-                <button id="btn-combo-quarterly" class="btn" onclick="setComboGranularity('quarterly')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;" title="View 4 fiscal quarters">Quarterly (4Q)</button>
+                <button id="btn-combo-monthly" class="btn" onclick="setComboGranularity('monthly')" style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0b408b; color:#fff; border-radius:4px; cursor:pointer;" title="View fiscal months">Monthly</button>
+                <button id="btn-combo-quarterly" class="btn" onclick="setComboGranularity('quarterly')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;" title="View fiscal quarters">Quarterly</button>
               </div>
-              <span id="combo-period-badge" class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:11px;">12 Fiscal Months</span>
             </div>
           </div>
           <div class="chart-box" style="height:270px; padding:0 18px 16px 18px;">
@@ -4389,18 +4388,15 @@
       comboGranularity = mode;
       const btnM = document.getElementById('btn-combo-monthly');
       const btnQ = document.getElementById('btn-combo-quarterly');
-      const badge = document.getElementById('combo-period-badge');
       const sublabel = document.getElementById('combo-chart-sublabel');
 
       if (mode === 'monthly') {
         if (btnM) { btnM.style.background = '#0b408b'; btnM.style.color = '#fff'; btnM.style.fontWeight = '700'; }
         if (btnQ) { btnQ.style.background = 'transparent'; btnQ.style.color = '#475569'; btnQ.style.fontWeight = '600'; }
-        if (badge) badge.innerText = '12 Fiscal Months';
-        if (sublabel) sublabel.innerText = "12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.";
+        if (sublabel) sublabel.innerText = "Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.";
       } else {
         if (btnQ) { btnQ.style.background = '#0b408b'; btnQ.style.color = '#fff'; btnQ.style.fontWeight = '700'; }
         if (btnM) { btnM.style.background = 'transparent'; btnM.style.color = '#475569'; btnM.style.fontWeight = '600'; }
-        if (badge) badge.innerText = '4 Fiscal Quarters';
         if (sublabel) sublabel.innerText = "Noventiq Fiscal Quarters (Q1 – Q4): Actual Forecast GP Bars vs Official Quarterly Quota Curve.";
       }
       renderPipelineCharts();
@@ -4530,10 +4526,6 @@
         ? `Peak billing velocity in <strong>${activeBucketWithMostCommitted.label}</strong> with ${activeBucketWithMostCommitted.Committed.count} committed deals (${formatCurrency(activeBucketWithMostCommitted.Committed.gp)} GP).`
         : `Consistent activity pace tracked across current intervals.`;
 
-      const riskAlert = totAtRisk.count > 0
-        ? `<span style="display:inline-flex; align-items:center; gap:4px; color:#dc2626; font-weight:700;">⚠️ Managerial Focus: ${totAtRisk.count} deals at risk (${formatCurrency(totAtRisk.gp)} GP)</span>`
-        : `<span style="color:#059669; font-weight:600;">✓ Healthy pipeline: 0 deals flagged at risk</span>`;
-
       const storyboardHtml = `
         <div style="display:flex; flex-direction:column; gap:8px;">
           <!-- Top Row: Scope & Macro Totals -->
@@ -4556,7 +4548,7 @@
           </div>
 
           <!-- Middle Row: 4 Eye-Catchy Commitment Health Cards -->
-          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+          <div style="grid; grid-template-columns: repeat(4, 1fr); gap:10px; display:grid;">
             <div style="background:#ffffff; border:1px solid #bbf7d0; border-radius:6px; padding:6px 10px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 1px 2px rgba(0,0,0,0.02);">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span style="width:8px; height:8px; border-radius:50%; background:#10b981; display:inline-block;"></span>
@@ -4608,9 +4600,6 @@
               <i data-lucide="zap" style="width:13px; height:13px; color:#0b408b; flex-shrink:0;"></i>
               <span>${peakText}</span>
             </div>
-            <div>
-              ${riskAlert}
-            </div>
           </div>
         </div>
       `;
@@ -4629,8 +4618,35 @@
         const dataUpside = bucketStats.map(b => isCount ? b.Upside.count : b.Upside.gp);
         const dataUncommitted = bucketStats.map(b => isCount ? b.Uncommitted.count : b.Uncommitted.gp);
 
+        const stackedTotalsPlugin = {
+          id: 'stackedTotals',
+          afterDatasetsDraw(chart) {
+            const { ctx, scales: { x, y } } = chart;
+            chart.data.labels.forEach((label, i) => {
+              let total = 0;
+              chart.data.datasets.forEach(ds => {
+                total += (Number(ds.data[i]) || 0);
+              });
+              if (total <= 0) return;
+              const xPos = x.getPixelForTick(i);
+              const yPos = y.getPixelForValue(total);
+              ctx.save();
+              ctx.fillStyle = '#0f2744';
+              ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              const text = isCount 
+                ? total.toLocaleString() 
+                : ('$' + (total >= 1000000 ? (total/1000000).toFixed(2)+'M' : (total >= 1000 ? Math.round(total/1000)+'k' : Math.round(total))));
+              ctx.fillText(text, xPos, yPos - 3);
+              ctx.restore();
+            });
+          }
+        };
+
         chActivityVelocity = new Chart(ctxVel.getContext('2d'), {
           type: 'bar',
+          plugins: [stackedTotalsPlugin],
           data: {
             labels,
             datasets: [
@@ -4648,6 +4664,7 @@
               y: {
                 stacked: true,
                 beginAtZero: true,
+                grace: '15%',
                 ticks: {
                   callback: function(v) {
                     if (isCount) return v;
@@ -4658,7 +4675,21 @@
             },
             plugins: {
               legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: 'bold' } } },
-              datalabels: { display: false },
+              datalabels: {
+                display: function(ctx) {
+                  const val = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                  return isCount ? (val >= 8) : (val >= 35000);
+                },
+                color: '#ffffff',
+                font: { weight: 'bold', size: 10 },
+                formatter: function(val) {
+                  if (!val) return '';
+                  if (isCount) return val;
+                  if (val >= 1000000) return '$' + (val / 1000000).toFixed(1) + 'M';
+                  if (val >= 1000) return '$' + Math.round(val / 1000) + 'k';
+                  return '$' + Math.round(val);
+                }
+              },
               tooltip: {
                 callbacks: {
                   label: function(ctx) {
@@ -4954,11 +4985,11 @@
       const elSublabel = document.getElementById('combo-chart-sublabel');
       if (elSublabel) {
         if (activeAM) {
-          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line (${comboGranularity === 'quarterly' ? '4 Quarters' : '12 Fiscal Months'}).`;
+          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line.`;
         } else if (isSingleTeam) {
-          elSublabel.innerHTML = `<strong>Team ${escapeHtml(teams[0])}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official Quota Curve Line (${comboGranularity === 'quarterly' ? '4 Quarters' : '12 Fiscal Months'}).`;
+          elSublabel.innerHTML = `<strong>Team ${escapeHtml(teams[0])}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official Quota Curve Line.`;
         } else {
-          elSublabel.innerHTML = `12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.`;
+          elSublabel.innerHTML = `${comboGranularity === 'quarterly' ? 'Noventiq Fiscal Quarters (Q1 – Q4)' : 'Noventiq Fiscal Months (April \'26 – March \'27)'}: Actual Forecast GP Bars vs Official Quota Curve Line.`;
         }
       }
 
@@ -5065,14 +5096,41 @@
                 pointRadius: 4,
                 pointBackgroundColor: '#0f2744',
                 fill: false,
-                tension: 0.2
+                tension: 0.2,
+                datalabels: { display: false }
               },
               {
                 type: 'bar',
                 label: 'Forecast Margin ($)',
                 data: chartForecast,
                 backgroundColor: '#25aadd',
-                borderRadius: 4
+                borderRadius: 4,
+                datalabels: {
+                  display: function(ctx) {
+                    const val = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                    return val > 0;
+                  },
+                  anchor: 'end',
+                  align: function(ctx) {
+                    const val = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                    return val >= 250000 ? 'bottom' : 'top';
+                  },
+                  offset: function(ctx) {
+                    const val = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                    return val >= 250000 ? 5 : 3;
+                  },
+                  color: function(ctx) {
+                    const val = Number(ctx.dataset.data[ctx.dataIndex]) || 0;
+                    return val >= 250000 ? '#ffffff' : '#0369a1';
+                  },
+                  font: { weight: 'bold', size: 10.5 },
+                  formatter: function(val) {
+                    if (!val || val === 0) return '';
+                    if (val >= 1000000) return '$' + (val / 1000000).toFixed(2) + 'M';
+                    if (val >= 1000) return '$' + Math.round(val / 1000) + 'k';
+                    return '$' + Math.round(val);
+                  }
+                }
               }
             ]
           },
@@ -5081,7 +5139,6 @@
             maintainAspectRatio: false,
             plugins: {
               legend: { position: 'top', labels: { boxWidth: 12, font: { weight: 'bold', size: 11 } } },
-              datalabels: { display: false },
               tooltip: {
                 callbacks: {
                   label: function(ctx) {
@@ -5094,6 +5151,7 @@
               x: { grid: { display: false } },
               y: {
                 beginAtZero: true,
+                grace: '15%',
                 ticks: {
                   callback: function(v) {
                     return '$' + (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v));
