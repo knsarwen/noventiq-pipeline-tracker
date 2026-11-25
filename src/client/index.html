@@ -2966,6 +2966,35 @@
     }
     window.getAMTargetGP = getAMTargetGP;
 
+    // Official Monthly & Quarterly Gross Profit Quota Profiles (from Sales_FY27_MY_KPII.xlsx)
+    const DEFAULT_AM_QUOTA_PROFILES = {"Eddie Ong": {"team": "Eddie", "totalGP": 3100000, "monthly": {"2026-04": 60055, "2026-05": 248501, "2026-06": 563410, "2026-07": 330674, "2026-08": 252056, "2026-09": 210695, "2026-10": 131164, "2026-11": 180595, "2026-12": 446325, "2027-01": 225899, "2027-02": 101169, "2027-03": 349457}, "quarterly": {"Q1": 871966, "Q2": 793425, "Q3": 758084, "Q4": 676524}}, "Effa Syedyusof": {"team": "Eddie", "totalGP": 550000, "monthly": {"2026-04": 12267, "2026-05": 36476, "2026-06": 145211, "2026-07": 41244, "2026-08": 27594, "2026-09": 45840, "2026-10": 17311, "2026-11": 28548, "2026-12": 77286, "2027-01": 38138, "2027-02": 27156, "2027-03": 52929}, "quarterly": {"Q1": 193953, "Q2": 114679, "Q3": 123145, "Q4": 118223}}, "Shukri Ali": {"team": "Eddie", "totalGP": 600000, "monthly": {"2026-04": 10189, "2026-05": 22206, "2026-06": 141776, "2026-07": 84319, "2026-08": 30388, "2026-09": 34101, "2026-10": 16632, "2026-11": 77067, "2026-12": 45307, "2027-01": 69811, "2027-02": 30961, "2027-03": 37243}, "quarterly": {"Q1": 174171, "Q2": 148808, "Q3": 139006, "Q4": 138015}}, "Ameer Firdaus": {"team": "Eddie", "totalGP": 500000, "monthly": {"2026-04": 13988, "2026-05": 46873, "2026-06": 55381, "2026-07": 35452, "2026-08": 38295, "2026-09": 54804, "2026-10": 28819, "2026-11": 37999, "2026-12": 72087, "2027-01": 35608, "2027-02": 44588, "2027-03": 36106}, "quarterly": {"Q1": 116242, "Q2": 128551, "Q3": 138905, "Q4": 116302}}, "Amirul Yaman": {"team": "Eddie", "totalGP": 1050001, "monthly": {"2026-04": 29847, "2026-05": 97021, "2026-06": 114971, "2026-07": 73276, "2026-08": 80780, "2026-09": 115063, "2026-10": 60638, "2026-11": 81103, "2026-12": 151069, "2027-01": 73943, "2027-02": 93655, "2027-03": 78635}, "quarterly": {"Q1": 241838, "Q2": 269118, "Q3": 292810, "Q4": 246233}}, "TBH (Eddie)": {"team": "Eddie", "totalGP": 800000, "monthly": {"2026-04": 22853, "2026-05": 73584, "2026-06": 87280, "2026-07": 55550, "2026-08": 61632, "2026-09": 87661, "2026-10": 46228, "2026-11": 62104, "2026-12": 115026, "2027-01": 56138, "2027-02": 71362, "2027-03": 60582}, "quarterly": {"Q1": 183717, "Q2": 204843, "Q3": 223358, "Q4": 188082}}, "Norazmila Ismail": {"team": "Eddie", "totalGP": 303110, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 0, "2026-10": 0, "2026-11": 0, "2026-12": 115026, "2027-01": 56139, "2027-02": 71362, "2027-03": 60583}, "quarterly": {"Q1": 0, "Q2": 0, "Q3": 115026, "Q4": 188082}}, "Lily Chin": {"team": "Lily", "totalGP": 2800000, "monthly": {"2026-04": 66338, "2026-05": 236486, "2026-06": 345666, "2026-07": 196018, "2026-08": 154247, "2026-09": 196139, "2026-10": 119822, "2026-11": 256556, "2026-12": 255835, "2027-01": 116365, "2027-02": 582471, "2027-03": 274057}, "quarterly": {"Q1": 648490, "Q2": 546404, "Q3": 632213, "Q4": 972893}}, "Muhammad Syafiq Mahadzir": {"team": "Lily", "totalGP": 512000, "monthly": {"2026-04": 34782, "2026-05": 13989, "2026-06": 65888, "2026-07": 41863, "2026-08": 51811, "2026-09": 30105, "2026-10": 43463, "2026-11": 40513, "2026-12": 68833, "2027-01": 23606, "2027-02": 21000, "2027-03": 76147}, "quarterly": {"Q1": 114660, "Q2": 123779, "Q3": 152809, "Q4": 120753}}, "Sharul Sofian Sharom": {"team": "Lily", "totalGP": 1550000, "monthly": {"2026-04": 59734, "2026-05": 101639, "2026-06": 132111, "2026-07": 63471, "2026-08": 75097, "2026-09": 181781, "2026-10": 65953, "2026-11": 192395, "2026-12": 174254, "2027-01": 62071, "2027-02": 229423, "2027-03": 212071}, "quarterly": {"Q1": 293484, "Q2": 320350, "Q3": 432602, "Q4": 503564}}, "Lee Yvonne": {"team": "Lily", "totalGP": 370001, "monthly": {"2026-04": 10922, "2026-05": 31057, "2026-06": 37325, "2026-07": 23295, "2026-08": 28175, "2026-09": 39323, "2026-10": 22628, "2026-11": 29711, "2026-12": 51204, "2027-01": 24035, "2027-02": 41184, "2027-03": 31142}, "quarterly": {"Q1": 79303, "Q2": 90793, "Q3": 103543, "Q4": 96361}}, "Waijian Shum": {"team": "Lily", "totalGP": 350000, "monthly": {"2026-04": 9949, "2026-05": 32340, "2026-06": 38324, "2026-07": 24425, "2026-08": 26927, "2026-09": 38354, "2026-10": 20213, "2026-11": 27034, "2026-12": 50356, "2027-01": 24648, "2027-02": 31218, "2027-03": 26212}, "quarterly": {"Q1": 80613, "Q2": 89706, "Q3": 97603, "Q4": 82078}}, "Raja Aqilah": {"team": "Lily", "totalGP": 336000, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 27500, "2026-08": 27556, "2026-09": 40944, "2026-10": 23956, "2026-11": 29556, "2026-12": 58488, "2027-01": 42667, "2027-02": 42667, "2027-03": 42666}, "quarterly": {"Q1": 0, "Q2": 96000, "Q3": 112000, "Q4": 128000}}, "Kukuh Pratama": {"team": "Lily", "totalGP": 269760, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 0, "2026-10": 0, "2026-11": 38257, "2026-12": 78703, "2027-01": 38200, "2027-02": 50424, "2027-03": 64176}, "quarterly": {"Q1": 0, "Q2": 0, "Q3": 116960, "Q4": 152800}}, "Eng Eng": {"team": "Lily", "totalGP": 152800, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 0, "2026-10": 0, "2026-11": 0, "2026-12": 0, "2027-01": 38200, "2027-02": 50424, "2027-03": 64176}, "quarterly": {"Q1": 0, "Q2": 0, "Q3": 0, "Q4": 152800}}, "Edwin Chiam": {"team": "Edwin", "totalGP": 2400001, "monthly": {"2026-04": 64801, "2026-05": 382054, "2026-06": 100435, "2026-07": 114814, "2026-08": 145583, "2026-09": 329810, "2026-10": 104165, "2026-11": 152503, "2026-12": 421262, "2027-01": 128852, "2027-02": 120774, "2027-03": 334948}, "quarterly": {"Q1": 547290, "Q2": 590207, "Q3": 677930, "Q4": 584573}}, "Zulia Zulkifli": {"team": "Edwin", "totalGP": 670000, "monthly": {"2026-04": 17349, "2026-05": 62991, "2026-06": 61349, "2026-07": 38530, "2026-08": 45357, "2026-09": 63670, "2026-10": 33783, "2026-11": 47181, "2026-12": 159961, "2027-01": 39491, "2027-02": 51897, "2027-03": 48441}, "quarterly": {"Q1": 141689, "Q2": 147557, "Q3": 240925, "Q4": 139829}}, "Sy Jiunn Wong": {"team": "Edwin", "totalGP": 520000, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 89717, "2026-10": 77235, "2026-11": 68577, "2026-12": 85893, "2027-01": 73412, "2027-02": 73412, "2027-03": 51754}, "quarterly": {"Q1": 0, "Q2": 89717, "Q3": 231706, "Q4": 198577}}, "Ryugi Yap": {"team": "Edwin", "totalGP": 370000, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 0, "2026-10": 41976, "2026-11": 58468, "2026-12": 100798, "2027-01": 43591, "2027-02": 62958, "2027-03": 62209}, "quarterly": {"Q1": 0, "Q2": 0, "Q3": 201242, "Q4": 168758}}, "Isabel Loo": {"team": "Edwin", "totalGP": 370000, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 0, "2026-10": 41976, "2026-11": 58468, "2026-12": 100798, "2027-01": 43591, "2027-02": 62958, "2027-03": 62209}, "quarterly": {"Q1": 0, "Q2": 0, "Q3": 201242, "Q4": 168758}}, "Sharon Ng": {"team": "Edwin", "totalGP": 161300, "monthly": {"2026-04": 0, "2026-05": 0, "2026-06": 0, "2026-07": 0, "2026-08": 0, "2026-09": 0, "2026-10": 0, "2026-11": 0, "2026-12": 0, "2027-01": 41900, "2027-02": 60300, "2027-03": 59100}, "quarterly": {"Q1": 0, "Q2": 0, "Q3": 0, "Q4": 161300}}, "Lee Will": {"team": "Edwin", "totalGP": 232593, "monthly": {"2026-04": 13767, "2026-05": 68565, "2026-06": 63566, "2026-07": 33644, "2026-08": 53051, "2026-09": 0, "2026-10": 0, "2026-11": 0, "2026-12": 0, "2027-01": 0, "2027-02": 0, "2027-03": 0}, "quarterly": {"Q1": 145898, "Q2": 0, "Q3": 0, "Q4": 0}}, "Wai Lun Choong": {"team": "Edwin", "totalGP": 176669, "monthly": {"2026-04": 19608, "2026-05": 53124, "2026-06": 64199, "2026-07": 39738, "2026-08": 0, "2026-09": 0, "2026-10": 0, "2026-11": 0, "2026-12": 0, "2027-01": 0, "2027-02": 0, "2027-03": 0}, "quarterly": {"Q1": 136932, "Q2": 0, "Q3": 0, "Q4": 0}}};
+    const DEFAULT_TEAM_QUOTA_PROFILES = {"Eddie": {"totalGP": 3500000, "monthly": {"2026-04": 89143, "2026-05": 276159, "2026-06": 544619, "2026-07": 289841, "2026-08": 238690, "2026-09": 337468, "2026-10": 169628, "2026-11": 286821, "2026-12": 460776, "2027-01": 273638, "2027-02": 267722, "2027-03": 265495}, "quarterly": {"Q1": 909921, "Q2": 865999, "Q3": 917224, "Q4": 806856}}, "Lily": {"totalGP": 3118000, "monthly": {"2026-04": 115387, "2026-05": 179026, "2026-06": 273647, "2026-07": 180555, "2026-08": 209565, "2026-09": 330507, "2026-10": 176213, "2026-11": 319209, "2026-12": 403135, "2027-01": 177026, "2027-02": 365492, "2027-03": 388238}, "quarterly": {"Q1": 568060, "Q2": 720627, "Q3": 898557, "Q4": 930756}}, "Edwin": {"totalGP": 2091300, "monthly": {"2026-04": 17349, "2026-05": 62991, "2026-06": 61349, "2026-07": 38530, "2026-08": 45357, "2026-09": 153387, "2026-10": 194971, "2026-11": 232694, "2026-12": 447450, "2027-01": 241984, "2027-02": 311524, "2027-03": 283714}, "quarterly": {"Q1": 141689, "Q2": 237274, "Q3": 875114, "Q4": 837222}}};
+
+    function getAMQuotaProfile(amName) {
+      if (!amName) return null;
+      const clean = amName.trim().toLowerCase();
+      const profiles = (systemTargets && systemTargets.amQuotaProfiles) ? systemTargets.amQuotaProfiles : DEFAULT_AM_QUOTA_PROFILES;
+      for (const [name, p] of Object.entries(profiles)) {
+        if (name.toLowerCase() === clean) return p;
+      }
+      for (const [name, p] of Object.entries(profiles)) {
+        if (clean.includes(name.toLowerCase()) || name.toLowerCase().includes(clean)) return p;
+      }
+      return null;
+    }
+    window.getAMQuotaProfile = getAMQuotaProfile;
+
+    function getTeamQuotaProfile(teamName) {
+      if (!teamName) return null;
+      const clean = teamName.trim().toLowerCase();
+      const profiles = (systemTargets && systemTargets.teamQuotaProfiles) ? systemTargets.teamQuotaProfiles : DEFAULT_TEAM_QUOTA_PROFILES;
+      for (const [name, p] of Object.entries(profiles)) {
+        if (name.toLowerCase() === clean || clean.includes(name.toLowerCase()) || name.toLowerCase().includes(clean)) return p;
+      }
+      return null;
+    }
+    window.getTeamQuotaProfile = getTeamQuotaProfile;
+
     // System Forecast Targets & Quotas (Configured by Super Admin & Co-Admin)
     let systemTargets = {
       revTarget: 0,
@@ -2976,7 +3005,9 @@
         Q3: 0,
         Q4: 0
       },
-      amTargets: { ...DEFAULT_AM_TARGETS }
+      amTargets: { ...DEFAULT_AM_TARGETS },
+      amQuotaProfiles: { ...DEFAULT_AM_QUOTA_PROFILES },
+      teamQuotaProfiles: { ...DEFAULT_TEAM_QUOTA_PROFILES }
     };
 
     async function loadSystemTargets() {
@@ -4904,13 +4935,31 @@
 
       // 6. Tier 5: Forecast vs Quota Margin Chart (Monthly vs Quarterly Granularity)
       const teams = getCheckedValues('menu-team');
-      const isSingleTeam = teams.length === 1 && teams[0] !== 'All Teams';
-      let teamRatio = 1.0;
-      if (isSingleTeam) {
-        const t = teams[0].toLowerCase();
-        if (t.includes('lily')) teamRatio = 2800000 / 8000000;
-        else if (t.includes('eddie')) teamRatio = 3100000 / 8000000;
-        else if (t.includes('edwin')) teamRatio = 2400000 / 8000000;
+      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
+      const isSingleTeam = !isAllTeams && teams.length === 1;
+
+      // Detect active Account Manager scope (either by Universal Filter menu-am or selectedScopedAM from micro-breakdown)
+      const ams = getCheckedValues('menu-am');
+      const totalAm = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
+      const isSingleFilteredAM = (totalAm > 0 && ams.length === 1);
+      const activeAM = selectedScopedAM || (isSingleFilteredAM ? ams[0] : null);
+
+      // Scoped dataset for chart (if user specifically clicked an individual AM in the micro-breakdown)
+      const chartDeals = selectedScopedAM 
+        ? filteredPipeline.filter(i => (i.am || 'Unassigned').toLowerCase() === selectedScopedAM.toLowerCase())
+        : filteredPipeline;
+
+      // Update chart header sublabel
+      const elSublabel = document.getElementById('combo-chart-sublabel');
+      if (elSublabel) {
+        if (activeAM) {
+          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line (${comboGranularity === 'quarterly' ? '4 Quarters' : '12 Fiscal Months'}).`;
+        } else if (isSingleTeam) {
+          elSublabel.innerHTML = `<strong>Team ${escapeHtml(teams[0])}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official Quota Curve Line (${comboGranularity === 'quarterly' ? '4 Quarters' : '12 Fiscal Months'}).`;
+        } else {
+          elSublabel.innerHTML = `12 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.`;
+        }
       }
 
       let chartLabels = [];
@@ -4920,19 +4969,37 @@
       if (comboGranularity === 'quarterly') {
         chartLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
         const qForecastSums = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-        filteredPipeline.forEach(d => {
+        chartDeals.forEach(d => {
           const q = d.quarter || calculateNoventiqQuarter(d.estInvDate || d.shipDate);
           if (qForecastSums[q] !== undefined) qForecastSums[q] += (d.profit || 0);
         });
         chartForecast = [Math.round(qForecastSums.Q1), Math.round(qForecastSums.Q2), Math.round(qForecastSums.Q3), Math.round(qForecastSums.Q4)];
 
-        const qTargetBase = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 1867603, Q2: 2059679, Q3: 2218704, Q4: 1854014 };
-        chartQuota = [
-          Math.round((qTargetBase.Q1 || 1867603) * teamRatio),
-          Math.round((qTargetBase.Q2 || 2059679) * teamRatio),
-          Math.round((qTargetBase.Q3 || 2218704) * teamRatio),
-          Math.round((qTargetBase.Q4 || 1854014) * teamRatio)
-        ];
+        if (activeAM) {
+          const amProfile = getAMQuotaProfile(activeAM);
+          if (amProfile && amProfile.quarterly) {
+            chartQuota = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => Number(amProfile.quarterly[q]) || 0);
+          } else {
+            const amTotalGP = getAMTargetGP(activeAM);
+            chartQuota = ['Q1', 'Q2', 'Q3', 'Q4'].map(() => Math.round(amTotalGP / 4));
+          }
+        } else if (isSingleTeam) {
+          const teamProfile = getTeamQuotaProfile(teams[0]);
+          if (teamProfile && teamProfile.quarterly) {
+            chartQuota = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => Number(teamProfile.quarterly[q]) || 0);
+          } else {
+            const tQuota = (systemTargets?.teamTargets?.[teams[0]]?.gpTarget) || (teams[0].toLowerCase().includes('lily') ? 2800000 : teams[0].toLowerCase().includes('eddie') ? 3100000 : 2400000);
+            chartQuota = ['Q1', 'Q2', 'Q3', 'Q4'].map(() => Math.round(tQuota / 4));
+          }
+        } else {
+          const qTargetBase = (systemTargets && systemTargets.qTargets) ? systemTargets.qTargets : { Q1: 1867603, Q2: 2059679, Q3: 2218704, Q4: 1854014 };
+          chartQuota = [
+            Math.round(qTargetBase.Q1 || 1867603),
+            Math.round(qTargetBase.Q2 || 2059679),
+            Math.round(qTargetBase.Q3 || 2218704),
+            Math.round(qTargetBase.Q4 || 1854014)
+          ];
+        }
       } else {
         const fiscalMonths = [
           { key: '2026-04', label: '2026-04', quota: 222222 },
@@ -4951,13 +5018,33 @@
         chartLabels = fiscalMonths.map(m => m.label);
         chartForecast = fiscalMonths.map(m => {
           let sum = 0;
-          filteredPipeline.forEach(d => {
+          chartDeals.forEach(d => {
             const dateStr = d.estInvDate || d.shipDate || '';
             if (dateStr.startsWith(m.key)) sum += (d.profit || 0);
           });
           return Math.round(sum);
         });
-        chartQuota = fiscalMonths.map(m => Math.round(m.quota * teamRatio));
+
+        if (activeAM) {
+          const amProfile = getAMQuotaProfile(activeAM);
+          if (amProfile && amProfile.monthly) {
+            chartQuota = fiscalMonths.map(m => amProfile.monthly[m.key] !== undefined ? Number(amProfile.monthly[m.key]) : 0);
+          } else {
+            const amTotalGP = getAMTargetGP(activeAM);
+            chartQuota = fiscalMonths.map(() => Math.round(amTotalGP / 12));
+          }
+        } else if (isSingleTeam) {
+          const teamProfile = getTeamQuotaProfile(teams[0]);
+          if (teamProfile && teamProfile.monthly) {
+            chartQuota = fiscalMonths.map(m => teamProfile.monthly[m.key] !== undefined ? Number(teamProfile.monthly[m.key]) : 0);
+          } else {
+            const t = teams[0].toLowerCase();
+            let teamRatio = t.includes('lily') ? (2800000 / 8000000) : (t.includes('eddie') ? (3100000 / 8000000) : (2400000 / 8000000));
+            chartQuota = fiscalMonths.map(m => Math.round((systemTargets?.monthlyGpTargets?.[m.key] || m.quota) * teamRatio));
+          }
+        } else {
+          chartQuota = fiscalMonths.map(m => Math.round(systemTargets?.monthlyGpTargets?.[m.key] || m.quota));
+        }
       }
 
       const ctxCombo = document.getElementById('chart-monthly-quota-combo');
@@ -5302,14 +5389,14 @@
         const rows = [
           { name: 'Committed', weight: 1.0, factorLabel: '100%', r: revComm, p: gpComm, filterStage: 'committed' },
           { name: 'Committed At Risk', weight: 0.8, factorLabel: '80%', r: revRisk, p: gpRisk, filterStage: 'risk' },
-          { name: 'Uncommitted', weight: 0.1, factorLabel: '10%', r: revUncomm, p: gpUncomm, filterStage: 'uncommitted' },
-          { name: 'Upside', weight: 0.4, factorLabel: '40%', r: revUp, p: gpUp, filterStage: 'upside' }
+          { name: 'Upside', weight: 0.4, factorLabel: '40%', r: revUp, p: gpUp, filterStage: 'upside' },
+          { name: 'Uncommitted', weight: 0.1, factorLabel: '10%', r: revUncomm, p: gpUncomm, filterStage: 'uncommitted' }
         ];
 
-        const totR = revComm + revRisk + revUncomm + revUp;
-        const totP = gpComm + gpRisk + gpUncomm + gpUp;
-        const totWR = (revComm * 1.0) + (revRisk * 0.8) + (revUncomm * 0.1) + (revUp * 0.4);
-        const totWP = (gpComm * 1.0) + (gpRisk * 0.8) + (gpUncomm * 0.1) + (gpUp * 0.4);
+        const totR = revComm + revRisk + revUp + revUncomm;
+        const totP = gpComm + gpRisk + gpUp + gpUncomm;
+        const totWR = (revComm * 1.0) + (revRisk * 0.8) + (revUp * 0.4) + (revUncomm * 0.1);
+        const totWP = (gpComm * 1.0) + (gpRisk * 0.8) + (gpUp * 0.4) + (gpUncomm * 0.1);
 
         const fmt = (val) => '$' + Math.round(val).toLocaleString();
         const scopeTitle = selectedScopedAM ? `${selectedScopedAM} (${teamLabel})` : teamLabel;

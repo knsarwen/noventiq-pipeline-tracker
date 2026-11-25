@@ -24,6 +24,12 @@ function getDbFilePath() {
 
 const DB_FILE = getDbFilePath();
 const SEED_FILE = path.join(__dirname, '../../../database/seeds/data_bundle.js');
+let quotaProfiles = { ams: {}, teams: {} };
+try {
+  quotaProfiles = require('./quotaProfiles.json');
+} catch (e) {
+  // Fallback if file not yet present
+}
 
 let pipelineDeals = [];
 let opportunityDeals = [];
@@ -84,7 +90,9 @@ const DEFAULT_TARGETS = {
     'Effa Syedyusof': 550000,
     'Ameer Firdaus': 500000,
     'Norazmila Ismail': 303108
-  }
+  },
+  amQuotaProfiles: quotaProfiles.ams || {},
+  teamQuotaProfiles: quotaProfiles.teams || {}
 };
 
 let systemTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
@@ -1432,7 +1440,9 @@ module.exports = {
       qTargets: { ...systemTargets.qTargets },
       monthlyGpTargets: { ...systemTargets.monthlyGpTargets },
       teamTargets: JSON.parse(JSON.stringify(systemTargets.teamTargets || {})),
-      amTargets: JSON.parse(JSON.stringify(systemTargets.amTargets || DEFAULT_TARGETS.amTargets || {}))
+      amTargets: JSON.parse(JSON.stringify(systemTargets.amTargets || DEFAULT_TARGETS.amTargets || {})),
+      amQuotaProfiles: JSON.parse(JSON.stringify(systemTargets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles || {})),
+      teamQuotaProfiles: JSON.parse(JSON.stringify(systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles || {}))
     };
   },
   updateTargets: (newTargets, actor) => {
@@ -1461,7 +1471,9 @@ module.exports = {
       },
       monthlyGpTargets: newTargets.monthlyGpTargets ? { ...newTargets.monthlyGpTargets } : systemTargets.monthlyGpTargets,
       teamTargets: newTargets.teamTargets ? JSON.parse(JSON.stringify(newTargets.teamTargets)) : systemTargets.teamTargets,
-      amTargets: newTargets.amTargets ? JSON.parse(JSON.stringify(newTargets.amTargets)) : (systemTargets.amTargets || DEFAULT_TARGETS.amTargets)
+      amTargets: newTargets.amTargets ? JSON.parse(JSON.stringify(newTargets.amTargets)) : (systemTargets.amTargets || DEFAULT_TARGETS.amTargets),
+      amQuotaProfiles: newTargets.amQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.amQuotaProfiles)) : (systemTargets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles),
+      teamQuotaProfiles: newTargets.teamQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.teamQuotaProfiles)) : (systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles)
     };
 
     auditLogs.unshift({

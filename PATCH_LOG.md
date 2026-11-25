@@ -5,6 +5,36 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261125-063] Dynamic AM/Team Monthly Quota Curves in Combo Chart & Commitment Level Re-ordering
+* **Date / Time:** 2026-11-25 14:35:00 +08:00
+* **Category:** BI & Analytics / Forecast vs Quota Combo Chart / Quota Profiles / Weighted Pipeline / UX Precision
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, TRD-BE-003, PLT-FR-001
+* **Source Reference:** `Sales_FY27_MY_KPII.xlsx` official FY27 sales commission & quota baseline (Sheet: `KPIs_Eddie`, rows 91–96)
+* **Changes Delivered:**
+  1. **Dynamic AM & Team Monthly/Quarterly Quota Curve Binding in Forecast vs Quota Margin Combo Chart:**
+     - Addressed feedback where hovering over December 2026 (`2026-12`) for Account Manager **Amirul Yaman** displayed the country-level total quota ($1,154,395) instead of Amirul Yaman's individual monthly quota ($151,069).
+     - Extracted exact 12-month and 4-quarter Gross Profit quota distributions for all 23 Account Managers and 3 Teams from `Sales_FY27_MY_KPII.xlsx` into `src/server/config/quotaProfiles.json`.
+     - In `src/server/config/db.js`, added `amQuotaProfiles` and `teamQuotaProfiles` into `DEFAULT_TARGETS`, loaded on startup and accessible via `getTargets()`.
+     - In `src/client/index.html`:
+       - Embedded `DEFAULT_AM_QUOTA_PROFILES` and `DEFAULT_TEAM_QUOTA_PROFILES` with helper functions `getAMQuotaProfile(amName)` and `getTeamQuotaProfile(teamName)`.
+       - Updated Tier 5 combo chart in `renderPipelineCharts()` to dynamically detect active AM (`selectedScopedAM` or single filtered AM). When an AM is active, the Quota Margin curve binds to the AM's individual monthly profile (`2026-12: $151,069`) and quarterly profile (`Q3: $292,810`), updating subtitle to `${activeAM}'s Quota Performance`.
+       - When a single team is filtered, binds to that team's monthly and quarterly profile. When at country level, binds to country monthly GP quota profile.
+  2. **Total by Commitment Levels (Weighted Pipeline) Row Ordering:**
+     - Re-ordered commitment level rows to authoritative descending probability order:
+       1. **Committed** (100%)
+       2. **Committed At Risk** (80%)
+       3. **Upside** (40%)
+       4. **Uncommitted** (10%)
+       5. **Total Pipeline**
+     - Aligned calculation arrays for weighted revenue and profit totals.
+  3. **Code Quality, Table Column Alignment & Script Syntax:**
+     - Cleaned duplicate `Total` cell definition in AM micro-breakdown table.
+     - Cleaned duplicate variable scoping in `updatePipelineKPIs()`.
+     - Verified client script syntax across all 6 script tags with Node vm parser guard.
+* **Verification:** 82/82 automated unit tests passing (100%).
+
+---
+
 ### [PATCH-20261124-062] Individual Account Manager (AM) Forecast Quotas, Targets Modal & Dynamic Attainment Tracking
 * **Date / Time:** 2026-11-24 14:30:00 +08:00
 * **Category:** Core Feature / Forecast Targets & Quotas / Account Manager Performance / Dynamic Attainment / BI & Analytics
@@ -1225,7 +1255,7 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
-### [PATCH-20261124-062] Unified Side-by-Side Analytics Grid: Team/AM Breakdown & Weighted Pipeline with Synchronous Scope Switching & Full-Width Campaign Leaderboard
+### [PATCH-20261124-061] Unified Side-by-Side Analytics Grid: Team/AM Breakdown & Weighted Pipeline with Synchronous Scope Switching & Full-Width Campaign Leaderboard
 * **Date / Time:** 2026-11-24 11:55:00 +08:00
 * **Category:** Enterprise UI/UX / Analytical Dashboard Layout / Synchronous Multi-Table Scoping
 * **Related Requirements:** BRD-REV-001, TRD-FE-001, PLT-FR-001, PLT-FR-005

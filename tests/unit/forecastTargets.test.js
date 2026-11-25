@@ -137,10 +137,24 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   assert.ok(indexHtml.includes('Individual Account Manager KPIs ($)'), 'HTML should have AM KPI section header');
   assert.ok(indexHtml.includes('switchKpiTab'), 'HTML should define switchKpiTab function');
   assert.ok(indexHtml.includes('getAMTargetGP'), 'HTML should define getAMTargetGP function');
+  assert.ok(indexHtml.includes('getAMQuotaProfile'), 'HTML should define getAMQuotaProfile function');
+  assert.ok(indexHtml.includes('getTeamQuotaProfile'), 'HTML should define getTeamQuotaProfile function');
   assert.ok(indexHtml.includes('target-input-am-zulia'), 'HTML should have input for Zulia Zulkifli');
   assert.ok(indexHtml.includes('btn-kpi-tab-edwin'), 'HTML should have Edwin tab');
   assert.ok(indexHtml.includes('btn-kpi-tab-lily'), 'HTML should have Lily tab');
   assert.ok(indexHtml.includes('btn-kpi-tab-eddie'), 'HTML should have Eddie tab');
+
+  // 9. Verification of Amirul Yaman December Quota ($151,069) and Q3 Quota ($292,810)
+  const amProfiles = db.getTargets().amQuotaProfiles;
+  assert.ok(amProfiles && amProfiles['Amirul Yaman'], 'Amirul Yaman quota profile must exist');
+  assert.equal(amProfiles['Amirul Yaman'].monthly['2026-12'], 151069, 'Amirul Yaman Dec 2026 monthly GP quota must equal $151,069');
+  assert.equal(amProfiles['Amirul Yaman'].quarterly['Q3'], 292810, 'Amirul Yaman Q3 GP quota must equal $292,810');
+
+  // 10. Verification of Commitment Level Sequence in Weighted Pipeline (Committed, At Risk, Upside, Uncommitted)
+  const upsideIdx = indexHtml.indexOf("{ name: 'Upside'");
+  const uncommittedIdx = indexHtml.indexOf("{ name: 'Uncommitted'");
+  assert.ok(upsideIdx > 0 && uncommittedIdx > 0, 'Both Upside and Uncommitted must be in weighted rows');
+  assert.ok(upsideIdx < uncommittedIdx, 'Upside (40%) must appear before Uncommitted (10%) in weighted table rows');
 
   // Reset to clean test state
   await fetch(`${baseUrl}/api/auth/switch-persona`, {

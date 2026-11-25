@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261123-057` (feat: 5-tier analytical dashboard, micro-level activity velocity storyteller & dynamic target engine [PATCH-20261123-057])
+* **Active Git Commit:** `PATCH-20261125-063` (fix(analytics): bind AM monthly quota curve to Amirul Yaman baseline ($151k) and re-order commitment levels [PATCH-20261125-063])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Full platform revamp deployed. 5-Tier Analytical Dashboard operational with dual-row Executive KPI cards, Micro-Level Activity & Velocity Storyteller, 3 Category Distribution Donuts, Top Accounts Table, 12-Month Forecast vs Quota Combo Chart, and Universal Sticky Filters. 80/80 automated tests passing (100%). |
+| **Overall Health** | 🟢 **GREEN** | Full platform revamp deployed. 5-Tier Analytical Dashboard operational with dual-row Executive KPI cards, Micro-Level Activity & Velocity Storyteller, 3 Category Distribution Donuts, Top Accounts Table, 12-Month Forecast vs Quota Combo Chart with dynamic AM/Team monthly quota curves ($151K Dec baseline for Amirul Yaman), and Universal Sticky Filters. 82/82 automated tests passing (100%). |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing 1,979 deals; App Service staging live. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational with IP allowed. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 
