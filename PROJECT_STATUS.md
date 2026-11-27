@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261127-067` (feat(analytics): velocity toolbar cleanup, timeline navigator, donut dual-mode, actuals clustered combo, AM quota accuracy ($151k Dec), and waterfall bridge DOM integration [PATCH-20261127-067])
+* **Active Git Commit:** `PATCH-20261127-068` (fix(analytics): restore opportunity tab visibility, compact team scope, combo quota scope selector & Amirul Yaman $151k Dec quota, commitment level sequence, and drilldown sorting & editable creatio sync [PATCH-20261127-068])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 

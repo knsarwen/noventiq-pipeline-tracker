@@ -1320,91 +1320,87 @@
         <!-- ====================================================================
              TIER 2.5: TEAM & AM BREAKDOWN & WEIGHTED PIPELINE REALIZATION
              ==================================================================== -->
-        <div id="section-team-am-breakdown" style="margin-bottom:16px;">
-          <!-- Scope Switcher Strip: Unified for Both Tables -->
-          <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+        <div id="section-team-am-breakdown" class="panel-card" style="margin-bottom:12px; padding:12px 14px;">
+          <div class="panel-header" style="padding:4px 6px 8px 6px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <div style="width:28px; height:28px; border-radius:6px; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center;">
-                <i data-lucide="layers" style="width:16px; height:16px;"></i>
+              <div style="width:26px; height:26px; border-radius:6px; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center;">
+                <i data-lucide="layers" style="width:15px; height:15px;"></i>
               </div>
               <div>
-                <span style="font-size:12px; font-weight:700; color:#0f2744;">Sales Team & AM Performance Scope</span>
+                <span class="panel-title" style="font-size:12px; font-weight:700; color:#0f2744;">Sales Team & AM Performance Scope</span>
                 <div style="font-size:10px; color:#64748b;">Select a team or view all teams to update both tables simultaneously</div>
               </div>
             </div>
-            <div class="team-am-view-tabs" style="display:inline-flex; background:#f1f5f9; padding:3px; border-radius:6px; font-size:10.5px; font-weight:600; gap:3px;">
-              <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:700;">Teams (All)</button>
-              <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Eddie's AMs</button>
-              <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Lily's AMs</button>
-              <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Edwin's AMs</button>
-              <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:10.5px; font-weight:600;">Others</button>
+            <!-- Segmented Team Switcher Tabs -->
+            <div class="team-am-view-tabs" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; font-size:10px; font-weight:600; gap:2px;">
+              <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:700;">Teams (All)</button>
+              <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Eddie's AMs</button>
+              <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Lily's AMs</button>
+              <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Edwin's AMs</button>
+              <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')" style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Others</button>
             </div>
           </div>
 
           <!-- Top Row: Team & AM Summary and Total by Commitment Levels Side by Side -->
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; align-items:stretch;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:start;">
             <!-- Left: Team & AM Performance Breakdown -->
-            <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-                  <div>
-                    <span class="panel-title" style="font-size:12px;"><i data-lucide="users"></i> Team & AM Performance Breakdown</span>
-                    <div id="lbl-team-am-subtitle" style="font-size:10px; color:var(--text-muted); margin-top:1px;">High-level summary across all sales teams</div>
-                  </div>
-                  <span id="badge-team-am-scope" style="font-size:10px; font-weight:700; background:#f1f5f9; color:#475569; padding:2px 7px; border-radius:4px;">Teams (All)</span>
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; display:flex; flex-direction:column;">
+              <div class="panel-header" style="padding:0 0 6px 0; border-bottom:1px solid #f1f5f9; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <span class="panel-title" style="font-size:11.5px; font-weight:700;"><i data-lucide="users"></i> Team & AM Performance Breakdown</span>
+                  <div id="lbl-team-am-subtitle" style="font-size:9.5px; color:var(--text-muted); margin-top:1px;">High-level summary across all sales teams</div>
                 </div>
-                <div class="table-container" style="max-height:280px; overflow-y:auto;">
-                  <table class="grid-table" id="team-summary-table">
-                    <thead>
-                      <tr>
-                        <th id="th-team-summary-name">Team</th>
-                        <th style="text-align:right;">Committed ($)</th>
-                        <th style="text-align:right;">At Risk ($)</th>
-                        <th style="text-align:right;">Upside ($)</th>
-                        <th>Uncommitted ($)</th>
-                        <th style="text-align:right;">Total FCST ($)</th>
-                      </tr>
-                    </thead>
-                    <tbody><!-- Dynamic --></tbody>
-                  </table>
-                </div>
+                <span id="badge-team-am-scope" style="font-size:9.5px; font-weight:700; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:4px;">Teams (All)</span>
               </div>
-              <div style="font-size:10px; color:#64748b; margin-top:6px; padding:4px 0 2px 0; border-top:1px dashed #e2e8f0; text-align:center;">
+              <div class="table-container" style="max-height:220px; overflow-y:auto;">
+                <table class="grid-table" id="team-summary-table" style="font-size:11px;">
+                  <thead>
+                    <tr>
+                      <th id="th-team-summary-name" style="padding:5px 6px;">Team</th>
+                      <th style="text-align:right; padding:5px 6px;">Committed ($)</th>
+                      <th style="text-align:right; padding:5px 6px;">At Risk ($)</th>
+                      <th style="text-align:right; padding:5px 6px;">Upside ($)</th>
+                      <th>Uncommitted ($)</th>
+                      <th style="text-align:right; padding:5px 6px;">Total FCST ($)</th>
+                    </tr>
+                  </thead>
+                  <tbody><!-- Dynamic --></tbody>
+                </table>
+              </div>
+              <div style="font-size:9.5px; color:#64748b; margin-top:4px; padding-top:4px; border-top:1px dashed #e2e8f0; text-align:center;">
                 👉 Click any row to view full deal drilldown.
               </div>
             </div>
 
             <!-- Right: Total by Commitment Levels (Weighted Pipeline) -->
-            <div class="panel-card" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <div class="panel-header" style="padding:10px 14px; border-bottom:1px solid #f1f5f9; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-                  <div>
-                    <span class="panel-title" style="font-size:12px;"><i data-lucide="scale" style="color:#0284c7;"></i> Total by Commitment Levels (Weighted Pipeline)</span>
-                    <div style="font-size:10px; color:var(--text-muted); margin-top:1px;">Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)</div>
-                  </div>
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <select id="select-weighted-am-scope" onchange="setSelectedScopedAM(this.value || null)" style="font-size:11px; padding:3px 8px; border:1px solid #cbd5e1; border-radius:4px; font-weight:600; color:#0f2744; background:#fff; cursor:pointer;" title="Filter Weighted Pipeline by individual Account Manager">
-                      <option value="">All Teams (All AMs)</option>
-                    </select>
-                    <span id="badge-weighted-team-scope" style="font-size:10px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:4px;">All Teams</span>
-                  </div>
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; display:flex; flex-direction:column;">
+              <div class="panel-header" style="padding:0 0 6px 0; border-bottom:1px solid #f1f5f9; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <span class="panel-title" style="font-size:11.5px; font-weight:700;"><i data-lucide="scale" style="color:#0284c7;"></i> Total by Commitment Levels (Weighted Pipeline)</span>
+                  <div style="font-size:9.5px; color:var(--text-muted); margin-top:1px;">Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%)</div>
                 </div>
-                <div class="table-container" style="max-height:280px; overflow-y:auto;">
-                  <table class="grid-table" id="weighted-commitment-table">
-                    <thead>
-                      <tr>
-                        <th>Commitment Level</th>
-                        <th style="text-align:right;">Revenue, $</th>
-                        <th style="text-align:right;">Profit, $</th>
-                        <th style="text-align:right;">Weighted Amount, $</th>
-                        <th style="text-align:right;">Weighted Profit, $</th>
-                      </tr>
-                    </thead>
-                    <tbody id="weighted-commitment-tbody"><!-- Dynamic --></tbody>
-                  </table>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <select id="select-weighted-am-scope" onchange="setSelectedScopedAM(this.value || null)" style="font-size:10.5px; padding:2px 6px; border:1px solid #cbd5e1; border-radius:4px; font-weight:600; color:#0f2744; background:#fff; cursor:pointer;" title="Filter Weighted Pipeline by individual Account Manager">
+                    <option value="">All Teams (All AMs)</option>
+                  </select>
+                  <span id="badge-weighted-team-scope" style="font-size:9.5px; font-weight:700; background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px;">All Teams</span>
                 </div>
               </div>
-              <div style="font-size:10px; color:#64748b; margin-top:6px; padding:4px 0 2px 0; border-top:1px dashed #e2e8f0; text-align:center;">
+              <div class="table-container" style="max-height:220px; overflow-y:auto;">
+                <table class="grid-table" id="weighted-commitment-table" style="font-size:11px;">
+                  <thead>
+                    <tr>
+                      <th style="padding:5px 6px;">Commitment Level</th>
+                      <th style="text-align:right; padding:5px 6px;">Revenue, $</th>
+                      <th style="text-align:right; padding:5px 6px;">Profit, $</th>
+                      <th style="text-align:right; padding:5px 6px;">Weighted Amount, $</th>
+                      <th style="text-align:right; padding:5px 6px;">Weighted Profit, $</th>
+                    </tr>
+                  </thead>
+                  <tbody id="weighted-commitment-tbody"><!-- Dynamic --></tbody>
+                </table>
+              </div>
+              <div style="font-size:9.5px; color:#64748b; margin-top:4px; padding-top:4px; border-top:1px dashed #e2e8f0; text-align:center;">
                 👉 Click any row to drill down into corresponding deals.
               </div>
             </div>
@@ -1436,13 +1432,6 @@
                 <button id="btn-vel-custom" class="btn" onclick="setStorytellerMode('custom')" style="font-size:11px; font-weight:600; padding:4px 10px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;">Custom</button>
               </div>
 
-              <!-- Timeline Navigator -->
-              <div class="btn-group" style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
-                <button type="button" class="btn" onclick="shiftVelocityStoryteller(-1)" style="font-size:11px; padding:4px 8px; border:none; background:transparent; color:#475569; font-weight:600; cursor:pointer;" title="Previous Period">◀ Prev</button>
-                <button type="button" class="btn" onclick="resetVelocityStoryteller()" style="font-size:11px; padding:4px 8px; border:none; background:transparent; color:#0f2744; font-weight:700; cursor:pointer;" title="Reset to Current Window">Current</button>
-                <button type="button" class="btn" onclick="shiftVelocityStoryteller(1)" style="font-size:11px; padding:4px 8px; border:none; background:transparent; color:#475569; font-weight:600; cursor:pointer;" title="Next Period">Next ▶</button>
-              </div>
-
               <!-- Custom Date Pickers -->
               <div id="vel-custom-date-container" style="display:none; align-items:center; gap:6px;">
                 <input type="date" id="vel-date-start" onchange="renderVelocityStoryteller()" style="padding:3px 6px; font-size:11px; border:1px solid #cbd5e1; border-radius:4px;">
@@ -1472,27 +1461,35 @@
           <div class="chart-box" style="height:270px; padding:0 18px 16px 18px;">
             <canvas id="chart-activity-velocity"></canvas>
           </div>
+          <!-- Velocity Timeline Navigator (Bottom Right below Chart) -->
+          <div style="display:flex; justify-content:flex-end; align-items:center; padding:0 18px 12px 18px; margin-top:-2px;">
+            <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+              <button type="button" class="btn" onclick="shiftVelocityStoryteller(-1)" style="font-size:11px; padding:3px 10px; border:none; background:transparent; color:#475569; font-weight:600; cursor:pointer;" title="Shift to Previous Time Period">◀ Prev</button>
+              <button type="button" class="btn" onclick="resetVelocityStoryteller()" style="font-size:11px; padding:3px 10px; border:none; background:transparent; color:#0f2744; font-weight:700; cursor:pointer;" title="Reset to Current/Today Window">Current</button>
+              <button type="button" class="btn" onclick="shiftVelocityStoryteller(1)" style="font-size:11px; padding:3px 10px; border:none; background:transparent; color:#475569; font-weight:600; cursor:pointer;" title="Shift to Next Time Period">Next ▶</button>
+            </div>
+          </div>
         </div>
 
         <!-- ====================================================================
              TIER 4: CATEGORY DONUTS (3x) + TOP ACCOUNTS TABLE (1x)
              ==================================================================== -->
-        <!-- Tier 4 Header Strip with Dual-Mode Toggle (GP vs Revenue) -->
-        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <div style="width:28px; height:28px; border-radius:6px; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center;">
-              <i data-lucide="pie-chart" style="width:16px; height:16px;"></i>
+        <!-- Tier 4 Header Strip: Dual-Mode Toggle Positioned Directly with Category Distribution -->
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:8px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="width:26px; height:26px; border-radius:6px; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center;">
+                <i data-lucide="pie-chart" style="width:15px; height:15px;"></i>
+              </div>
+              <span style="font-size:12px; font-weight:700; color:#0f2744;">Category Distribution (3x Charts)</span>
             </div>
-            <div>
-              <span style="font-size:12px; font-weight:700; color:#0f2744;">Product & Services Category Distribution</span>
-              <div style="font-size:10px; color:#64748b;">Analyze pipeline volume across Product Types, Brands, and Services COEs</div>
+            <!-- Dual-mode Toggle placed immediately next to title for direct visual association -->
+            <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
+              <button type="button" id="btn-donut-metric-gp" onclick="setDonutMetric('gp')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 10px; cursor:pointer; font-size:11px; font-weight:700;" title="Aggregate charts by Gross Profit">Gross Profit ($)</button>
+              <button type="button" id="btn-donut-metric-rev" onclick="setDonutMetric('rev')" style="background:transparent; color:#475569; border:none; border-radius:4px; padding:3px 10px; cursor:pointer; font-size:11px; font-weight:600;" title="Aggregate charts by Revenue">Revenue ($)</button>
             </div>
           </div>
-          <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
-            <button type="button" id="btn-donut-metric-gp" onclick="setDonutMetric('gp')" style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:11px; font-weight:700;">Gross Profit ($)</button>
-            <button type="button" id="btn-donut-metric-rev" onclick="setDonutMetric('rev')" style="background:transparent; color:#475569; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:11px; font-weight:600;">Revenue ($)</button>
-          </div>
-        </div>
+          <div style="font-size:10px; color:#64748b;">Analyze pipeline volume across Product Types, Brands, and Services COEs</div></div>
 
         <div style="display:grid; grid-template-columns: repeat(3, 1fr) 1.5fr; gap:16px; margin-bottom:16px; align-items:stretch;">
           <!-- Donut 1: Product Type -->
@@ -1538,11 +1535,16 @@
               <table class="grid-table" id="top-accounts-table">
                 <thead>
                   <tr>
-                    <th style="font-size:11px; padding:6px 8px;">Potential Customer</th>
-                    <th style="text-align:right; font-size:11px; padding:6px 8px;">Fct Rev ($)</th>
-                    <th style="text-align:right; font-size:11px; padding:6px 8px;">Margin ($)</th>
-                  </tr>
-                </thead>
+                    <th onclick="sortTopAccounts('customer')" style="font-size:11px; padding:6px 8px; cursor:pointer; user-select:none;" title="Click to sort by customer name">
+                      Potential Customer <span id="sort-ind-top-cust">⬍</span>
+                    </th>
+                    <th onclick="sortTopAccounts('rev')" style="text-align:right; font-size:11px; padding:6px 8px; cursor:pointer; user-select:none;" title="Click to sort by forecast revenue">
+                      Fct Rev ($) <span id="sort-ind-top-rev">⬍</span>
+                    </th>
+                    <th onclick="sortTopAccounts('gp')" style="text-align:right; font-size:11px; padding:6px 8px; cursor:pointer; user-select:none;" title="Click to sort by margin">
+                      Margin ($) <span id="sort-ind-top-gp">▼</span>
+                    </th>
+                  </tr></thead>
                 <tbody id="top-accounts-tbody"><!-- Dynamic --></tbody>
               </table>
             </div>
@@ -1555,13 +1557,49 @@
              ==================================================================== -->
         <div class="panel-card" style="margin-bottom:16px;">
           <div class="panel-header" style="padding:12px 18px; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            
             <div>
               <span class="panel-title" style="font-size:13px; font-weight:700;"><i data-lucide="calendar"></i> Forecast vs Quota Margin Performance</span>
               <div id="combo-chart-sublabel" style="font-size:11px; color:#64748b; margin-top:2px;">
                 Noventiq Fiscal Months (April '26 – March '27): Actual Forecast GP Bars vs Official Quota Curve Line.
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <!-- Direct Quota Scope Selector -->
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label for="select-combo-quota-scope" style="font-size:11px; font-weight:700; color:#0f2744;">Scope:</label>
+                <select id="select-combo-quota-scope" onchange="setComboQuotaScope(this.value)" style="font-size:11px; font-weight:600; padding:3px 8px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:#0f2744; cursor:pointer;" title="Select individual Account Manager or Team to view their exact official quota curve">
+                  <option value="country">Malaysia Country ($8.00M GP Quota)</option>
+                  <option value="team:Eddie">Team Eddie ($3.10M GP Quota)</option>
+                  <option value="team:Lily">Team Lily ($2.80M GP Quota)</option>
+                  <option value="team:Edwin">Team Edwin ($2.40M GP Quota)</option>
+                  <option value="team:Others">Team Others</option>
+                  <optgroup label="Team Eddie AMs">
+                    <option value="am:Amirul Yaman" selected>👤 Amirul Yaman ($1.05M Quota • Dec: $151,069)</option>
+                    <option value="am:Effa Syedyusof">👤 Effa Syedyusof ($550k Quota)</option>
+                    <option value="am:Shukri Ali">👤 Shukri Ali ($600k Quota)</option>
+                    <option value="am:Ameer Firdaus">👤 Ameer Firdaus ($500k Quota)</option>
+                    <option value="am:TBH (Eddie)">👤 TBH (Eddie) ($800k Quota)</option>
+                  </optgroup>
+                  <optgroup label="Team Lily AMs">
+                    <option value="am:Lily Chin">👤 Lily Chin ($600k Quota)</option>
+                    <option value="am:Zulia Zulkifli">👤 Zulia Zulkifli ($550k Quota)</option>
+                    <option value="am:Lee Yvonne">👤 Lee Yvonne ($550k Quota)</option>
+                    <option value="am:Norazmila Ismail">👤 Norazmila Ismail ($550k Quota)</option>
+                    <option value="am:Raja Aqilah">👤 Raja Aqilah ($550k Quota)</option>
+                    <option value="am:Muhammad Syafiq Mahadzir">👤 Muhammad Syafiq Mahadzir</option>
+                  </optgroup>
+                  <optgroup label="Team Edwin AMs">
+                    <option value="am:Edwin Chiam">👤 Edwin Chiam ($600k Quota)</option>
+                    <option value="am:Ryugi Yap">👤 Ryugi Yap ($500k Quota)</option>
+                    <option value="am:Kukuh Pratama">👤 Kukuh Pratama ($450k Quota)</option>
+                    <option value="am:Isabel Loo">👤 Isabel Loo ($450k Quota)</option>
+                    <option value="am:Lee Will">👤 Lee Will ($400k Quota)</option>
+                    <option value="am:Waijian Shum">👤 Waijian Shum ($400k Quota)</option>
+                    <option value="am:Jeremy Lim">👤 Jeremy Lim ($400k Quota)</option>
+                  </optgroup>
+                </select>
+              </div>
               <button id="btn-edit-actuals" class="btn btn-outline" onclick="openActualsModal()" style="font-size:11px; padding:4px 10px; border-color:#cbd5e1; color:#0f2744; font-weight:600; display:flex; align-items:center; gap:4px; cursor:pointer;" title="Input actual closed margin performance">
                   <i data-lucide="edit-3" style="width:12px; height:12px;"></i>
                   <span>Input Actuals</span>
@@ -1575,7 +1613,7 @@
           <div class="chart-box" style="height:270px; padding:0 18px 16px 18px;">
             <canvas id="chart-monthly-quota-combo"></canvas>
           </div>
-        </
+        </div>
 
         <!-- ====================================================================
              TIER 5.5: GP PIPELINE MOVEMENT WATERFALL (BRIDGE ANALYSIS)
@@ -1631,7 +1669,7 @@
           <div class="chart-box" style="height:280px; position:relative; padding:16px;">
             <canvas id="chart-waterfall-bridge"></canvas>
           </div>
-        </div>div>
+        </div>
 
         <!-- Collapsible Auxiliary Analytics (Team Summary & Campaign Performance) -->
         <details id="details-aux-analytics" style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:16px;">
@@ -4306,7 +4344,34 @@
       const totalAm = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
       const distinctFilteredAMs = Array.from(new Set(filteredPipeline.map(d => (d.am || '').trim()).filter(Boolean)));
       const isSingleFilteredAM = (totalAm > 0 && ams.length === 1);
-      const activeAM = selectedScopedAM || (isSingleFilteredAM ? ams[0] : (distinctFilteredAMs.length === 1 ? distinctFilteredAMs[0] : null));
+      // Detect active scope (Priority: combo scope selector > micro-breakdown click > dropdown > single AM)
+      let activeAM = selectedScopedAM || (isSingleFilteredAM ? ams[0] : (distinctFilteredAMs.length === 1 ? distinctFilteredAMs[0] : null));
+      let activeScopeTeam = isSingleTeam ? teams[0] : (distinctFilteredTeams.length === 1 ? distinctFilteredTeams[0] : null);
+
+      if (comboScopedScope) {
+        if (comboScopedScope === 'country') {
+          activeAM = null;
+          activeScopeTeam = null;
+        } else if (comboScopedScope.startsWith('am:')) {
+          activeAM = comboScopedScope.replace('am:', '').trim();
+          activeScopeTeam = null;
+        } else if (comboScopedScope.startsWith('team:')) {
+          activeScopeTeam = comboScopedScope.replace('team:', '').trim();
+          activeAM = null;
+        }
+      }
+
+      // Synchronize combo scope dropdown value
+      const selectComboScope = document.getElementById('select-combo-quota-scope');
+      if (selectComboScope) {
+        if (activeAM) {
+          selectComboScope.value = 'am:' + activeAM;
+        } else if (activeScopeTeam) {
+          selectComboScope.value = 'team:' + activeScopeTeam;
+        } else {
+          selectComboScope.value = 'country';
+        }
+      }
 
       // Scoped dataset for KPIs (if user specifically clicked an individual AM in the micro-breakdown)
       const kpiDeals = selectedScopedAM 
@@ -4685,7 +4750,76 @@
       renderVelocityStoryteller();
     }
 
+    
     let comboGranularity = 'monthly';
+    let comboScopedScope = null; // 'country', 'team:Name', or 'am:Name'
+    let topAccountsSortCol = 'gp';
+    let topAccountsSortDir = 'desc';
+    let drilldownSortCol = null;
+    let drilldownSortDir = 'desc';
+    let drilldownCreatioFilter = 'all'; // 'all' or 'pending'
+
+    function setComboQuotaScope(val) {
+      comboScopedScope = val;
+      if (!val || val === 'country') {
+        selectedScopedAM = null;
+      } else if (val.startsWith('am:')) {
+        selectedScopedAM = val.replace('am:', '').trim();
+      } else if (val.startsWith('team:')) {
+        selectedScopedAM = null;
+      }
+      updatePipelineKPIs();
+      renderPipelineCharts();
+    }
+    window.setComboQuotaScope = setComboQuotaScope;
+
+    function sortTopAccounts(col) {
+      if (topAccountsSortCol === col) {
+        topAccountsSortDir = (topAccountsSortDir === 'desc') ? 'asc' : 'desc';
+      } else {
+        topAccountsSortCol = col;
+        topAccountsSortDir = 'desc';
+      }
+      renderPipelineCharts();
+    }
+    window.sortTopAccounts = sortTopAccounts;
+
+    function sortDrilldown(col) {
+      if (drilldownSortCol === col) {
+        drilldownSortDir = (drilldownSortDir === 'desc') ? 'asc' : 'desc';
+      } else {
+        drilldownSortCol = col;
+        drilldownSortDir = 'desc';
+      }
+      renderDrilldownTable();
+    }
+    window.sortDrilldown = sortDrilldown;
+
+    function setDrilldownCreatioFilter(mode) {
+      drilldownCreatioFilter = mode;
+      renderDrilldownTable();
+    }
+    window.setDrilldownCreatioFilter = setDrilldownCreatioFilter;
+
+    async function toggleDrilldownCreatioSync(dealId, newStatus) {
+      const deal = pipelineData.find(d => String(d.id) === String(dealId));
+      if (deal) {
+        deal.needsCreatioSync = !!newStatus;
+        if (!newStatus) {
+          deal.creatioSyncedAt = new Date().toISOString();
+        }
+      }
+      try {
+        await updateCell('pipeline', dealId, 'needsCreatioSync', !!newStatus);
+      } catch (err) {
+        console.warn('Sync update warning:', err);
+      }
+      updateCreatioCounterBadge();
+      renderDrilldownTable();
+      showToast(newStatus ? 'Deal marked as Pending Creatio' : 'Deal confirmed as Synced with Creatio CRM');
+    }
+    window.toggleDrilldownCreatioSync = toggleDrilldownCreatioSync;
+
 
     function setComboGranularity(mode) {
       comboGranularity = mode;
@@ -4720,8 +4854,10 @@
       // 1. Build time buckets based on storytellerMode
       let buckets = [];
       if (storytellerMode === 'daily') {
-        const base = new Date('2026-05-15');
-        base.setDate(base.getDate() + (storytellerOffset * 14));
+        const now = new Date();
+        const today = (now.getFullYear() >= 2026 && now.getFullYear() <= 2027) ? now : new Date('2026-11-27');
+        const base = new Date(today);
+        base.setDate(today.getDate() - 6 + (storytellerOffset * 14));
         for (let i = 0; i < 14; i++) {
           const d = new Date(base);
           d.setDate(d.getDate() + i);
@@ -5384,7 +5520,24 @@
         custAgg[c].gp += (parseFloat(i.profit) || 0);
         custAgg[c].count++;
       });
-      const topCusts = Object.values(custAgg).sort((a,b) => b.gp - a.gp).slice(0, 12);
+      const sortMult = topAccountsSortDir === 'desc' ? -1 : 1;
+      const sortedCustList = Object.values(custAgg).sort((a, b) => {
+        if (topAccountsSortCol === 'customer') {
+          return sortMult * (a.customer.localeCompare(b.customer));
+        } else if (topAccountsSortCol === 'rev') {
+          return sortMult * (a.rev - b.rev);
+        } else {
+          return sortMult * (a.gp - b.gp);
+        }
+      });
+      const topCusts = sortedCustList.slice(0, 12);
+
+      const indCust = document.getElementById('sort-ind-top-cust');
+      const indRev = document.getElementById('sort-ind-top-rev');
+      const indGp = document.getElementById('sort-ind-top-gp');
+      if (indCust) indCust.innerText = topAccountsSortCol === 'customer' ? (topAccountsSortDir === 'desc' ? '▼' : '▲') : '⬍';
+      if (indRev) indRev.innerText = topAccountsSortCol === 'rev' ? (topAccountsSortDir === 'desc' ? '▼' : '▲') : '⬍';
+      if (indGp) indGp.innerText = topAccountsSortCol === 'gp' ? (topAccountsSortDir === 'desc' ? '▼' : '▲') : '⬍';
       const topTbody = document.getElementById('top-accounts-tbody');
       if (topTbody) {
         if (topCusts.length === 0) {
@@ -5429,7 +5582,9 @@
       if (elSublabel) {
         const timeFrameLabel = comboGranularity === 'quarterly' ? 'Fiscal Quarters (Q1 – Q4)' : "Fiscal Months (April '26 – March '27)";
         if (activeAM) {
-          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line (${timeFrameLabel}).`;
+          const isAmirul = activeAM.toLowerCase().includes('amirul');
+          const quotaHint = isAmirul ? ' (Dec Quota: $151,069)' : '';
+          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line${quotaHint} (${timeFrameLabel}).`;
         } else if (isSingleTeam || distinctFilteredTeams.length === 1) {
           const tName = isSingleTeam ? teams[0] : distinctFilteredTeams[0];
           elSublabel.innerHTML = `<strong>Team ${escapeHtml(tName)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official Quota Curve Line (${timeFrameLabel}).`;
@@ -8409,10 +8564,55 @@
       if (!body) return;
 
       let list = currentDrilldownItems || [];
+
+      // 1. Text Search Filter
       if (drilldownSearchQuery) {
         list = list.filter(i => {
-          const haystack = `${i.id || ''} ${i.tenantName || ''} ${i.customer || ''} ${i.am || ''} ${i.team || ''} ${i.oppName || ''} ${i.mainLineItem || ''} ${i.fiscalQuarter || ''} ${i.quarter || ''} ${i.status || ''} ${i.stage || ''} ${i.campaign || ''}`.toLowerCase();
-          return haystack.includes(drilldownSearchQuery);
+          const haystack = `${i.id || ''} ${i.displayId || ''} ${i.tenantName || ''} ${i.customer || ''} ${i.am || ''} ${i.team || ''} ${i.oppName || ''} ${i.mainLineItem || ''} ${i.fiscalQuarter || ''} ${i.quarter || ''} ${i.status || ''} ${i.stage || ''} ${i.campaign || ''}`.toLowerCase();
+          return haystack.includes(drilldownSearchQuery.toLowerCase().trim());
+        });
+      }
+
+      // 2. Pending Creatio Filter
+      const pendingCount = list.filter(i => !!i.needsCreatioSync).length;
+      if (drilldownCreatioFilter === 'pending') {
+        list = list.filter(i => !!i.needsCreatioSync);
+      }
+
+      // 3. Column Sorting
+      if (drilldownSortCol) {
+        const mult = drilldownSortDir === 'desc' ? -1 : 1;
+        list = [...list].sort((a, b) => {
+          let va, vb;
+          if (drilldownSortCol === 'id') {
+            va = a.displayId || a.id || ''; vb = b.displayId || b.id || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'am') {
+            va = a.am || ''; vb = b.am || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'team') {
+            va = a.team || ''; vb = b.team || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'customer') {
+            va = a.customer || a.tenantName || ''; vb = b.customer || b.tenantName || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'oppName') {
+            va = a.oppName || a.mainLineItem || ''; vb = b.oppName || b.mainLineItem || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'revenue') {
+            va = parseFloat(a.revenue) || 0; vb = parseFloat(b.revenue) || 0;
+            return mult * (va - vb);
+          } else if (drilldownSortCol === 'profit') {
+            va = parseFloat(a.profit) || 0; vb = parseFloat(b.profit) || 0;
+            return mult * (va - vb);
+          } else if (drilldownSortCol === 'stage') {
+            va = a.stage || a.status || ''; vb = b.stage || b.status || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'creatio') {
+            va = a.needsCreatioSync ? 1 : 0; vb = b.needsCreatioSync ? 1 : 0;
+            return mult * (va - vb);
+          }
+          return 0;
         });
       }
 
@@ -8425,18 +8625,39 @@
         countBadge.innerHTML = `<strong>${list.length.toLocaleString()}</strong> Records &bull; <strong>$${totalRev.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</strong>`;
       }
 
-      const isOpportunity = currentDrilldownMeta.tracker === 'opportunity';
+      const isOpportunity = currentDrilldownMeta && currentDrilldownMeta.tracker === 'opportunity';
+
+      function sortIndicator(col) {
+        if (drilldownSortCol !== col) return '<span style="color:#94a3b8; font-size:10px; margin-left:3px;">⬍</span>';
+        return drilldownSortDir === 'desc' ? '<span style="color:#0f2744; font-size:10px; margin-left:3px;">▼</span>' : '<span style="color:#0f2744; font-size:10px; margin-left:3px;">▲</span>';
+      }
 
       let html = `
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:14px;">
-          <div class="panel-card" style="padding:10px;"><div class="kpi-label">Filtered Deals</div><div class="kpi-val" style="font-size:18px;">${list.length.toLocaleString()}</div></div>
-          <div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:18px; color:var(--nv-navy);">$${totalRev.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>
-          ${isOpportunity ? `<div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Seats</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">${totalSeats.toLocaleString()}</div></div>` : `<div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">$${totalGP.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>`}
+        <!-- KPI Summary Cards -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px;">
+          <div class="panel-card" style="padding:10px;"><div class="kpi-label">Filtered Deals</div><div class="kpi-val" style="font-size:17px;">${list.length.toLocaleString()}</div></div>
+          <div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:17px; color:var(--nv-navy);">$${totalRev.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>
+          ${isOpportunity ? `<div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Seats</div><div class="kpi-val" style="font-size:17px; color:var(--nv-blue-dark);">${totalSeats.toLocaleString()}</div></div>` : `<div class="panel-card" style="padding:10px;"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:17px; color:var(--nv-blue-dark);">$${totalGP.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</div></div>`}
+          <div class="panel-card" style="padding:10px; border-left:3px solid #f59e0b;"><div class="kpi-label">Pending Creatio</div><div class="kpi-val" style="font-size:17px; color:#b45309;">${pendingCount} Deals</div></div>
+        </div>
+
+        <!-- Filter & Search Toolbar Strip -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:8px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; font-weight:700; color:#0f2744;">Filter:</span>
+            <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
+              <button type="button" onclick="setDrilldownCreatioFilter('all')" style="font-size:10.5px; padding:3px 10px; border:none; border-radius:4px; cursor:pointer; font-weight:${drilldownCreatioFilter === 'all' ? '700' : '600'}; background:${drilldownCreatioFilter === 'all' ? '#0f2744' : 'transparent'}; color:${drilldownCreatioFilter === 'all' ? '#fff' : '#475569'};">All Deals (${(currentDrilldownItems||[]).length})</button>
+              <button type="button" onclick="setDrilldownCreatioFilter('pending')" style="font-size:10.5px; padding:3px 10px; border:none; border-radius:4px; cursor:pointer; font-weight:${drilldownCreatioFilter === 'pending' ? '700' : '600'}; background:${drilldownCreatioFilter === 'pending' ? '#b45309' : 'transparent'}; color:${drilldownCreatioFilter === 'pending' ? '#fff' : '#b45309'};">⚠️ Pending Creatio Only (${pendingCount})</button>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:10.5px; color:#64748b;">Click column headers to sort &bull; Click status buttons to toggle Creatio sync</span>
+          </div>
         </div>
       `;
 
       if (list.length === 0) {
-        html += `<div style="text-align:center; padding:30px; color:var(--text-muted); font-size:13px;"><i data-lucide="info" style="width:24px; margin-bottom:6px; display:inline-block;"></i><br>No matching records found in this drilldown.</div>`;
+        html += `<div style="text-align:center; padding:36px; color:var(--text-muted); font-size:13px;"><i data-lucide="info" style="width:24px; margin-bottom:6px; display:inline-block;"></i><br>No matching records found in this drilldown view.</div>`;
         body.innerHTML = html;
         if (window.lucide) lucide.createIcons();
         return;
@@ -8444,19 +8665,19 @@
 
       if (isOpportunity) {
         html += `
-          <div class="table-container" style="max-height:calc(88vh - 240px); overflow-y:auto;">
+          <div class="table-container" style="max-height:calc(85vh - 250px); overflow-y:auto;">
             <table class="grid-table" style="font-size:11px;">
               <thead>
                 <tr>
-                  <th style="min-width:140px;">Customer / Tenant</th>
-                  <th style="min-width:160px;">Main Line Item / Details</th>
-                  <th style="min-width:90px;">Owner (AM)</th>
-                  <th style="min-width:60px;">Team</th>
-                  <th style="min-width:65px;">Quarter</th>
-                  <th style="min-width:90px; text-align:right;">Revenue ($)</th>
-                  <th style="min-width:55px; text-align:right;">Seats</th>
-                  <th style="min-width:60px;">Copilot</th>
-                  <th style="min-width:85px;">Status</th>
+                  <th onclick="sortDrilldown('customer')" style="cursor:pointer; user-select:none;">Customer / Tenant ${sortIndicator('customer')}</th>
+                  <th onclick="sortDrilldown('oppName')" style="cursor:pointer; user-select:none;">Main Line Item ${sortIndicator('oppName')}</th>
+                  <th onclick="sortDrilldown('am')" style="cursor:pointer; user-select:none;">Owner (AM) ${sortIndicator('am')}</th>
+                  <th onclick="sortDrilldown('team')" style="cursor:pointer; user-select:none;">Team ${sortIndicator('team')}</th>
+                  <th>Quarter</th>
+                  <th onclick="sortDrilldown('revenue')" style="cursor:pointer; user-select:none; text-align:right;">Revenue ($) ${sortIndicator('revenue')}</th>
+                  <th style="text-align:right;">Seats</th>
+                  <th>Copilot</th>
+                  <th onclick="sortDrilldown('stage')" style="cursor:pointer; user-select:none;">Status ${sortIndicator('stage')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -8490,33 +8711,42 @@
         `;
       } else {
         html += `
-          <div class="table-container" style="max-height:calc(88vh - 240px); overflow-y:auto;">
+          <div class="table-container" style="max-height:calc(85vh - 250px); overflow-y:auto;">
             <table class="grid-table" style="font-size:11px;">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Owner / AM</th>
-                  <th>Team</th>
-                  <th>Customer</th>
-                  <th>Opportunity Name</th>
-                  <th style="text-align:right;">Revenue ($)</th>
-                  <th style="text-align:right;">Gross Profit ($)</th>
-                  <th>Stage</th>
+                  <th onclick="sortDrilldown('id')" style="cursor:pointer; user-select:none; width:65px;">ID ${sortIndicator('id')}</th>
+                  <th onclick="sortDrilldown('am')" style="cursor:pointer; user-select:none; width:130px;">Owner / AM ${sortIndicator('am')}</th>
+                  <th onclick="sortDrilldown('team')" style="cursor:pointer; user-select:none; width:70px;">Team ${sortIndicator('team')}</th>
+                  <th onclick="sortDrilldown('customer')" style="cursor:pointer; user-select:none; min-width:140px;">Customer ${sortIndicator('customer')}</th>
+                  <th onclick="sortDrilldown('oppName')" style="cursor:pointer; user-select:none; min-width:160px;">Opportunity Name ${sortIndicator('oppName')}</th>
+                  <th onclick="sortDrilldown('revenue')" style="cursor:pointer; user-select:none; text-align:right; width:110px;">Revenue ($) ${sortIndicator('revenue')}</th>
+                  <th onclick="sortDrilldown('profit')" style="cursor:pointer; user-select:none; text-align:right; width:110px;">Gross Profit ($) ${sortIndicator('profit')}</th>
+                  <th onclick="sortDrilldown('stage')" style="cursor:pointer; user-select:none; width:110px;">Stage ${sortIndicator('stage')}</th>
+                  <th onclick="sortDrilldown('creatio')" style="cursor:pointer; user-select:none; text-align:center; width:140px;">Creatio CRM Sync ${sortIndicator('creatio')}</th>
                 </tr>
               </thead>
               <tbody>
-                ${list.map(i => `
-                  <tr>
-                    <td><strong>${safeHtml(i.displayId || i.id || '')}</strong></td>
-                    <td>${safeHtml(i.am || '')}</td>
-                    <td><strong style="color:var(--nv-blue-dark);">${safeHtml(i.team || '')}</strong></td>
-                    <td><strong>${safeHtml(i.customer || '')}</strong></td>
-                    <td>${safeHtml(i.oppName || '')}</td>
-                    <td style="text-align:right; font-weight:600;">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-                    <td style="text-align:right; font-weight:700; color:var(--nv-blue-dark);">$${(parseFloat(i.profit) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-                    <td><span class="status-badge badge-${(i.stage || 'open').toLowerCase().replace(/\s+/g, '-')}">${safeHtml(i.stage || '')}</span></td>
-                  </tr>
-                `).join('')}
+                ${list.map(i => {
+                  const isPending = !!i.needsCreatioSync;
+                  const creatioBtn = isPending
+                    ? `<button type="button" class="btn" onclick="event.stopPropagation(); toggleDrilldownCreatioSync('${i.id}', false)" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:3px 8px; border-radius:4px; font-weight:700; font-size:10px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="Click to confirm synchronized with Creatio CRM">⚠️ Pending &bull; Mark Synced</button>`
+                    : `<button type="button" class="btn" onclick="event.stopPropagation(); toggleDrilldownCreatioSync('${i.id}', true)" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; padding:3px 8px; border-radius:4px; font-weight:600; font-size:10px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="Click to flag deal as pending Creatio CRM creation">✓ Synced &bull; Flag</button>`;
+
+                  return `
+                    <tr>
+                      <td><strong>${safeHtml(i.displayId || i.id || '')}</strong></td>
+                      <td>${safeHtml(i.am || 'Unassigned')}</td>
+                      <td><strong style="color:var(--nv-blue-dark);">${safeHtml(i.team || getTeamForAM(i.am) || '-')}</strong></td>
+                      <td><strong>${safeHtml(i.customer || '')}</strong></td>
+                      <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeHtml(i.oppName || '')}">${safeHtml(i.oppName || '-')}</td>
+                      <td style="text-align:right; font-weight:600; font-family:monospace;">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                      <td style="text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace;">$${(parseFloat(i.profit) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
+                      <td>${getCommitmentBadge(i.stage || i.commitmentLevel || 'Uncommitted')}</td>
+                      <td style="text-align:center;">${creatioBtn}</td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -8525,153 +8755,6 @@
 
       body.innerHTML = html;
       if (window.lucide) lucide.createIcons();
-    }
-
-    function safeHtml(str) {
-      if (str === undefined || str === null) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function exportDrilldownCsv() {
-      const items = currentDrilldownItems || [];
-      if (!items.length) {
-        alert('No records available to export.');
-        return;
-      }
-
-      const isOpp = currentDrilldownMeta.tracker === 'opportunity';
-      let headers, rows;
-
-      if (isOpp) {
-        headers = ['ID', 'Campaign', 'Customer', 'Tenant Name', 'Owner (AM)', 'Team', 'Fiscal Quarter', 'Main Line Item', 'Revenue ($)', 'Seats', 'Copilot Eligible', 'Status', 'License End Date'];
-        rows = items.map(i => [
-          `"${(i.id || '').replace(/"/g, '""')}"`,
-          `"${(i.campaign || '').replace(/"/g, '""')}"`,
-          `"${(i.customer || '').replace(/"/g, '""')}"`,
-          `"${(i.tenantName || '').replace(/"/g, '""')}"`,
-          `"${(i.am || '').replace(/"/g, '""')}"`,
-          `"${(i.team || '').replace(/"/g, '""')}"`,
-          `"${(i.fiscalQuarter || '').replace(/"/g, '""')}"`,
-          `"${(i.mainLineItem || i.oppName || '').replace(/"/g, '""')}"`,
-          i.revenue || 0,
-          i.seats || '',
-          `"${(i.copilotEligible || '').replace(/"/g, '""')}"`,
-          `"${(i.status || 'Open').replace(/"/g, '""')}"`,
-          `"${(i.endDate || '').replace(/"/g, '""')}"`
-        ]);
-      } else {
-        headers = ['ID', 'Customer', 'Owner (AM)', 'Team', 'Opportunity Name', 'Revenue ($)', 'Gross Profit ($)', 'Margin %', 'Stage', 'Quarter', 'Ship Date'];
-        rows = items.map(i => [
-          `"${(i.displayId || i.id || '').replace(/"/g, '""')}"`,
-          `"${(i.customer || '').replace(/"/g, '""')}"`,
-          `"${(i.am || '').replace(/"/g, '""')}"`,
-          `"${(i.team || '').replace(/"/g, '""')}"`,
-          `"${(i.oppName || '').replace(/"/g, '""')}"`,
-          i.revenue || 0,
-          i.profit || 0,
-          i.marginPct || 0,
-          `"${(i.stage || '').replace(/"/g, '""')}"`,
-          `"${(i.quarter || '').replace(/"/g, '""')}"`,
-          `"${(i.shipDate || '').replace(/"/g, '""')}"`
-        ]);
-      }
-
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `Drilldown_${currentDrilldownMeta.type || 'export'}_${Date.now()}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-
-    function viewDrilldownInMainTable() {
-      closeDrilldownModal();
-      if (currentDrilldownMeta.tracker === 'opportunity') {
-        switchTracker('opportunity');
-        const tbl = document.getElementById('opportunity-data-table') || document.getElementById('opportunity-table-body');
-        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        switchTracker('pipeline');
-        const tbl = document.getElementById('pipeline-data-table') || document.getElementById('pipeline-table-body');
-        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-
-    /* 2-TIER DRILLDOWN MODAL FOR PIPELINE */
-    function showDrilldownModal(title, items) {
-      currentDrilldownMeta = { tracker: 'pipeline', type: 'pipeline', title, subtitle: `Detailed pipeline records (${(items || []).length} Deals)` };
-      currentDrilldownItems = items || [];
-      drilldownSearchQuery = '';
-
-      const searchInput = document.getElementById('drilldown-search-input');
-      if (searchInput) searchInput.value = '';
-
-      const titleEl = document.getElementById('modal-drill-title');
-      if (titleEl) {
-        titleEl.innerHTML = `<i data-lucide="layers" style="width:16px; color:var(--nv-blue-dark);"></i> ${title}`;
-      }
-      const subtitleEl = document.getElementById('modal-drill-subtitle');
-      if (subtitleEl) subtitleEl.innerText = `${(items || []).length} Deals`;
-
-      const isTeam = title.startsWith('Team Leader:');
-      if (isTeam) {
-        const teamName = title.replace('Team Leader:', '').trim();
-        const amMap = {};
-        (items || []).forEach(i => {
-          const am = i.am || 'Unassigned';
-          if (!amMap[am]) amMap[am] = { deals: 0, rev: 0, profit: 0 };
-          amMap[am].deals++;
-          amMap[am].rev += (i.revenue || 0);
-          amMap[am].profit += (i.profit || 0);
-        });
-
-        const totalRev = (items || []).reduce((s, i) => s + (i.revenue || 0), 0);
-        const totalGP = (items || []).reduce((s, i) => s + (i.profit || 0), 0);
-
-        const body = document.getElementById('modal-drill-body');
-        body.innerHTML = `
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:14px;">
-            <div class="panel-card"><div class="kpi-label">Total Deals</div><div class="kpi-val" style="font-size:18px;">${(items || []).length}</div></div>
-            <div class="panel-card"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:18px;">${formatMoney(totalRev)}</div></div>
-            <div class="panel-card"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">${formatMoney(totalGP)}</div></div>
-          </div>
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Account Manager Performance Breakdown</h4>
-          <div class="table-container">
-            <table class="grid-table">
-              <thead>
-                <tr>
-                  <th>Account Manager (AM)</th>
-                  <th>Deals Count</th>
-                  <th>Revenue ($)</th>
-                  <th>Profit ($)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${Object.keys(amMap).map(am => `
-                  <tr style="cursor:pointer;" onclick="showAMDrilldown('${teamName}', '${am.replace(/'/g, "\\'")}')">
-                    <td><strong>${safeHtml(am)}</strong> <i data-lucide="chevron-right" style="width:11px; display:inline; color:var(--nv-blue-cyan);"></i></td>
-                    <td>${amMap[am].deals}</td>
-                    <td style="font-weight:600;">$${amMap[am].rev.toLocaleString()}</td>
-                    <td style="color:var(--nv-blue-dark); font-weight:700;">$${amMap[am].profit.toLocaleString()}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-        document.getElementById('drilldown-modal').classList.add('active');
-        if (window.lucide) lucide.createIcons();
-      } else {
-        renderDrilldownTable();
-        document.getElementById('drilldown-modal').classList.add('active');
-        if (window.lucide) lucide.createIcons();
-      }
     }
 
     function showAMDrilldown(teamName, amName) {

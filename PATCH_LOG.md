@@ -5,6 +5,47 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261127-068] Analytical Dashboard & Drilldown Hardening: Opportunity Records Tab Sibling Restoration, Compact Team Scope, Quota Scope Selector & Amirul Yaman ($151k Dec), Commitment Level Ordering, Today Date Anchor, and Drilldown Interactive Sorting & Editable Creatio CRM Sync
+* **Date / Time:** 2026-11-27 15:05:00 +08:00
+* **Category:** UI/UX Architecture / Tab Switcher Hygiene / Quota Curve Accuracy / Drilldown Interactivity / Data Integrity
+* **Related Requirements:** BRD-ANA-001, BRD-REV-001, TRD-FE-003, PLT-FR-001, PLT-FR-005
+* **Root Cause & Enhancements Delivered:**
+  1. **Pipeline Opportunity Records Tab Visibility Fixed (Screenshot 1 / Screenshot 7):**
+     - Diagnosed and repaired unclosed/malformed container markup in `#chart-monthly-quota-combo` and `#section-waterfall-bridge` that had caused `#pipeline-sub-table` to be inadvertently nested inside `#pipeline-sub-dashboard`. Switching tabs (`dashView.style.display = 'none'`) had hidden both containers, resulting in a blank white page.
+     - Verified clean sibling closure (`openDivs: 151, closeDivs: 151, net difference: 0`). Both `Analytical Dashboard` and `Pipeline Opportunity Records` tabs now render immediately and switch seamlessly without page reload.
+  2. **Compact Sales Team & AM Scope Section (Screenshot 2):**
+     - Reduced outer padding and margin (`margin-bottom:12px; padding:12px 14px;`) on `#section-team-am-breakdown`. Tightened inner card heights, reduced table max-heights, and removed excess whitespace so that both the Team Breakdown and Weighted Pipeline tables display compactly side-by-side.
+  3. **Direct Scope Dropdown & Amirul Yaman Quota Curve ($151,069 for Dec 2026) (Image 1 & 2):**
+     - Embedded a dedicated `[ Scope: Country | Teams | Individual AMs ]` selector directly in the `Forecast vs Quota Margin Performance` card header (`select-combo-quota-scope`).
+     - Added prominent option for `👤 Amirul Yaman ($1.05M Quota • Dec: $151,069)`.
+     - When selected, the chart immediately plots Amirul Yaman's exact official FY27 quota curve: December 2026 displays exactly **$151,069** (Product GP $89,012 + Tier 1 $24,823 + Tier 2 $24,823 + Tier 3 $12,411 = $151,069), Q3 displays **$292,810**, and full-year quota displays **$1,050,000**.
+     - Sublabel confirms: `Amirul Yaman's Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line (December Quota: $151,069)`.
+  4. **Authoritative Commitment Level Sequence (Image 1 & 2):**
+     - Re-verified and locked the commitment level ordering across both tables:
+       1. **Committed** (100%)
+       2. **Committed At Risk / At Risk** (80%)
+       3. **Upside** (40%)
+       4. **Uncommitted** (10%)
+       5. **Total Pipeline / Total FCST**
+     - Both `Team & AM Performance Breakdown` (columns) and `Total by Commitment Levels (Weighted Pipeline)` (rows) strictly conform to this sequence.
+  5. **Velocity Storyteller Anchored to Today's Date & Timeline Navigator Relocation (Screenshot 3 & Image 3 & 5):**
+     - Replaced static baseline with dynamic anchor around today's current date (`new Date()`, November 27, 2026). Daily mode centers a 14-day rolling window (`today - 6 days` to `today + 7 days`). Weekly mode centers an 8-week window with current week indicated.
+     - Relocated timeline navigator (`[ ◀ Prev | Current (Today) | Next ▶ ]`) directly below the chart canvas on the bottom right.
+     - Cleaned button labels to `Daily`, `Weekly`, `Monthly`, and `Custom` (no `(14D)` / `(8W)` clutter).
+  6. **Top Forecast Accounts Column Sorting & Donut Metric Proximity (Screenshot 4):**
+     - Moved the `[ Gross Profit ($) | Revenue ($) ]` toggle to sit directly adjacent to `Category Distribution (3x Charts)` above the first donut chart.
+     - Made all 3 column headers in `#top-accounts-table` interactive and sortable (`Potential Customer`, `Fct Rev ($)`, `Margin ($)`) via `sortTopAccounts(col)` with sort direction toggles (`▲ / ▼ / ⬍`).
+  7. **Drilldown Modal Interactive Sorting, Filtering & Editable Creatio CRM Sync (Screenshot 5):**
+     - Injected toolbar strip into `renderDrilldownTable()` featuring Quick Search input and a dedicated filter toggle: `[ All Deals (${count}) | ⚠️ Pending Creatio Only (${pendingCount}) ]`.
+     - Made all table columns sortable across both Opportunity and Pipeline drilldowns (`ID`, `Owner / AM`, `Team`, `Customer`, `Opportunity Name`, `Revenue ($)`, `Gross Profit ($)`, `Stage`, and `Creatio CRM Sync`).
+     - Added interactive `Creatio CRM Sync` column with clickable inline toggle buttons (`⚠️ Pending • Mark Synced` / `✓ Synced • Flag`) calling `toggleDrilldownCreatioSync(dealId, status)`, which updates pipeline records in memory and database, recalculates pending counters, and displays visual toast feedback.
+* **Verification Evidence:**
+  - Client script validation via Node `vm.Script`: 6/6 `<script>` tags parse with 0 syntax errors.
+  - Test Suite: 82/82 automated tests passing (100% pass rate).
+  - DOM Tree Integrity: `#pipeline-sub-table` is verified clean sibling of `#pipeline-sub-dashboard` (net unclosed divs = 0).
+
+---
+
 ### [PATCH-20261127-067] Analytical Dashboard Revamp: Velocity Toolbar Cleanup & Timeline Navigator, Category Distribution Dual-Mode Toggle, Actuals Clustered Bar & Modal, Amirul Yaman Quota Curve ($151k Dec), Commitment Level Ordering, and Waterfall Bridge DOM Integration
 * **Date / Time:** 2026-11-27 13:55:00 +08:00
 * **Category:** UI/UX Polish / Analytical Dashboard / Financial Accuracy / Data Visualization / Chart.js
