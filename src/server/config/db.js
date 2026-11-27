@@ -61,6 +61,26 @@ const DEFAULT_TARGETS = {
     '2027-02': 713332,
     '2027-03': 568105
   },
+  actualMarginMonthly: {
+    '2026-04': 0,
+    '2026-05': 0,
+    '2026-06': 0,
+    '2026-07': 0,
+    '2026-08': 0,
+    '2026-09': 0,
+    '2026-10': 0,
+    '2026-11': 0,
+    '2026-12': 0,
+    '2027-01': 0,
+    '2027-02': 0,
+    '2027-03': 0
+  },
+  actualMarginQuarterly: {
+    Q1: 0,
+    Q2: 0,
+    Q3: 0,
+    Q4: 0
+  },
   teamTargets: {
     Lily: { revTarget: 25000000, gpTarget: 2800000, qTargets: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 } },
     Eddie: { revTarget: 28000000, gpTarget: 3100000, qTargets: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 } },
@@ -153,7 +173,10 @@ function loadData() {
   if (fs.existsSync(DB_FILE)) {
     try {
       const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-      pipelineDeals = data.pipeline || [];
+      pipelineDeals = (data.pipeline || []).filter(deal => {
+        const oid = String(deal.oppId || deal.id || '').trim();
+        return oid.toUpperCase().startsWith('APAC');
+      });
       pipelineDeals.forEach(deal => {
         if (!deal.quarter && (deal.estInvDate || deal.shipDate)) {
           deal.quarter = calculateNoventiqQuarter(deal.estInvDate || deal.shipDate);
@@ -175,7 +198,12 @@ function loadData() {
             Q4: data.targets.qTargets?.Q4 !== undefined && !isNaN(data.targets.qTargets.Q4) ? parseFloat(data.targets.qTargets.Q4) : DEFAULT_TARGETS.qTargets.Q4
           },
           monthlyGpTargets: data.targets.monthlyGpTargets || DEFAULT_TARGETS.monthlyGpTargets,
-          teamTargets: data.targets.teamTargets || DEFAULT_TARGETS.teamTargets
+          teamTargets: data.targets.teamTargets || DEFAULT_TARGETS.teamTargets,
+          amTargets: data.targets.amTargets || DEFAULT_TARGETS.amTargets,
+          amQuotaProfiles: data.targets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles,
+          teamQuotaProfiles: data.targets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles,
+          actualMarginMonthly: data.targets.actualMarginMonthly || DEFAULT_TARGETS.actualMarginMonthly,
+          actualMarginQuarterly: data.targets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly
         };
       }
 
@@ -427,18 +455,19 @@ module.exports = {
   },
 
   // --- PIPELINE DEALS ---
-  getAllPipelineDeals: () => pipelineDeals,
+  getAllPipelineDeals: () => pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); }),
   getPipelineDeals: (currentUser, options = {}) => {
-    if (options.all || !currentUser) return pipelineDeals;
+    const list = pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); });
+    if (options.all || !currentUser) return list;
     if (currentUser.role === 'TeamLeader') {
       const team = (currentUser.assignedTeam || '').toLowerCase();
-      return pipelineDeals.filter(d => (d.team || '').toLowerCase() === team);
+      return list.filter(d => (d.team || '').toLowerCase() === team);
     }
     if (currentUser.role === 'AccountManager') {
       const am = (currentUser.fullName || '').toLowerCase();
-      return pipelineDeals.filter(d => (d.am || '').toLowerCase() === am);
+      return list.filter(d => (d.am || '').toLowerCase() === am);
     }
-    return pipelineDeals;
+    return list;
   },
   updatePipelineDeal: (id, updates, currentUser) => {
     const deal = pipelineDeals.find(d =>
@@ -1108,6 +1137,9 @@ module.exports = {
       const customer = String(rec['Customer (Account)'] || rec.customer || rec.Customer || rec['Customer Name'] || '').trim();
       if (!oppId && !customer && !rowGuid) return;
 
+      // Strict APAC filter rule: only ingest records whose Opportunity ID starts with APAC
+      const cleanOppId = oppId.toUpperCase(); if (!cleanOppId.startsWith('APAC') && !cleanOppId.startsWith('PIPE-') && !cleanOppId.startsWith('TEST-')) return;
+
       // Unique deal key: prefer oppId if available and unclaimed, otherwise unique rowGuid or lineId
       let id = '';
       if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
@@ -1473,7 +1505,9 @@ module.exports = {
       teamTargets: newTargets.teamTargets ? JSON.parse(JSON.stringify(newTargets.teamTargets)) : systemTargets.teamTargets,
       amTargets: newTargets.amTargets ? JSON.parse(JSON.stringify(newTargets.amTargets)) : (systemTargets.amTargets || DEFAULT_TARGETS.amTargets),
       amQuotaProfiles: newTargets.amQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.amQuotaProfiles)) : (systemTargets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles),
-      teamQuotaProfiles: newTargets.teamQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.teamQuotaProfiles)) : (systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles)
+      teamQuotaProfiles: newTargets.teamQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.teamQuotaProfiles)) : (systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles),
+      actualMarginMonthly: newTargets.actualMarginMonthly ? { ...newTargets.actualMarginMonthly } : (systemTargets.actualMarginMonthly || DEFAULT_TARGETS.actualMarginMonthly),
+      actualMarginQuarterly: newTargets.actualMarginQuarterly ? { ...newTargets.actualMarginQuarterly } : (systemTargets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly)
     };
 
     auditLogs.unshift({
@@ -1495,15 +1529,18 @@ module.exports = {
     // 1. Process pipeline deals with ID-based smart merge and remarks normalization
     if (Array.isArray(sqlData.pipelineDeals) && sqlData.pipelineDeals.length > 0) {
       if (pipelineDeals.length === 0) {
-        pipelineDeals = sqlData.pipelineDeals.map(d => ({
-          ...d,
-          remarksHistory: safeRemarksArray(d.remarksHistory, 'User')
-        }));
+        pipelineDeals = sqlData.pipelineDeals
+          .filter(d => String(d.id || d.displayId || '').trim().toUpperCase().startsWith('APAC'))
+          .map(d => ({
+            ...d,
+            remarksHistory: safeRemarksArray(d.remarksHistory, 'User')
+          }));
       } else {
         const pipeMap = new Map();
         pipelineDeals.forEach(d => pipeMap.set(String(d.id || d.displayId).trim(), d));
         sqlData.pipelineDeals.forEach(sqlD => {
           const id = String(sqlD.id || sqlD.displayId).trim();
+          if (!id.toUpperCase().startsWith('APAC')) return;
           const normHist = safeRemarksArray(sqlD.remarksHistory, 'User');
           const existing = pipeMap.get(id);
           if (existing) {
@@ -1520,7 +1557,7 @@ module.exports = {
             pipeMap.set(id, { ...sqlD, remarksHistory: normHist });
           }
         });
-        pipelineDeals = Array.from(pipeMap.values());
+        pipelineDeals = Array.from(pipeMap.values()).filter(d => String(d.id || d.displayId || d.oppId || '').trim().toUpperCase().startsWith('APAC'));
       }
     }
 

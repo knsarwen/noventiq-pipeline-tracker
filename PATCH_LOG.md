@@ -5,6 +5,39 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261127-065] Full Master & Pending Creatio Excel Export, AM Quota Curve Accuracy ($151k Dec), Commitment Level Ordering, Ingestion Spacing & Full-Width Waterfall Bridge
+* **Date / Time:** 2026-11-27 11:45:00 +08:00
+* **Category:** Data Governance / Excel Export / Analytical Dashboard / Financial Accuracy / Ingestion UX
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-002
+* **Changes Delivered:**
+  1. **Full-Column Master & Pending Creatio Excel Exports:**
+     - Added native SheetJS Excel export `exportPipelineExcel('filtered')` preserving all original uploaded raw attributes/columns.
+     - Added targeted `exportPipelineExcel('pendingCreatio')` exporting all columns strictly for deals flagged with `needsCreatioSync === true`, enabling seamless batch upload to CRM Creatio.
+     - Added dedicated buttons in the top navigation actions toolbar.
+  2. **Ingestion Banner UX & Spacing:**
+     - Resolved button cramped layout by adding `row-gap: 18px; column-gap: 24px;` and margin padding, guaranteeing proper vertical separation on wrapped viewports.
+  3. **Quota Combo Chart AM Dynamic Scope & Baseline Correction:**
+     - Enhanced Account Manager resolution (`distinctFilteredAMs`) so that when filtering to Amirul Yaman via search, table column filter, dropdown, or breakdown selection, the quota line displays his official FY27 curve ($151,069 for Dec 2026, $1,050,000 full-year quota).
+     - Sublabel dynamically clarifies AM or Team quota scope without clutter.
+  4. **Commitment Level Re-Ordering:**
+     - Re-ordered the sequence in the `Total by Commitment Levels (Weighted Pipeline)` table to: Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%), and Total Pipeline.
+  5. **Individual Account Manager KPIs in Targets Modal:**
+     - Enhanced modal with dedicated team tabs (Edwin, Lily, Eddie) and inputs for individual AM Gross Profit targets, syncing to system state.
+  6. **Velocity Storyteller Polish:**
+     - Streamlined buttons to `Daily` and `Weekly` (removed `14D` and `8W`).
+     - Removed `Managerial Focus` alert pill from the executive brief strip.
+     - Added clear datalabels displaying total deal counts on top of stacked bars.
+  7. **Standardized 2-Decimal Precision:**
+     - Enforced strictly 2 decimal places (`.toFixed(2)` / `{minimumFractionDigits: 2}`) across table inputs and drilldown views.
+  8. **GP Pipeline Movement Waterfall (Bridge) Module:**
+     - Added full-width waterfall chart modeling quarterly progression across New Customer vs Existing Customer, with 6 KPI summary metric cards (Opening, Incremental, Deferred, Dropped, Other, Current), omitting the snapshot card and definition strip as requested.
+  9. **Universal Filter Bar Customer Type Dropdown:**
+     - Added `Customer Type: All Types | New Customer | Existing Customer` dropdown wired to universal filter engine.
+* **Verification Evidence:**
+  - `npm test` passed 82 of 82 unit tests (100% pass rate).
+
+---
+
 ### [PATCH-20261125-064] Data Labels on Velocity/Combo Charts, Managerial Focus Removal, and Label Streamlining
 * **Date / Time:** 2026-11-25 14:52:00 +08:00
 * **Category:** UI/UX Polish / Analytical Dashboard / Data Visualizations / Micro-Level Activity / Combo Chart
