@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261127-066] Clean Trailing Duplicate Script Fragment from index.html
+* **Date / Time:** 2026-11-27 11:55:00 +08:00
+* **Category:** Bug Fix / Frontend Hygiene / DOM Rendering
+* **Related Requirements:** TRD-FE-003, PLT-FR-001
+* **Root Cause & Resolution:**
+  - An index splicing artifact appended an 8,142-line trailing fragment after the terminating </html> tag.
+  - The browser parsed this trailing block outside </html> as plain text DOM nodes, rendering raw JavaScript text across the analytical view.
+  - Truncated src/client/index.html cleanly at line 9011 to its true terminating </html>.
+* **Verification Evidence:**
+  - npm test passed 82 of 82 unit tests (100% pass rate).
+  - Validated clean DOM closing tags and script syntax across all inline script blocks.
+
+---
+
 ### [PATCH-20261127-065] Full Master & Pending Creatio Excel Export, AM Quota Curve Accuracy ($151k Dec), Commitment Level Ordering, Ingestion Spacing & Full-Width Waterfall Bridge
 * **Date / Time:** 2026-11-27 11:45:00 +08:00
 * **Category:** Data Governance / Excel Export / Analytical Dashboard / Financial Accuracy / Ingestion UX
