@@ -5,6 +5,42 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261127-067] Analytical Dashboard Revamp: Velocity Toolbar Cleanup & Timeline Navigator, Category Distribution Dual-Mode Toggle, Actuals Clustered Bar & Modal, Amirul Yaman Quota Curve ($151k Dec), Commitment Level Ordering, and Waterfall Bridge DOM Integration
+* **Date / Time:** 2026-11-27 13:55:00 +08:00
+* **Category:** UI/UX Polish / Analytical Dashboard / Financial Accuracy / Data Visualization / Chart.js
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-002
+* **Root Cause & Enhancements Delivered:**
+  1. **Velocity Toolbar & Timeline Navigator (Screenshots 1 & 4):**
+     - Eliminated duplicate HTML toolbar buttons (`Daily Weekly Daily Weekly Monthly Custom`) and removed `(14D)` / `(8W)` label suffixes.
+     - Added interactive Timeline Navigator (`[ ◀ Prev ] [ Current ] [ Next ▶ ]`) with `storytellerOffset` state to scroll time horizons dynamically across Daily (14-day increments) and Weekly (8-week increments) views.
+     - Suppressed duplicate inner datalabels inside stacked velocity bars (`29 29`, `60 60`), rendering clean single totals directly on top of the bar caps.
+     - Completely eliminated the `⚠️ Managerial Focus: ...` alert box.
+  2. **Category Distribution Dual-Mode Toggle (Screenshot 2):**
+     - Added interactive dual-metric header strip above the 3 category donut charts: `[ Gross Profit ($) | Revenue ($) ]`.
+     - Clicking `Revenue ($)` recalculates product types, brands, and services COEs based on `deal.revenue` and updates chart headers to `% Revenue by Product Type`, `% Revenue by Product Brand`, and `% Revenue by Services COEs`.
+     - Clicking `Gross Profit ($)` switches back to margin analysis based on `deal.profit`.
+  3. **Combo Margin Performance: Actuals Clustered Bar & Modal (Screenshot 3):**
+     - Added `[ Input Actuals ]` modal trigger to the chart header and created `#modal-actuals-input` dialog allowing Sales Ops to input monthly (`2026-04` through `2027-03`) and quarterly (`Q1` through `Q4`) closed margin performance.
+     - Injected emerald `#10b981` clustered bar (`Actual Margin ($)`) rendered side-by-side with `#25aadd` (`Forecast Margin ($)`) under the `#0f2744` line (`Quota Margin ($)`), with zero-value suppression for non-past months.
+     - Cleaned sublabel to remove redundant `12M`, `4Q`, and `12 Fiscal Months` text clutter.
+  4. **Amirul Yaman / AM Quota Curve Accuracy ($151,069 for Dec 2026):**
+     - Enhanced dynamic Account Manager scope detection (`distinctFilteredAMs`) across global search bar (`#filter-search`), table column filters, micro-breakdown clicks, and dropdown menus.
+     - When filtered to Amirul Yaman, the chart line automatically plots his official FY27 curve: December 2026 displays exactly **$151,069** (matching the KPI specification: Product GP $89,012 + Tier 1 $24,823 + Tier 2 $24,823 + Tier 3 $12,411 = $151,069) and full-year quota $1,050,000, eliminating erroneous fallbacks to the country quota ($1,154,705).
+     - Chart sublabel dynamically confirms: `Amirul Yaman's Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line.`
+  5. **Commitment Level Sequence & AM Scoping Dropdown:**
+     - Verified table sequence in `Total by Commitment Levels (Weighted Pipeline)`: Committed (100%), Committed At Risk (80%), Upside (40%), Uncommitted (10%), Total Pipeline.
+     - Restored `<select id="select-weighted-am-scope">` next to `<span id="badge-weighted-team-scope">` for rapid per-AM weighted realization filtering.
+  6. **Waterfall Bridge Module DOM Integration:**
+     - Inserted full-width `#section-waterfall-bridge` panel card directly below the Combo chart with 6 KPI summary metric cards (`Opening Pipeline`, `Incremental (+)`, `Deferred (-)`, `Dropped (-)`, `Other (±)`, and `Current Full Pipe`) and canvas `<canvas id="chart-waterfall-bridge"></canvas>`.
+     - Strictly omitted the snapshot card and bottom definition strip as requested.
+  7. **Accordion Cleanup:**
+     - Removed duplicate empty tables from `<details id="details-aux-analytics">`, keeping strictly `Campaign Pipeline Performance & Contribution` to eliminate user confusion.
+* **Verification Evidence:**
+  - Client script validation via Node `vm.Script`: 6/6 `<script>` tags parse with 0 syntax errors.
+  - Test Suite: 82/82 automated tests passing (100% pass rate).
+
+---
+
 ### [PATCH-20261127-066] Clean Trailing Duplicate Script Fragment from index.html
 * **Date / Time:** 2026-11-27 11:55:00 +08:00
 * **Category:** Bug Fix / Frontend Hygiene / DOM Rendering

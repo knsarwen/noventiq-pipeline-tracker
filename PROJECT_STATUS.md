@@ -3,8 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261125-063` (fix(analytics): bind AM monthly quota curve to Amirul Yaman baseline ($151k) and re-order commitment levels [PATCH-20261125-063])
-* **Active Git Commit:** `PATCH-20261127-065` (feat(analytics): full-column & pending Creatio Excel export, AM quota curve accuracy ($151k Dec), commitment level re-ordering, ingestion spacing & waterfall bridge [PATCH-20261127-065])
+* **Active Git Commit:** `PATCH-20261127-067` (feat(analytics): velocity toolbar cleanup, timeline navigator, donut dual-mode, actuals clustered combo, AM quota accuracy ($151k Dec), and waterfall bridge DOM integration [PATCH-20261127-067])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
