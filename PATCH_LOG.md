@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261127-069] Hotfix: Restore Missing safeHtml, showDrilldownModal and Drilldown Export Functions Unblocking Analytical Dashboard
+* **Date / Time:** 2026-11-27 15:35:00 +08:00
+* **Category:** Hotfix / Frontend JavaScript Runtime / Initialization Guard
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001
+* **Root Cause & Fix:**
+  - In patch 068, while replacing the drilldown modal table logic, `safeHtml`, `exportDrilldownCsv`, `viewDrilldownInMainTable`, and `showDrilldownModal` were accidentally sliced out of the client script.
+  - When `renderPipelineTable()` ran during `applyGlobalFilters()` on page startup, calling `safeHtml(d.customer)` threw an unhandled `ReferenceError: safeHtml is not defined`. This abruptly halted JavaScript execution, preventing `pipelineData` from populating the tables and executive KPI cards, leaving all metrics at `$0.00` and tables empty.
+  - Fully restored `safeHtml`, `escapeHtml`, `exportDrilldownCsv`, `viewDrilldownInMainTable`, and `showDrilldownModal` on the global scope (`window`).
+* **Verification Evidence:**
+  - Automated unit test suite: 82/82 tests passing (100%).
+  - Client script validation via Node `vm.Script`: 0 syntax errors.
+
+---
+
 ### [PATCH-20261127-068] Analytical Dashboard & Drilldown Hardening: Opportunity Records Tab Sibling Restoration, Compact Team Scope, Quota Scope Selector & Amirul Yaman ($151k Dec), Commitment Level Ordering, Today Date Anchor, and Drilldown Interactive Sorting & Editable Creatio CRM Sync
 * **Date / Time:** 2026-11-27 15:05:00 +08:00
 * **Category:** UI/UX Architecture / Tab Switcher Hygiene / Quota Curve Accuracy / Drilldown Interactivity / Data Integrity

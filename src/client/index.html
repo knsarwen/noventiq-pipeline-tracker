@@ -8553,6 +8553,157 @@
       if (window.lucide) lucide.createIcons();
     }
 
+        function safeHtml(str) {
+      if (str === undefined || str === null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    window.safeHtml = safeHtml;
+
+    function exportDrilldownCsv() {
+      const items = currentDrilldownItems || [];
+      if (!items.length) {
+        alert('No records available to export.');
+        return;
+      }
+
+      const isOpp = currentDrilldownMeta && currentDrilldownMeta.tracker === 'opportunity';
+      let headers, rows;
+
+      if (isOpp) {
+        headers = ['ID', 'Campaign', 'Customer', 'Tenant Name', 'Owner (AM)', 'Team', 'Fiscal Quarter', 'Main Line Item', 'Revenue ($)', 'Seats', 'Copilot Eligible', 'Status', 'License End Date'];
+        rows = items.map(i => [
+          `"${(i.id || '').replace(/"/g, '""')}"`,
+          `"${(i.campaign || '').replace(/"/g, '""')}"`,
+          `"${(i.customer || '').replace(/"/g, '""')}"`,
+          `"${(i.tenantName || '').replace(/"/g, '""')}"`,
+          `"${(i.am || '').replace(/"/g, '""')}"`,
+          `"${(i.team || '').replace(/"/g, '""')}"`,
+          `"${(i.fiscalQuarter || '').replace(/"/g, '""')}"`,
+          `"${(i.mainLineItem || i.oppName || '').replace(/"/g, '""')}"`,
+          i.revenue || 0,
+          i.seats || '',
+          `"${(i.copilotEligible || '').replace(/"/g, '""')}"`,
+          `"${(i.status || 'Open').replace(/"/g, '""')}"`,
+          `"${(i.endDate || '').replace(/"/g, '""')}"`
+        ]);
+      } else {
+        headers = ['ID', 'Customer', 'Owner (AM)', 'Team', 'Opportunity Name', 'Revenue ($)', 'Gross Profit ($)', 'Margin %', 'Stage', 'Quarter', 'Ship Date'];
+        rows = items.map(i => [
+          `"${(i.displayId || i.id || '').replace(/"/g, '""')}"`,
+          `"${(i.customer || '').replace(/"/g, '""')}"`,
+          `"${(i.am || '').replace(/"/g, '""')}"`,
+          `"${(i.team || '').replace(/"/g, '""')}"`,
+          `"${(i.oppName || '').replace(/"/g, '""')}"`,
+          i.revenue || 0,
+          i.profit || 0,
+          i.marginPct || 0,
+          `"${(i.stage || '').replace(/"/g, '""')}"`,
+          `"${(i.quarter || '').replace(/"/g, '""')}"`,
+          `"${(i.shipDate || '').replace(/"/g, '""')}"`
+        ]);
+      }
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `Drilldown_${(currentDrilldownMeta && currentDrilldownMeta.type) || 'export'}_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+    window.exportDrilldownCsv = exportDrilldownCsv;
+
+    function viewDrilldownInMainTable() {
+      closeDrilldownModal();
+      if (currentDrilldownMeta && currentDrilldownMeta.tracker === 'opportunity') {
+        switchTracker('opportunity');
+        const tbl = document.getElementById('opportunity-data-table') || document.getElementById('opportunity-table-body');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        switchTracker('pipeline');
+        const tbl = document.getElementById('pipeline-data-table') || document.getElementById('pipeline-table-body');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+    window.viewDrilldownInMainTable = viewDrilldownInMainTable;
+
+    /* 2-TIER DRILLDOWN MODAL FOR PIPELINE */
+    function showDrilldownModal(title, items) {
+      currentDrilldownMeta = { tracker: 'pipeline', type: 'pipeline', title, subtitle: `Detailed pipeline records (${(items || []).length} Deals)` };
+      currentDrilldownItems = items || [];
+      drilldownSearchQuery = '';
+
+      const searchInput = document.getElementById('drilldown-search-input');
+      if (searchInput) searchInput.value = '';
+
+      const titleEl = document.getElementById('modal-drill-title');
+      if (titleEl) {
+        titleEl.innerHTML = `<i data-lucide="layers" style="width:16px; color:var(--nv-blue-dark);"></i> ${title}`;
+      }
+      const subtitleEl = document.getElementById('modal-drill-subtitle');
+      if (subtitleEl) subtitleEl.innerText = `${(items || []).length} Deals`;
+
+      const isTeam = title.startsWith('Team Leader:');
+      if (isTeam) {
+        const teamName = title.replace('Team Leader:', '').trim();
+        const amMap = {};
+        (items || []).forEach(i => {
+          const am = i.am || 'Unassigned';
+          if (!amMap[am]) amMap[am] = { deals: 0, rev: 0, profit: 0 };
+          amMap[am].deals++;
+          amMap[am].rev += (i.revenue || 0);
+          amMap[am].profit += (i.profit || 0);
+        });
+
+        const totalRev = (items || []).reduce((s, i) => s + (i.revenue || 0), 0);
+        const totalGP = (items || []).reduce((s, i) => s + (i.profit || 0), 0);
+
+        const body = document.getElementById('modal-drill-body');
+        body.innerHTML = `
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:14px;">
+            <div class="panel-card"><div class="kpi-label">Total Deals</div><div class="kpi-val" style="font-size:18px;">${(items || []).length}</div></div>
+            <div class="panel-card"><div class="kpi-label">Total Revenue</div><div class="kpi-val" style="font-size:18px;">${formatMoney(totalRev)}</div></div>
+            <div class="panel-card"><div class="kpi-label">Total Gross Profit</div><div class="kpi-val" style="font-size:18px; color:var(--nv-blue-dark);">${formatMoney(totalGP)}</div></div>
+          </div>
+          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:8px;">Account Manager Performance Breakdown</h4>
+          <div class="table-container">
+            <table class="grid-table">
+              <thead>
+                <tr>
+                  <th>Account Manager (AM)</th>
+                  <th>Deals Count</th>
+                  <th>Revenue ($)</th>
+                  <th>Profit ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.keys(amMap).map(am => `
+                  <tr style="cursor:pointer;" onclick="showAMDrilldown('${teamName}', '${am.replace(/'/g, "\\'")}')">
+                    <td><strong>${safeHtml(am)}</strong> <i data-lucide="chevron-right" style="width:11px; display:inline; color:var(--nv-blue-cyan);"></i></td>
+                    <td>${amMap[am].deals}</td>
+                    <td style="font-weight:600;">${amMap[am].rev.toLocaleString()}</td>
+                    <td style="color:var(--nv-blue-dark); font-weight:700;">${amMap[am].profit.toLocaleString()}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById('drilldown-modal').classList.add('active');
+        if (window.lucide) lucide.createIcons();
+      } else {
+        renderDrilldownTable();
+        document.getElementById('drilldown-modal').classList.add('active');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+    window.showDrilldownModal = showDrilldownModal;
+
     function onDrilldownSearch() {
       const inp = document.getElementById('drilldown-search-input');
       drilldownSearchQuery = (inp ? inp.value : '').toLowerCase().trim();
