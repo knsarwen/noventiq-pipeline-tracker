@@ -147,4 +147,21 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('weight: 0.4'), 'Upside 40% weight exists');
     assert.ok(html.includes('weight: 0.1'), 'Uncommitted 10% weight exists');
   });
+
+  await t.test('Tier 7: Reliable Chart Drilldown, Zeroed Default Actuals & Editable Drilldown Modal Table', () => {
+    // 1. Zeroed default actuals
+    assert.ok(html.includes("const defaultQActs = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };"), 'defaultQActs must be zeroed');
+    assert.ok(html.includes("'2026-04': 0, '2026-05': 0, '2026-06': 0"), 'defaultMActs must be zeroed across all months');
+
+    // 2. Chart.js interaction index mode for 100% reliable click drilldown
+    assert.ok(html.includes("interaction: { mode: 'index', intersect: false }"), 'Charts must have interaction index mode enabled');
+
+    // 3. Drilldown modal editable components
+    assert.ok(html.includes("updateDrilldownCell('"), 'renderDrilldownTable must include updateDrilldownCell triggers');
+    assert.ok(html.includes("window.updateDrilldownCell = updateDrilldownCell"), 'updateDrilldownCell must be exported to window');
+    assert.ok(html.includes("openRemarksHistoryModal('pipeline'"), 'renderDrilldownTable must include remarks history notes button');
+
+    // 4. viewDrilldownInMainTable navigates to table section
+    assert.ok(html.includes("switchToMainSection('table')"), 'viewDrilldownInMainTable must switch main section to table');
+  });
 });

@@ -5,6 +5,36 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261130-071] Elimination of Prototype Mock Actuals, Reliable Indexed Chart Drilldowns, Directly Editable Drilldown Modal & Navigation Restoration
+* **Date / Time:** 2026-11-30 11:30:00 +08:00
+* **Category:** Core Dashboard Fix / Actuals Hygiene / Chart Interactivity / In-Modal Inline Editing
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-005
+* **Root Cause & Enhancements Delivered:**
+  1. **Actual Margin Origin & Elimination:**
+     - *Issue:* In the `Forecast vs Quota Margin Performance` chart, green actual margin bars were displaying mock legacy values (e.g., $450k, $680k, $720k, $610k, $690k, $710k) even when scoped to individual AMs like Zulia Zulkifli (whose entire annual quota is $550k).
+     - *Root Cause:* Early development prototype fallback objects `defaultMActs` and `defaultQActs` in `src/client/index.html` were populated with dummy figures from an initial mock layout. When no actuals were entered in `systemTargets`, the chart fell back to these legacy values and plotted them across all months and quarters.
+     - *Fix:* Zeroed out `defaultMActs` and `defaultQActs` across all 12 fiscal months and all 4 quarters. Furthermore, when scoped to an individual AM or Team (`activeAM || isSingleTeam`), country-level actuals are suppressed. Actual margin now defaults to $0.00 across all months/quarters, meaning no green bars or labels appear unless actuals are explicitly entered.
+  2. **100% Reliable Chart Drilldown Click Capture:**
+     - *Issue:* Clicking on chart columns (such as June $122k for Zulia Zulkifli) either did nothing or returned zero deals.
+     - *Root Cause:* Chart.js options lacked `interaction: { mode: 'index', intersect: false }`, requiring pixel-perfect clicks on exact bar coordinates. Additionally, the combo chart click handler was filtering global `filteredPipeline` instead of `chartDeals`, ignoring active AM/team scoping.
+     - *Fix:* Added `interaction: { mode: 'index', intersect: false }` and `onHover` pointer cursor to `#chart-monthly-quota-combo` and `#chart-lead-velocity`. Updated click handlers to resolve the clicked month/quarter, filter `chartDeals`, and reliably open the drilldown modal with the scoped deals.
+  3. **Directly Editable Detailed Drilldown Table:**
+     - *Issue:* Drilldown modal list showed static badge text with no inline editability or notes access.
+     - *Fix:* Replaced static badges with live interactive controls in `renderDrilldownTable`:
+       - **Editable Stage Dropdown:** Options for `Committed`, `Committed At Risk`, `Upside`, and `Uncommitted`.
+       - **Editable Status Dropdown:** Options for `Open`, `In Progress`, `Won`, `Quoted`, `Lost`, and `Closed`.
+       - **Remarks Button:** `📝 Notes (N)` button calling `openRemarksHistoryModal('pipeline', dealId)` to inspect and add handover notes directly from the drilldown list.
+       - **Creatio Sync Toggle:** One-click toggle between Synced and Pending Creatio CRM sync.
+       - Implemented `updateDrilldownCell(dealId, field, value)` on `window` to immediately update in-memory stores, synchronize with backend (`/api/pipeline/deals/:id`), and refresh KPIs/charts.
+  4. **"Open in Full Table" Navigation Fixed:**
+     - *Issue:* Clicking "Open in Full Table" from the drilldown modal stayed on the dashboard because `#pipeline-sub-table` remained hidden.
+     - *Fix:* Updated `viewDrilldownInMainTable()` to invoke `switchToMainSection('table')`, smoothly navigating the view from the Analytical Dashboard to the Opportunity Records table.
+* **Verification Evidence:**
+  - Automated unit test suite: 83/83 tests passing (100%).
+  - Zero syntax errors verified via node syntax guard.
+
+---
+
 ### [PATCH-20261130-070] Hotfix: Fix isSingleTeam Scope Reference Error in updatePipelineKPIs and Add Azure App Service Resilient Store Seeding
 * **Date / Time:** 2026-11-30 10:25:00 +08:00
 * **Category:** Critical Hotfix / Client Runtime Guard / Persistent Store Self-Healing

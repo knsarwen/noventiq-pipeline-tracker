@@ -2840,7 +2840,7 @@
 
   <!-- DRILLDOWN MODAL (PIPELINE & OPPORTUNITY) -->
   <div class="modal-overlay" id="drilldown-modal">
-    <div class="modal-box" style="max-width:980px; width:95%; max-height:88vh;">
+    <div class="modal-box" style="max-width:1150px; width:96%; max-height:88vh;">
       <div class="modal-head" style="display:flex; justify-content:space-between; align-items:center;">
         <div>
           <span id="modal-drill-title" style="font-size:15px; font-weight:800; color:var(--nv-navy); display:flex; align-items:center; gap:6px;">
@@ -4817,6 +4817,35 @@
     }
     window.setDrilldownCreatioFilter = setDrilldownCreatioFilter;
 
+    async function updateDrilldownCell(dealId, field, value) {
+      const deal = pipelineData.find(d => String(d.id) === String(dealId) || (d.oppId && String(d.oppId) === String(dealId)));
+      if (deal) {
+        deal[field] = value;
+        if (field === 'stage') {
+          deal.commitmentLevel = value;
+        }
+      }
+      const dItem = (currentDrilldownItems || []).find(d => String(d.id) === String(dealId) || (d.oppId && String(d.oppId) === String(dealId)));
+      if (dItem) {
+        dItem[field] = value;
+        if (field === 'stage') {
+          dItem.commitmentLevel = value;
+        }
+      }
+      try {
+        if (typeof updateCell === 'function') {
+          updateCell('pipeline', dealId, field, value);
+        }
+      } catch (err) {
+        console.warn('Drilldown cell update warning:', err);
+      }
+      updatePipelineKPIs();
+      renderPipelineCharts();
+      renderDrilldownTable();
+      showToast('Updated ' + field + ' for deal ' + dealId);
+    }
+    window.updateDrilldownCell = updateDrilldownCell;
+
     async function toggleDrilldownCreatioSync(dealId, newStatus) {
       const deal = pipelineData.find(d => String(d.id) === String(dealId));
       if (deal) {
@@ -5164,18 +5193,27 @@
                 }
               }
             },
-            onClick: (evt, elements) => {
-              if (elements && elements.length > 0) {
-                const el = elements[0];
+            interaction: { mode: 'index', intersect: false },
+            onHover: (e, els) => {
+              const c = e.native ? e.native.target : e.target;
+              if (c) c.style.cursor = els.length ? 'pointer' : 'default';
+            },
+            onClick: (evt, elements, chart) => {
+              const activeEls = (elements && elements.length > 0)
+                ? elements
+                : (chart ? chart.getElementsAtEventForMode(evt.native || evt, 'index', { intersect: false }, true) : []);
+              if (activeEls && activeEls.length > 0) {
+                const el = activeEls[0];
                 const bIdx = el.index;
                 const dIdx = el.datasetIndex;
                 const bucket = bucketStats[bIdx];
+                if (!bucket) return;
                 const stageMap = ['Committed', 'AtRisk', 'Upside', 'Uncommitted'];
                 const stageLabels = ['Committed', 'At Risk', 'Upside', 'Uncommitted'];
-                const targetCat = stageMap[dIdx];
-                const stageName = stageLabels[dIdx];
+                const targetCat = (dIdx !== undefined && dIdx >= 0) ? stageMap[dIdx] : null;
+                const stageName = (dIdx !== undefined && dIdx >= 0) ? stageLabels[dIdx] : 'All';
 
-                const matched = filteredPipeline.filter(deal => {
+                const matched = (filteredPipeline || []).filter(deal => {
                   const dateStr = (deal.estInvDate || deal.shipDate || '').substring(0, 10);
                   let inBucket = false;
                   if (storytellerMode === 'monthly') {
@@ -5184,6 +5222,8 @@
                     inBucket = (dateStr >= bucket.start && dateStr <= bucket.end);
                   }
                   if (!inBucket) return false;
+
+                  if (!targetCat) return true;
 
                   const st = (deal.commitmentLevel || deal.stage || '').toLowerCase();
                   let cat = 'Uncommitted';
@@ -5649,8 +5689,8 @@
           ];
         }
 
-        const defaultQActs = { Q1: 1850000, Q2: 2010000, Q3: 0, Q4: 0 };
-        const qActs = systemTargets?.actualMarginQuarterly || defaultQActs;
+        const defaultQActs = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
+        const qActs = (activeAM || isSingleTeam) ? defaultQActs : (systemTargets?.actualMarginQuarterly || defaultQActs);
         chartActuals = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => Number(qActs[q] || 0));
       } else {
         const fiscalMonths = [
@@ -5699,12 +5739,12 @@
         }
 
         const defaultMActs = {
-          '2026-04': 450000, '2026-05': 680000, '2026-06': 720000,
-          '2026-07': 610000, '2026-08': 690000, '2026-09': 710000,
+          '2026-04': 0, '2026-05': 0, '2026-06': 0,
+          '2026-07': 0, '2026-08': 0, '2026-09': 0,
           '2026-10': 0, '2026-11': 0, '2026-12': 0,
           '2027-01': 0, '2027-02': 0, '2027-03': 0
         };
-        const mActs = systemTargets?.actualMarginMonthly || defaultMActs;
+        const mActs = (activeAM || isSingleTeam) ? defaultMActs : (systemTargets?.actualMarginMonthly || defaultMActs);
         chartActuals = fiscalMonths.map(m => Number(mActs[m.key] || 0));
       }
 
@@ -5782,6 +5822,11 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            onHover: (e, els) => {
+              const c = e.native ? e.native.target : e.target;
+              if (c) c.style.cursor = els.length ? 'pointer' : 'default';
+            },
             plugins: {
               legend: { position: 'top', labels: { boxWidth: 12, font: { weight: 'bold', size: 11 } } },
               datalabels: { display: false },
@@ -5805,15 +5850,22 @@
                 }
               }
             },
-            onClick: (e, els) => {
-              if (els.length > 0) {
-                const idx = els[0].index;
+            onClick: (e, els, chart) => {
+              const activeEls = (els && els.length > 0)
+                ? els
+                : (chart ? chart.getElementsAtEventForMode(e.native || e, 'index', { intersect: false }, true) : []);
+              if (activeEls && activeEls.length > 0) {
+                const idx = activeEls[0].index;
                 const clickedLabel = chartLabels[idx];
-                if (comboGranularity === 'quarterly') {
-                  showDrilldownModal('Quarter: ' + clickedLabel, filteredPipeline.filter(i => (i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate)) === clickedLabel));
-                } else {
-                  showDrilldownModal('Month: ' + clickedLabel, filteredPipeline.filter(i => (i.estInvDate || i.shipDate || '').startsWith(clickedLabel)));
-                }
+                const scopeTitle = activeAM ? activeAM : (isSingleTeam ? ('Team ' + teams[0]) : 'Noventiq Malaysia');
+                const matched = (chartDeals || []).filter(i => {
+                  if (comboGranularity === 'quarterly') {
+                    const q = i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate);
+                    return q === clickedLabel;
+                  }
+                  return (i.estInvDate || i.shipDate || '').startsWith(clickedLabel);
+                });
+                showDrilldownModal(scopeTitle + ' — ' + clickedLabel + ' Deals (' + matched.length + ')', matched);
               }
             }
           }
@@ -6109,7 +6161,7 @@
           const wAmount = row.r * row.weight;
           const wProfit = row.p * row.weight;
           return `
-            <tr style="cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} - ${row.name}', (window.currentWeightedDeals || []).filter(i => (i.stage||'').toLowerCase().includes('${row.filterStage}')))">
+            <tr style="cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} - ${row.name}', (window.currentWeightedDeals || []).filter(i => { const s = (i.stage||'').toLowerCase(); if ('${row.filterStage}' === 'committed') return s === 'committed'; if ('${row.filterStage}' === 'risk') return s.includes('risk'); if ('${row.filterStage}' === 'upside') return s.includes('upside'); return s.includes('uncommitted') || s === 'open' || !s; }))">
               <td><strong style="color:var(--nv-navy);">${row.name}</strong> <span style="font-size:10px; color:#64748b; background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-left:4px;">${row.factorLabel}</span></td>
               <td style="text-align:right; font-family:monospace; font-weight:600; color:#334155;">${fmt(row.r)}</td>
               <td style="text-align:right; font-family:monospace; font-weight:600; color:#059669;">${fmt(row.p)}</td>
@@ -8636,6 +8688,9 @@
 
     function viewDrilldownInMainTable() {
       closeDrilldownModal();
+      if (typeof switchToMainSection === 'function') {
+        switchToMainSection('table');
+      }
       if (currentDrilldownMeta && currentDrilldownMeta.tracker === 'opportunity') {
         switchTracker('opportunity');
         const tbl = document.getElementById('opportunity-data-table') || document.getElementById('opportunity-table-body');
@@ -8773,7 +8828,10 @@
             va = parseFloat(a.profit) || 0; vb = parseFloat(b.profit) || 0;
             return mult * (va - vb);
           } else if (drilldownSortCol === 'stage') {
-            va = a.stage || a.status || ''; vb = b.stage || b.status || '';
+            va = a.stage || a.commitmentLevel || ''; vb = b.stage || b.commitmentLevel || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'status') {
+            va = a.status || ''; vb = b.status || '';
             return mult * va.localeCompare(vb);
           } else if (drilldownSortCol === 'creatio') {
             va = a.needsCreatioSync ? 1 : 0; vb = b.needsCreatioSync ? 1 : 0;
@@ -8883,14 +8941,16 @@
               <thead>
                 <tr>
                   <th onclick="sortDrilldown('id')" style="cursor:pointer; user-select:none; width:65px;">ID ${sortIndicator('id')}</th>
-                  <th onclick="sortDrilldown('am')" style="cursor:pointer; user-select:none; width:130px;">Owner / AM ${sortIndicator('am')}</th>
-                  <th onclick="sortDrilldown('team')" style="cursor:pointer; user-select:none; width:70px;">Team ${sortIndicator('team')}</th>
-                  <th onclick="sortDrilldown('customer')" style="cursor:pointer; user-select:none; min-width:140px;">Customer ${sortIndicator('customer')}</th>
-                  <th onclick="sortDrilldown('oppName')" style="cursor:pointer; user-select:none; min-width:160px;">Opportunity Name ${sortIndicator('oppName')}</th>
-                  <th onclick="sortDrilldown('revenue')" style="cursor:pointer; user-select:none; text-align:right; width:110px;">Revenue ($) ${sortIndicator('revenue')}</th>
-                  <th onclick="sortDrilldown('profit')" style="cursor:pointer; user-select:none; text-align:right; width:110px;">Gross Profit ($) ${sortIndicator('profit')}</th>
-                  <th onclick="sortDrilldown('stage')" style="cursor:pointer; user-select:none; width:110px;">Stage ${sortIndicator('stage')}</th>
-                  <th onclick="sortDrilldown('creatio')" style="cursor:pointer; user-select:none; text-align:center; width:140px;">Creatio CRM Sync ${sortIndicator('creatio')}</th>
+                  <th onclick="sortDrilldown('am')" style="cursor:pointer; user-select:none; width:125px;">Owner / AM ${sortIndicator('am')}</th>
+                  <th onclick="sortDrilldown('team')" style="cursor:pointer; user-select:none; width:65px;">Team ${sortIndicator('team')}</th>
+                  <th onclick="sortDrilldown('customer')" style="cursor:pointer; user-select:none; min-width:130px;">Customer ${sortIndicator('customer')}</th>
+                  <th onclick="sortDrilldown('oppName')" style="cursor:pointer; user-select:none; min-width:150px;">Opportunity Name ${sortIndicator('oppName')}</th>
+                  <th onclick="sortDrilldown('revenue')" style="cursor:pointer; user-select:none; text-align:right; width:95px;">Revenue ($) ${sortIndicator('revenue')}</th>
+                  <th onclick="sortDrilldown('profit')" style="cursor:pointer; user-select:none; text-align:right; width:95px;">Gross Profit ($) ${sortIndicator('profit')}</th>
+                  <th onclick="sortDrilldown('stage')" style="cursor:pointer; user-select:none; width:130px;">Stage (Commitment) ${sortIndicator('stage')}</th>
+                  <th onclick="sortDrilldown('status')" style="cursor:pointer; user-select:none; width:110px;">Status ${sortIndicator('status')}</th>
+                  <th style="width:90px; text-align:center;">Remarks</th>
+                  <th onclick="sortDrilldown('creatio')" style="cursor:pointer; user-select:none; text-align:center; width:130px;">Creatio CRM Sync ${sortIndicator('creatio')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -8900,16 +8960,47 @@
                     ? `<button type="button" class="btn" onclick="event.stopPropagation(); toggleDrilldownCreatioSync('${i.id}', false)" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:3px 8px; border-radius:4px; font-weight:700; font-size:10px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="Click to confirm synchronized with Creatio CRM">⚠️ Pending &bull; Mark Synced</button>`
                     : `<button type="button" class="btn" onclick="event.stopPropagation(); toggleDrilldownCreatioSync('${i.id}', true)" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; padding:3px 8px; border-radius:4px; font-weight:600; font-size:10px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="Click to flag deal as pending Creatio CRM creation">✓ Synced &bull; Flag</button>`;
 
+                  const st = (i.stage || i.commitmentLevel || 'Uncommitted').toLowerCase();
+                  let selectedStage = 'Uncommitted';
+                  if (st.includes('risk')) selectedStage = 'Committed At Risk';
+                  else if (st === 'committed') selectedStage = 'Committed';
+                  else if (st.includes('upside')) selectedStage = 'Upside';
+
+                  const curStatus = (i.status || 'Open');
+                  const noteCount = (typeof safeGetRemarksCount === 'function') ? safeGetRemarksCount(i) : (Array.isArray(i.remarksHistory) ? i.remarksHistory.length : 0);
+
                   return `
                     <tr>
                       <td><strong>${safeHtml(i.displayId || i.id || '')}</strong></td>
                       <td>${safeHtml(i.am || 'Unassigned')}</td>
                       <td><strong style="color:var(--nv-blue-dark);">${safeHtml(i.team || getTeamForAM(i.am) || '-')}</strong></td>
                       <td><strong>${safeHtml(i.customer || '')}</strong></td>
-                      <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeHtml(i.oppName || '')}">${safeHtml(i.oppName || '-')}</td>
+                      <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeHtml(i.oppName || '')}">${safeHtml(i.oppName || '-')}</td>
                       <td style="text-align:right; font-weight:600; font-family:monospace;">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
                       <td style="text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace;">$${(parseFloat(i.profit) || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</td>
-                      <td>${getCommitmentBadge(i.stage || i.commitmentLevel || 'Uncommitted')}</td>
+                      <td>
+                        <select class="select-input" style="font-size:10.5px; padding:2px 4px; font-weight:600; border-radius:4px; border:1px solid #cbd5e1; background:#ffffff; color:#0f2744; width:100%;" onchange="updateDrilldownCell('${i.id}', 'stage', this.value)">
+                          <option value="Committed" ${selectedStage === 'Committed' ? 'selected' : ''}>Committed</option>
+                          <option value="Committed At Risk" ${selectedStage === 'Committed At Risk' ? 'selected' : ''}>Committed At Risk</option>
+                          <option value="Upside" ${selectedStage === 'Upside' ? 'selected' : ''}>Upside</option>
+                          <option value="Uncommitted" ${selectedStage === 'Uncommitted' ? 'selected' : ''}>Uncommitted</option>
+                        </select>
+                      </td>
+                      <td>
+                        <select class="select-input" style="font-size:10.5px; padding:2px 4px; font-weight:600; border-radius:4px; border:1px solid #cbd5e1; background:#ffffff; color:#0f2744; width:100%;" onchange="updateDrilldownCell('${i.id}', 'status', this.value)">
+                          <option value="Open" ${curStatus.toLowerCase() === 'open' ? 'selected' : ''}>Open</option>
+                          <option value="In Progress" ${curStatus.toLowerCase() === 'in progress' ? 'selected' : ''}>In Progress</option>
+                          <option value="Won" ${curStatus.toLowerCase() === 'won' ? 'selected' : ''}>Won</option>
+                          <option value="Quoted" ${curStatus.toLowerCase() === 'quoted' ? 'selected' : ''}>Quoted</option>
+                          <option value="Lost" ${curStatus.toLowerCase() === 'lost' ? 'selected' : ''}>Lost</option>
+                          <option value="Closed" ${curStatus.toLowerCase() === 'closed' ? 'selected' : ''}>Closed</option>
+                        </select>
+                      </td>
+                      <td style="text-align:center;">
+                        <button type="button" class="btn btn-outline" style="padding:2px 7px; font-size:10.5px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:4px; display:inline-flex; align-items:center; gap:3px; cursor:pointer;" onclick="event.stopPropagation(); openRemarksHistoryModal('pipeline', '${i.id}')" title="View & edit remarks history">
+                          📝 Notes${noteCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 4px; border-radius:8px; font-size:9.5px;">${noteCount}</span>` : ''}
+                        </button>
+                      </td>
                       <td style="text-align:center;">${creatioBtn}</td>
                     </tr>
                   `;
