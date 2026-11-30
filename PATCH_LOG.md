@@ -5,6 +5,35 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261130-073] Implementation of Team Review Feedback: Line-by-Line GP%, Number Formatting with Commas, YYYY-MM Month Filter, Q3 November Connection, Blank Campaign Handling, and Multi-Fiscal Year Selector
+* **Date / Time:** 2026-11-30 12:30:00 +08:00
+* **Category:** User Review Enhancements / Team Feedback Implementation / Grid Usability / Financial Precision
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-002
+* **Enhancements Delivered:**
+  1. **GP % (Line-by-Line) in Pipeline Opportunity Records Table:**
+     - Added dedicated `GP %` column (`th` and `td`) with column filter chevron to `#pipeline-data-table`.
+     - Dynamically calculated row-by-row using `((profit / rev) * 100).toFixed(1) + '%'`.
+     - Real-time reactive updates: editing `invoiceAmount` or `profit` inline re-evaluates the GP% badge instantaneously via DOM ID `#margin-pipe-${id}`.
+  2. **Number Formatting with Commas Across Tables & Inputs:**
+     - Formatted currency values across tables with thousands separators (e.g. `$1,250,000.00`).
+     - Inline numeric inputs format with commas on blur and display clean raw decimals on focus for seamless, natural data entry.
+  3. **Filter by Month ("YYYY-MM") in Est. Inv. Date Column Filter:**
+     - In the Excel-style column filter menu for `Est. Inv. Date` (`shipDate` / `estInvDate`), grouped dates into monthly buckets `YYYY-MM` (e.g. `2026-11 (Nov 2026)`).
+     - Allows users to select or deselect an entire fiscal month in one click instead of scrolling through hundreds of individual calendar days.
+  4. **Q3 November Connection Fix ("filter Q3 nov tk keluar"):**
+     - Updated `filterDataset()` and column matching so selecting `Q3` connects all November deals (`2026-11`) regardless of whether the deal quarter is stored as `Q3`, `Q3 FY27`, or derived from date.
+  5. **Campaign Filter Blank Handling ("Campaign when filter does not work / appear"):**
+     - Added explicit `(No Campaign) / (Blank)` option to `#menu-campaign`.
+     - Fixed filter logic so selecting a specific campaign strictly excludes blank records while selecting `(No Campaign) / (Blank)` isolates deals without an assigned marketing campaign.
+  6. **Multi-Fiscal Year Selector:**
+     - Added `#filter-dd-fy` and `#menu-fy` dropdown to Universal Filter Bar with `FY27`, `FY28`, `Previous FY`, and `All FY`.
+     - Integrated `calculateNoventiqFiscalYear()` helper to determine FY based on Noventiq's April-March calendar.
+* **Verification Evidence:**
+  - Automated unit test suite: 84/84 tests passing (100%).
+  - Inline script syntax validated with zero errors.
+
+---
+
 ### [PATCH-20261130-072] Dynamic Today-Anchored Rolling Windows for Lead Velocity Chart (Weekly & Daily Timeline Views)
 * **Date / Time:** 2026-11-30 11:38:00 +08:00
 * **Category:** Core Dashboard Enhancement / Real-Time Timeline Anchoring / Velocity Analytics

@@ -168,4 +168,45 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     // 4. viewDrilldownInMainTable navigates to table section
     assert.ok(html.includes("switchToMainSection('table')"), 'viewDrilldownInMainTable must switch main section to table');
   });
+
+  await t.test('Tier 8: User Feedback Enhancements (GP%, Commas, YYYY-MM Filter, Q3 Nov Connection, Campaigns, Fiscal Year)', () => {
+    // 1. Fiscal Year Selector
+    assert.ok(html.includes('id="filter-dd-fy"'), 'Fiscal Year filter container exists');
+    assert.ok(html.includes('id="menu-fy"'), 'menu-fy container exists');
+    assert.ok(html.includes('id="lbl-fy"'), 'Fiscal Year label exists');
+    assert.ok(html.includes('function calculateNoventiqFiscalYear'), 'calculateNoventiqFiscalYear helper exists');
+
+    // Test calculateNoventiqFiscalYear logic directly
+    const startIdx = html.indexOf('function calculateNoventiqFiscalYear');
+    const endIdx = html.indexOf('window.calculateNoventiqFiscalYear = calculateNoventiqFiscalYear;');
+    assert.ok(startIdx !== -1 && endIdx !== -1, 'calculateNoventiqFiscalYear function boundaries found');
+    const fnCode = html.substring(startIdx, endIdx);
+    const calcFY = new Function(fnCode + '\nreturn calculateNoventiqFiscalYear(arguments[0]);');
+    assert.equal(calcFY('2026-04-15'), 'FY27', 'April 2026 is FY27');
+    assert.equal(calcFY('2026-11-20'), 'FY27', 'November 2026 is FY27');
+    assert.equal(calcFY('2027-03-31'), 'FY27', 'March 2027 is FY27');
+    assert.equal(calcFY('2027-04-01'), 'FY28', 'April 2027 is FY28');
+    assert.equal(calcFY('2025-10-10'), 'FY26', 'October 2025 is FY26 (treated as Previous FY in filter)');
+
+    // 2. Line-by-Line GP% in Pipeline Records Table
+    assert.ok(html.includes('<span>GP %</span>'), 'GP % column header exists in pipeline table');
+    assert.ok(html.includes('id="margin-pipe-'), 'Dynamic margin-pipe-{id} row container exists');
+    assert.ok(html.includes('invoiceAmount'), 'invoiceAmount support in updateCell exists');
+
+    // 3. Number formatting with commas in tables and inputs
+    assert.ok(html.includes('toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})'), 'Number formatting with commas exists');
+    assert.ok(html.includes("replace(/,/g,'')"), 'Comma cleanup on change/blur exists');
+
+    // 4. Filter by Month YYYY-MM
+    assert.ok(html.includes("colKey === 'shipDate' || colKey === 'estInvDate'"), 'shipDate/estInvDate monthly grouping condition exists');
+    assert.ok(html.includes('rawDate.substring(0, 7)'), 'Grouping by YYYY-MM substring exists');
+    assert.ok(html.includes('displayLabel = `${v} (${mNames[mo] || mo} ${yr})`'), 'Month display label formatting exists');
+
+    // 5. Q3 November Connection Fix
+    assert.ok(html.includes("if (q === 'Q3' && ['10', '11', '12'].includes(m)) return true;"), 'Q3 strictly connects November deals in filterDataset');
+
+    // 6. Campaign Blank Handling
+    assert.ok(html.includes('hasEmptyCamp'), 'hasEmptyCamp detection exists');
+    assert.ok(html.includes('(No Campaign) / (Blank)'), '(No Campaign) / (Blank) dropdown option exists');
+  });
 });

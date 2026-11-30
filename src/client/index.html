@@ -1138,6 +1138,15 @@
           <input type="text" id="filter-search" placeholder="Search Oppty ID, Customer, AM, Line..." oninput="applyGlobalFilters()" style="border:none; outline:none; font-size:12px; width:190px;">
         </div>
 
+        <!-- Fiscal Year Filter (FY27 / FY28 / Previous FY) -->
+        <div class="filter-dropdown" id="filter-dd-fy">
+          <button class="filter-btn" onclick="toggleMenu('menu-fy')">
+            <span>Fiscal Year: <strong id="lbl-fy">All FY</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-fy"></div>
+        </div>
+
         <!-- Team Leader / Team Filter -->
         <div class="filter-dropdown" id="filter-dd-team">
           <button class="filter-btn" onclick="toggleMenu('menu-team')">
@@ -1794,8 +1803,9 @@
                   <th style="min-width:130px; background:#eff6ff;"><div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:115px;"><div class="th-flex"><span>Est. Inv. Date</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:80px; text-align:center;"><div class="th-flex" style="justify-content:center;"><span>Quarter</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right; min-width:110px;"><div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
-                  <th style="text-align:right; min-width:100px;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right; min-width:115px;"><div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right; min-width:105px;"><div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
+                  <th style="text-align:right; min-width:85px;"><div class="th-flex" style="justify-content:flex-end;"><span>GP %</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:115px;"><div class="th-flex"><span>Commitment Level</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:130px;"><div class="th-flex"><span>Solution Family</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
                   <th style="min-width:120px;"><div class="th-flex"><span>Solution Sales</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'solutionSales')"><i data-lucide="chevron-down" style="width:12px;"></i></button></div></th>
@@ -3277,6 +3287,19 @@
     }
 
     // Noventiq Fiscal Quarter Calculator (Fiscal Year starts April 1st)
+    function calculateNoventiqFiscalYear(dateStr) {
+      if (!dateStr) return '';
+      const s = String(dateStr).trim();
+      const match = s.match(/^(\d{4})[-/.](\d{1,2})/);
+      if (!match) return '';
+      const year = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10);
+      if (isNaN(year) || isNaN(month)) return '';
+      const fyEndYear = (month >= 4) ? (year + 1) : year;
+      return 'FY' + String(fyEndYear).slice(-2);
+    }
+    window.calculateNoventiqFiscalYear = calculateNoventiqFiscalYear;
+
     function calculateNoventiqQuarter(dateStr) {
       if (!dateStr) return '';
       const s = String(dateStr).trim();
@@ -4049,16 +4072,39 @@
         hasEmptyFam ? '(No Family)' : null
       );
 
+      // 0. Fiscal Year Filter
+      const fySet = new Set();
+      let hasEmptyFY = false;
+      activeData.forEach(i => {
+        const fy = calculateNoventiqFiscalYear(i.estInvDate || i.shipDate);
+        if (fy) fySet.add(fy);
+        else hasEmptyFY = true;
+      });
+      fySet.add('FY27');
+      fySet.add('FY28');
+      const fyList = Array.from(fySet).sort();
+      renderFilterDropdownMenu(
+        'menu-fy',
+        fyList.map(fy => ({
+          value: fy,
+          label: fy === 'FY27' ? 'FY27 (Current: Apr 2026 - Mar 2027)' : (fy === 'FY28' ? 'FY28 (Upcoming: Apr 2027 - Mar 2028)' : (fy === 'FY26' ? 'FY26 (Previous FY)' : fy))
+        })),
+        hasEmptyFY ? '(No Fiscal Year)' : null
+      );
+
       // 7. Campaign Filter
       const campSet = new Set();
+      let hasEmptyCamp = false;
       opportunityData.forEach(i => {
         if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim());
+        else hasEmptyCamp = true;
       });
       pipelineData.forEach(i => {
         if (i.campaign && i.campaign.trim()) campSet.add(i.campaign.trim());
+        else hasEmptyCamp = true;
       });
       const camps = Array.from(campSet).sort();
-      renderFilterDropdownMenu('menu-campaign', camps.map(c => ({ value: c, label: c })));
+      renderFilterDropdownMenu('menu-campaign', camps.map(c => ({ value: c, label: c })), hasEmptyCamp ? '(No Campaign) / (Blank)' : null);
 
       // 8. Segment Filter (Opportunity Tracker)
       const segSet = new Set();
@@ -4167,6 +4213,7 @@
       const segments = getCheckedValues('menu-segment');
       const oppStatuses = getCheckedValues('menu-opp-status');
       const statuses = getCheckedValues('menu-status');
+      const fys = getCheckedValues('menu-fy');
       const search = document.getElementById('filter-search').value.toLowerCase().trim();
 
       const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
@@ -4179,6 +4226,7 @@
       const totalSeg = document.querySelectorAll('#menu-segment input[type="checkbox"]:not(.filter-select-all)').length;
       const totalOppStat = document.querySelectorAll('#menu-opp-status input[type="checkbox"]:not(.filter-select-all)').length;
       const totalStatus = document.querySelectorAll('#menu-status input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalFY = document.querySelectorAll('#menu-fy input[type="checkbox"]:not(.filter-select-all)').length;
 
       const isAllAM = totalAM === 0 || ams.length === totalAM;
       const isAllSS = totalSS === 0 || sss.length === totalSS;
@@ -4190,6 +4238,7 @@
       const isAllSegs = totalSeg === 0 || segments.length === totalSeg;
       const isAllOppStats = totalOppStat === 0 || oppStatuses.length === totalOppStat;
       const isAllStatuses = totalStatus === 0 || statuses.length === totalStatus;
+      const isAllFY = totalFY === 0 || fys.length === totalFY;
 
       const custTypes = getCheckedValues('menu-customer-type');
       const totalCustType = document.querySelectorAll('#menu-customer-type input[type="checkbox"]:not(.filter-select-all)').length;
@@ -4208,9 +4257,10 @@
       if (document.getElementById('lbl-segment')) document.getElementById('lbl-segment').innerText = isAllSegs ? 'All Segments' : (segments.length === 0 ? 'None' : (segments.length === 1 ? segments[0] : segments.length + ' selected'));
       if (document.getElementById('lbl-opp-status')) document.getElementById('lbl-opp-status').innerText = isAllOppStats ? 'All Statuses' : (oppStatuses.length === 0 ? 'None' : (oppStatuses.length === 1 ? oppStatuses[0] : oppStatuses.length + ' selected'));
       if (document.getElementById('lbl-status')) document.getElementById('lbl-status').innerText = isAllStatuses ? 'All Statuses' : (statuses.length === 0 ? 'None' : (statuses.length === 1 ? statuses[0] : statuses.length + ' selected'));
+      if (document.getElementById('lbl-fy')) document.getElementById('lbl-fy').innerText = isAllFY ? 'All FY' : (fys.length === 0 ? 'None' : (fys.length <= 2 ? fys.join(', ') : fys.length + ' selected'));
 
       // Keep master (Select All) checkbox states visually synchronized
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-fy'].forEach(updateDropdownSelectAllState);
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -4226,12 +4276,47 @@
           }
           if (!isAllAM && !ams.includes(item.am || '')) return false;
 
+          // Universal Fiscal Year Scoping
+          if (!isAllFY && fys.length > 0) {
+            const itemFY = calculateNoventiqFiscalYear(item.estInvDate || item.shipDate);
+            const isBlankFY = !itemFY;
+            const matchBlankFY = isBlankFY && (fys.includes('') || fys.includes('(No Fiscal Year)'));
+            const matchFY = !isBlankFY && fys.includes(itemFY);
+            if (!matchBlankFY && !matchFY) return false;
+          }
+
           if (trackerKey === 'pipeline') {
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
-            if (!isAllQuarters && quarters.length > 0 && !quarters.includes(item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate))) return false;
+
+            // Robust Quarter matching ensuring Q3 accurately connects all November deals
+            if (!isAllQuarters && quarters.length > 0) {
+              const rawQ = String(item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate) || '').trim();
+              const dateStr = String(item.estInvDate || item.shipDate || '').substring(0, 7);
+              const matchQ = quarters.some(q => {
+                if (rawQ === q) return true;
+                if (rawQ.startsWith(q) || rawQ.includes(q)) return true;
+                const m = dateStr.slice(-2);
+                if (q === 'Q1' && ['04', '05', '06'].includes(m)) return true;
+                if (q === 'Q2' && ['07', '08', '09'].includes(m)) return true;
+                if (q === 'Q3' && ['10', '11', '12'].includes(m)) return true;
+                if (q === 'Q4' && ['01', '02', '03'].includes(m)) return true;
+                return false;
+              });
+              if (!matchQ) return false;
+            }
+
             if (!isAllTeams && teams.length > 0 && !teams.includes(item.team || '')) return false;
-            if (!isAllCamps && campaigns.length > 0 && item.campaign && !campaigns.includes(item.campaign)) return false;
+
+            // Campaign filtering with strict blank handling
+            if (!isAllCamps) {
+              if (campaigns.length === 0) return false;
+              const cVal = (item.campaign || '').trim();
+              const isBlank = !cVal;
+              const matchBlank = isBlank && (campaigns.includes('') || campaigns.includes('(No Campaign) / (Blank)') || campaigns.includes('(Blank)'));
+              const matchCamp = !isBlank && campaigns.includes(cVal);
+              if (!matchBlank && !matchCamp) return false;
+            }
 
             if (!isAllCommits) {
               if (commits.length === 0) return false;
@@ -4287,6 +4372,9 @@
             let rawVal = item[col];
             if (col === 'quarter') {
               rawVal = item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate);
+            } else if (col === 'shipDate' || col === 'estInvDate') {
+              const dt = String(rawVal || '').trim();
+              rawVal = dt.length >= 7 ? dt.substring(0, 7) : dt;
             } else if (col === 'actionStatus' || col === 'action') {
               rawVal = (item.isPromoted === true || Boolean(item.creatioId) || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
             } else if (col === 'customerType' || col === 'isNewCustomer') {
@@ -4622,15 +4710,26 @@
 
           <!-- 10. Invoice amount, $ -->
           <td style="text-align:right;">
-            $<input type="number" step="0.01" class="inline-edit-input" ${dis} value="${rev}" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value)" style="width:85px; text-align:right; font-weight:700;">
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
+              <span style="color:#64748b; font-size:11px;">$</span>
+              <input type="text" class="inline-edit-input" ${dis} value="${Number(rev).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}" onfocus="this.value='${rev}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value.replace(/,/g,''))" style="width:90px; text-align:right; font-weight:700; font-family:monospace; font-size:11px;">
+            </div>
           </td>
 
           <!-- 10. Profit, $ -->
           <td style="text-align:right;">
-            $<input type="number" step="0.01" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${profit}" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value)" style="width:80px; text-align:right; font-weight:700; color:var(--nv-blue-dark);">
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
+              <span style="color:#64748b; font-size:11px;">$</span>
+              <input type="text" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${Number(profit).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}" onfocus="this.value='${profit}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value.replace(/,/g,''))" style="width:85px; text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace; font-size:11px;">
+            </div>
           </td>
 
-          <!-- 11. Commitment Level -->
+          <!-- 11. GP % (Line by Line) -->
+          <td style="text-align:right; font-family:monospace; font-weight:700; color:#059669; font-size:11px;">
+            <span id="margin-pipe-${item.id}">${marginPct}%</span>
+          </td>
+
+          <!-- 12. Commitment Level -->
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'commitmentLevel', this.value)" style="font-weight:700; width:110px; font-size:11px;">
               <option value="" ${!item.commitmentLevel?'selected':''}>-</option>
@@ -6979,18 +7078,26 @@
           }
         }
         showToast(`Remarks updated for <strong>${id}</strong>.`);
-      } else if (field === 'revenue') {
+      } else if (field === 'revenue' || field === 'invoiceAmount') {
         item.revenue = parseFloat(newVal) || 0;
+        item.invoiceAmount = item.revenue;
         payload.revenue = item.revenue;
+        payload.invoiceAmount = item.revenue;
         const mp = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const el = document.getElementById('margin-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
-        if (el) el.value = mp;
+        if (el) {
+          if (el.tagName === 'INPUT') el.value = mp;
+          else el.innerText = mp + '%';
+        }
       } else if (field === 'profit') {
         item.profit = parseFloat(newVal) || 0;
         payload.profit = item.profit;
         const mp = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) : '0.0';
         const el = document.getElementById('margin-' + (tracker==='pipeline'?'pipe-':'opp-') + id);
-        if (el) el.value = mp;
+        if (el) {
+          if (el.tagName === 'INPUT') el.value = mp;
+          else el.innerText = mp + '%';
+        }
       } else if (field === 'marginPct') {
         const mp = parseFloat(newVal) || 0;
         item.profit = (item.revenue * mp) / 100;
@@ -8336,6 +8443,9 @@
         let v = i[colKey];
         if (colKey === 'quarter') {
           v = i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate);
+        } else if (colKey === 'shipDate' || colKey === 'estInvDate') {
+          const rawDate = String(v || '').trim();
+          v = rawDate.length >= 7 ? rawDate.substring(0, 7) : rawDate;
         } else if (colKey === 'actionStatus' || colKey === 'action') {
           v = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
         } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
@@ -8432,14 +8542,20 @@
         </div>
       `;
 
+      const mNames = { '01':'Jan', '02':'Feb', '03':'Mar', '04':'Apr', '05':'May', '06':'Jun', '07':'Jul', '08':'Aug', '09':'Sep', '10':'Oct', '11':'Nov', '12':'Dec' };
       vals.forEach(v => {
         const isChecked = !activeSet || activeSet.has(v);
         const isBlank = (blankLabel && v === blankLabel);
         const labelStyle = isBlank ? 'background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:2px 4px;' : '';
+        let displayLabel = v;
+        if ((colKey === 'shipDate' || colKey === 'estInvDate') && v.match(/^\d{4}-\d{2}$/)) {
+          const [yr, mo] = v.split('-');
+          displayLabel = `${v} (${mNames[mo] || mo} ${yr})`;
+        }
         html += `
           <label class="val-item" style="${labelStyle}">
             <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked?'checked':''} onchange="updatePopSelectAllMaster()">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${v.replace(/"/g, '&quot;')}">${v}</span>
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${displayLabel.replace(/"/g, '&quot;')}">${displayLabel}</span>
           </label>
         `;
       });
