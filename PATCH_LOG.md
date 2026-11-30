@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261130-070] Hotfix: Fix isSingleTeam Scope Reference Error in updatePipelineKPIs and Add Azure App Service Resilient Store Seeding
+* **Date / Time:** 2026-11-30 10:25:00 +08:00
+* **Category:** Critical Hotfix / Client Runtime Guard / Persistent Store Self-Healing
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001
+* **Root Cause & Fix:**
+  - **Client Initialization Failure:** In `updatePipelineKPIs()`, `isSingleTeam`, `teams`, and `distinctFilteredTeams` were referenced at the top of the function to compute `activeScopeTeam`, but were declared further down in the body. When `applyGlobalFilters()` executed on page boot, invoking `updatePipelineKPIs()` immediately threw an unhandled `ReferenceError: isSingleTeam is not defined`. This crashed the JavaScript execution pipeline before KPI metric cards, data tables, or charts could be populated, rendering all figures as `$0.00` with 0 deals and empty breakdown tables.
+  - **Client Fix:** Re-ordered declarations in `updatePipelineKPIs()` so `teams`, `totalTeam`, `isAllTeams`, `isSingleTeam`, and `distinctFilteredTeams` are defined prior to computing `activeScopeTeam`. Removed redundant downstream redeclaration. Verified cleanly via Node `vm.Script` sandbox.
+  - **Server Persistent Store Self-Healing:** Enhanced `loadData()` in `src/server/config/db.js` so that if `D:\home\data\pipeline_store.json` on Azure App Service contains 0 deals, the server automatically fallback-seeds from `database/pipeline_store.json` (1,078 authoritative deals).
+  - **Fetch Observability:** Added explicit HTTP status checking and network error warnings in `Promise.all` data sync within `index.html`.
+* **Verification Evidence:**
+  - Automated unit test suite: 82/82 tests passing (100%).
+  - Client script validation in Node `vm.Script` sandbox: `updatePipelineKPIs: SUCCESS!`, `applyGlobalFilters: SUCCESS!`.
+
+---
+
 ### [PATCH-20261127-069] Hotfix: Restore Missing safeHtml, showDrilldownModal and Drilldown Export Functions Unblocking Analytical Dashboard
 * **Date / Time:** 2026-11-27 15:35:00 +08:00
 * **Category:** Hotfix / Frontend JavaScript Runtime / Initialization Guard

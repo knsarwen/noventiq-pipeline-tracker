@@ -3641,9 +3641,21 @@
       if (window.location.protocol.startsWith('http')) {
         const authHeaders = (currentUser && currentUser.email) ? { 'x-user-email': currentUser.email } : {};
         Promise.all([
-          fetch('/api/pipeline/deals?view=all', { headers: authHeaders }).then(r => r.json()).catch(() => null),
-          fetch('/api/opportunities?view=all', { headers: authHeaders }).then(r => r.json()).catch(() => null),
-          fetch('/api/system/targets', { headers: authHeaders }).then(r => r.json()).catch(() => null)
+          fetch('/api/pipeline/deals?view=all', { headers: authHeaders })
+            .then(r => {
+              if (!r.ok) { console.warn('[Pipeline Sync] HTTP status:', r.status); return null; }
+              return r.json();
+            })
+            .catch(err => { console.error('[Pipeline Sync] Network error:', err); return null; }),
+          fetch('/api/opportunities?view=all', { headers: authHeaders })
+            .then(r => {
+              if (!r.ok) { console.warn('[Opp Sync] HTTP status:', r.status); return null; }
+              return r.json();
+            })
+            .catch(err => { console.error('[Opp Sync] Network error:', err); return null; }),
+          fetch('/api/system/targets', { headers: authHeaders })
+            .then(r => r.ok ? r.json() : null)
+            .catch(err => { console.warn('[Target Sync] error:', err); return null; })
         ]).then(([pipeRes, oppRes, targetRes]) => {
           if (pipeRes && Array.isArray(pipeRes.data)) {
             pipelineData = pipeRes.data.map(d => {
@@ -4344,6 +4356,13 @@
       const totalAm = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
       const distinctFilteredAMs = Array.from(new Set(filteredPipeline.map(d => (d.am || '').trim()).filter(Boolean)));
       const isSingleFilteredAM = (totalAm > 0 && ams.length === 1);
+      // Detect active team scope from filters for dynamic quota target
+      const teams = getCheckedValues('menu-team');
+      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
+      const isSingleTeam = (!isAllTeams && teams.length === 1);
+      const distinctFilteredTeams = Array.from(new Set(filteredPipeline.map(d => (d.team || '').trim()).filter(Boolean)));
+
       // Detect active scope (Priority: combo scope selector > micro-breakdown click > dropdown > single AM)
       let activeAM = selectedScopedAM || (isSingleFilteredAM ? ams[0] : (distinctFilteredAMs.length === 1 ? distinctFilteredAMs[0] : null));
       let activeScopeTeam = isSingleTeam ? teams[0] : (distinctFilteredTeams.length === 1 ? distinctFilteredTeams[0] : null);
@@ -4390,10 +4409,7 @@
 
       const formatM = (v) => '$' + (v / 1000000).toFixed(2) + 'M';
 
-      // Detect active team scope from filters for dynamic quota target
-      const teams = getCheckedValues('menu-team');
-      const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
-      const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
+      // Active team scope already computed at top of updatePipelineKPIs
 
       const fy = systemTargets?.fiscalYear || 'FY27';
       let targetRev = 72630000;

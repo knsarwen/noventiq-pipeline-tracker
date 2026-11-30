@@ -182,6 +182,30 @@ function loadData() {
           deal.quarter = calculateNoventiqQuarter(deal.estInvDate || deal.shipDate);
         }
       });
+      // Resilient fallback: If persistent store has 0 pipeline deals, seed from template store
+      if (pipelineDeals.length === 0) {
+        const templateFile = path.join(__dirname, '../../../database/pipeline_store.json');
+        if (fs.existsSync(templateFile) && DB_FILE !== templateFile) {
+          try {
+            const templateData = JSON.parse(fs.readFileSync(templateFile, 'utf8'));
+            if (templateData.pipeline && templateData.pipeline.length > 0) {
+              pipelineDeals = templateData.pipeline.filter(deal => {
+                const oid = String(deal.oppId || deal.id || '').trim();
+                return oid.toUpperCase().startsWith('APAC');
+              });
+              pipelineDeals.forEach(deal => {
+                if (!deal.quarter && (deal.estInvDate || deal.shipDate)) {
+                  deal.quarter = calculateNoventiqQuarter(deal.estInvDate || deal.shipDate);
+                }
+              });
+              saveData();
+              console.log(`[DB] Fallback-seeded ${pipelineDeals.length} pipeline deals from template store.`);
+            }
+          } catch (e) {
+            console.warn('[DB] Fallback-seed notice:', e.message);
+          }
+        }
+      }
       opportunityDeals = data.opportunities || [];
       auditLogs = data.auditLogs || [];
       users = data.users && data.users.length > 0 ? data.users : [...DEFAULT_USERS];
