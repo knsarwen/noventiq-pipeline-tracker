@@ -156,7 +156,11 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     // 2. Chart.js interaction index mode for 100% reliable click drilldown
     assert.ok(html.includes("interaction: { mode: 'index', intersect: false }"), 'Charts must have interaction index mode enabled');
 
-    // 3. Drilldown modal editable components
+    // 3. Lead Velocity today-anchored rolling buckets
+    assert.ok(html.includes("getWeekMonday(today)"), 'Lead velocity must calculate week Monday from current today date');
+    assert.ok(!html.includes("W1 (Apr 01-07)"), 'Hardcoded legacy April weekly buckets must be removed');
+
+    // 4. Drilldown modal editable components
     assert.ok(html.includes("updateDrilldownCell('"), 'renderDrilldownTable must include updateDrilldownCell triggers');
     assert.ok(html.includes("window.updateDrilldownCell = updateDrilldownCell"), 'updateDrilldownCell must be exported to window');
     assert.ok(html.includes("openRemarksHistoryModal('pipeline'"), 'renderDrilldownTable must include remarks history notes button');

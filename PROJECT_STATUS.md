@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261130-071` (fix(client): zero default actuals, reliable indexed chart drilldowns, directly editable drilldown modal & table navigation [PATCH-20261130-071])
+* **Active Git Commit:** `PATCH-20261130-072` (fix(client): dynamic today-anchored rolling windows for lead velocity chart [PATCH-20261130-072])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -13,7 +13,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Full platform revamp deployed. 5-Tier Analytical Dashboard operational with dual-row Executive KPI cards, Micro-Level Activity & Velocity Storyteller, 3 Category Distribution Donuts, Top Accounts Table, 12-Month Forecast vs Quota Combo Chart with dynamic AM/Team monthly quota curves ($151K Dec baseline for Amirul Yaman), zeroed mock actuals ($0.00 default), 100% reliable indexed click drilldowns, directly editable drilldown modal table, and Universal Sticky Filters. 83/83 automated tests passing (100%). |
+| **Overall Health** | 🟢 **GREEN** | Full platform revamp deployed. 5-Tier Analytical Dashboard operational with dual-row Executive KPI cards, today-anchored Micro-Level Activity & Velocity Storyteller (centered on today's week W35), 3 Category Distribution Donuts, Top Accounts Table, 12-Month Forecast vs Quota Combo Chart with dynamic AM/Team monthly quota curves ($151K Dec baseline for Amirul Yaman), zeroed mock actuals ($0.00 default), 100% reliable indexed click drilldowns, directly editable drilldown modal table, and Universal Sticky Filters. 83/83 automated tests passing (100%). |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing 1,979 deals; App Service staging live. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational with IP allowed. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

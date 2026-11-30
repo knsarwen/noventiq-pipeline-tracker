@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261130-072] Dynamic Today-Anchored Rolling Windows for Lead Velocity Chart (Weekly & Daily Timeline Views)
+* **Date / Time:** 2026-11-30 11:38:00 +08:00
+* **Category:** Core Dashboard Enhancement / Real-Time Timeline Anchoring / Velocity Analytics
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001
+* **Root Cause & Enhancements Delivered:**
+  - *Issue:* The `Micro-Level Activity & Lead Velocity (Pipeline Transition)` chart defaulted to static legacy dates `W1 (Apr 01-07)` to `W8 (May 22-31)` from the initial prototype code, instead of showing current deals around today's week or date.
+  - *Fix:*
+    1. **Today-Anchored Weekly Rolling Window:** Replaced static April/May buckets in `renderVelocityStoryteller()` with an 8-week dynamic rolling window centered around today's week (3 weeks prior, current week with `• Today` indicator, and 4 weeks ahead). Computes Monday-to-Sunday boundaries with local timezone safety (`formatLocalDate`) and maps deals directly to active fiscal weeks (e.g. `W35 (Nov 30 - Dec 06 • Today)` with 68 live deals).
+    2. **Today-Anchored Daily Rolling Window:** In daily mode, displays a 14-day rolling window centered on today with clear `(Today)` labeling.
+    3. **Interactive Timeline Navigator:** `◀ Prev`, `Current`, and `Next ▶` buttons seamlessly step the window backward or forward in 4-week increments or snap back to the current week on demand.
+* **Verification Evidence:**
+  - Automated unit test suite: 83/83 tests passing (100%).
+  - Live data verification: W35 correctly maps 68 active pipeline deals totaling $133,382 GP.
+
+---
+
 ### [PATCH-20261130-071] Elimination of Prototype Mock Actuals, Reliable Indexed Chart Drilldowns, Directly Editable Drilldown Modal & Navigation Restoration
 * **Date / Time:** 2026-11-30 11:30:00 +08:00
 * **Category:** Core Dashboard Fix / Actuals Hygiene / Chart Interactivity / In-Modal Inline Editing
