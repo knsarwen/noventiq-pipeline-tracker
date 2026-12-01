@@ -225,19 +225,29 @@ async function loadDataFromSql() {
   const p = await getPool();
   if (!p) return null;
   try {
-    const [pipeRes, oppRes, userRes] = await Promise.all([
+    const [pipeRes, oppRes, userRes, refreshRes] = await Promise.all([
       p.request().query('SELECT * FROM PipelineDeals ORDER BY updatedAt DESC'),
       p.request().query('SELECT * FROM OpportunityDeals ORDER BY updatedAt DESC'),
-      p.request().query('SELECT * FROM Users ORDER BY createdAt ASC')
+      p.request().query('SELECT * FROM Users ORDER BY createdAt ASC'),
+      p.request().query("SELECT TOP 1 timestamp, changedBy FROM AuditLogs WHERE action='INGEST_PIPELINE' ORDER BY timestamp DESC").catch(() => ({ recordset: [] }))
     ]);
     const pipeList = (pipeRes.recordset || []).map(normalizeDealRecord);
     const oppList = (oppRes.recordset || []).map(normalizeDealRecord);
+    const latestRefresh = refreshRes && refreshRes.recordset && refreshRes.recordset[0];
+    const refreshMeta = latestRefresh && latestRefresh.timestamp
+      ? {
+          refreshedAt: new Date(latestRefresh.timestamp).toISOString(),
+          refreshedBy: latestRefresh.changedBy || 'System',
+          source: 'Report Upload (.xlsx)'
+        }
+      : null;
     return {
       pipeline: pipeList,
       pipelineDeals: pipeList,
       opportunities: oppList,
       opportunityDeals: oppList,
-      users: userRes.recordset || []
+      users: userRes.recordset || [],
+      refreshMeta
     };
   } catch (err) {
     console.error('[Azure SQL] Failed to query tables:', err.message);

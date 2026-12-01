@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261201-076] Persist Authoritative Upload Refresh Time in Azure SQL AuditLogs, Remove Live-Time Fallback & Move Payment Nature into Visible Viewport
+* **Date / Time:** 2026-12-01 15:09:00 +08:00
+* **Category:** Bug Fix / Data Freshness Accuracy / Table Layout Visibility
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001
+* **Root Cause & Fix:**
+  1. **Refresh Time Showing Live Server/Sync Time:**
+     - *Root Cause:* When `lastRefreshMeta.refreshedAt` was null (e.g., after container restart), `getRefreshMeta()` fell back to `d.updatedAt`, which `azureSql.js` (`bulkSavePipelineDealsToSql`) sets to `SYSUTCDATETIME()` during startup SQL sync — causing Refresh Time to show live/current time instead of the actual `.xlsx` upload time.
+     - *Fix:* Logged `INGEST_PIPELINE` events to Azure SQL `AuditLogs`, queried the latest `INGEST_PIPELINE` timestamp in `loadDataFromSql()`, and removed the `d.updatedAt` live-time fallback in `getRefreshMeta()` and `updateDashboardRefreshBanner()`. Until a new `.xlsx` upload is recorded, it displays `Pending Upload` rather than misleading live time.
+  2. **`Payment nature` Column Placement:**
+     - Relocated the **Payment nature** column to immediately follow **GP %** (before **Commitment Level**) so it is visible in the primary viewport without horizontal scrolling.
+* **Verification Evidence:**
+  - Automated unit test suite: **85/85 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261201-075] Multi-Milestone Ingestion & SQL Persistence Fix, Payment Nature Column (+ Filter), Wider Opportunity Name Column, and Authoritative Refresh Time Banner
 * **Date / Time:** 2026-12-01 14:54:00 +08:00
 * **Category:** Feature & Ingestion Fix / Multi-Milestone Integrity / UI Usability / Data Freshness

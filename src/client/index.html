@@ -2736,6 +2736,11 @@
                         onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
+                  <th style="min-width:125px;">
+                    <div class="th-flex"><span>Payment nature</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'paymentNature')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
                   <th style="min-width:115px;">
                     <div class="th-flex"><span>Commitment Level</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down"
@@ -2744,11 +2749,6 @@
                   <th style="min-width:130px;">
                     <div class="th-flex"><span>Solution Family</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:125px;">
-                    <div class="th-flex"><span>Payment nature</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'paymentNature')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
                   <th style="min-width:120px;">
@@ -4738,22 +4738,13 @@
       const widgetEl = document.getElementById('dashboard-refresh-status-widget');
       if (!timeEl) return;
 
-      let ts = refreshMeta && refreshMeta.refreshedAt ? refreshMeta.refreshedAt : null;
-      let by = (refreshMeta && refreshMeta.refreshedBy) ? refreshMeta.refreshedBy : 'System';
-      let src = (refreshMeta && refreshMeta.source) ? refreshMeta.source : 'Latest Deal Update';
-
-      if (!ts && Array.isArray(pipelineData) && pipelineData.length > 0) {
-        pipelineData.forEach(d => {
-          const cand = d.updatedAt || d.createdAt;
-          if (cand && (!ts || new Date(cand) > new Date(ts))) {
-            ts = cand;
-          }
-        });
-      }
+      const ts = refreshMeta && refreshMeta.refreshedAt ? refreshMeta.refreshedAt : null;
+      const by = (refreshMeta && refreshMeta.refreshedBy) ? refreshMeta.refreshedBy : 'System';
+      const src = (refreshMeta && refreshMeta.source) ? refreshMeta.source : 'Report Upload (.xlsx)';
 
       if (!ts) {
-        timeEl.innerText = '--';
-        if (widgetEl) widgetEl.title = 'No refresh timestamp recorded yet';
+        timeEl.innerText = 'Pending Upload';
+        if (widgetEl) widgetEl.title = 'Awaiting next Report Upload (.xlsx) to stamp authoritative refresh time';
         return;
       }
 
@@ -6150,6 +6141,19 @@
             <span id="margin-pipe-${item.id}">${marginPct}%</span>
           </td>
 
+          <!-- 11b. Payment nature -->
+          <td style="text-align:center;">
+            ${(() => {
+              const pn = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
+              if (!pn) return '<span style="color:#94a3b8; font-size:11px;">-</span>';
+              const isRec = pn.toLowerCase().includes('recurring') && !pn.toLowerCase().includes('non');
+              const style = isRec
+                ? 'background:#dcfce7; color:#166534; border:1px solid #86efac;'
+                : 'background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;';
+              return `<span style="${style} padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; white-space:nowrap; display:inline-block;" title="${safeVal(pn)}">${safeVal(pn)}</span>`;
+            })()}
+          </td>
+
           <!-- 12. Commitment Level -->
           <td>
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'commitmentLevel', this.value)" style="font-weight:700; width:110px; font-size:11px;">
@@ -6164,19 +6168,6 @@
           <!-- 12. Solution Family -->
           <td>
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionFamily || item.lob || 'Software & Cloud')}" placeholder="Software & Cloud" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="width:125px; font-size:11px;">
-          </td>
-
-          <!-- 12b. Payment nature -->
-          <td style="text-align:center;">
-            ${(() => {
-              const pn = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
-              if (!pn) return '<span style="color:#94a3b8; font-size:11px;">-</span>';
-              const isRec = pn.toLowerCase().includes('recurring') && !pn.toLowerCase().includes('non');
-              const style = isRec
-                ? 'background:#dcfce7; color:#166534; border:1px solid #86efac;'
-                : 'background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;';
-              return `<span style="${style} padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; white-space:nowrap; display:inline-block;" title="${safeVal(pn)}">${safeVal(pn)}</span>`;
-            })()}
           </td>
 
           <!-- 13. Solution Sales -->

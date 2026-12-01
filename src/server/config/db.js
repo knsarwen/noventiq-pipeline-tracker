@@ -1368,14 +1368,28 @@ module.exports = {
     });
 
     normalizeTeams(pipelineDeals);
+    const nowIso = new Date().toISOString();
+    const uploader = (actor && (actor.fullName || actor.email)) || 'System';
     lastRefreshMeta = {
-      refreshedAt: new Date().toISOString(),
-      refreshedBy: (actor && (actor.fullName || actor.email)) || 'System',
+      refreshedAt: nowIso,
+      refreshedBy: uploader,
       source: 'Report Upload (.xlsx)'
     };
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: nowIso,
+      operator: uploader,
+      action: 'INGEST_PIPELINE',
+      target: 'PIPELINE_DATASTORE',
+      details: `Uploaded ${records.length} pipeline rows (${importedCount} new, ${updatedCount} updated)`
+    });
     saveData();
     if (azureSql.isAzureSqlConfigured()) {
       azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
+      if (typeof azureSql.logAuditToSql === 'function') {
+        azureSql.logAuditToSql('PIPELINE_DATASTORE', 'INGEST', 'INGEST_PIPELINE', null, lastRefreshMeta, uploader)
+          .catch(e => console.warn('[Azure SQL] Ingest audit log note:', e.message));
+      }
     }
     return { success: true, importedCount, updatedCount, refreshMeta: { ...lastRefreshMeta } };
   },
@@ -1599,22 +1613,28 @@ module.exports = {
     if (lastRefreshMeta && lastRefreshMeta.refreshedAt) {
       return { ...lastRefreshMeta };
     }
-    let latestTs = null;
-    pipelineDeals.forEach(d => {
-      const ts = d.updatedAt || d.createdAt;
-      if (ts && (!latestTs || new Date(ts) > new Date(latestTs))) {
-        latestTs = ts;
-      }
-    });
+    const latestIngest = (auditLogs || []).find(l => l && l.action === 'INGEST_PIPELINE' && l.timestamp);
+    if (latestIngest) {
+      return {
+        refreshedAt: latestIngest.timestamp,
+        refreshedBy: latestIngest.operator || 'System',
+        source: 'Report Upload (.xlsx)'
+      };
+    }
     return {
-      refreshedAt: latestTs,
-      refreshedBy: lastRefreshMeta?.refreshedBy || 'System',
-      source: latestTs ? 'Latest Deal Update' : null
+      refreshedAt: null,
+      refreshedBy: null,
+      source: null
     };
   },
 
   syncFromSqlData: (sqlData) => {
     if (!sqlData) return { pipelineCount: pipelineDeals.length, opportunityCount: opportunityDeals.length };
+    if (sqlData.refreshMeta && sqlData.refreshMeta.refreshedAt) {
+      if (!lastRefreshMeta.refreshedAt || new Date(sqlData.refreshMeta.refreshedAt) > new Date(lastRefreshMeta.refreshedAt)) {
+        lastRefreshMeta = { ...sqlData.refreshMeta };
+      }
+    }
 
     // 1. Process pipeline deals with ID-based smart merge and remarks normalization
     if (Array.isArray(sqlData.pipelineDeals) && sqlData.pipelineDeals.length > 0) {
