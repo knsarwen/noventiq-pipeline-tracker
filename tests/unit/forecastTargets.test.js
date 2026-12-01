@@ -134,7 +134,7 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const indexHtml = fs.readFileSync(path.join(__dirname, '../../src/client/index.html'), 'utf-8');
-  assert.ok(indexHtml.includes('Individual Account Manager KPIs ($)'), 'HTML should have AM KPI section header');
+  assert.ok(indexHtml.replace(/\s+/g, ' ').includes('Individual Account Manager KPIs ($)'), 'HTML should have AM KPI section header');
   assert.ok(indexHtml.includes('switchKpiTab'), 'HTML should define switchKpiTab function');
   assert.ok(indexHtml.includes('getAMTargetGP'), 'HTML should define getAMTargetGP function');
   assert.ok(indexHtml.includes('getAMQuotaProfile'), 'HTML should define getAMQuotaProfile function');

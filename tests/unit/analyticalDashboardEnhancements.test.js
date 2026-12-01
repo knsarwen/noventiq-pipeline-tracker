@@ -112,8 +112,9 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
   });
 
   await t.test('Tier 5: Forecast vs Quota Combo Chart with Monthly & Quarterly Toggle exists', () => {
-    assert.ok(html.includes('id="chart-monthly-quota-combo"'), 'Monthly combo chart canvas exists');
-    assert.ok(html.includes('Forecast vs Quota Margin Performance'), 'Chart title exists');
+    const normalizedHtml = html.replace(/\s+/g, ' ');
+    assert.ok(normalizedHtml.includes('id="chart-monthly-quota-combo"'), 'Monthly combo chart canvas exists');
+    assert.ok(normalizedHtml.includes('Forecast vs Quota Margin Performance'), 'Chart title exists');
     assert.ok(html.includes('id="btn-combo-monthly"'), 'Monthly button toggle exists');
     assert.ok(html.includes('id="btn-combo-quarterly"'), 'Quarterly button toggle exists');
     assert.ok(html.includes('function setComboGranularity'), 'setComboGranularity function defined');
@@ -232,5 +233,48 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.equal(sorted[0].id, 'D4', 'Highest-profit Pending Creatio row must be pinned at row 1');
     assert.equal(sorted[1].id, 'D2', 'Second Pending Creatio row must be pinned at row 2');
     assert.equal(sorted[2].id, 'D1', 'Non-pending rows follow sorted by profit');
+  });
+
+  await t.test('Tier 9: Multi-Milestone Ingestion (APAC-10652), Payment Nature, Wider Opp Name & Refresh Time Indicator', () => {
+    // 1. Frontend UI checks
+    assert.ok(html.includes('id="dashboard-refresh-status-widget"'), 'Dashboard status & refresh widget exists');
+    assert.ok(html.includes('Actual + Forecast'), 'This Dashboard is Actual + Forecast label exists');
+    assert.ok(html.includes('id="dashboard-refresh-time"'), 'Refresh Time timestamp element exists');
+    assert.ok(html.includes('function updateDashboardRefreshBanner'), 'updateDashboardRefreshBanner helper exists');
+    assert.ok(html.includes('<span>Payment nature</span>'), 'Payment nature column header exists');
+    assert.ok(html.includes("openExcelFilter(event, 'pipeline', 'paymentNature')"), 'Payment nature column filter exists');
+    assert.ok(html.includes('min-width:340px;'), 'Opportunity Name column header is widened to 340px');
+    assert.ok(html.includes('min-width:320px; width:340px;'), 'Opportunity Name input width is widened to 340px');
+
+    // 2. Backend Multi-Milestone Ingestion & Refresh Meta checks
+    const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
+    const milestones = [
+      { 'Id': 'guid-10652-1', 'Line ID': 'S.APAC-10652-1', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 6000, 'Profit, $': 5520, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-10652-2', 'Line ID': 'S.APAC-10652-2', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2027-03-29', 'Invoice amount, $': 74000, 'Profit, $': 74000, 'Payment nature': 'Recurring' },
+      { 'Id': 'guid-10652-3', 'Line ID': 'S.APAC-10652-3', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 18750, 'Profit, $': 17250, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-10652-4', 'Line ID': 'S.APAC-10652-4', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 2400, 'Profit, $': 2400, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-10652-5', 'Line ID': 'S.APAC-10652-5', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-12-29', 'Invoice amount, $': 80000, 'Profit, $': 73600, 'Payment nature': 'Non-Recurring' }
+    ];
+
+    const ingestRes = db.ingestPipelineRecords(milestones, admin);
+    assert.equal(ingestRes.success, true, 'Multi-milestone ingestion succeeds');
+    assert.ok(ingestRes.refreshMeta && ingestRes.refreshMeta.refreshedAt, 'Ingestion returns authoritative refreshMeta timestamp');
+    assert.equal(ingestRes.refreshMeta.refreshedBy, 'Sarwen Kumar Naidu', 'Refresh meta tracks uploader name');
+
+    const meta = db.getRefreshMeta();
+    assert.equal(meta.refreshedAt, ingestRes.refreshMeta.refreshedAt, 'getRefreshMeta returns persisted ingestion timestamp');
+
+    const allDeals = db.getPipelineDeals(admin, { all: true });
+    const multiLines = allDeals.filter(d => (d.oppId || d.id) === 'APAC-10652');
+    assert.equal(multiLines.length, 5, 'All 5 milestones of APAC-10652 must be preserved as separate rows');
+    const quarters = multiLines.map(d => d.quarter).sort();
+    assert.deepEqual(quarters, ['Q2', 'Q2', 'Q2', 'Q3', 'Q4'], 'Milestones preserve Q2, Q3, and Q4 quarters');
+    assert.ok(multiLines.every(d => String(d.id).startsWith('APAC-10652')), 'All milestone IDs keep APAC prefix for SQL sync');
+    assert.ok(multiLines.some(d => d.paymentNature === 'Recurring'), 'Payment nature Recurring is extracted');
+
+    // Re-uploading the same 5 rows updates instead of duplicating
+    const reIngestRes = db.ingestPipelineRecords(milestones, admin);
+    assert.equal(reIngestRes.importedCount, 0, 'Re-upload does not duplicate existing milestones');
+    assert.equal(reIngestRes.updatedCount, 5, 'Re-upload updates all 5 milestones cleanly');
   });
 });

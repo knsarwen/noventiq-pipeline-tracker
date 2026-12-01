@@ -5,6 +5,28 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261201-075] Multi-Milestone Ingestion & SQL Persistence Fix, Payment Nature Column (+ Filter), Wider Opportunity Name Column, and Authoritative Refresh Time Banner
+* **Date / Time:** 2026-12-01 14:54:00 +08:00
+* **Category:** Feature & Ingestion Fix / Multi-Milestone Integrity / UI Usability / Data Freshness
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-002
+* **Root Cause & Enhancements Delivered:**
+  1. **Multi-Milestone (`Line ID` / `rowGuid`) Ingestion & Azure SQL Persistence Fix:**
+     - *Root Cause:* When a single Opportunity ID (e.g. `APAC-10652`) had multiple milestone lines (`S.APAC-10652-1`..`5` across Q2, Q3, Q4), secondary milestone rows were assigned a raw UUID `rowGuid` as their `id` (which did not start with `APAC`), causing `syncFromSqlData()`'s `startsWith('APAC')` filter to drop them on SQL sync/restart. Furthermore, `PipelineDeals` in Azure SQL did not persist `oppId`, `rowGuid`, `lineId`, or `paymentNature`.
+     - *Fix:* Updated `ingestPipelineRecords()` in `src/server/config/db.js` to match cleanly by `rowGuid`, `lineId`, and `oppId` (without collapsing distinct milestones), generate deterministic `APAC`-prefixed IDs (`${oppId}__${lineId}`) within 50 chars, and update `syncFromSqlData()` + `src/server/config/azureSql.js` (`PipelineDeals` schema migration + `MERGE` upsert) to persist `oppId`, `rowGuid`, `lineId`, and `paymentNature`.
+  2. **`Payment nature` Column (+ Excel-Style Filter):**
+     - Added `Payment nature` column header and `Recurring` / `Non-Recurring` badge rendering to `#pipeline-data-table`, backed by `paymentNature` extraction in `db.js` and `rawAttributes['Payment nature']` fallback.
+     - Wired `paymentNature` into `openExcelFilter()`, `colTitles`, and `filterDataset()` for full filtering & sorting.
+  3. **Wider `Opportunity Name` Column:**
+     - Increased `Opportunity Name` header `min-width` and inline input `width` from `220px` to `340px` so long opportunity titles display cleanly.
+  4. **`This Dashboard is Actual + Forecast` + Authoritative `Refresh Time` Widget:**
+     - Added `#dashboard-refresh-status-widget` in the top navigation/action bar showing **`This Dashboard is Actual + Forecast`** and the Malaysia Time (`UTC+8`) **`Refresh Time`** with hover tooltip displaying uploader name and source.
+     - Persisted `lastRefreshMeta` on the backend (`db.js`, `/api/pipeline/deals`, `/api/ingest/pipeline`) whenever a Report Upload (`.xlsx`) is ingested, with automatic fallback to the latest deal `updatedAt` timestamp.
+* **Verification Evidence:**
+  - Automated unit test suite: **85/85 tests passing (100%)**, including Tier 9 tests verifying 5-milestone `APAC-10652` ingestion & re-upload idempotency, `paymentNature`, wider `Opportunity Name`, and `getRefreshMeta()`.
+  - Client inline `<script>` syntax verified cleanly with Node `new Function()`.
+
+---
+
 ### [PATCH-20261201-074] Fix Pending Creatio Filter Toggle, Top-Row Pinning Sort Option & Pagination Reset
 * **Date / Time:** 2026-12-01 10:27:00 +08:00
 * **Category:** Bug Fix / Filter Execution / Table Sorting & Pagination Guard

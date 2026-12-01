@@ -36,6 +36,7 @@ let opportunityDeals = [];
 let auditLogs = [];
 let users = [];
 let activeUserEmail = 'sarwen.kumar@noventiq.com'; // Default to Sarwen Kumar Naidu (Owner & Super Admin)
+let lastRefreshMeta = { refreshedAt: null, refreshedBy: null, source: null };
 
 const DEFAULT_TARGETS = {
   fiscalYear: 'FY27',
@@ -210,6 +211,19 @@ function loadData() {
       auditLogs = data.auditLogs || [];
       users = data.users && data.users.length > 0 ? data.users : [...DEFAULT_USERS];
       activeUserEmail = data.activeUserEmail || 'admin@noventiq.com';
+      if (data.lastRefreshMeta && typeof data.lastRefreshMeta === 'object') {
+        lastRefreshMeta = {
+          refreshedAt: data.lastRefreshMeta.refreshedAt || null,
+          refreshedBy: data.lastRefreshMeta.refreshedBy || null,
+          source: data.lastRefreshMeta.source || null
+        };
+      }
+      pipelineDeals.forEach(d => {
+        if (!d.paymentNature && d.rawAttributes) {
+          const pn = d.rawAttributes['Payment nature'] || d.rawAttributes['Payment Nature'] || '';
+          if (pn) d.paymentNature = String(pn).trim();
+        }
+      });
       if (data.targets && typeof data.targets === 'object') {
         systemTargets = {
           fiscalYear: data.targets.fiscalYear || DEFAULT_TARGETS.fiscalYear,
@@ -293,7 +307,8 @@ function saveData() {
       users,
       activeUserEmail,
       auditLogs,
-      targets: systemTargets
+      targets: systemTargets,
+      lastRefreshMeta
     }, null, 2), 'utf8');
   } catch (err) {
     console.error('[DB] Error saving store:', err.message);
@@ -1134,9 +1149,11 @@ module.exports = {
     let updatedCount = 0;
     const idMap = new Map();
     const guidMap = new Map();
+    const lineIdMap = new Map();
     pipelineDeals.forEach(d => {
       if (d.id) idMap.set(String(d.id).trim().toLowerCase(), d);
       if (d.rowGuid) guidMap.set(String(d.rowGuid).trim().toLowerCase(), d);
+      if (d.lineId) lineIdMap.set(String(d.lineId).trim().toLowerCase(), d);
     });
 
     function formatExcelDateStr(v) {
@@ -1164,14 +1181,38 @@ module.exports = {
       // Strict APAC filter rule: only ingest records whose Opportunity ID starts with APAC
       const cleanOppId = oppId.toUpperCase(); if (!cleanOppId.startsWith('APAC') && !cleanOppId.startsWith('PIPE-') && !cleanOppId.startsWith('TEST-')) return;
 
-      // Unique deal key: prefer oppId if available and unclaimed, otherwise unique rowGuid or lineId
-      let id = '';
+      // Check existing deal by unique rowGuid, then lineId, then oppId (ONLY if no conflicting rowGuid/lineId)
+      let existing = null;
       if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
-        id = guidMap.get(rowGuid.toLowerCase()).id;
+        existing = guidMap.get(rowGuid.toLowerCase());
+      } else if (lineId && lineIdMap.has(lineId.toLowerCase())) {
+        existing = lineIdMap.get(lineId.toLowerCase());
+      } else if (oppId && idMap.has(oppId.toLowerCase())) {
+        const candidate = idMap.get(oppId.toLowerCase());
+        const sameGuid = !rowGuid || !candidate.rowGuid || candidate.rowGuid.toLowerCase() === rowGuid.toLowerCase();
+        const sameLine = !lineId || !candidate.lineId || candidate.lineId.toLowerCase() === lineId.toLowerCase();
+        if (sameGuid && sameLine) {
+          existing = candidate;
+        }
+      }
+
+      // Unique deal key: always keep APAC prefix so SQL sync never drops multi-milestone lines, and stay <= 50 chars
+      let id = '';
+      if (existing) {
+        id = existing.id;
       } else if (oppId && !idMap.has(oppId.toLowerCase())) {
-        id = oppId;
+        id = oppId.slice(0, 50);
       } else {
-        id = rowGuid || (lineId ? `APAC-${lineId}` : oppId) || ('APAC-' + (pipelineDeals.length + importedCount + 1000));
+        const basePrefix = oppId || 'APAC';
+        const suffix = lineId ? lineId.replace(/^S\./i, '') : (rowGuid ? rowGuid.slice(0, 8) : String(pipelineDeals.length + importedCount + 1000));
+        let candidateId = `${basePrefix}__${suffix}`.slice(0, 50);
+        if (idMap.has(candidateId.toLowerCase()) && rowGuid) {
+          candidateId = `${basePrefix}__${rowGuid.slice(0, 8)}`.slice(0, 50);
+        }
+        if (idMap.has(candidateId.toLowerCase())) {
+          candidateId = `${basePrefix}__${pipelineDeals.length + importedCount + 1}`.slice(0, 50);
+        }
+        id = candidateId;
       }
       const invoiceAmount = parseFloat(
         rec['Invoice amount, $'] !== undefined ? rec['Invoice amount, $'] :
@@ -1210,6 +1251,10 @@ module.exports = {
       const commitmentLevel = String(rec['Commitment Level'] || rec.commitmentLevel || rec.stage || rec.Stage || rec.Stages || 'Uncommitted').trim();
       const solutionFamily = String(rec['Solution Family'] || rec.solutionFamily || rec.lob || rec.LOB || 'Software & Cloud').trim();
       const solutionSales = String(rec['Solution Sales'] || rec.solutionSales || rec.ss || rec.SS || '').trim();
+      const paymentNature = String(
+        rec['Payment nature'] || rec['Payment Nature'] || rec.paymentNature ||
+        (rec.rawAttributes && (rec.rawAttributes['Payment nature'] || rec.rawAttributes['Payment Nature'])) || ''
+      ).trim();
 
       const noteVal = String(rec['Notes'] || rec.notes || rec['Description'] || rec.description || rec['Remarks'] || rec.remarks || '').trim();
       const details = {
@@ -1226,14 +1271,6 @@ module.exports = {
       let rawAttributes = rec.rawAttributes || {};
       if (Object.keys(rawAttributes).length === 0) {
         rawAttributes = { ...rec };
-      }
-
-      // Check existing deal by unique rowGuid or id (never collapse multi-line opportunities)
-      let existing = null;
-      if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
-        existing = guidMap.get(rowGuid.toLowerCase());
-      } else if (id && idMap.has(id.toLowerCase())) {
-        existing = idMap.get(id.toLowerCase());
       }
 
       if (existing) {
@@ -1257,6 +1294,10 @@ module.exports = {
         existing.stage = existing.commitmentLevel;
         existing.solutionFamily = solutionFamily || existing.solutionFamily;
         existing.lob = existing.solutionFamily;
+        existing.paymentNature = paymentNature || existing.paymentNature || '';
+        existing.oppId = oppId || existing.oppId || existing.id;
+        if (rowGuid) existing.rowGuid = rowGuid;
+        if (lineId) existing.lineId = lineId;
         existing.campaign = campaign || existing.campaign;
         existing.invoiceAmount = invoiceAmount;
         existing.revenue = invoiceAmount;
@@ -1295,6 +1336,7 @@ module.exports = {
           stage: commitmentLevel,
           solutionFamily,
           lob: solutionFamily,
+          paymentNature,
           manufacturer: String(rec['Manufacturer'] || rec.manufacturer || 'Microsoft').trim(),
           mainLineItem: details.mainLineItem,
           quarter,
@@ -1319,17 +1361,23 @@ module.exports = {
         };
         idMap.set(id.toLowerCase(), newDeal);
         if (rowGuid) guidMap.set(rowGuid.toLowerCase(), newDeal);
+        if (lineId) lineIdMap.set(lineId.toLowerCase(), newDeal);
         pipelineDeals.unshift(newDeal);
         importedCount++;
       }
     });
 
     normalizeTeams(pipelineDeals);
+    lastRefreshMeta = {
+      refreshedAt: new Date().toISOString(),
+      refreshedBy: (actor && (actor.fullName || actor.email)) || 'System',
+      source: 'Report Upload (.xlsx)'
+    };
     saveData();
     if (azureSql.isAzureSqlConfigured()) {
       azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
     }
-    return { success: true, importedCount, updatedCount };
+    return { success: true, importedCount, updatedCount, refreshMeta: { ...lastRefreshMeta } };
   },
 
   // --- CREATIO CRM SYNC ACTIONS ---
@@ -1547,6 +1595,24 @@ module.exports = {
     return { success: true, targets: systemTargets };
   },
 
+  getRefreshMeta: () => {
+    if (lastRefreshMeta && lastRefreshMeta.refreshedAt) {
+      return { ...lastRefreshMeta };
+    }
+    let latestTs = null;
+    pipelineDeals.forEach(d => {
+      const ts = d.updatedAt || d.createdAt;
+      if (ts && (!latestTs || new Date(ts) > new Date(latestTs))) {
+        latestTs = ts;
+      }
+    });
+    return {
+      refreshedAt: latestTs,
+      refreshedBy: lastRefreshMeta?.refreshedBy || 'System',
+      source: latestTs ? 'Latest Deal Update' : null
+    };
+  },
+
   syncFromSqlData: (sqlData) => {
     if (!sqlData) return { pipelineCount: pipelineDeals.length, opportunityCount: opportunityDeals.length };
 
@@ -1554,7 +1620,7 @@ module.exports = {
     if (Array.isArray(sqlData.pipelineDeals) && sqlData.pipelineDeals.length > 0) {
       if (pipelineDeals.length === 0) {
         pipelineDeals = sqlData.pipelineDeals
-          .filter(d => String(d.id || d.displayId || '').trim().toUpperCase().startsWith('APAC'))
+          .filter(d => String(d.oppId || d.id || d.displayId || '').trim().toUpperCase().startsWith('APAC'))
           .map(d => ({
             ...d,
             remarksHistory: safeRemarksArray(d.remarksHistory, 'User')
@@ -1564,12 +1630,17 @@ module.exports = {
         pipelineDeals.forEach(d => pipeMap.set(String(d.id || d.displayId).trim(), d));
         sqlData.pipelineDeals.forEach(sqlD => {
           const id = String(sqlD.id || sqlD.displayId).trim();
-          if (!id.toUpperCase().startsWith('APAC')) return;
+          const apacCheck = String(sqlD.oppId || sqlD.id || sqlD.displayId || '').trim().toUpperCase();
+          if (!apacCheck.startsWith('APAC')) return;
           const normHist = safeRemarksArray(sqlD.remarksHistory, 'User');
           const existing = pipeMap.get(id);
           if (existing) {
             if (sqlD.status) existing.status = sqlD.status;
             if (sqlD.stage) existing.stage = sqlD.stage;
+            if (sqlD.oppId) existing.oppId = sqlD.oppId;
+            if (sqlD.rowGuid) existing.rowGuid = sqlD.rowGuid;
+            if (sqlD.lineId) existing.lineId = sqlD.lineId;
+            if (sqlD.paymentNature) existing.paymentNature = sqlD.paymentNature;
             if (sqlD.remarks) existing.remarks = sqlD.remarks;
             if (normHist.length > 0) {
               existing.remarksHistory = normHist;
@@ -1581,7 +1652,7 @@ module.exports = {
             pipeMap.set(id, { ...sqlD, remarksHistory: normHist });
           }
         });
-        pipelineDeals = Array.from(pipeMap.values()).filter(d => String(d.id || d.displayId || d.oppId || '').trim().toUpperCase().startsWith('APAC'));
+        pipelineDeals = Array.from(pipeMap.values()).filter(d => String(d.oppId || d.id || d.displayId || '').trim().toUpperCase().startsWith('APAC'));
       }
     }
 

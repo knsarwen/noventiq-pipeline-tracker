@@ -166,6 +166,14 @@ async function initSchema(p) {
         ALTER TABLE PipelineDeals ADD promotedFromOppId NVARCHAR(50);
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'remarksHistory')
         ALTER TABLE PipelineDeals ADD remarksHistory NVARCHAR(MAX);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'oppId')
+        ALTER TABLE PipelineDeals ADD oppId NVARCHAR(50);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'rowGuid')
+        ALTER TABLE PipelineDeals ADD rowGuid NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'lineId')
+        ALTER TABLE PipelineDeals ADD lineId NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'paymentNature')
+        ALTER TABLE PipelineDeals ADD paymentNature NVARCHAR(100);
 
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'campaign')
         ALTER TABLE OpportunityDeals ADD campaign NVARCHAR(100);
@@ -271,6 +279,10 @@ async function bulkSavePipelineDealsToSql(deals) {
           .input('lob', sql.NVarChar(100), String(d.lob || '').slice(0, 100))
           .input('mainLineItem', sql.NVarChar(255), String(d.mainLineItem || '').slice(0, 255))
           .input('remarksHistory', sql.NVarChar(sql.MAX), remarksHistStr)
+          .input('oppId', sql.NVarChar(50), String(d.oppId || d.id || '').slice(0, 50))
+          .input('rowGuid', sql.NVarChar(100), String(d.rowGuid || '').slice(0, 100))
+          .input('lineId', sql.NVarChar(100), String(d.lineId || '').slice(0, 100))
+          .input('paymentNature', sql.NVarChar(100), String(d.paymentNature || (d.rawAttributes && (d.rawAttributes['Payment nature'] || d.rawAttributes['Payment Nature'])) || '').slice(0, 100))
           .query(`
             MERGE PipelineDeals AS target
             USING (SELECT @id AS id) AS source
@@ -281,10 +293,11 @@ async function bulkSavePipelineDealsToSql(deals) {
                          quarter=@quarter, revenue=@revenue, cost=@cost, profit=@profit, marginPct=@marginPct,
                          remarks=@remarks, promotedFromOppId=@promotedFromOppId,
                          campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
-                         remarksHistory=@remarksHistory, updatedAt=SYSUTCDATETIME()
+                         remarksHistory=@remarksHistory, oppId=@oppId, rowGuid=@rowGuid, lineId=@lineId,
+                         paymentNature=@paymentNature, updatedAt=SYSUTCDATETIME()
             WHEN NOT MATCHED THEN
-              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, updatedAt)
-              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, SYSUTCDATETIME());
+              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, updatedAt)
+              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, SYSUTCDATETIME());
           `)
           .catch(err => {
             console.warn('[Azure SQL] Skip invalid pipeline deal:', dealId, err.message);

@@ -209,7 +209,7 @@ app.get('/api/pipeline/deals', async (req, res) => {
   const showAll = req.query.view === 'all';
   await ensureSqlSynced();
   const deals = db.getPipelineDeals(req.currentUser, { all: showAll });
-  res.json({ count: deals.length, data: deals });
+  res.json({ count: deals.length, data: deals, refreshMeta: db.getRefreshMeta() });
 });
 
 app.put('/api/pipeline/deals/:id', (req, res) => {
@@ -336,7 +336,7 @@ app.post('/api/ingest/pipeline', async (req, res) => {
 
   try {
     const result = await db.ingestPipelineRecords(records, req.currentUser);
-    res.json({ success: true, importedCount: result.importedCount, updatedCount: result.updatedCount });
+    res.json({ success: true, importedCount: result.importedCount, updatedCount: result.updatedCount, refreshMeta: result.refreshMeta });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
