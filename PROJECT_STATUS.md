@@ -4,7 +4,7 @@
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
 * **Active Git Commit:** `PATCH-20261130-073` (feat(client): implement team review feedback - line-by-line GP%, commas, YYYY-MM month filter, Q3 Nov connection, blank campaigns, multi-FY selector [PATCH-20261130-073])
-* **Active Git Commit:** `PATCH-20261201-076` (fix: persist authoritative upload Refresh Time in Azure SQL AuditLogs, remove live-time fallback & move Payment nature column into visible viewport [PATCH-20261201-076])
+* **Active Git Commit:** `PATCH-20261201-077` (fix(ingest): prevent duplicate Line IDs with distinct rowGuids from collapsing multi-milestone deals like APAC-10652 [PATCH-20261201-077])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 

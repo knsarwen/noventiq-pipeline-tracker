@@ -1181,12 +1181,16 @@ module.exports = {
       // Strict APAC filter rule: only ingest records whose Opportunity ID starts with APAC
       const cleanOppId = oppId.toUpperCase(); if (!cleanOppId.startsWith('APAC') && !cleanOppId.startsWith('PIPE-') && !cleanOppId.startsWith('TEST-')) return;
 
-      // Check existing deal by unique rowGuid, then lineId, then oppId (ONLY if no conflicting rowGuid/lineId)
+      // Check existing deal by unique rowGuid, then lineId (only if no conflicting rowGuid), then oppId (only if no conflicting rowGuid/lineId)
       let existing = null;
       if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
         existing = guidMap.get(rowGuid.toLowerCase());
       } else if (lineId && lineIdMap.has(lineId.toLowerCase())) {
-        existing = lineIdMap.get(lineId.toLowerCase());
+        const candidate = lineIdMap.get(lineId.toLowerCase());
+        const sameGuid = !rowGuid || !candidate.rowGuid || candidate.rowGuid.toLowerCase() === rowGuid.toLowerCase();
+        if (sameGuid) {
+          existing = candidate;
+        }
       } else if (oppId && idMap.has(oppId.toLowerCase())) {
         const candidate = idMap.get(oppId.toLowerCase());
         const sameGuid = !rowGuid || !candidate.rowGuid || candidate.rowGuid.toLowerCase() === rowGuid.toLowerCase();

@@ -249,11 +249,11 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     // 2. Backend Multi-Milestone Ingestion & Refresh Meta checks
     const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
     const milestones = [
-      { 'Id': 'guid-10652-1', 'Line ID': 'S.APAC-10652-1', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 6000, 'Profit, $': 5520, 'Payment nature': 'Non-Recurring' },
-      { 'Id': 'guid-10652-2', 'Line ID': 'S.APAC-10652-2', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2027-03-29', 'Invoice amount, $': 74000, 'Profit, $': 74000, 'Payment nature': 'Recurring' },
-      { 'Id': 'guid-10652-3', 'Line ID': 'S.APAC-10652-3', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 18750, 'Profit, $': 17250, 'Payment nature': 'Non-Recurring' },
-      { 'Id': 'guid-10652-4', 'Line ID': 'S.APAC-10652-4', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 2400, 'Profit, $': 2400, 'Payment nature': 'Non-Recurring' },
-      { 'Id': 'guid-10652-5', 'Line ID': 'S.APAC-10652-5', 'Opportunity ID': 'APAC-10652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-12-29', 'Invoice amount, $': 80000, 'Profit, $': 73600, 'Payment nature': 'Non-Recurring' }
+      { 'Id': 'guid-99652-1', 'Line ID': 'S.APAC-99652-1', 'Opportunity ID': 'APAC-99652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 6000, 'Profit, $': 5520, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-99652-2', 'Line ID': 'S.APAC-99652-02', 'Opportunity ID': 'APAC-99652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 18750, 'Profit, $': 17250, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-99652-3', 'Line ID': 'S.APAC-99652-04', 'Opportunity ID': 'APAC-99652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-09-30', 'Invoice amount, $': 2400, 'Profit, $': 2400, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-99652-4', 'Line ID': 'S.APAC-99652-04', 'Opportunity ID': 'APAC-99652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2026-12-29', 'Invoice amount, $': 80000, 'Profit, $': 73600, 'Payment nature': 'Non-Recurring' },
+      { 'Id': 'guid-99652-5', 'Line ID': 'S.APAC-99652-05', 'Opportunity ID': 'APAC-99652', 'Customer (Account)': 'Test Multi', 'Est. Inv. Date': '2027-03-29', 'Invoice amount, $': 74000, 'Profit, $': 74000, 'Payment nature': 'Recurring' }
     ];
 
     const ingestRes = db.ingestPipelineRecords(milestones, admin);
@@ -265,11 +265,11 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.equal(meta.refreshedAt, ingestRes.refreshMeta.refreshedAt, 'getRefreshMeta returns persisted ingestion timestamp');
 
     const allDeals = db.getPipelineDeals(admin, { all: true });
-    const multiLines = allDeals.filter(d => (d.oppId || d.id) === 'APAC-10652');
-    assert.equal(multiLines.length, 5, 'All 5 milestones of APAC-10652 must be preserved as separate rows');
+    const multiLines = allDeals.filter(d => (d.oppId || d.id) === 'APAC-99652');
+    assert.equal(multiLines.length, 5, 'All 5 milestones of APAC-99652 (including duplicate Line ID S.APAC-99652-04) must be preserved as separate rows');
     const quarters = multiLines.map(d => d.quarter).sort();
     assert.deepEqual(quarters, ['Q2', 'Q2', 'Q2', 'Q3', 'Q4'], 'Milestones preserve Q2, Q3, and Q4 quarters');
-    assert.ok(multiLines.every(d => String(d.id).startsWith('APAC-10652')), 'All milestone IDs keep APAC prefix for SQL sync');
+    assert.ok(multiLines.every(d => String(d.id).startsWith('APAC-99652')), 'All milestone IDs keep APAC prefix for SQL sync');
     assert.ok(multiLines.some(d => d.paymentNature === 'Recurring'), 'Payment nature Recurring is extracted');
 
     // Re-uploading the same 5 rows updates instead of duplicating

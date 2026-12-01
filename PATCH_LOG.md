@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261201-077] Prevent Duplicate Line IDs (e.g. S.APAC-10652-04) with Distinct Row GUIDs from Collapsing During Ingestion
+* **Date / Time:** 2026-12-01 15:25:00 +08:00
+* **Category:** Bug Fix / Multi-Milestone Ingestion Integrity
+* **Related Requirements:** BRD-ANA-001, PLT-FR-001
+* **Root Cause & Fix:**
+  - *Root Cause:* Inspecting `Management report (2).xlsx` revealed that `APAC-10652` has two distinct milestone rows (`$2,400` in Q2 and `$80,000` in Q3) that share the exact same `Line ID` (`S.APAC-10652-04`) and only differ by `Id` (`rowGuid`: `5996abed-...` vs `f23d91f1-...`). Previously, `ingestPipelineRecords()` matched `lineIdMap` unconditionally when `rowGuid` wasn't found, collapsing the second `S.APAC-10652-04` row into the first.
+  - *Fix:* Guarded `lineIdMap` matching in `src/server/config/db.js` with `sameGuid` check (`!rowGuid || !candidate.rowGuid || candidate.rowGuid.toLowerCase() === rowGuid.toLowerCase()`), ensuring distinct `rowGuid` lines with identical `Line ID` remain separate milestones.
+* **Verification Evidence:**
+  - Tested directly against `Management report (2).xlsx`: all **5** milestones of `APAC-10652` (`Q2: $6,000`, `Q2: $18,750`, `Q2: $2,400`, `Q3: $80,000`, `Q4: $74,000`) are preserved separately.
+  - Automated unit test suite: **85/85 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261201-076] Persist Authoritative Upload Refresh Time in Azure SQL AuditLogs, Remove Live-Time Fallback & Move Payment Nature into Visible Viewport
 * **Date / Time:** 2026-12-01 15:09:00 +08:00
 * **Category:** Bug Fix / Data Freshness Accuracy / Table Layout Visibility
