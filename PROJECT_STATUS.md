@@ -3,7 +3,7 @@
 
 * **Lead Architect & Engineer:** Antigravity (AI Technical Lead) & Project Owner (Kumrasen)
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
-* **Active Git Commit:** `PATCH-20261130-073` (feat(client): implement team review feedback - line-by-line GP%, commas, YYYY-MM month filter, Q3 Nov connection, blank campaigns, multi-FY selector [PATCH-20261130-073])
+* **Active Git Commit:** `PATCH-20261201-074` (fix(client): wire Pending Creatio filter toggle, add Pending Creatio First sort option & pagination guard [PATCH-20261201-074])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 

@@ -208,5 +208,29 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     // 6. Campaign Blank Handling
     assert.ok(html.includes('hasEmptyCamp'), 'hasEmptyCamp detection exists');
     assert.ok(html.includes('(No Campaign) / (Blank)'), '(No Campaign) / (Blank) dropdown option exists');
+
+    // 7. Pending Creatio Filter & Top-Row Sorting
+    assert.ok(
+      html.includes('if (filterOnlyCreatioPending && !Boolean(item.needsCreatioSync || item.pendingCreatioSync)) return false;'),
+      'filterDataset must strictly filter by filterOnlyCreatioPending when toggled'
+    );
+    assert.ok(
+      html.includes('value="pendingCreatio-desc"'),
+      'Pipeline sort selector must include Pending Creatio First option'
+    );
+    const sortStart = html.indexOf('function sortDataset(arr, sortKey)');
+    const sortEnd = html.indexOf('function formatMoney(val)', sortStart);
+    assert.ok(sortStart !== -1 && sortEnd !== -1, 'sortDataset function boundaries found');
+    const sortFn = new Function(html.substring(sortStart, sortEnd) + '\nsortDataset(arguments[0], arguments[1]); return arguments[0];');
+    const mockDeals = [
+      { id: 'D1', profit: 500000, needsCreatioSync: false },
+      { id: 'D2', profit: 125000, needsCreatioSync: true },
+      { id: 'D3', profit: 300000, needsCreatioSync: false },
+      { id: 'D4', profit: 250000, needsCreatioSync: true }
+    ];
+    const sorted = sortFn([...mockDeals], 'pendingCreatio-desc');
+    assert.equal(sorted[0].id, 'D4', 'Highest-profit Pending Creatio row must be pinned at row 1');
+    assert.equal(sorted[1].id, 'D2', 'Second Pending Creatio row must be pinned at row 2');
+    assert.equal(sorted[2].id, 'D1', 'Non-pending rows follow sorted by profit');
   });
 });

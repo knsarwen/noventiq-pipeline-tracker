@@ -1768,6 +1768,7 @@
                 <option value="revenue-desc">Sort: Highest Revenue ($)</option>
                 <option value="customer-asc">Sort: Customer (A-Z)</option>
                 <option value="shipDate-asc">Sort: Ship Date (Earliest)</option>
+                <option value="pendingCreatio-desc">Sort: Pending Creatio First</option>
               </select>
             </div>
           </div>
@@ -1784,8 +1785,8 @@
             <div>Gross Profit: <strong id="master-pipe-total-gp" style="color:#4ade80; font-size:13px;">$0.00</strong></div>
             <div>Blended Margin: <strong id="master-pipe-margin-pct" style="color:#38bdf8; font-size:13px;">0.0%</strong></div>
             <div id="master-pipe-creatio-badge" style="display:none; background:#d97706; color:#ffffff; padding:2px 8px; border-radius:4px; font-weight:800; font-size:11px; align-items:center; gap:6px;">
-              <span>⚠️ <span id="master-pipe-creatio-count">0</span> Pending Creatio</span>
-              <button type="button" onclick="exportPipelineExcel('pendingCreatio')" style="background:#92400e; color:#ffffff; border:1px solid #fef3c7; border-radius:3px; padding:1px 6px; font-size:9.5px; font-weight:700; cursor:pointer;" title="Download Excel list of all pending Creatio records with all 83 columns">Export .xlsx</button>
+              <span onclick="toggleCreatioFilter()" style="cursor:pointer; text-decoration:underline dotted;" title="Click to filter table to Pending Creatio rows at the top">⚠️ <span id="master-pipe-creatio-count">0</span> Pending Creatio</span>
+              <button type="button" onclick="event.stopPropagation(); exportPipelineExcel('pendingCreatio')" style="background:#92400e; color:#ffffff; border:1px solid #fef3c7; border-radius:3px; padding:1px 6px; font-size:9.5px; font-weight:700; cursor:pointer;" title="Download Excel list of all pending Creatio records with all 83 columns">Export .xlsx</button>
             </div>
           </div>
         </div>
@@ -4151,6 +4152,14 @@
 
     function resetFilters() {
       userCustomFilters = {};
+      filterOnlyCreatioPending = false;
+      const creatioBtn = document.getElementById('btn-filter-creatio-pending');
+      if (creatioBtn) {
+        creatioBtn.style.background = 'transparent';
+        creatioBtn.style.color = '#b45309';
+      }
+      if (pageConfig && pageConfig.pipeline) pageConfig.pipeline.page = 1;
+      if (pageConfig && pageConfig.opportunity) pageConfig.opportunity.page = 1;
       document.querySelectorAll('.filter-menu input[type="checkbox"]').forEach(c => {
         c.checked = true;
         c.indeterminate = false;
@@ -4161,7 +4170,7 @@
       currentTeamAMView = 'teams';
       updateTeamAMViewTabs();
       updateAMFilterDropdownForTeams();
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-fy'].forEach(updateDropdownSelectAllState);
       applyGlobalFilters();
     }
 
@@ -4173,6 +4182,9 @@
       if (btn) {
         btn.style.background = filterOnlyCreatioPending ? '#f59e0b' : 'transparent';
         btn.style.color = filterOnlyCreatioPending ? '#ffffff' : '#b45309';
+      }
+      if (pageConfig && pageConfig.pipeline) {
+        pageConfig.pipeline.page = 1;
       }
       applyGlobalFilters();
     }
@@ -4189,11 +4201,12 @@
           const deal = pipelineData.find(d => d.id === id || d.rowGuid === id);
           if (deal) {
             deal.needsCreatioSync = false;
+            deal.pendingCreatioSync = false;
             deal.creatioDiff = [];
             deal.creatioSyncedBy = currentUser ? (currentUser.fullName || currentUser.email) : 'User';
             deal.creatioSyncedAt = new Date().toISOString();
           }
-          renderPipelineTable();
+          applyGlobalFilters();
         } else {
           showToast('❌ Error syncing: ' + (data.error || 'Server error'));
         }
@@ -4286,6 +4299,7 @@
           }
 
           if (trackerKey === 'pipeline') {
+            if (filterOnlyCreatioPending && !Boolean(item.needsCreatioSync || item.pendingCreatioSync)) return false;
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
 
@@ -4607,10 +4621,20 @@
       const tbody = document.getElementById('pipeline-table-body');
       tbody.innerHTML = '';
 
+      const maxPage = Math.max(1, Math.ceil(filteredPipeline.length / pageConfig.pipeline.size));
+      if (pageConfig.pipeline.page > maxPage) pageConfig.pipeline.page = 1;
+
       const { page, size } = pageConfig.pipeline;
       const start = (page - 1) * size;
       const end = Math.min(start + size, filteredPipeline.length);
       const rows = filteredPipeline.slice(start, end);
+
+      if (rows.length === 0) {
+        const emptyMsg = filterOnlyCreatioPending
+          ? '✅ No Pending Creatio deals match the current filters. Click <strong>Pending Creatio</strong> again or <strong>Reset Filters</strong> to view all deals.'
+          : 'No pipeline deals match the current filter criteria.';
+        tbody.innerHTML = `<tr><td colspan="17" style="text-align:center; padding:32px; color:#64748b; font-size:13px;">${emptyMsg}</td></tr>`;
+      }
 
       function safeVal(v) {
         return (v !== undefined && v !== null) ? String(v).replace(/"/g, '&quot;') : '';
@@ -4630,7 +4654,7 @@
 
         const remarksHistoryCount = safeGetRemarksCount(item);
         const campName = item.campaign || 'General';
-        const needsSync = Boolean(item.needsCreatioSync);
+        const needsSync = Boolean(item.needsCreatioSync || item.pendingCreatioSync);
         const diffText = (item.creatioDiff && item.creatioDiff.length > 0) 
           ? item.creatioDiff.map(d => d.field + ': ' + d.from + ' -> ' + d.to).join('; ')
           : 'Pending update in Creatio CRM';
@@ -4792,7 +4816,7 @@
         const p = i.profit || 0;
         pipeTotRev += val;
         pipeTotGp += p;
-        if (i.needsCreatioSync) pipePendingCreatio++;
+        if (i.needsCreatioSync || i.pendingCreatioSync) pipePendingCreatio++;
       });
       const blendedMargin = pipeTotRev > 0 ? ((pipeTotGp / pipeTotRev) * 100).toFixed(1) : '0.0';
 
@@ -8669,6 +8693,12 @@
       const numCols = ['revenue', 'profit', 'cost', 'seats', 'marginPct'];
 
       arr.sort((a, b) => {
+        if (col === 'pendingCreatio') {
+          const valA = (a.needsCreatioSync || a.pendingCreatioSync) ? 1 : 0;
+          const valB = (b.needsCreatioSync || b.pendingCreatioSync) ? 1 : 0;
+          if (valA !== valB) return (valA - valB) * mult;
+          return (parseFloat(b.profit) || 0) - (parseFloat(a.profit) || 0);
+        }
         if (numCols.includes(col)) {
           const valA = parseFloat(a[col]) || 0;
           const valB = parseFloat(b[col]) || 0;

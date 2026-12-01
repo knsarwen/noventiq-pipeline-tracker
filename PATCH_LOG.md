@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261201-074] Fix Pending Creatio Filter Toggle, Top-Row Pinning Sort Option & Pagination Reset
+* **Date / Time:** 2026-12-01 10:27:00 +08:00
+* **Category:** Bug Fix / Filter Execution / Table Sorting & Pagination Guard
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-005
+* **Root Cause & Fix:**
+  - *Issue:* Clicking the `⚠️ Pending Creatio (N)` toggle pill (`#btn-filter-creatio-pending`) turned the button orange (`filterOnlyCreatioPending = true`) and invoked `applyGlobalFilters()`, yet the table continued showing all 1,078 deals with Pending Creatio rows buried mid-table (e.g. row 6).
+  - *Root Cause:* `filterOnlyCreatioPending` was toggled in `toggleCreatioFilter()` but was never evaluated inside `filterDataset()`, never reset in `resetFilters()`, and `pageConfig.pipeline.page` was not clamped/reset to page 1.
+  - *Fix:*
+    1. Wired `if (filterOnlyCreatioPending && !Boolean(item.needsCreatioSync || item.pendingCreatioSync)) return false;` directly into `filterDataset()` so clicking `⚠️ Pending Creatio (N)` immediately brings all Pending Creatio rows to Row 1..N at the top of the table and updates Master Pipeline Totals.
+    2. Added `Sort: Pending Creatio First` (`pendingCreatio-desc`) to `#sort-select-pipeline` and `sortDataset()` so users can also pin all Pending Creatio rows to the top even when viewing the full unfiltered dataset (tie-broken by Highest Gross Profit).
+    3. Made the `⚠️ N Pending Creatio` badge text in the dark navy Master Pipeline Totals bar clickable to toggle the same filter.
+    4. Added pagination bounds guard (`pageConfig.pipeline.page = 1` on toggle and `page > maxPage` clamping in `renderPipelineTable()`), informative empty state message, `confirmCreatioSync()` full re-filter, and proper state cleanup in `resetFilters()`.
+* **Verification Evidence:**
+  - Automated unit test suite: 84/84 tests passing (100%), including direct `sortDataset` unit assertions for `pendingCreatio-desc` and `filterOnlyCreatioPending` enforcement.
+
+---
+
 ### [PATCH-20261130-073] Implementation of Team Review Feedback: Line-by-Line GP%, Number Formatting with Commas, YYYY-MM Month Filter, Q3 November Connection, Blank Campaign Handling, and Multi-Fiscal Year Selector
 * **Date / Time:** 2026-11-30 12:30:00 +08:00
 * **Category:** User Review Enhancements / Team Feedback Implementation / Grid Usability / Financial Precision
