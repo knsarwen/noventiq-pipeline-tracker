@@ -1,0 +1,404 @@
+/**
+ * Sales Pipeline Domain Adapter
+ * Bridges Users, PipelineDeals, OpportunityDeals, AuditLogs, and DealRoomComments
+ * across both Azure SQL and the hybrid JSON store (db.js).
+ */
+const fs = require('fs');
+const path = require('path');
+
+let hostAzureSql = null;
+let hostDb = null;
+let testCommentsMemory = [];
+
+// Fallback local JSON store for DealRoomComments when Azure SQL is offline
+const LOCAL_COMMENTS_FILE = path.join(process.cwd(), 'database', 'dealroom_comments_fallback.json');
+
+function initAdapter({ azureSql, db } = {}) {
+  if (azureSql) hostAzureSql = azureSql;
+  if (db) hostDb = db;
+}
+
+function getAzureSql() {
+  if (hostAzureSql) return hostAzureSql;
+  try {
+    hostAzureSql = require('../../config/azureSql');
+  } catch (_) {}
+  return hostAzureSql;
+}
+
+function getDb() {
+  if (hostDb) return hostDb;
+  try {
+    hostDb = require('../../config/db');
+  } catch (_) {}
+  return hostDb;
+}
+
+function isTestMode() {
+  return process.env.NODE_ENV === 'test' || process.argv.some(arg => String(arg).includes('test'));
+}
+
+function isSqlReady() {
+  const sqlMod = getAzureSql();
+  return Boolean(sqlMod && typeof sqlMod.isAzureSqlConfigured === 'function' && sqlMod.isAzureSqlConfigured());
+}
+
+async function getSqlPool() {
+  const sqlMod = getAzureSql();
+  if (!sqlMod || !isSqlReady()) return null;
+  if (typeof sqlMod.getPool === 'function') return await sqlMod.getPool();
+  if (typeof sqlMod.connect === 'function') return await sqlMod.connect();
+  return null;
+}
+
+async function ensureDealRoomSchema() {
+  try {
+    const pool = await getSqlPool();
+    if (!pool) return;
+    await pool.request().query(`
+      IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='DealRoomComments' AND xtype='U')
+      BEGIN
+        CREATE TABLE DealRoomComments (
+          id BIGINT IDENTITY(1,1) PRIMARY KEY,
+          entityId NVARCHAR(150) NOT NULL,
+          accountName NVARCHAR(255) NULL,
+          userEmail NVARCHAR(255) NOT NULL,
+          userName NVARCHAR(255) NOT NULL,
+          commentText NVARCHAR(MAX) NOT NULL,
+          createdAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+        );
+        CREATE INDEX IX_DealRoomComments_EntityId_CreatedAt ON DealRoomComments (entityId, createdAt ASC);
+      END
+    `);
+  } catch (err) {
+    console.warn('[DealRoom] ensureDealRoomSchema warning:', err.message);
+  }
+}
+
+function normalizeRole(role) {
+  const r = String(role || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (r.includes('superadmin')) return 'SuperAdmin';
+  if (r.includes('coadmin')) return 'CoAdmin';
+  if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return 'Viewer';
+  if (r === 'gm' || r.includes('countrygm') || r.includes('cfo') || r.includes('management')) return 'GM';
+  if (r.includes('finance')) return 'Finance';
+  if (r.includes('teamleader') || r.includes('salesmanager') || r === 'manager' || r === 'leader') return 'SalesManager';
+  return 'AccountManager';
+}
+
+function isGlobalLeadRole(role) {
+  const norm = normalizeRole(role);
+  return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM' || norm === 'Finance' || norm === 'Viewer';
+}
+
+function isReadOnlyRole(role) {
+  return normalizeRole(role) === 'Viewer';
+}
+
+function normalizeTeamKey(team) {
+  const lower = String(team || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (lower.includes('lily')) return 'lilyteam';
+  if (lower.includes('edwin')) return 'edwinteam';
+  if (lower.includes('eddie')) return 'eddieteam';
+  return lower;
+}
+
+async function getAllUsers() {
+  const db = getDb();
+  let rows = [];
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        const res = await pool.request().query(`SELECT id, email, fullName, role, assignedTeam, isActive FROM Users WHERE isActive = 1`);
+        rows = res.recordset || [];
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL Users query fallback:', e.message);
+    }
+  }
+  if ((!rows || rows.length === 0) && db && typeof db.getUsers === 'function') {
+    rows = (db.getUsers() || []).filter(u => u.isActive !== 0 && u.isActive !== false);
+  }
+  return rows.map(u => ({
+    id: u.id,
+    email: String(u.email || '').toLowerCase().trim(),
+    fullName: u.fullName || String(u.email || '').split('@')[0],
+    role: u.role || 'AccountManager',
+    assignedTeam: u.assignedTeam || '',
+    isActive: u.isActive !== 0
+  }));
+}
+
+async function getAllDeals() {
+  const db = getDb();
+  const users = await getAllUsers();
+  const nameToUser = new Map();
+  users.forEach(u => {
+    nameToUser.set(u.fullName.toLowerCase().trim(), u);
+    nameToUser.set(u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, ''), u);
+  });
+
+  const resolveAmEmail = (amField) => {
+    if (!amField) return '';
+    const raw = String(amField).trim();
+    if (raw.includes('@')) return raw.toLowerCase();
+    const byName = nameToUser.get(raw.toLowerCase());
+    if (byName) return byName.email;
+    const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const u of users) {
+      const uNorm = u.fullName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (uNorm && (uNorm.includes(norm) || norm.includes(uNorm))) return u.email;
+    }
+    return '';
+  };
+
+  let pipeRows = [];
+  let oppRows = [];
+
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        const pRes = await pool.request().query(`SELECT id, oppId, lineId, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, updatedAt FROM PipelineDeals`);
+        const oRes = await pool.request().query(`SELECT id, fiscalQuarter, oppName, customer, am, team, revenue, profit, marginPct, stage, status, remarks, updatedAt FROM OpportunityDeals`);
+        pipeRows = pRes.recordset || [];
+        oppRows = oRes.recordset || [];
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL Deals query fallback:', e.message);
+    }
+  }
+
+  if (pipeRows.length === 0 && db) {
+    if (typeof db.getAllPipelineDeals === 'function') pipeRows = db.getAllPipelineDeals() || [];
+    else if (typeof db.getPipelineDeals === 'function') pipeRows = db.getPipelineDeals({ role: 'SuperAdmin' }, { all: true }) || [];
+  }
+  if (oppRows.length === 0 && db) {
+    if (typeof db.getAllOpportunities === 'function') oppRows = db.getAllOpportunities() || [];
+    else if (typeof db.getOpportunities === 'function') oppRows = db.getOpportunities({ role: 'SuperAdmin' }, { all: true }) || [];
+  }
+
+  const normalized = [];
+  for (const d of pipeRows) {
+    const amName = d.am || 'Unassigned';
+    const rawOppId = String(d.oppId || d.id || d.displayId || '').trim();
+    const oppId = rawOppId.includes('__') ? rawOppId.split('__')[0] : rawOppId;
+    normalized.push({
+      id: String(d.id || d.displayId),
+      oppId,
+      lineId: d.lineId || '',
+      source: 'Pipeline',
+      accountName: d.customer || 'Unknown Account',
+      oppName: d.oppName || oppId,
+      amName,
+      amEmail: resolveAmEmail(amName),
+      team: d.team || '',
+      stage: d.stage || d.commitmentLevel || d.status || 'Open',
+      status: d.status || d.stage || 'Open',
+      quarter: d.quarter || '',
+      shipDate: d.shipDate || d.estInvDate || '',
+      revenue: Number(d.invoiceAmount !== undefined ? d.invoiceAmount : (d.revenue || 0)),
+      cost: Number(d.cost || 0),
+      profit: Number(d.profit || 0),
+      marginPct: Number(d.marginPct || 0),
+      solutionFamily: d.solutionFamily || '',
+      remarks: d.remarks || ''
+    });
+  }
+  for (const o of oppRows) {
+    const amName = o.am || 'Unassigned';
+    const oppId = String(o.oppId || o.id).trim();
+    normalized.push({
+      id: String(o.id),
+      oppId,
+      lineId: o.lineId || '',
+      source: 'Opportunity',
+      accountName: o.customer || 'Unknown Account',
+      oppName: o.oppName || oppId,
+      amName,
+      amEmail: resolveAmEmail(amName),
+      team: o.team || '',
+      stage: o.stage || o.status || 'Open',
+      status: o.status || o.stage || 'Open',
+      quarter: o.fiscalQuarter || o.quarter || '',
+      shipDate: o.shipDate || '',
+      revenue: Number(o.revenue || 0),
+      cost: 0,
+      profit: Number(o.profit || 0),
+      marginPct: Number(o.marginPct || 0),
+      solutionFamily: '',
+      remarks: o.remarks || ''
+    });
+  }
+  return normalized;
+}
+
+function getQuotaTargets() {
+  const db = getDb();
+  if (!db) return { teamTargets: {}, amTargets: {} };
+  if (typeof db.getTargets === 'function') return db.getTargets();
+  return {
+    teamTargets: db.teamTargets || {},
+    amTargets: db.amTargets || {}
+  };
+}
+
+function readLocalComments() {
+  if (isTestMode()) return testCommentsMemory;
+  try {
+    if (fs.existsSync(LOCAL_COMMENTS_FILE)) {
+      return JSON.parse(fs.readFileSync(LOCAL_COMMENTS_FILE, 'utf8')) || [];
+    }
+  } catch (_) {}
+  return [];
+}
+
+function writeLocalComments(list) {
+  if (isTestMode()) {
+    testCommentsMemory = list;
+    return;
+  }
+  try {
+    const dir = path.dirname(LOCAL_COMMENTS_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(LOCAL_COMMENTS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (e) {
+    console.warn('[DealRoom] Local comments save warning:', e.message);
+  }
+}
+
+async function getDealRoomComments(entityIds, sinceDate = null) {
+  const ids = Array.isArray(entityIds) ? entityIds.filter(Boolean) : [entityIds].filter(Boolean);
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        if (ids.length === 0 && sinceDate) {
+          const res = await pool.request()
+            .input('since', sinceDate)
+            .query(`SELECT id, entityId, accountName, userEmail, userName, commentText, createdAt FROM DealRoomComments WHERE createdAt >= @since ORDER BY createdAt ASC`);
+          return res.recordset || [];
+        }
+        if (ids.length > 0) {
+          const placeholders = ids.map((_, idx) => `@id${idx}`).join(',');
+          const req = pool.request();
+          ids.forEach((v, idx) => req.input(`id${idx}`, String(v)));
+          const res = await req.query(`SELECT id, entityId, accountName, userEmail, userName, commentText, createdAt FROM DealRoomComments WHERE entityId IN (${placeholders}) ORDER BY createdAt ASC`);
+          return res.recordset || [];
+        }
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL getDealRoomComments fallback:', e.message);
+    }
+  }
+
+  let local = readLocalComments();
+  if (ids.length > 0) {
+    const set = new Set(ids.map(x => String(x).toLowerCase()));
+    local = local.filter(c => set.has(String(c.entityId || '').toLowerCase()));
+  }
+  if (sinceDate) {
+    const t = new Date(sinceDate).getTime();
+    local = local.filter(c => new Date(c.createdAt).getTime() >= t);
+  }
+  return local.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+}
+
+async function createDealRoomComment({ entityId, accountName, userEmail, userName, commentText }) {
+  const createdAt = new Date().toISOString();
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        const res = await pool.request()
+          .input('entityId', String(entityId))
+          .input('accountName', accountName ? String(accountName) : null)
+          .input('userEmail', String(userEmail))
+          .input('userName', String(userName))
+          .input('commentText', String(commentText))
+          .query(`
+            INSERT INTO DealRoomComments (entityId, accountName, userEmail, userName, commentText)
+            OUTPUT INSERTED.id, INSERTED.entityId, INSERTED.accountName, INSERTED.userEmail, INSERTED.userName, INSERTED.commentText, INSERTED.createdAt
+            VALUES (@entityId, @accountName, @userEmail, @userName, @commentText)
+          `);
+        if (res.recordset && res.recordset[0]) return res.recordset[0];
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL createDealRoomComment fallback:', e.message);
+    }
+  }
+
+  const local = readLocalComments();
+  const item = { id: Date.now() + Math.floor(Math.random() * 1000), entityId, accountName: accountName || null, userEmail, userName, commentText, createdAt };
+  local.push(item);
+  writeLocalComments(local);
+  return item;
+}
+
+async function getAuditLogsForEntities(entityIds) {
+  const ids = Array.isArray(entityIds) ? entityIds.filter(Boolean) : [entityIds].filter(Boolean);
+  if (ids.length === 0) return [];
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        const placeholders = ids.map((_, idx) => `@id${idx}`).join(',');
+        const req = pool.request();
+        ids.forEach((v, idx) => req.input(`id${idx}`, String(v)));
+        const res = await req.query(`SELECT auditId, entityType, entityId, action, oldValues, newValues, changedBy, timestamp FROM AuditLogs WHERE entityId IN (${placeholders}) ORDER BY timestamp ASC`);
+        return res.recordset || [];
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL AuditLogs fallback:', e.message);
+    }
+  }
+  const db = getDb();
+  if (db && typeof db.getAuditLogs === 'function') {
+    const set = new Set(ids.map(s => String(s).toLowerCase()));
+    return (db.getAuditLogs() || []).filter(l => set.has(String(l.entityId || l.target || '').toLowerCase()));
+  }
+  return [];
+}
+
+async function appendAuditLog({ entityType, entityId, action, oldValues, newValues, changedBy }) {
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        await pool.request()
+          .input('entityType', String(entityType || 'DealRoom'))
+          .input('entityId', String(entityId))
+          .input('action', String(action))
+          .input('oldValues', oldValues ? String(oldValues) : '')
+          .input('newValues', newValues ? String(newValues) : '')
+          .input('changedBy', String(changedBy || 'system'))
+          .query(`INSERT INTO AuditLogs (entityType, entityId, action, oldValues, newValues, changedBy) VALUES (@entityType, @entityId, @action, @oldValues, @newValues, @changedBy)`);
+        return;
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL appendAuditLog fallback:', e.message);
+    }
+  }
+  const db = getDb();
+  if (db && typeof db.addAuditLog === 'function') {
+    db.addAuditLog({ entityType, entityId, action, oldValues, newValues, changedBy });
+  }
+}
+
+module.exports = {
+  initAdapter,
+  ensureDealRoomSchema,
+  normalizeRole,
+  isGlobalLeadRole,
+  isReadOnlyRole,
+  normalizeTeamKey,
+  getAllUsers,
+  getAllDeals,
+  getQuotaTargets,
+  getDealRoomComments,
+  createDealRoomComment,
+  getAuditLogsForEntities,
+  appendAuditLog,
+  _resetTestComments: () => { testCommentsMemory = []; }
+};

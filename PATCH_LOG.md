@@ -5,6 +5,30 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261202-078] Integrate Opportunity-ID-Only Deal Rooms (with Table Side-Panel Chat, @Mention Outlook Sync & Nightly AI Recap) + RBAC-Scoped Pipeline AI Assistant
+* **Date / Time:** 2026-12-02 13:17:00 +08:00
+* **Category:** Feature Integration / Opportunity Collaboration / AI Copilot / RBAC
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001, PLT-FR-005
+* **Capabilities & Adaptations Delivered:**
+  1. **Strictly Opportunity-ID-Only Deal Rooms (`oppId` Keyed):**
+     - Replaced company-based and team/AM war rooms with 1-to-1 **Opportunity Deal Rooms** keyed by `oppId` (e.g., `APAC-10652`).
+     - Multi-milestone rows sharing the same `oppId` automatically share one unified Opportunity Deal Room, timeline, and `[DEALROOM-REF:<oppId>]` Outlook email thread.
+  2. **Direct Data Table & Drilldown Side-Panel Chat (`openDrawer`):**
+     - Added **`💬 Deal Room`** button on every row of `#pipeline-data-table` (and `💬` in the Drilldown Modal) to open a slide-over side panel directly for that Opportunity.
+     - Upgraded `openDrawer` in `src/client/js/dealroom-widget.js` with room-scoped `@Mention` autocomplete, **AI Recap**, **Sync Outlook**, milestone/margin quick stats, and 15-second live polling.
+     - Added **Deal Rooms** top navigation tab (`#main-nav-dealroom`) for browsing all accessible Opportunity Deal Rooms.
+  3. **RBAC & Canonical USD ($) Alignment:**
+     - Mapped `TeamLeader` → `SalesManager`, `CoAdmin` → global access, and enforced strict read-only access for `Viewer` (blocked from posting comments or triggering AI recaps).
+     - Standardized all AI prompts, Deal Room cards, and Copilot responses to **USD ($)**.
+  4. **Pipeline AI Assistant (`✨ Ask Pipeline AI`):**
+     - Mounted floating AI Copilot side panel (`src/client/js/copilot-widget.js` + `/api/copilot/chat`) grounded in RBAC-filtered `PipelineDeals`, `OpportunityDeals`, `Targets`, and `AuditLogs`.
+  5. **Environment Placeholders:**
+     - Added placeholder configuration keys (`SHARED_MAILBOX`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_OPENAI_*`) to `.env` and `.env.example`.
+* **Verification Evidence:**
+  - Automated unit test suite: **91/91 tests passing (100%)**, including new `tests/unit/dealRoomCopilot.test.js` covering multi-milestone room grouping, RBAC (`TeamLeader`, `AccountManager`, `Viewer`), zero-trust auth, and frontend widget integration.
+
+---
+
 ### [PATCH-20261201-077] Prevent Duplicate Line IDs (e.g. S.APAC-10652-04) with Distinct Row GUIDs from Collapsing During Ingestion
 * **Date / Time:** 2026-12-01 15:25:00 +08:00
 * **Category:** Bug Fix / Multi-Milestone Ingestion Integrity

@@ -14,6 +14,9 @@ const express = require('express');
 const cors = require('cors');
 const db = require('./config/db');
 const azureSql = require('./config/azureSql');
+const dealRoomKit = require('./dealroom-kit/routes/dealRoomCopilotRouter');
+
+dealRoomKit.initAdapter({ azureSql, db });
 
 const app = express();
 const PORT = process.env.PORT || process.env.WEBSITES_PORT || 8080;
@@ -153,6 +156,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// Mount Opportunity Deal Rooms & AI Copilot API
+app.use('/api', dealRoomKit.router);
+
 // 3. User Management APIs (Super Admin Only)
 app.get('/api/users', (req, res) => {
   if (!db.canUserManageUsers(req.currentUser)) {
@@ -217,6 +223,15 @@ app.put('/api/pipeline/deals/:id', (req, res) => {
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
   }
+  const d = result.deal || {};
+  dealRoomKit.logDealRoomActivity({
+    entityId: d.oppId || d.id || req.params.id,
+    accountName: d.customer || '',
+    userEmail: req.currentUser?.email,
+    userName: req.currentUser?.fullName,
+    actionLabel: 'Pipeline Update',
+    details: `Stage: ${d.stage || d.commitmentLevel || '-'} | Revenue: $${Number(d.revenue || 0).toLocaleString()} | Profit: $${Number(d.profit || 0).toLocaleString()} (${d.marginPct || 0}%)`
+  }).catch(() => {});
   res.json({ success: true, deal: result.deal });
 });
 
@@ -252,6 +267,15 @@ app.put('/api/opportunities/:id', (req, res) => {
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
   }
+  const o = result.opp || {};
+  dealRoomKit.logDealRoomActivity({
+    entityId: o.oppId || o.id || req.params.id,
+    accountName: o.customer || '',
+    userEmail: req.currentUser?.email,
+    userName: req.currentUser?.fullName,
+    actionLabel: 'Opportunity Update',
+    details: `Status: ${o.status || '-'} | Stage: ${o.stage || '-'} | Revenue: $${Number(o.revenue || 0).toLocaleString()}`
+  }).catch(() => {});
   res.json({ success: true, opportunity: result.opp });
 });
 
@@ -535,6 +559,7 @@ app.get('*', (req, res) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  dealRoomKit.startDealRoomSchedulers();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Noventiq Server] Running on http://0.0.0.0:${PORT} (Node ${process.version})`);
   });

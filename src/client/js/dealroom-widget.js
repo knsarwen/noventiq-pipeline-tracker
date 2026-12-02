@@ -1,0 +1,414 @@
+/**
+ * Noventiq Opportunity Deal Room Vanilla JS Widget
+ * - Strictly Opportunity-ID-Tied Deal Rooms (groups multi-milestone rows under oppId)
+ * - Full Workspace (mountWorkspace) & Slide-Over Side Panel from Data Table (openDrawer)
+ * - Canonical Currency: USD ($)
+ */
+(function (global) {
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function resolveUserEmail(options) {
+    if (options && typeof options.getUserEmail === 'function') return options.getUserEmail() || '';
+    if (options && options.userEmail) return options.userEmail;
+    if (global.currentUser && global.currentUser.email) return global.currentUser.email;
+    return '';
+  }
+
+  function getHeaders(options) {
+    const h = { 'Content-Type': 'application/json' };
+    const email = resolveUserEmail(options);
+    if (email) h['x-user-email'] = email;
+    return h;
+  }
+
+  async function apiGet(url, options) {
+    const r = await fetch(url, { headers: getHeaders(options) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+    return r.json();
+  }
+
+  async function apiPost(url, body, options) {
+    const r = await fetch(url, { method: 'POST', headers: getHeaders(options), body: JSON.stringify(body) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
+    return r.json();
+  }
+
+  function classifyMsg(c) {
+    const txt = String(c.commentText || '');
+    const name = String(c.userName || '').toLowerCase();
+    if (txt.includes('[Executive AI Summary') || name.includes('assistant') || name.includes('copilot')) return 'ai';
+    if (txt.includes('📧 [Outlook Email') || name.includes('outlook')) return 'outlook';
+    if (txt.startsWith('📋 [Pipeline Update:') || txt.startsWith('📝 [')) return 'audit';
+    return '';
+  }
+
+  function computeMentionCandidates(users, room) {
+    const roomTeam = String(room.salesTeam || '').toLowerCase().trim();
+    const amEmails = new Set((room.assignedAMEmails || []).map(e => String(e).toLowerCase()));
+    return (users || []).filter(u => {
+      const r = String(u.role || '').toLowerCase();
+      if (r.includes('superadmin') || r.includes('coadmin') || r.includes('gm') || r.includes('finance')) return true;
+      const uTeam = String(u.assignedTeam || '').toLowerCase();
+      if ((r.includes('manager') || r.includes('leader')) && roomTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
+      return amEmails.has(String(u.email || '').toLowerCase());
+    });
+  }
+
+  function wireMentionAutocomplete(inputEl, menuEl, getUsersFn, getRoomFn) {
+    if (!inputEl || !menuEl) return;
+    inputEl.oninput = () => {
+      const val = inputEl.value;
+      const lastAt = val.lastIndexOf('@');
+      const room = getRoomFn();
+      if (lastAt !== -1 && room) {
+        const filter = val.slice(lastAt + 1).toLowerCase();
+        const candidates = computeMentionCandidates(getUsersFn(), room).filter(u =>
+          u.fullName.toLowerCase().includes(filter) || u.email.toLowerCase().includes(filter)
+        );
+        if (candidates.length > 0 && !filter.includes('  ')) {
+          menuEl.style.display = 'block';
+          menuEl.innerHTML = candidates.map(c => `
+            <div class="ndr-mention-item" data-name="${escHtml(c.fullName)}">
+              <span><strong>@${escHtml(c.fullName)}</strong> <small style="color:#64748b;">(${escHtml(c.role)})</small></span>
+              <span style="color:#94a3b8;font-size:11px;">${escHtml(c.email)}</span>
+            </div>`).join('');
+          menuEl.querySelectorAll('.ndr-mention-item').forEach(item => {
+            item.onclick = () => {
+              inputEl.value = val.slice(0, lastAt) + '@' + item.dataset.name + ' ';
+              menuEl.style.display = 'none';
+              inputEl.focus();
+            };
+          });
+          return;
+        }
+      }
+      menuEl.style.display = 'none';
+    };
+  }
+
+  function renderMessagesHtml(comments) {
+    if (!comments || comments.length === 0) {
+      return '<div style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No messages yet. Start the conversation or tag a colleague with @Name.</div>';
+    }
+    return comments.map(c => {
+      const cls = classifyMsg(c);
+      const time = c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now';
+      return `
+        <div class="ndr-msg ${cls}">
+          <div class="ndr-msg-head">
+            <span>${escHtml(c.userName || c.userEmail)}</span>
+            <span class="ndr-msg-time">${escHtml(time)}</span>
+          </div>
+          <p class="ndr-msg-text">${escHtml(c.commentText)}</p>
+        </div>`;
+    }).join('');
+  }
+
+  function mountWorkspace(target, options = {}) {
+    const el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) return;
+    const apiBase = options.apiBase || '/api';
+
+    let state = { rooms: [], users: [], readOnly: false, teamFilter: 'All', search: '', selectedId: '', comments: [] };
+    let pollTimer = null;
+
+    el.innerHTML = `
+      <div class="ndr-wrap">
+        <div class="ndr-sidebar">
+          <div class="ndr-sidebar-head">
+            <div style="font-size:14px;font-weight:800;">Opportunity Deal Rooms</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">1-to-1 War Rooms tied to each Opportunity ID</div>
+          </div>
+          <div class="ndr-filters">
+            <select class="ndr-select" id="ndr-team-filter"><option value="All">All Teams</option></select>
+            <input class="ndr-input" id="ndr-search" placeholder="Search Opp ID, Opp Name, Customer, or AM..." />
+          </div>
+          <div class="ndr-room-list" id="ndr-room-list">Loading Opportunity Deal Rooms...</div>
+        </div>
+        <div class="ndr-main">
+          <div class="ndr-main-head">
+            <div style="min-width:0;">
+              <div id="ndr-active-title" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select an Opportunity Deal Room</div>
+              <div id="ndr-active-sub" style="font-size:11.5px;color:#64748b;"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-shrink:0;">
+              <button class="ndr-btn" id="ndr-sync-btn">Sync Outlook</button>
+              <button class="ndr-btn ndr-btn-ai" id="ndr-recap-btn">AI Recap</button>
+            </div>
+          </div>
+          <div class="ndr-body">
+            <div class="ndr-dossier" id="ndr-dossier"></div>
+            <div class="ndr-chat-col">
+              <div class="ndr-messages" id="ndr-messages"></div>
+              <div class="ndr-mention-menu" id="ndr-mention-menu" style="display:none;"></div>
+              <form class="ndr-composer" id="ndr-form">
+                <input class="ndr-input" id="ndr-chat-input" placeholder="Type a message... (@Name to tag & send Outlook email)" />
+                <button type="submit" class="ndr-btn ndr-btn-primary">Send</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    const q = sel => el.querySelector(sel);
+    const getFilteredRooms = () => state.rooms.filter(r => {
+      if (state.teamFilter !== 'All' && r.salesTeam !== state.teamFilter) return false;
+      if (state.search) {
+        const s = state.search.toLowerCase();
+        return `${r.oppId} ${r.oppName} ${r.accountName} ${r.assignedAM} ${r.salesTeam}`.toLowerCase().includes(s);
+      }
+      return true;
+    });
+
+    const getSelectedRoom = () => state.rooms.find(r => r.id === state.selectedId) || getFilteredRooms()[0] || null;
+
+    async function loadMessages() {
+      const room = getSelectedRoom();
+      if (!room) { q('#ndr-messages').innerHTML = ''; return; }
+      state.selectedId = room.id;
+      const url = `${apiBase}/dealroom/${encodeURIComponent(room.oppId)}/comments`;
+      try {
+        const res = await apiGet(url, options);
+        state.comments = res.comments || [];
+        const box = q('#ndr-messages');
+        box.innerHTML = renderMessagesHtml(state.comments);
+        box.scrollTop = box.scrollHeight;
+      } catch (e) {
+        q('#ndr-messages').innerHTML = `<div style="color:#b91c1c;padding:20px;font-size:12px;">${escHtml(e.message)}</div>`;
+      }
+    }
+
+    function renderRoom() {
+      const list = getFilteredRooms();
+      const selected = getSelectedRoom();
+      if (selected) state.selectedId = selected.id;
+
+      q('#ndr-room-list').innerHTML = list.length === 0
+        ? '<div style="color:#94a3b8;font-size:12px;padding:16px;text-align:center;">No accessible Opportunity Deal Rooms match your filter.</div>'
+        : list.slice(0, 250).map(r => `
+          <div class="ndr-room-item ${selected && r.id === selected.id ? 'active' : ''}" data-id="${escHtml(r.id)}">
+            <div class="ndr-room-title">${escHtml(r.oppId)} — ${escHtml(r.oppName)}</div>
+            <div class="ndr-room-meta">${escHtml(r.accountName)} • ${escHtml(r.salesTeam)} • $${Number(r.totalRevenue || 0).toLocaleString()}</div>
+          </div>`).join('');
+
+      el.querySelectorAll('.ndr-room-item').forEach(node => {
+        node.onclick = () => { state.selectedId = node.dataset.id; renderRoom(); loadMessages(); };
+      });
+
+      if (selected) {
+        q('#ndr-active-title').textContent = `${selected.oppId} — ${selected.oppName}`;
+        q('#ndr-active-sub').textContent = `${selected.accountName} • ${selected.salesTeam} • ${selected.assignedAM} • $${Number(selected.totalRevenue || 0).toLocaleString()} USD (${Number(selected.marginPct || 0).toFixed(1)}% GP)`;
+        q('#ndr-dossier').innerHTML = `<div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:8px;text-transform:uppercase;">Milestones (${(selected.deals || []).length})</div>` +
+          (selected.deals || []).map(d => `
+            <div class="ndr-deal-card">
+              <div style="font-weight:700;color:#0f172a;">${escHtml(d.lineId || d.id)}</div>
+              <div style="color:#64748b;margin-top:2px;">Stage: <strong>${escHtml(d.stage)}</strong> • ${escHtml(d.quarter || '-')}</div>
+              <div style="color:#0f172a;margin-top:2px;">Rev: $${Number(d.revenue || 0).toLocaleString()} | GP: $${Number(d.profit || 0).toLocaleString()}</div>
+            </div>`).join('');
+      }
+    }
+
+    async function init() {
+      const data = await apiGet(`${apiBase}/dealroom/rooms`, options);
+      state.rooms = data.rooms || [];
+      state.users = data.users || [];
+      state.readOnly = Boolean(data.readOnly);
+      if (state.readOnly) {
+        q('#ndr-form').innerHTML = '<div style="font-size:12px;color:#64748b;padding:4px 0;">🔒 Read-only access (Executive Viewer)</div>';
+        q('#ndr-recap-btn').style.display = 'none';
+      }
+      const teams = [...new Set(state.rooms.map(r => r.salesTeam).filter(Boolean))];
+      q('#ndr-team-filter').innerHTML = '<option value="All">All Teams</option>' + teams.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
+      renderRoom();
+      await loadMessages();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(loadMessages, 15000);
+    }
+
+    q('#ndr-team-filter').onchange = e => { state.teamFilter = e.target.value; state.selectedId = ''; renderRoom(); loadMessages(); };
+    q('#ndr-search').oninput = e => { state.search = e.target.value; renderRoom(); };
+
+    const chatInput = q('#ndr-chat-input');
+    const mentionMenu = q('#ndr-mention-menu');
+    wireMentionAutocomplete(chatInput, mentionMenu, () => state.users, getSelectedRoom);
+
+    q('#ndr-form').onsubmit = async e => {
+      e.preventDefault();
+      const room = getSelectedRoom();
+      const text = chatInput.value.trim();
+      if (!room || !text) return;
+      chatInput.value = '';
+      mentionMenu.style.display = 'none';
+      await apiPost(`${apiBase}/dealroom/${encodeURIComponent(room.oppId)}/comments`, {
+        commentText: text,
+        accountName: room.accountName,
+        entityId: room.oppId
+      }, options);
+      await loadMessages();
+    };
+
+    q('#ndr-sync-btn').onclick = async () => {
+      await apiGet(`${apiBase}/dealroom/sync-mailbox`, options);
+      await loadMessages();
+    };
+
+    q('#ndr-recap-btn').onclick = async () => {
+      const room = getSelectedRoom();
+      if (!room) return;
+      const res = await apiGet(`${apiBase}/dealroom/daily-recap?roomName=${encodeURIComponent(room.name)}&entityId=${encodeURIComponent(room.oppId)}&force=true`, options);
+      if (res.recap && res.recap.executiveSummary) {
+        const text = `🤖 [Executive AI Summary & Action Plan]\n\n📋 QUICK SUMMARY:\n${res.recap.executiveSummary}\n\n🎯 NEXT ACTION:\n• ${res.recap.nextAction || 'Follow up with AM'}`;
+        await apiPost(`${apiBase}/dealroom/${encodeURIComponent(room.oppId)}/comments`, {
+          commentText: text,
+          accountName: room.accountName,
+          entityId: room.oppId,
+          isAiSummary: true
+        }, options);
+        await loadMessages();
+      } else if (res.recap && res.recap.skipReason) {
+        alert(res.recap.skipReason);
+      }
+    };
+
+    init().catch(err => { el.innerHTML = `<div style="padding:24px;color:#b91c1c;">Deal Room Error: ${escHtml(err.message)}</div>`; });
+  }
+
+  function openDrawer(deal, options = {}) {
+    const existing = document.querySelector('.ndr-drawer-backdrop[data-ndr-dealroom="1"]');
+    if (existing) existing.remove();
+
+    const apiBase = options.apiBase || '/api';
+    const rawOppId = String(deal.oppId || deal.id || deal.entityId || '').trim();
+    const oppId = rawOppId.includes('__') ? rawOppId.split('__')[0] : rawOppId;
+    const accountName = deal.customer || deal.accountName || oppId;
+    const oppName = deal.oppName || oppId;
+    const rev = Number(deal.invoiceAmount !== undefined ? deal.invoiceAmount : (deal.revenue || 0));
+    const profit = Number(deal.profit || 0);
+    const marginPct = rev > 0 ? ((profit / rev) * 100).toFixed(1) : '0.0';
+
+    let drawerUsers = [];
+    let drawerRoom = {
+      id: oppId,
+      oppId,
+      salesTeam: deal.team || '',
+      assignedAMEmails: deal.amEmail ? [deal.amEmail] : []
+    };
+    let pollTimer = null;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'ndr-drawer-backdrop';
+    backdrop.setAttribute('data-ndr-dealroom', '1');
+    backdrop.innerHTML = `
+      <div class="ndr-drawer">
+        <div style="background:#0f172a;color:#fff;padding:14px 18px;border-bottom:3px solid #e30613;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div style="min-width:0;">
+            <div style="font-size:14.5px;font-weight:800;">💬 ${escHtml(oppId)} — ${escHtml(accountName)}</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(oppName)}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Stage: <strong style="color:#fff;">${escHtml(deal.commitmentLevel || deal.stage || deal.status || 'Open')}</strong> • Rev: <strong style="color:#38bdf8;">$${rev.toLocaleString()}</strong> • GP: <strong style="color:#4ade80;">$${profit.toLocaleString()} (${marginPct}%)</strong></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" class="ndr-btn" id="ndr-drawer-sync" style="padding:4px 8px;font-size:10.5px;">Sync Outlook</button>
+            <button type="button" class="ndr-btn ndr-btn-ai" id="ndr-drawer-recap" style="padding:4px 8px;font-size:10.5px;">AI Recap</button>
+            <button type="button" id="ndr-drawer-close" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;padding:0 4px;">✕</button>
+          </div>
+        </div>
+        <div class="ndr-messages" id="ndr-drawer-msgs" style="background:#f8fafc;">Loading Opportunity Deal Room...</div>
+        <div class="ndr-mention-menu" id="ndr-drawer-mention-menu" style="display:none;"></div>
+        <form class="ndr-composer" id="ndr-drawer-form">
+          <input class="ndr-input" id="ndr-drawer-input" placeholder="Post update or @Name to send Outlook alert..." />
+          <button type="submit" class="ndr-btn ndr-btn-primary">Send</button>
+        </form>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const closeDrawer = () => {
+      if (pollTimer) clearInterval(pollTimer);
+      backdrop.remove();
+    };
+
+    const loadComments = async () => {
+      const res = await apiGet(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, options);
+      const box = backdrop.querySelector('#ndr-drawer-msgs');
+      if (!box) return;
+      box.innerHTML = renderMessagesHtml(res.comments || []);
+      box.scrollTop = box.scrollHeight;
+      if (res.readOnly) {
+        const form = backdrop.querySelector('#ndr-drawer-form');
+        const recapBtn = backdrop.querySelector('#ndr-drawer-recap');
+        if (form) form.innerHTML = '<div style="font-size:12px;color:#64748b;padding:4px 0;">🔒 Read-only access (Executive Viewer)</div>';
+        if (recapBtn) recapBtn.style.display = 'none';
+      }
+    };
+
+    apiGet(`${apiBase}/dealroom/rooms`, options)
+      .then(data => {
+        drawerUsers = data.users || [];
+        const found = (data.rooms || []).find(r => r.oppId && r.oppId.toLowerCase() === oppId.toLowerCase());
+        if (found) drawerRoom = found;
+      })
+      .catch(() => {});
+
+    loadComments().catch(e => {
+      const box = backdrop.querySelector('#ndr-drawer-msgs');
+      if (box) box.innerHTML = `<div style="color:#b91c1c;padding:20px;font-size:12px;">${escHtml(e.message)}</div>`;
+    });
+
+    pollTimer = setInterval(() => { loadComments().catch(() => {}); }, 15000);
+
+    const drawerInput = backdrop.querySelector('#ndr-drawer-input');
+    const drawerMention = backdrop.querySelector('#ndr-drawer-mention-menu');
+    wireMentionAutocomplete(drawerInput, drawerMention, () => drawerUsers, () => drawerRoom);
+
+    backdrop.querySelector('#ndr-drawer-close').onclick = closeDrawer;
+    backdrop.onclick = e => { if (e.target === backdrop) closeDrawer(); };
+
+    backdrop.querySelector('#ndr-drawer-sync').onclick = async () => {
+      await apiGet(`${apiBase}/dealroom/sync-mailbox`, options);
+      await loadComments();
+    };
+
+    backdrop.querySelector('#ndr-drawer-recap').onclick = async () => {
+      try {
+        const res = await apiGet(`${apiBase}/dealroom/daily-recap?roomName=${encodeURIComponent(oppName)}&entityId=${encodeURIComponent(oppId)}&force=true`, options);
+        if (res.recap && res.recap.executiveSummary) {
+          const text = `🤖 [Executive AI Summary & Action Plan]\n\n📋 QUICK SUMMARY:\n${res.recap.executiveSummary}\n\n🎯 NEXT ACTION:\n• ${res.recap.nextAction || 'Follow up with AM'}`;
+          await apiPost(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, {
+            commentText: text,
+            accountName,
+            entityId: oppId,
+            isAiSummary: true
+          }, options);
+          await loadComments();
+        } else if (res.recap && res.recap.skipReason) {
+          alert(res.recap.skipReason);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    backdrop.querySelector('#ndr-drawer-form').onsubmit = async e => {
+      e.preventDefault();
+      const inp = backdrop.querySelector('#ndr-drawer-input');
+      if (!inp) return;
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      if (drawerMention) drawerMention.style.display = 'none';
+      try {
+        await apiPost(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, {
+          commentText: text,
+          accountName,
+          entityId: oppId
+        }, options);
+        await loadComments();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+  }
+
+  global.NoventiqDealRoom = { mountWorkspace, openDrawer };
+})(window);

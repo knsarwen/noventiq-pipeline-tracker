@@ -11,6 +11,7 @@
 
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/css/dealroom-copilot.css" />
   <script>
     // ========================================================================
     // RBAC PERMISSION & USER MANAGEMENT CONTROLLER (Corrected Permissions Matrix)
@@ -1765,6 +1766,11 @@
         <i data-lucide="table" style="width:14px; height:14px;"></i>
         <span>Pipeline Opportunity Records</span>
       </div>
+      <div class="nav-tab-item" id="main-nav-dealroom" onclick="switchToMainSection('dealroom')"
+        style="padding:7px 16px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; background:transparent; color:#475569; transition:all 0.15s ease;">
+        <i data-lucide="message-square" style="width:14px; height:14px;"></i>
+        <span>Deal Rooms</span>
+      </div>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-outline" onclick="exportPipelineExcel('filtered')"
@@ -2787,6 +2793,11 @@
         </div>
 
 
+      </div>
+
+      <!-- Pipeline Sub-View: Opportunity Deal Rooms Workspace -->
+      <div id="pipeline-sub-dealroom" class="view-section" style="display:none;">
+        <div id="dealroom-workspace-container"></div>
       </div>
 
       <!-- Pipeline Sub-View 3: Gap & Opportunity Planner -->
@@ -5174,41 +5185,59 @@
     function switchToMainSection(section) {
       const dashBtn = document.getElementById('main-nav-dashboard');
       const tableBtn = document.getElementById('main-nav-table');
+      const dealBtn = document.getElementById('main-nav-dealroom');
       const dashView = document.getElementById('pipeline-sub-dashboard');
       const tableView = document.getElementById('pipeline-sub-table');
+      const dealView = document.getElementById('pipeline-sub-dealroom');
+
+      const setBtn = (btn, active) => {
+        if (!btn) return;
+        if (active) {
+          btn.classList.add('active');
+          btn.style.background = '#0f2744';
+          btn.style.color = '#ffffff';
+        } else {
+          btn.classList.remove('active');
+          btn.style.background = 'transparent';
+          btn.style.color = '#475569';
+        }
+      };
+
+      setBtn(dashBtn, section === 'dashboard');
+      setBtn(tableBtn, section === 'table');
+      setBtn(dealBtn, section === 'dealroom');
+
+      if (dashView) { dashView.classList.toggle('active', section === 'dashboard'); dashView.style.display = section === 'dashboard' ? 'block' : 'none'; }
+      if (tableView) { tableView.classList.toggle('active', section === 'table'); tableView.style.display = section === 'table' ? 'block' : 'none'; }
+      if (dealView) { dealView.classList.toggle('active', section === 'dealroom'); dealView.style.display = section === 'dealroom' ? 'block' : 'none'; }
 
       if (section === 'dashboard') {
-        if (dashBtn) {
-          dashBtn.classList.add('active');
-          dashBtn.style.background = '#0f2744';
-          dashBtn.style.color = '#ffffff';
-        }
-        if (tableBtn) {
-          tableBtn.classList.remove('active');
-          tableBtn.style.background = 'transparent';
-          tableBtn.style.color = '#475569';
-        }
-        if (dashView) { dashView.classList.add('active'); dashView.style.display = 'block'; }
-        if (tableView) { tableView.classList.remove('active'); tableView.style.display = 'none'; }
         renderPipelineCharts();
+      } else if (section === 'dealroom') {
+        if (window.NoventiqDealRoom) {
+          window.NoventiqDealRoom.mountWorkspace('#dealroom-workspace-container', {
+            apiBase: '/api',
+            getUserEmail: () => (typeof currentUser !== 'undefined' && currentUser ? currentUser.email : '')
+          });
+        }
       } else {
-        if (tableBtn) {
-          tableBtn.classList.add('active');
-          tableBtn.style.background = '#0f2744';
-          tableBtn.style.color = '#ffffff';
-        }
-        if (dashBtn) {
-          dashBtn.classList.remove('active');
-          dashBtn.style.background = 'transparent';
-          dashBtn.style.color = '#475569';
-        }
-        if (tableView) { tableView.classList.add('active'); tableView.style.display = 'block'; }
-        if (dashView) { dashView.classList.remove('active'); dashView.style.display = 'none'; }
         renderPipelineTable();
       }
       syncRoleUI();
       if (window.lucide) lucide.createIcons();
     }
+
+    function openDealRoomForRow(dealId) {
+      const deal = (typeof pipelineData !== 'undefined' ? pipelineData : []).find(d => String(d.id) === String(dealId) || String(d.oppId) === String(dealId))
+        || { id: dealId, oppId: dealId };
+      if (window.NoventiqDealRoom) {
+        window.NoventiqDealRoom.openDrawer(deal, {
+          apiBase: '/api',
+          getUserEmail: () => (typeof currentUser !== 'undefined' && currentUser ? currentUser.email : '')
+        });
+      }
+    }
+    window.openDealRoomForRow = openDealRoomForRow;
 
     function switchSubTab(tracker, subView, clickedBtn) {
       if (subView === 'dashboard') {
@@ -6193,6 +6222,9 @@
             : `<span style="color:#cbd5e1; font-size:12px; padding-left:2px;">&mdash;</span>`}
               </div>
               <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                <button class="btn btn-outline" style="padding:3px 9px; font-size:11px; font-weight:700; color:#e30613; border:1px solid #fecaca; background:#fff1f2; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openDealRoomForRow('${item.id}')" title="Open Opportunity Deal Room side-panel chat">
+                  💬 Deal Room
+                </button>
                 <button class="btn btn-outline" style="padding:3px 9px; font-size:11px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View details & remarks history">
                   📋 Details${remarksHistoryCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 5px; border-radius:10px; font-size:10px; font-weight:800;">${remarksHistoryCount}</span>` : ''}
                 </button>
@@ -10591,9 +10623,12 @@
                         </select>
                       </td>
                       <td style="text-align:center;">
-                        <button type="button" class="btn btn-outline" style="padding:2px 7px; font-size:10.5px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:4px; display:inline-flex; align-items:center; gap:3px; cursor:pointer;" onclick="event.stopPropagation(); openRemarksHistoryModal('pipeline', '${i.id}')" title="View & edit remarks history">
-                          📝 Notes${noteCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 4px; border-radius:8px; font-size:9.5px;">${noteCount}</span>` : ''}
-                        </button>
+                        <div style="display:inline-flex; align-items:center; gap:4px;">
+                          <button type="button" class="btn btn-outline" style="padding:2px 6px; font-size:10.5px; font-weight:700; color:#e30613; border:1px solid #fecaca; background:#fff1f2; border-radius:4px; cursor:pointer;" onclick="event.stopPropagation(); openDealRoomForRow('${i.id}')" title="Open Opportunity Deal Room">💬</button>
+                          <button type="button" class="btn btn-outline" style="padding:2px 7px; font-size:10.5px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:4px; display:inline-flex; align-items:center; gap:3px; cursor:pointer;" onclick="event.stopPropagation(); openRemarksHistoryModal('pipeline', '${i.id}')" title="View & edit remarks history">
+                            📝 Notes${noteCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 4px; border-radius:8px; font-size:9.5px;">${noteCount}</span>` : ''}
+                          </button>
+                        </div>
                       </td>
                       <td style="text-align:center;">${creatioBtn}</td>
                     </tr>
@@ -11171,6 +11206,18 @@
       a.click();
       document.body.removeChild(a);
     }
+  </script>
+  <script src="/js/dealroom-widget.js"></script>
+  <script src="/js/copilot-widget.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.NoventiqCopilot) {
+        window.NoventiqCopilot.mountFloatingButton({
+          apiBase: '/api',
+          getUserEmail: () => (typeof currentUser !== 'undefined' && currentUser ? currentUser.email : '')
+        });
+      }
+    });
   </script>
 </body>
 

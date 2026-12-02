@@ -494,6 +494,20 @@ module.exports = {
   },
 
   // --- PIPELINE DEALS ---
+  getAuditLogs: () => auditLogs,
+  addAuditLog: (entry) => {
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      entityType: entry.entityType || 'DealRoom',
+      entityId: entry.entityId || '',
+      action: entry.action || 'ACTIVITY',
+      oldValues: entry.oldValues || '',
+      newValues: entry.newValues || '',
+      changedBy: entry.changedBy || 'system'
+    });
+    saveData();
+  },
   getAllPipelineDeals: () => pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); }),
   getPipelineDeals: (currentUser, options = {}) => {
     const list = pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); });
