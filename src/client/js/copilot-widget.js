@@ -80,8 +80,14 @@
           headers,
           body: JSON.stringify({ message: text, history: history.slice(-8) })
         });
-        const data = await r.json();
-        history.push({ sender: 'bot', text: r.ok ? (data.reply || 'No response.') : (data.error || 'Request failed.') });
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        const raw = await r.text();
+        if (!ct.includes('application/json') && raw.trim().startsWith('<')) {
+          history.push({ sender: 'bot', text: 'Copilot API route not active on the running server yet. Please restart the Node server (or wait for Azure deployment) and refresh.' });
+        } else {
+          const data = JSON.parse(raw);
+          history.push({ sender: 'bot', text: r.ok ? (data.reply || 'No response.') : (data.error || 'Request failed.') });
+        }
       } catch (err) {
         history.push({ sender: 'bot', text: 'Connection error: ' + err.message });
       }

@@ -23,16 +23,31 @@
     return h;
   }
 
+  async function parseJsonSafe(r) {
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    const txt = await r.text();
+    if (!ct.includes('application/json') && txt.trim().startsWith('<')) {
+      throw new Error('Deal Room API route not active on the running server yet. Please restart the Node server (or wait for Azure deployment) and refresh.');
+    }
+    try {
+      return JSON.parse(txt);
+    } catch (_) {
+      throw new Error(`Invalid server response (HTTP ${r.status})`);
+    }
+  }
+
   async function apiGet(url, options) {
     const r = await fetch(url, { headers: getHeaders(options) });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
-    return r.json();
+    const data = await parseJsonSafe(r);
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
   }
 
   async function apiPost(url, body, options) {
     const r = await fetch(url, { method: 'POST', headers: getHeaders(options), body: JSON.stringify(body) });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
-    return r.json();
+    const data = await parseJsonSafe(r);
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
   }
 
   function classifyMsg(c) {
