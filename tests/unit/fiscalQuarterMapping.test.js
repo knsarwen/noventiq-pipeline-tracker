@@ -128,6 +128,6 @@ test('Noventiq Fiscal Quarter Engine — Complete 24-Month Reference Verificatio
     assert.ok(html.includes('function calculateNoventiqQuarter('), 'HTML client script must define calculateNoventiqQuarter');
 
     // Quarter badge in row rendering
-    assert.ok(html.includes('title="Noventiq Fiscal Quarter"'), 'HTML must render Noventiq Fiscal Quarter badge');
+    assert.ok(html.includes('title="Noventiq Fiscal Quarter (from Created Date)"'), 'HTML must render Noventiq Fiscal Quarter badge anchored on Created Date');
   });
 });

@@ -112,7 +112,7 @@
           SuperAdmin: '👑 Super Admin (Full Control)',
           CoAdmin: '🛡️ Co-Admin (Full Ops)',
           Management: '👔 Management (All Teams)',
-          TeamLeader: `👥 Team Leader${teamSuffix}`,
+          TeamLeader: `👥 Sales Leader${teamSuffix}`,
           AccountManager: `💼 Account Manager${teamSuffix}`,
           Viewer: '👁️ Executive Viewer (Read-Only)'
         };
@@ -327,7 +327,7 @@
               <option value="SuperAdmin" ${u.role === 'SuperAdmin' || u.role === 'Admin' ? 'selected' : ''}>Super Admin</option>
               <option value="CoAdmin" ${u.role === 'CoAdmin' ? 'selected' : ''}>Co-Admin</option>
               <option value="Management" ${u.role === 'Management' ? 'selected' : ''}>GM / Management</option>
-              <option value="TeamLeader" ${u.role === 'TeamLeader' ? 'selected' : ''}>Team Leader</option>
+              <option value="TeamLeader" ${u.role === 'TeamLeader' ? 'selected' : ''}>Sales Leader</option>
               <option value="AccountManager" ${u.role === 'AccountManager' ? 'selected' : ''}>Account Manager</option>
               <option value="Viewer" ${u.role === 'Viewer' ? 'selected' : ''}>Executive Viewer</option>
             </select>
@@ -338,6 +338,7 @@
               <option value="Eddie" ${u.assignedTeam === 'Eddie' ? 'selected' : ''}>Eddie</option>
               <option value="Lily" ${u.assignedTeam === 'Lily' ? 'selected' : ''}>Lily</option>
               <option value="Edwin" ${u.assignedTeam === 'Edwin' ? 'selected' : ''}>Edwin</option>
+              <option value="Others" ${u.assignedTeam === 'Others' ? 'selected' : ''}>Others</option>
             </select>
           </td>
           <td>
@@ -1000,13 +1001,74 @@
     .table-container {
       overflow-x: auto;
       overflow-y: auto;
-      max-height: calc(100vh - 250px);
-      min-height: 380px;
+      max-height: calc(100vh - 190px);
+      min-height: 480px;
       border: 1px solid var(--border-color);
       border-radius: var(--radius);
       background: #ffffff;
       width: 100%;
       position: relative;
+    }
+
+    /* Pipeline Data Table 4-Part UI/UX Enhancements: Sticky Columns & Edit-on-Hover */
+    #pipeline-sub-table {
+      padding-bottom: 76px;
+    }
+
+    #pipeline-data-table .inline-edit-input,
+    #pipeline-data-table .select-input {
+      border: 1px solid transparent;
+      background: transparent;
+    }
+
+    #pipeline-data-table tbody tr:hover .inline-edit-input:not(:disabled),
+    #pipeline-data-table tbody tr:hover .select-input:not(:disabled) {
+      border-color: #cbd5e1;
+      background: #ffffff;
+    }
+
+    #pipeline-data-table .inline-edit-input:focus,
+    #pipeline-data-table .select-input:focus {
+      border: 1px solid var(--nv-blue-dark);
+      background: #f0f9ff;
+      box-shadow: 0 0 0 2px rgba(37, 170, 221, 0.2);
+    }
+
+    #pipeline-data-table .col-sticky-id {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: #ffffff;
+      box-shadow: inset -1px 0 0 #e2e8f0;
+    }
+
+    #pipeline-data-table .col-sticky-customer {
+      position: sticky;
+      left: 118px;
+      z-index: 3;
+      background: #ffffff;
+      box-shadow: 2px 0 6px -2px rgba(15, 39, 68, 0.12);
+    }
+
+    #pipeline-data-table .col-sticky-actions {
+      position: sticky;
+      right: 0;
+      z-index: 3;
+      background: #ffffff;
+      box-shadow: -2px 0 6px -2px rgba(15, 39, 68, 0.12);
+    }
+
+    #pipeline-data-table thead th.col-sticky-id,
+    #pipeline-data-table thead th.col-sticky-customer,
+    #pipeline-data-table thead th.col-sticky-actions {
+      z-index: 12;
+      background: #f8fafc;
+    }
+
+    #pipeline-data-table tbody tr.pending-creatio-row .col-sticky-id,
+    #pipeline-data-table tbody tr.pending-creatio-row .col-sticky-customer,
+    #pipeline-data-table tbody tr.pending-creatio-row .col-sticky-actions {
+      background: #fef3c7 !important;
     }
 
     .grid-table {
@@ -1831,15 +1893,6 @@
             oninput="applyGlobalFilters()" style="border:none; outline:none; font-size:12px; width:190px;">
         </div>
 
-        <!-- Fiscal Year Filter (FY27 / FY28 / Previous FY) -->
-        <div class="filter-dropdown" id="filter-dd-fy">
-          <button class="filter-btn" onclick="toggleMenu('menu-fy')">
-            <span>Fiscal Year: <strong id="lbl-fy">All FY</strong></span>
-            <i data-lucide="chevron-down" style="width:13px;"></i>
-          </button>
-          <div class="filter-menu" id="menu-fy"></div>
-        </div>
-
         <!-- Team Leader / Team Filter -->
         <div class="filter-dropdown" id="filter-dd-team">
           <button class="filter-btn" onclick="toggleMenu('menu-team')">
@@ -1904,13 +1957,13 @@
           <div class="filter-menu" id="menu-ss"></div>
         </div>
 
-        <!-- Quarter Filter (Noventiq Fiscal Quarters) -->
+        <!-- Combined Fiscal Year & Quarter Filter (Expandable FY -> Q1..Q4) -->
         <div class="filter-dropdown" id="filter-dd-quarter">
           <button class="filter-btn" onclick="toggleMenu('menu-quarter')">
-            <span>Quarter: <strong id="lbl-quarter">All Quarters</strong></span>
+            <span>Fiscal Quarter: <strong id="lbl-quarter">All Quarters</strong></span>
             <i data-lucide="chevron-down" style="width:13px;"></i>
           </button>
-          <div class="filter-menu" id="menu-quarter"></div>
+          <div class="filter-menu" id="menu-quarter" style="min-width:250px;"></div>
         </div>
 
         <!-- Customer Type Filter (New Logo vs Existing Customer) -->
@@ -1922,8 +1975,18 @@
           <div class="filter-menu" id="menu-customer-type"></div>
         </div>
 
+        <!-- Payment Nature Filter (Recurring vs Non-Recurring) -->
+        <div class="filter-dropdown" id="filter-dd-payment-nature">
+          <button class="filter-btn" onclick="toggleMenu('menu-payment-nature')">
+            <span>Payment nature: <strong id="lbl-payment-nature">All</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-payment-nature"></div>
+        </div>
+
         <!-- Hidden compatibility containers for legacy filter tests -->
         <div style="display:none;">
+          <div id="filter-dd-fy"><strong id="lbl-fy">All FY</strong><div id="menu-fy"></div></div>
           <div id="menu-segment"></div>
           <div id="menu-opp-status"></div>
         </div>
@@ -1943,6 +2006,19 @@
       <!-- Sub-Tabs for Pipeline Tracker -->
       <!-- Pipeline Sub-View 1: Analytical Dashboard -->
       <div id="pipeline-sub-dashboard" class="view-section active">
+
+        <!-- QUOTA + ACTUAL + FORECAST VIEW Banner -->
+        <div id="dashboard-scope-banner"
+          style="background:linear-gradient(90deg, #b91c1c 0%, #dc2626 100%); color:#ffffff; border-radius:8px; padding:8px 16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; box-shadow:0 2px 6px rgba(185,28,28,0.18);">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:4px; font-size:10px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">EXECUTIVE VIEW</span>
+            <span style="font-size:13px; font-weight:800; letter-spacing:0.5px;">QUOTA + ACTUAL + FORECAST VIEW</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:600; background:rgba(0,0,0,0.18); padding:3px 10px; border-radius:999px;">
+            <i data-lucide="calendar-clock" style="width:13px; height:13px;"></i>
+            <span id="dashboard-as-of-today">As of Today: Loading...</span>
+          </div>
+        </div>
 
         <!-- ====================================================================
              TIER 2: DUAL EXECUTIVE KPI CARDS (REVENUE & MARGIN PERFORMANCE)
@@ -2116,9 +2192,15 @@
                   <div id="lbl-team-am-subtitle" style="font-size:9.5px; color:var(--text-muted); margin-top:1px;">
                     High-level summary across all sales teams</div>
                 </div>
-                <span id="badge-team-am-scope"
-                  style="font-size:9.5px; font-weight:700; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:4px;">Teams
-                  (All)</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:5px; border:1px solid #cbd5e1;">
+                    <button type="button" id="btn-summary-metric-rev" onclick="setSummaryTableMetric('rev')" style="font-size:10px; font-weight:700; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:#0f2744; color:#ffffff;">Revenue ($)</button>
+                    <button type="button" id="btn-summary-metric-gp" onclick="setSummaryTableMetric('gp')" style="font-size:10px; font-weight:600; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:transparent; color:#475569;">GP ($)</button>
+                  </div>
+                  <span id="badge-team-am-scope"
+                    style="font-size:9.5px; font-weight:700; background:#f1f5f9; color:#475569; padding:2px 6px; border-radius:4px;">Teams
+                    (All)</span>
+                </div>
               </div>
               <div class="table-container" style="max-height:220px; overflow-y:auto;">
                 <table class="grid-table" id="team-summary-table" style="font-size:11px;">
@@ -2153,6 +2235,10 @@
                     Risk (80%), Upside (40%), Uncommitted (10%)</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
+                  <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:5px; border:1px solid #cbd5e1;">
+                    <button type="button" id="btn-weighted-metric-rev" onclick="setSummaryTableMetric('rev')" style="font-size:10px; font-weight:700; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:#0f2744; color:#ffffff;">Revenue ($)</button>
+                    <button type="button" id="btn-weighted-metric-gp" onclick="setSummaryTableMetric('gp')" style="font-size:10px; font-weight:600; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:transparent; color:#475569;">GP ($)</button>
+                  </div>
                   <select id="select-weighted-am-scope" onchange="setSelectedScopedAM(this.value || null)"
                     style="font-size:10.5px; padding:2px 6px; border:1px solid #cbd5e1; border-radius:4px; font-weight:600; color:#0f2744; background:#fff; cursor:pointer;"
                     title="Filter Weighted Pipeline by individual Account Manager">
@@ -2200,7 +2286,7 @@
                   Analytics</span>
               </div>
               <div style="font-size:11px; color:#64748b; margin-top:2px;">
-                Dynamic transition tracking of opportunities across commitment stages anchored on Est. Inv. Date.
+                Dynamic transition tracking of opportunities across commitment stages anchored on Created Date.
               </div>
             </div>
 
@@ -2235,7 +2321,7 @@
                   title="Show deal counts">Deal Count (#)</button>
                 <button id="btn-vel-metric-gp" class="btn" onclick="setStorytellerMetric('gp')"
                   style="font-size:11px; font-weight:600; padding:4px 8px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer;"
-                  title="Show gross profit margin">Margin ($)</button>
+                  title="Show combined Revenue ($) & GP ($) bar chart">Revenue &amp; GP ($)</button>
               </div>
             </div>
           </div>
@@ -2676,98 +2762,123 @@
                   title="Download Excel list of all pending Creatio records with all 83 columns">Export .xlsx</button>
               </div>
             </div>
+            <!-- Column Visibility Picker & View Presets -->
+            <div style="position:relative; margin-left:8px;" id="pipeline-col-picker-wrap">
+              <button type="button" id="btn-pipeline-cols" onclick="toggleColumnPicker(event)"
+                style="background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:3px 9px; font-size:10.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"
+                title="Customize visible columns or switch between Core View and All Columns">
+                ⚙️ Columns <span id="col-picker-badge" style="background:#0284c7; color:#fff; padding:0 5px; border-radius:8px; font-size:9.5px;">All</span>
+              </button>
+              <div id="pipeline-col-picker-menu"
+                style="display:none; position:absolute; right:0; top:calc(100% + 6px); width:260px; background:#ffffff; color:#0f2744; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 25px rgba(15,39,68,0.18); z-index:90; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #e2e8f0; margin-bottom:8px;">
+                  <span style="font-size:11px; font-weight:800; color:#0f2744;">Table Columns</span>
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" onclick="setColumnPreset('core')" style="font-size:10px; font-weight:700; padding:2px 7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f2744; border-radius:4px; cursor:pointer;">Core View</button>
+                    <button type="button" onclick="setColumnPreset('all')" style="font-size:10px; font-weight:700; padding:2px 7px; border:1px solid #0284c7; background:#eff6ff; color:#0369a1; border-radius:4px; cursor:pointer;">All Columns</button>
+                  </div>
+                </div>
+                <div id="pipeline-col-picker-list" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:11px;"></div>
+              </div>
+            </div>
           </div>
 
+          <style id="pipeline-col-visibility-style"></style>
           <div class="table-container">
             <table class="grid-table" id="pipeline-data-table">
               <thead>
                 <tr>
-                  <th style="min-width:90px;">
-                    <div class="th-flex"><span>Status</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:90px; background:#f0f7ff;">
-                    <div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Sales
-                        Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i
-                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:140px;">
-                    <div class="th-flex"><span>Account Manager</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:180px;">
-                    <div class="th-flex"><span>Customer (Account)</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:110px;">
+                  <th data-col="id" class="col-sticky-id" style="min-width:118px; width:118px;">
                     <div class="th-flex"><span>Opportunity ID</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:340px;">
+                  <th data-col="customer" class="col-sticky-customer" style="min-width:185px;">
+                    <div class="th-flex"><span>Customer (Account)</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="oppName" style="min-width:250px;">
                     <div class="th-flex"><span>Opportunity Name</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:130px; background:#eff6ff;">
-                    <div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button
-                        class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i
-                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:115px;">
-                    <div class="th-flex"><span>Est. Inv. Date</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down"
+                  <th data-col="status" style="min-width:90px;">
+                    <div class="th-flex"><span>Status</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:80px; text-align:center;">
-                    <div class="th-flex" style="justify-content:center;"><span>Quarter</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="text-align:right; min-width:115px;">
-                    <div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button
-                        class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i
-                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="text-align:right; min-width:105px;">
-                    <div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="text-align:right; min-width:85px;">
-                    <div class="th-flex" style="justify-content:flex-end;"><span>GP %</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:125px;">
-                    <div class="th-flex"><span>Payment nature</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'paymentNature')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th style="min-width:115px;">
+                  <th data-col="commitmentLevel" style="min-width:115px;">
                     <div class="th-flex"><span>Commitment Level</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:130px;">
+                  <th data-col="invoiceAmount" style="text-align:right; min-width:115px;">
+                    <div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button
+                        class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i
+                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="profit" style="text-align:right; min-width:105px;">
+                    <div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="marginPct" style="text-align:right; min-width:80px;">
+                    <div class="th-flex" style="justify-content:flex-end;"><span>GP %</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'marginPct')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="createdOn" style="min-width:115px;">
+                    <div class="th-flex"><span>Created Date</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'createdOn')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="quarter" style="min-width:85px; text-align:center;">
+                    <div class="th-flex" style="justify-content:center;"><span>Quarter</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="am" style="min-width:140px;">
+                    <div class="th-flex"><span>Account Manager</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="team" style="min-width:90px; background:#f0f7ff;">
+                    <div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Sales
+                        Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i
+                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="estInvDate" style="min-width:115px;">
+                    <div class="th-flex"><span>Est. Inv. Date</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="paymentNature" style="min-width:125px;">
+                    <div class="th-flex"><span>Payment nature</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'paymentNature')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="solutionFamily" style="min-width:130px;">
                     <div class="th-flex"><span>Solution Family</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:120px;">
+                  <th data-col="solutionSales" style="min-width:120px;">
                     <div class="th-flex"><span>Solution Sales</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'solutionSales')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:110px;">
+                  <th data-col="campaign" style="min-width:130px; background:#eff6ff;">
+                    <div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button
+                        class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i
+                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="isNewCustomer" style="min-width:110px;">
                     <div class="th-flex"><span>New / Existing</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'isNewCustomer')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th style="min-width:260px;">
+                  <th data-col="remarks" class="col-sticky-actions" style="min-width:260px;">
                     <div class="th-flex"><span>Remarks & Action</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
@@ -2781,8 +2892,19 @@
           </div>
 
           <div
-            style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; color:var(--text-muted);">
-            <span id="pipeline-page-info">Showing entries</span>
+            style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-right:78px; font-size:12px; color:var(--text-muted); flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span id="pipeline-page-info">Showing entries</span>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:11px; color:#475569;">
+                Rows/page:
+                <select id="pipeline-page-size" onchange="changePageSize('pipeline', this.value)"
+                  style="padding:2px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px; font-weight:700; color:#0f2744; background:#fff;">
+                  <option value="50" selected>50</option>
+                  <option value="100">100</option>
+                  <option value="200">200</option>
+                </select>
+              </label>
+            </div>
             <div style="display:flex; gap:6px;">
               <button class="btn btn-outline" onclick="changePage('pipeline', -1)"><i data-lucide="chevron-left"
                   style="width:13px;"></i> Prev</button>
@@ -3859,7 +3981,7 @@
                 <option value="SuperAdmin">Super Admin</option>
                 <option value="CoAdmin">Co-Admin</option>
                 <option value="Management">GM / Management</option>
-                <option value="TeamLeader">Team Leader</option>
+                <option value="TeamLeader">Sales Leader</option>
                 <option value="AccountManager" selected>Account Manager</option>
                 <option value="Viewer">Executive Viewer</option>
               </select>
@@ -3873,6 +3995,7 @@
                 <option value="Eddie">Eddie</option>
                 <option value="Lily">Lily</option>
                 <option value="Edwin">Edwin</option>
+                <option value="Others">Others</option>
               </select>
             </div>
             <button type="submit" class="btn btn-primary" style="padding:7px 12px; font-size:12px; font-weight:700;">+
@@ -4361,20 +4484,7 @@
         <input type="hidden" id="remarks-target-type">
         <input type="hidden" id="remarks-target-id">
 
-        <!-- Timeline Section -->
-        <div>
-          <div
-            style="font-size:12px; font-weight:800; color:var(--nv-navy); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-            <i data-lucide="history" style="width:14px;"></i> Activity Timeline & Remarks Log
-          </div>
-          <div
-            style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;"
-            id="remarks-timeline-list">
-            <!-- Timeline entries -->
-          </div>
-        </div>
-
-        <div id="remarks-add-box" style="border-top:1px solid #e2e8f0; padding-top:12px;">
+        <div id="remarks-add-box" style="border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:12px;">
           <label style="font-size:12px; font-weight:700; color:var(--nv-navy); display:block; margin-bottom:4px;">Add
             Follow-Up Remark / Update</label>
           <textarea id="new-remark-text" class="text-input" rows="2"
@@ -4385,6 +4495,19 @@
             <button class="btn btn-primary" onclick="submitNewRemark()"
               style="font-size:11px; padding:5px 16px; font-weight:700;"><i data-lucide="send" style="width:12px;"></i>
               Post Remark</button>
+          </div>
+        </div>
+
+        <!-- Timeline Section -->
+        <div>
+          <div
+            style="font-size:12px; font-weight:800; color:var(--nv-navy); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+            <i data-lucide="history" style="width:14px;"></i> Activity Timeline & Remarks Log
+          </div>
+          <div
+            style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;"
+            id="remarks-timeline-list">
+            <!-- Timeline entries -->
           </div>
         </div>
 
@@ -4726,7 +4849,7 @@
     let filteredOpportunity = [...opportunityData];
 
     let pageConfig = {
-      pipeline: { page: 1, size: 25, sort: 'profit-desc' },
+      pipeline: { page: 1, size: 50, sort: 'profit-desc' },
       opportunity: { page: 1, size: 25, sort: 'revenue-desc' }
     };
 
@@ -4743,6 +4866,138 @@
     let storytellerMetric = 'count';
     let storytellerOffset = 0; // 0 = current window, -1 = previous, +1 = next
     let donutMetric = 'gp'; // 'gp' = Gross Profit ($), 'rev' = Revenue ($)
+    let summaryTableMetric = 'rev'; // 'rev' = Revenue ($), 'gp' = GP ($)
+
+    function updateDashboardAsOfToday() {
+      const el = document.getElementById('dashboard-as-of-today');
+      if (!el) return;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      el.innerText = `As of Today: ${dateStr} • ${timeStr}`;
+    }
+
+    function setSummaryTableMetric(metric) {
+      summaryTableMetric = (metric === 'gp') ? 'gp' : 'rev';
+      const activeStyle = 'font-size:10px; font-weight:700; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:#0f2744; color:#ffffff;';
+      const inactiveStyle = 'font-size:10px; font-weight:600; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:transparent; color:#475569;';
+      ['btn-summary-metric-rev', 'btn-weighted-metric-rev'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.style.cssText = (summaryTableMetric === 'rev') ? activeStyle : inactiveStyle;
+      });
+      ['btn-summary-metric-gp', 'btn-weighted-metric-gp'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.style.cssText = (summaryTableMetric === 'gp') ? activeStyle : inactiveStyle;
+      });
+      if (typeof renderPipelineCharts === 'function') renderPipelineCharts();
+    }
+
+    const PIPELINE_COLUMNS = [
+      { key: 'id', label: 'Opportunity ID', core: true, locked: true },
+      { key: 'customer', label: 'Customer (Account)', core: true, locked: true },
+      { key: 'oppName', label: 'Opportunity Name', core: true },
+      { key: 'status', label: 'Status', core: true },
+      { key: 'commitmentLevel', label: 'Commitment Level', core: true },
+      { key: 'invoiceAmount', label: 'Invoice amount, $', core: true },
+      { key: 'profit', label: 'Profit, $', core: true },
+      { key: 'marginPct', label: 'GP %', core: true },
+      { key: 'createdOn', label: 'Created Date', core: true },
+      { key: 'quarter', label: 'Quarter', core: true },
+      { key: 'am', label: 'Account Manager', core: true },
+      { key: 'team', label: 'Sales Team', core: true },
+      { key: 'estInvDate', label: 'Est. Inv. Date', core: false },
+      { key: 'paymentNature', label: 'Payment nature', core: false },
+      { key: 'solutionFamily', label: 'Solution Family', core: false },
+      { key: 'solutionSales', label: 'Solution Sales', core: false },
+      { key: 'campaign', label: 'Campaign', core: false },
+      { key: 'isNewCustomer', label: 'New / Existing', core: false },
+      { key: 'remarks', label: 'Remarks & Action', core: true, locked: true }
+    ];
+
+    let visiblePipelineCols = (() => {
+      try {
+        const saved = localStorage.getItem('nv_pipeline_visible_cols');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return new Set(parsed);
+        }
+      } catch (e) {}
+      return new Set(PIPELINE_COLUMNS.map(c => c.key));
+    })();
+
+    function applyPipelineColumnVisibility() {
+      const styleEl = document.getElementById('pipeline-col-visibility-style');
+      if (styleEl) {
+        const hiddenRules = PIPELINE_COLUMNS
+          .filter(c => !c.locked && !visiblePipelineCols.has(c.key))
+          .map(c => `#pipeline-data-table [data-col="${c.key}"] { display: none !important; }`)
+          .join('\n');
+        styleEl.textContent = hiddenRules;
+      }
+      const badge = document.getElementById('col-picker-badge');
+      if (badge) {
+        const isAll = visiblePipelineCols.size >= PIPELINE_COLUMNS.length;
+        const isCore = PIPELINE_COLUMNS.every(c => c.core ? visiblePipelineCols.has(c.key) : !visiblePipelineCols.has(c.key));
+        badge.innerText = isAll ? 'All' : (isCore ? 'Core' : `${visiblePipelineCols.size}/${PIPELINE_COLUMNS.length}`);
+      }
+      const listEl = document.getElementById('pipeline-col-picker-list');
+      if (listEl) {
+        listEl.innerHTML = PIPELINE_COLUMNS.map(c => `
+          <label style="display:flex; align-items:center; gap:7px; padding:3px 4px; border-radius:4px; cursor:${c.locked ? 'not-allowed' : 'pointer'}; opacity:${c.locked ? '0.65' : '1'};">
+            <input type="checkbox" ${visiblePipelineCols.has(c.key) ? 'checked' : ''} ${c.locked ? 'disabled' : `onchange="togglePipelineCol('${c.key}', this.checked)"`}>
+            <span style="font-weight:${c.core ? '700' : '500'};">${c.label}</span>
+            ${c.locked ? '<span style="margin-left:auto; font-size:9px; color:#64748b;">Pinned</span>' : ''}
+          </label>
+        `).join('');
+      }
+    }
+
+    function toggleColumnPicker(evt) {
+      if (evt) evt.stopPropagation();
+      const menu = document.getElementById('pipeline-col-picker-menu');
+      if (!menu) return;
+      const isOpen = menu.style.display === 'block';
+      menu.style.display = isOpen ? 'none' : 'block';
+      if (!isOpen) applyPipelineColumnVisibility();
+    }
+
+    function togglePipelineCol(key, checked) {
+      if (checked) visiblePipelineCols.add(key);
+      else visiblePipelineCols.delete(key);
+      try { localStorage.setItem('nv_pipeline_visible_cols', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      applyPipelineColumnVisibility();
+    }
+
+    function setColumnPreset(preset) {
+      if (preset === 'core') {
+        visiblePipelineCols = new Set(PIPELINE_COLUMNS.filter(c => c.core).map(c => c.key));
+      } else {
+        visiblePipelineCols = new Set(PIPELINE_COLUMNS.map(c => c.key));
+      }
+      try { localStorage.setItem('nv_pipeline_visible_cols', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      applyPipelineColumnVisibility();
+    }
+
+    function changePageSize(tracker, newSize) {
+      const parsed = parseInt(newSize, 10);
+      if (!Number.isFinite(parsed) || parsed <= 0) return;
+      pageConfig[tracker].size = parsed;
+      pageConfig[tracker].page = 1;
+      if (tracker === 'pipeline') renderPipelineTable();
+      else renderOpportunityTable();
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('pipeline-col-picker-wrap');
+      const menu = document.getElementById('pipeline-col-picker-menu');
+      if (menu && menu.style.display === 'block' && wrap && !wrap.contains(e.target)) {
+        menu.style.display = 'none';
+      }
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      applyPipelineColumnVisibility();
+      updateDashboardAsOfToday();
+    });
 
     function updateDashboardRefreshBanner(refreshMeta) {
       const timeEl = document.getElementById('dashboard-refresh-time');
@@ -5446,21 +5701,91 @@
       const sss = Array.from(ssSet).sort();
       renderFilterDropdownMenu('menu-ss', sss.map(s => ({ value: s, label: s })), hasEmptySS ? '(No SS)' : null);
 
-      // 3. Quarter Filter
-      const qSet = new Set();
+      // 3. Combined Fiscal Year -> Quarter Hierarchical Tree (FY27-Q1..Q4, FY26-Q1..Q4, etc.)
+      const fyQuarterMap = new Map();
       let hasEmptyQ = false;
       activeData.forEach(i => {
-        const qVal = (i.quarter || i.fiscalQuarter || '').trim();
-        if (qVal) qSet.add(qVal);
-        else hasEmptyQ = true;
+        const cDate = i.createdOn || (i.details && i.details.createdOn) || i.estInvDate || i.shipDate || '';
+        const fy = calculateNoventiqFiscalYear(cDate);
+        const q = (i.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+        if (fy && q) {
+          if (!fyQuarterMap.has(fy)) fyQuarterMap.set(fy, new Set());
+          fyQuarterMap.get(fy).add(`${fy}-${q}`);
+        } else {
+          hasEmptyQ = true;
+        }
       });
-      const qs = Array.from(qSet).sort();
-      const defaultQs = ['Q1', 'Q2', 'Q3', 'Q4'];
-      const quartersList = qs.length > 0 ? qs : defaultQs;
+      ['FY27', 'FY28'].forEach(fy => {
+        if (!fyQuarterMap.has(fy)) fyQuarterMap.set(fy, new Set([`${fy}-Q1`, `${fy}-Q2`, `${fy}-Q3`, `${fy}-Q4`]));
+      });
+      const menuQEl = document.getElementById('menu-quarter');
+      if (menuQEl) {
+        const fysSorted = Array.from(fyQuarterMap.keys()).sort((a, b) => b.localeCompare(a));
+        let qHtml = `
+          <div class="filter-menu-header">
+            <label class="filter-option" style="font-weight:700; margin:0; padding:0;">
+              <input type="checkbox" class="filter-select-all" checked onchange="toggleDropdownSelectAll('menu-quarter', this.checked)">
+              <span>(Select All)</span>
+            </label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="filter-action-btn" onclick="setDropdownAll('menu-quarter', true)" style="color:var(--nv-blue-cyan);">Select All</button>
+              <span style="color:#cbd5e1;">|</span>
+              <button type="button" class="filter-action-btn" onclick="setDropdownAll('menu-quarter', false)" style="color:#64748b;">Deselect All</button>
+            </div>
+          </div>
+          <div class="filter-options-container">
+        `;
+        fysSorted.forEach(fy => {
+          const fqList = Array.from(fyQuarterMap.get(fy)).sort();
+          qHtml += `
+            <div class="fq-year-group" style="margin-bottom:4px;">
+              <div style="display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:5px; background:#f8fafc; font-weight:700; font-size:11.5px;">
+                <button type="button" onclick="event.stopPropagation(); const box=this.closest('.fq-year-group').querySelector('.fq-year-children'); const open=box.style.display!=='none'; box.style.display=open?'none':'block'; this.innerText=open?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 3px;color:#475569;">▸</button>
+                <input type="checkbox" class="fq-year-chk" data-fy="${fy}" checked onchange="const grp=this.closest('.fq-year-group'); grp.querySelectorAll('.fq-q-chk').forEach(c=>c.checked=this.checked); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
+                <span style="cursor:pointer;" onclick="this.previousElementSibling.click();">${fy}</span>
+              </div>
+              <div class="fq-year-children" style="display:none; padding-left:22px; margin-top:2px;">
+                ${fqList.map(fq => `
+                  <label class="filter-option" style="padding:3px 6px;">
+                    <input type="checkbox" class="fq-q-chk" value="${fq}" checked onchange="onFilterItemChange('menu-quarter')">
+                    <span>${fq}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        });
+        if (hasEmptyQ) {
+          qHtml += `
+            <label class="filter-option">
+              <input type="checkbox" class="fq-q-chk" value="(No Quarter)" checked onchange="onFilterItemChange('menu-quarter')">
+              <span style="font-style:italic; color:#b45309;">(No Quarter)</span>
+            </label>`;
+        }
+        qHtml += `</div>`;
+        menuQEl.innerHTML = qHtml;
+      }
+
+      // 3b. Customer Type Filter (New Logo vs Existing vs To Be Assigned)
+      renderFilterDropdownMenu('menu-customer-type', [
+        { value: 'Existing', label: 'Existing' },
+        { value: 'New Logo', label: 'New Logo' },
+        { value: 'To Be Assigned', label: 'To Be Assigned' }
+      ]);
+
+      // 3c. Payment Nature Filter (Recurring vs Non-Recurring)
+      const pnSet = new Set();
+      let hasEmptyPN = false;
+      activeData.forEach(i => {
+        const pn = String(i.paymentNature || (i.rawAttributes && (i.rawAttributes['Payment nature'] || i.rawAttributes['Payment Nature'])) || '').trim();
+        if (pn) pnSet.add(pn);
+        else hasEmptyPN = true;
+      });
+      if (pnSet.size === 0) { pnSet.add('Recurring'); pnSet.add('Non-Recurring'); }
       renderFilterDropdownMenu(
-        'menu-quarter',
-        quartersList.map(q => ({ value: q, label: q.length === 2 && q.startsWith('Q') ? `Quarter ${q[1]} (${q})` : q })),
-        hasEmptyQ ? '(No Quarter)' : null
+        'menu-payment-nature',
+        Array.from(pnSet).sort().map(p => ({ value: p, label: p })),
+        hasEmptyPN ? '(Blank)' : null
       );
 
       // 5. Commit Level Filter
@@ -5553,6 +5878,115 @@
       }
     }
 
+    function cascadeUniversalFilterOptions(ctx) {
+      if (!Array.isArray(pipelineData) || pipelineData.length === 0) return;
+
+      const matchesExcluding = (item, excludeKey) => {
+        if (excludeKey !== 'team' && !ctx.isAllTeams && ctx.teams.length > 0 && !ctx.teams.includes(item.team || 'Others')) return false;
+        if (excludeKey !== 'am' && !ctx.isAllAM && !ctx.ams.includes(item.am || '')) return false;
+        if (excludeKey !== 'ss' && !ctx.isAllSS && ctx.sss.length > 0 && !ctx.sss.includes(item.ss || '')) return false;
+        if (excludeKey !== 'status' && !ctx.isAllStatuses && ctx.statuses.length > 0 && item.status && !ctx.statuses.includes(item.status)) return false;
+        if (excludeKey !== 'family' && !ctx.isAllFamilies && ctx.families.length > 0 && !ctx.families.includes(item.solutionFamily || '')) return false;
+        if (excludeKey !== 'quarter' && !ctx.isAllFQs && ctx.fqChecked.length > 0) {
+          const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
+          const fy = calculateNoventiqFiscalYear(cDate);
+          const q = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+          const fq = (fy && q) ? `${fy}-${q}` : '(No Quarter)';
+          if (!ctx.fqChecked.includes(fq)) return false;
+        }
+        if (excludeKey !== 'campaign' && !ctx.isAllCamps && ctx.campaigns.length > 0) {
+          const cVal = (item.campaign || '').trim();
+          const ok = !cVal
+            ? (ctx.campaigns.includes('') || ctx.campaigns.includes('(No Campaign) / (Blank)') || ctx.campaigns.includes('(Blank)'))
+            : ctx.campaigns.includes(cVal);
+          if (!ok) return false;
+        }
+        if (excludeKey !== 'commit' && !ctx.isAllCommits && ctx.commits.length > 0) {
+          const stLower = (item.stage || '').toLowerCase();
+          const ok = ctx.commits.some(c => {
+            const cl = c.toLowerCase();
+            if (cl.includes('risk')) return stLower.includes('risk');
+            if (cl === 'committed') return stLower === 'committed';
+            if (cl.includes('upside')) return stLower.includes('upside');
+            if (cl.includes('uncommitted') || cl === 'open') return stLower.includes('uncommitted') || stLower === 'open';
+            return stLower === cl;
+          });
+          if (!ok) return false;
+        }
+        if (excludeKey !== 'customerType' && !ctx.isAllCustTypes && ctx.custTypes.length > 0) {
+          const ct = (item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true)
+            ? 'New Logo'
+            : (item.isNewCustomer === 'To Be Assigned' || item.customerType === 'To Be Assigned' ? 'To Be Assigned' : 'Existing');
+          if (!ctx.custTypes.includes(ct)) return false;
+        }
+        if (excludeKey !== 'paymentNature' && !ctx.isAllPN && ctx.paymentNatures.length > 0) {
+          const pnVal = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim() || '(Blank)';
+          if (!ctx.paymentNatures.includes(pnVal)) return false;
+        }
+        return true;
+      };
+
+      const toggleOptionsVisibility = (menuId, validSet, allowBlankCheck) => {
+        const menu = document.getElementById(menuId);
+        if (!menu) return;
+        menu.querySelectorAll('label.filter-option').forEach(lbl => {
+          const cb = lbl.querySelector('input[type="checkbox"]:not(.filter-select-all)');
+          if (!cb) return;
+          const v = cb.value;
+          const isBlankVal = !v || v.includes('(No ') || v.includes('(Blank)') || v.includes('To Be Assigned');
+          const visible = isBlankVal ? allowBlankCheck(v) : validSet.has(v);
+          lbl.style.display = visible ? '' : 'none';
+        });
+      };
+
+      // Build valid sets excluding self
+      const sets = {
+        team: new Set(), am: new Set(), ss: new Set(), campaign: new Set(),
+        status: new Set(), family: new Set(), paymentNature: new Set(), fq: new Set()
+      };
+      const blanks = { am: false, ss: false, campaign: false, family: false, paymentNature: false, fq: false };
+
+      pipelineData.forEach(item => {
+        if (matchesExcluding(item, 'team')) sets.team.add((item.team || 'Others').trim());
+        if (matchesExcluding(item, 'am')) {
+          if (item.am && item.am.trim()) sets.am.add(item.am.trim()); else blanks.am = true;
+        }
+        if (matchesExcluding(item, 'ss')) {
+          if (item.ss && item.ss.trim()) sets.ss.add(item.ss.trim()); else blanks.ss = true;
+        }
+        if (matchesExcluding(item, 'campaign')) {
+          if (item.campaign && item.campaign.trim()) sets.campaign.add(item.campaign.trim()); else blanks.campaign = true;
+        }
+        if (matchesExcluding(item, 'status') && item.status) sets.status.add(item.status.trim());
+        if (matchesExcluding(item, 'family')) {
+          if (item.solutionFamily && item.solutionFamily.trim()) sets.family.add(item.solutionFamily.trim()); else blanks.family = true;
+        }
+        if (matchesExcluding(item, 'paymentNature')) {
+          const pn = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
+          if (pn) sets.paymentNature.add(pn); else blanks.paymentNature = true;
+        }
+        if (matchesExcluding(item, 'quarter')) {
+          const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
+          const fy = calculateNoventiqFiscalYear(cDate);
+          const q = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+          if (fy && q) sets.fq.add(`${fy}-${q}`); else blanks.fq = true;
+        }
+      });
+
+      toggleOptionsVisibility('menu-team', sets.team, () => true);
+      toggleOptionsVisibility('menu-am', sets.am, () => blanks.am);
+      toggleOptionsVisibility('menu-ss', sets.ss, () => blanks.ss);
+      toggleOptionsVisibility('menu-campaign', sets.campaign, () => blanks.campaign);
+      toggleOptionsVisibility('menu-status', sets.status, () => false);
+      toggleOptionsVisibility('menu-family', sets.family, () => blanks.family);
+      toggleOptionsVisibility('menu-payment-nature', sets.paymentNature, () => blanks.paymentNature);
+      toggleOptionsVisibility('menu-quarter', sets.fq, () => blanks.fq);
+      document.querySelectorAll('#menu-quarter .fq-year-group').forEach(grp => {
+        const anyVisible = Array.from(grp.querySelectorAll('label.filter-option')).some(l => l.style.display !== 'none');
+        grp.style.display = anyVisible ? '' : 'none';
+      });
+    }
+
     function toggleMenu(id) {
       document.querySelectorAll('.filter-menu').forEach(m => { if (m.id !== id) m.classList.remove('show'); });
       document.getElementById(id).classList.toggle('show');
@@ -5585,7 +6019,7 @@
       currentTeamAMView = 'teams';
       updateTeamAMViewTabs();
       updateAMFilterDropdownForTeams();
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-fy'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
       applyGlobalFilters();
     }
 
@@ -5674,10 +6108,19 @@
       const lblCustType = document.getElementById('lbl-customer-type');
       if (lblCustType) lblCustType.innerText = isAllCustTypes ? 'All Types' : (custTypes.length === 0 ? 'None' : (custTypes.length === 1 ? custTypes[0] : custTypes.length + ' selected'));
 
-      // Update dropdown button label texts
+      const paymentNatures = getCheckedValues('menu-payment-nature');
+      const totalPN = document.querySelectorAll('#menu-payment-nature input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllPN = totalPN === 0 || paymentNatures.length === totalPN;
+      const lblPN = document.getElementById('lbl-payment-nature');
+      if (lblPN) lblPN.innerText = isAllPN ? 'All' : (paymentNatures.length === 0 ? 'None' : (paymentNatures.length === 1 ? paymentNatures[0] : paymentNatures.length + ' selected'));
+
+      // Update dropdown button label texts (ignore hidden year group checkboxes for quarter count)
+      const fqChecked = Array.from(document.querySelectorAll('#menu-quarter input.fq-q-chk:checked')).map(c => c.value);
+      const fqTotal = document.querySelectorAll('#menu-quarter input.fq-q-chk').length;
+      const isAllFQs = fqTotal === 0 || fqChecked.length === fqTotal;
       document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : (ams.length === 1 ? ams[0] : ams.length + ' selected'));
       document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : (sss.length === 1 ? sss[0] : sss.length + ' selected'));
-      if (document.getElementById('lbl-quarter')) document.getElementById('lbl-quarter').innerText = isAllQuarters ? 'All Quarters' : (quarters.length === 0 ? 'None' : (quarters.length <= 2 ? quarters.join(', ') : quarters.length + ' selected'));
+      if (document.getElementById('lbl-quarter')) document.getElementById('lbl-quarter').innerText = isAllFQs ? 'All Quarters' : (fqChecked.length === 0 ? 'None' : (fqChecked.length <= 2 ? fqChecked.join(', ') : fqChecked.length + ' selected'));
       document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : (teams.length <= 2 ? teams.join(', ') : teams.length + ' selected'));
       document.getElementById('lbl-commit').innerText = isAllCommits ? 'All Levels' : (commits.length === 0 ? 'None' : (commits.length === 1 ? commits[0] : commits.length + ' selected'));
       document.getElementById('lbl-family').innerText = isAllFamilies ? 'All Families' : (families.length === 0 ? 'None' : (families.length === 1 ? families[0] : families.length + ' selected'));
@@ -5688,7 +6131,16 @@
       if (document.getElementById('lbl-fy')) document.getElementById('lbl-fy').innerText = isAllFY ? 'All FY' : (fys.length === 0 ? 'None' : (fys.length <= 2 ? fys.join(', ') : fys.length + ' selected'));
 
       // Keep master (Select All) checkbox states visually synchronized
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-fy'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
+      // Sync parent FY checkboxes in menu-quarter
+      document.querySelectorAll('#menu-quarter .fq-year-group').forEach(grp => {
+        const yChk = grp.querySelector('.fq-year-chk');
+        const kids = Array.from(grp.querySelectorAll('.fq-q-chk'));
+        if (!yChk || kids.length === 0) return;
+        const n = kids.filter(k => k.checked).length;
+        yChk.checked = n === kids.length;
+        yChk.indeterminate = n > 0 && n < kids.length;
+      });
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -5718,21 +6170,38 @@
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
 
-            // Robust Quarter matching ensuring Q3 accurately connects all November deals
-            if (!isAllQuarters && quarters.length > 0) {
-              const rawQ = String(item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate) || '').trim();
-              const dateStr = String(item.estInvDate || item.shipDate || '').substring(0, 7);
-              const matchQ = quarters.some(q => {
-                if (rawQ === q) return true;
-                if (rawQ.startsWith(q) || rawQ.includes(q)) return true;
-                const m = dateStr.slice(-2);
-                if (q === 'Q1' && ['04', '05', '06'].includes(m)) return true;
-                if (q === 'Q2' && ['07', '08', '09'].includes(m)) return true;
-                if (q === 'Q3' && ['10', '11', '12'].includes(m)) return true;
-                if (q === 'Q4' && ['01', '02', '03'].includes(m)) return true;
+            // Combined Fiscal Year + Quarter matching anchored on Created Date
+            if (!isAllFQs) {
+              if (fqChecked.length === 0) return false;
+              const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
+              const itemFY = calculateNoventiqFiscalYear(cDate);
+              const rawQ = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+              const itemFQ = (itemFY && rawQ) ? `${itemFY}-${rawQ}` : '';
+              if (!itemFQ) {
+                if (!fqChecked.includes('(No Quarter)')) return false;
+              } else if (!fqChecked.includes(itemFQ)) {
                 return false;
-              });
-              if (!matchQ) return false;
+              }
+            }
+
+            // Customer Type filtering
+            if (!isAllCustTypes) {
+              if (custTypes.length === 0) return false;
+              const ct = (item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true)
+                ? 'New Logo'
+                : (item.isNewCustomer === 'To Be Assigned' || item.customerType === 'To Be Assigned' ? 'To Be Assigned' : 'Existing');
+              if (!custTypes.includes(ct)) return false;
+            }
+
+            // Payment Nature filtering
+            if (!isAllPN) {
+              if (paymentNatures.length === 0) return false;
+              const pnVal = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
+              if (!pnVal) {
+                if (!paymentNatures.includes('(Blank)') && !paymentNatures.includes('')) return false;
+              } else if (!paymentNatures.includes(pnVal)) {
+                return false;
+              }
             }
 
             if (!isAllTeams && teams.length > 0 && !teams.includes(item.team || '')) return false;
@@ -5800,10 +6269,13 @@
             if (!allowedSet || allowedSet.size === 0) continue;
             let rawVal = item[col];
             if (col === 'quarter') {
-              rawVal = item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate);
+              const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate;
+              rawVal = item.quarter || calculateNoventiqQuarter(cDate);
+            } else if (col === 'createdOn') {
+              rawVal = String(item.createdOn || (item.details && item.details.createdOn) || (item.rawAttributes && item.rawAttributes['Created on']) || '').trim().split('T')[0];
             } else if (col === 'shipDate' || col === 'estInvDate') {
-              const dt = String(rawVal || '').trim();
-              rawVal = dt.length >= 7 ? dt.substring(0, 7) : dt;
+              const dt = String(item.estInvDate || item.shipDate || '').trim();
+              rawVal = dt.split('T')[0];
             } else if (col === 'actionStatus' || col === 'action') {
               rawVal = (item.isPromoted === true || Boolean(item.creatioId) || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
             } else if (col === 'customerType' || col === 'isNewCustomer') {
@@ -5831,6 +6303,15 @@
 
       filteredPipeline = filterDataset(pipelineData, 'pipeline');
       filteredOpportunity = filterDataset(opportunityData, 'opportunity');
+
+      // Cross-filter / cascade all Universal Filter Dropdown options to match currently active criteria
+      if (typeof cascadeUniversalFilterOptions === 'function' && activeTracker === 'pipeline') {
+        cascadeUniversalFilterOptions({
+          isAllAM, ams, isAllSS, sss, isAllFQs, fqChecked, isAllTeams, teams,
+          isAllCamps, campaigns, isAllCommits, commits, isAllFamilies, families,
+          isAllStatuses, statuses, isAllCustTypes, custTypes, isAllPN, paymentNatures
+        });
+      }
 
       updateColumnFilterIndicators();
 
@@ -6050,7 +6531,7 @@
         const emptyMsg = filterOnlyCreatioPending
           ? '✅ No Pending Creatio deals match the current filters. Click <strong>Pending Creatio</strong> again or <strong>Reset Filters</strong> to view all deals.'
           : 'No pipeline deals match the current filter criteria.';
-        tbody.innerHTML = `<tr><td colspan="18" style="text-align:center; padding:32px; color:#64748b; font-size:13px;">${emptyMsg}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="19" style="text-align:center; padding:32px; color:#64748b; font-size:13px;">${emptyMsg}</td></tr>`;
       }
 
       function safeVal(v) {
@@ -6078,14 +6559,36 @@
 
         const tr = document.createElement('tr');
         if (needsSync) {
+          tr.className = 'pending-creatio-row';
           tr.style.cssText = 'background: #fef3c7 !important; border-left: 6px solid #d97706 !important; font-weight: 500;';
         }
 
         const latestNote = safeGetLatestRemarkText(item) || '-';
+        const createdOnVal = (item.createdOn || (item.details && item.details.createdOn) || '').substring(0, 10);
+        const derivedQuarter = calculateNoventiqQuarter(createdOnVal || item.estInvDate || item.shipDate) || item.quarter || '-';
 
         tr.innerHTML = `
-          <!-- 1. Status -->
-          <td>
+          <!-- 1. Opportunity ID (Sticky Left) -->
+          <td data-col="id" class="col-sticky-id">
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+              ${needsSync ? `<span title="${diffText}" style="color:#d97706; cursor:help; font-size:12px;">⚠️</span>` : ''}
+              <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.displayId || item.id || '-')}</strong>
+              ${needsSync ? `<span class="badge" style="background:#d97706; color:#ffffff; font-size:8.5px; font-weight:800; padding:1px 4px; border-radius:3px;" title="${diffText || 'Modified - Pending update in Creatio CRM'}">Pending</span>` : ''}
+            </div>
+          </td>
+
+          <!-- 2. Customer (Account) (Sticky Left) -->
+          <td data-col="customer" class="col-sticky-customer">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:175px; font-weight:700; color:var(--nv-navy);" title="${safeVal(item.customer)}">
+          </td>
+
+          <!-- 3. Opportunity Name -->
+          <td data-col="oppName">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:230px; width:260px;" title="${safeVal(item.oppName)}">
+          </td>
+
+          <!-- 4. Status -->
+          <td data-col="status">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:85px; font-weight:700;">
               <option value="" ${!item.status ? 'selected' : ''}>-</option>
               <option value="Open" ${item.status === 'Open' ? 'selected' : ''}>Open</option>
@@ -6098,8 +6601,55 @@
             </select>
           </td>
 
-          <!-- 2. Sales Team -->
-          <td style="background:#f0f7ff;">
+          <!-- 5. Commitment Level -->
+          <td data-col="commitmentLevel">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'commitmentLevel', this.value)" style="font-weight:700; width:110px; font-size:11px;">
+              <option value="" ${!item.commitmentLevel ? 'selected' : ''}>-</option>
+              <option value="Committed" ${item.commitmentLevel === 'Committed' || item.stage === 'Committed' ? 'selected' : ''}>Committed</option>
+              <option value="Upside" ${item.commitmentLevel === 'Upside' || item.stage === 'Upside' ? 'selected' : ''}>Upside</option>
+              <option value="At Risk" ${item.commitmentLevel === 'At Risk' || item.stage === 'At Risk' || (item.stage || '').toLowerCase().includes('risk') ? 'selected' : ''}>At Risk</option>
+              <option value="Uncommitted" ${item.commitmentLevel === 'Uncommitted' || item.stage === 'Uncommitted' ? 'selected' : ''}>Uncommitted</option>
+            </select>
+          </td>
+
+          <!-- 6. Invoice amount, $ -->
+          <td data-col="invoiceAmount" style="text-align:right;">
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
+              <span style="color:#64748b; font-size:11px;">$</span>
+              <input type="text" class="inline-edit-input" ${dis} value="${Number(rev).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${rev}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value.replace(/,/g,''))" style="width:90px; text-align:right; font-weight:700; font-family:monospace; font-size:11px;">
+            </div>
+          </td>
+
+          <!-- 7. Profit, $ -->
+          <td data-col="profit" style="text-align:right;">
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
+              <span style="color:#64748b; font-size:11px;">$</span>
+              <input type="text" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${Number(profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${profit}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value.replace(/,/g,''))" style="width:85px; text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace; font-size:11px;">
+            </div>
+          </td>
+
+          <!-- 8. GP % -->
+          <td data-col="marginPct" style="text-align:right; font-family:monospace; font-weight:700; color:#059669; font-size:11px;">
+            <span id="margin-pipe-${item.id}">${marginPct}%</span>
+          </td>
+
+          <!-- 9. Created Date -->
+          <td data-col="createdOn">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(createdOnVal)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'createdOn', this.value)" style="width:95px; font-family:monospace; font-size:11px; color:#334155;">
+          </td>
+
+          <!-- 10. Quarter (Anchored on Created Date) -->
+          <td data-col="quarter" style="text-align:center;">
+            <span class="badge" style="font-weight:700; font-size:11px; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 7px; border-radius:4px;" title="Noventiq Fiscal Quarter (from Created Date)">${safeVal(derivedQuarter)}</span>
+          </td>
+
+          <!-- 11. Account Manager -->
+          <td data-col="am">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:130px; font-weight:600;">
+          </td>
+
+          <!-- 12. Sales Team -->
+          <td data-col="team" style="background:#f0f7ff;">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd; width:85px;">
               <option value="Eddie" ${teamVal === 'Eddie' ? 'selected' : ''}>Eddie</option>
               <option value="Lily" ${teamVal === 'Lily' ? 'selected' : ''}>Lily</option>
@@ -6108,70 +6658,13 @@
             </select>
           </td>
 
-          <!-- 3. Account Manager -->
-          <td>
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:130px; font-weight:600;">
-          </td>
-
-          <!-- 4. Customer (Account) -->
-          <td>
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:180px; font-weight:700; color:var(--nv-navy);" title="${safeVal(item.customer)}">
-          </td>
-
-          <!-- 5. Opportunity ID -->
-          <td>
-            <div style="display:flex; align-items:center; gap:4px;">
-              ${needsSync ? `<span title="${diffText}" style="color:#d97706; cursor:help; font-size:12px;">⚠️</span>` : ''}
-              <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.displayId || item.id || '-')}</strong>
-              ${needsSync ? `<span class="badge" style="background:#d97706; color:#ffffff; font-size:9px; font-weight:800; padding:1px 5px; border-radius:3px; margin-left:2px;" title="${diffText || 'Modified - Pending update in Creatio CRM'}">⚠️ Pending Creatio</span>` : ''}
-            </div>
-          </td>
-
-          <!-- 6. Opportunity Name -->
-          <td>
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:320px; width:340px;" title="${safeVal(item.oppName)}">
-          </td>
-
-          <!-- 7. Campaign -->
-          <td style="text-align:center;">
-            ${(item.campaign && item.campaign.trim())
-            ? `<span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(item.campaign)}">${safeVal(item.campaign)}</span>`
-            : `<span style="color:#94a3b8; font-size:12px;">-</span>`}
-          </td>
-
-          <!-- 8. Est. Inv. Date -->
-          <td>
+          <!-- 13. Est. Inv. Date -->
+          <td data-col="estInvDate">
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" style="width:95px; font-family:monospace; font-size:11px;">
           </td>
 
-          <!-- 9. Quarter (Noventiq Fiscal Quarter) -->
-          <td style="text-align:center;">
-            <span class="badge" style="font-weight:700; font-size:11px; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 7px; border-radius:4px;" title="Noventiq Fiscal Quarter">${safeVal(item.quarter || calculateNoventiqQuarter(item.estInvDate || item.shipDate) || '-')}</span>
-          </td>
-
-          <!-- 10. Invoice amount, $ -->
-          <td style="text-align:right;">
-            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
-              <span style="color:#64748b; font-size:11px;">$</span>
-              <input type="text" class="inline-edit-input" ${dis} value="${Number(rev).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${rev}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value.replace(/,/g,''))" style="width:90px; text-align:right; font-weight:700; font-family:monospace; font-size:11px;">
-            </div>
-          </td>
-
-          <!-- 10. Profit, $ -->
-          <td style="text-align:right;">
-            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
-              <span style="color:#64748b; font-size:11px;">$</span>
-              <input type="text" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${Number(profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${profit}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value.replace(/,/g,''))" style="width:85px; text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace; font-size:11px;">
-            </div>
-          </td>
-
-          <!-- 11. GP % (Line by Line) -->
-          <td style="text-align:right; font-family:monospace; font-weight:700; color:#059669; font-size:11px;">
-            <span id="margin-pipe-${item.id}">${marginPct}%</span>
-          </td>
-
-          <!-- 11b. Payment nature -->
-          <td style="text-align:center;">
+          <!-- 14. Payment nature -->
+          <td data-col="paymentNature" style="text-align:center;">
             ${(() => {
               const pn = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
               if (!pn) return '<span style="color:#94a3b8; font-size:11px;">-</span>';
@@ -6183,29 +6676,25 @@
             })()}
           </td>
 
-          <!-- 12. Commitment Level -->
-          <td>
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'commitmentLevel', this.value)" style="font-weight:700; width:110px; font-size:11px;">
-              <option value="" ${!item.commitmentLevel ? 'selected' : ''}>-</option>
-              <option value="Committed" ${item.commitmentLevel === 'Committed' || item.stage === 'Committed' ? 'selected' : ''}>Committed</option>
-              <option value="Upside" ${item.commitmentLevel === 'Upside' || item.stage === 'Upside' ? 'selected' : ''}>Upside</option>
-              <option value="At Risk" ${item.commitmentLevel === 'At Risk' || item.stage === 'At Risk' || (item.stage || '').toLowerCase().includes('risk') ? 'selected' : ''}>At Risk</option>
-              <option value="Uncommitted" ${item.commitmentLevel === 'Uncommitted' || item.stage === 'Uncommitted' ? 'selected' : ''}>Uncommitted</option>
-            </select>
-          </td>
-
-          <!-- 12. Solution Family -->
-          <td>
+          <!-- 15. Solution Family -->
+          <td data-col="solutionFamily">
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionFamily || item.lob || 'Software & Cloud')}" placeholder="Software & Cloud" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="width:125px; font-size:11px;">
           </td>
 
-          <!-- 13. Solution Sales -->
-          <td>
+          <!-- 16. Solution Sales -->
+          <td data-col="solutionSales">
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionSales || item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'solutionSales', this.value)" style="width:110px; font-size:11px;">
           </td>
 
-          <!-- 14. New / Existing -->
-          <td>
+          <!-- 17. Campaign -->
+          <td data-col="campaign" style="text-align:center;">
+            ${(item.campaign && item.campaign.trim())
+            ? `<span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(item.campaign)}">${safeVal(item.campaign)}</span>`
+            : `<span style="color:#94a3b8; font-size:12px;">-</span>`}
+          </td>
+
+          <!-- 18. New / Existing -->
+          <td data-col="isNewCustomer">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value)" style="font-size:11px; font-weight:700; width:100px; color:${(item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true) ? '#059669' : '#0284c7'};">
               <option value="Existing" ${(item.isNewCustomer === 'Existing' || item.customerType === 'Existing' || (!item.isNewCustomer && !item.customerType)) ? 'selected' : ''}>Existing</option>
               <option value="New Logo" ${(item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true) ? 'selected' : ''}>New Logo</option>
@@ -6213,8 +6702,8 @@
             </select>
           </td>
 
-          <!-- 15. Remarks & Action -->
-          <td style="min-width:240px; padding:6px 12px;">
+          <!-- 19. Remarks & Action (Sticky Right) -->
+          <td data-col="remarks" class="col-sticky-actions" style="min-width:240px; padding:6px 12px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
               <div style="flex:1; min-width:0;">
                 ${(latestNote && latestNote !== '-')
@@ -6549,10 +7038,10 @@
         label: b.label,
         start: b.start,
         end: b.end,
-        Committed: { count: 0, gp: 0 },
-        AtRisk: { count: 0, gp: 0 },
-        Upside: { count: 0, gp: 0 },
-        Uncommitted: { count: 0, gp: 0 }
+        Committed: { count: 0, gp: 0, rev: 0 },
+        AtRisk: { count: 0, gp: 0, rev: 0 },
+        Upside: { count: 0, gp: 0, rev: 0 },
+        Uncommitted: { count: 0, gp: 0, rev: 0 }
       }));
 
       let totCount = 0, totGP = 0, totRev = 0;
@@ -6562,7 +7051,7 @@
       let totUncommitted = { count: 0, gp: 0 };
 
       filteredPipeline.forEach(deal => {
-        const dateStr = (deal.estInvDate || deal.shipDate || '').substring(0, 10);
+        const dateStr = (deal.createdOn || (deal.details && deal.details.createdOn) || deal.estInvDate || deal.shipDate || '').substring(0, 10);
         const gp = parseFloat(deal.profit) || 0;
         const rev = parseFloat(deal.revenue) || 0;
         totCount++;
@@ -6586,12 +7075,14 @@
             if (dateStr.startsWith(b.key)) {
               bucketStats[idx][cat].count++;
               bucketStats[idx][cat].gp += gp;
+              bucketStats[idx][cat].rev += rev;
               break;
             }
           } else {
             if (dateStr >= b.start && dateStr <= b.end) {
               bucketStats[idx][cat].count++;
               bucketStats[idx][cat].gp += gp;
+              bucketStats[idx][cat].rev += rev;
               break;
             }
           }
@@ -6705,14 +7196,17 @@
         if (chActivityVelocity) chActivityVelocity.destroy();
         const isCount = storytellerMetric === 'count';
         const labels = bucketStats.map(b => b.label);
-        const dataCommitted = bucketStats.map(b => isCount ? b.Committed.count : b.Committed.gp);
-        const dataAtRisk = bucketStats.map(b => isCount ? b.AtRisk.count : b.AtRisk.gp);
-        const dataUpside = bucketStats.map(b => isCount ? b.Upside.count : b.Upside.gp);
-        const dataUncommitted = bucketStats.map(b => isCount ? b.Uncommitted.count : b.Uncommitted.gp);
+        const dataCommitted = bucketStats.map(b => b.Committed.count);
+        const dataAtRisk = bucketStats.map(b => b.AtRisk.count);
+        const dataUpside = bucketStats.map(b => b.Upside.count);
+        const dataUncommitted = bucketStats.map(b => b.Uncommitted.count);
+        const dataRevTotal = bucketStats.map(b => b.Committed.rev + b.AtRisk.rev + b.Upside.rev + b.Uncommitted.rev);
+        const dataGpTotal = bucketStats.map(b => b.Committed.gp + b.AtRisk.gp + b.Upside.gp + b.Uncommitted.gp);
 
         const stackedTotalsPlugin = {
           id: 'stackedTotals',
           afterDatasetsDraw(chart) {
+            if (!isCount) return;
             const { ctx, scales: { x, y } } = chart;
             chart.data.labels.forEach((label, i) => {
               let total = 0;
@@ -6727,34 +7221,38 @@
               ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
               ctx.textAlign = 'center';
               ctx.textBaseline = 'bottom';
-              const text = isCount
-                ? total.toLocaleString()
-                : ('$' + (total >= 1000000 ? (total / 1000000).toFixed(2) + 'M' : (total >= 1000 ? Math.round(total / 1000) + 'k' : Math.round(total))));
-              ctx.fillText(text, xPos, yPos - 3);
+              ctx.fillText(total.toLocaleString(), xPos, yPos - 3);
               ctx.restore();
             });
           }
         };
+
+        const velDatasets = isCount
+          ? [
+              { label: 'Committed', data: dataCommitted, backgroundColor: '#10b981', borderRadius: 2 },
+              { label: 'At Risk', data: dataAtRisk, backgroundColor: '#ef4444', borderRadius: 2 },
+              { label: 'Upside', data: dataUpside, backgroundColor: '#f59e0b', borderRadius: 2 },
+              { label: 'Uncommitted', data: dataUncommitted, backgroundColor: '#94a3b8', borderRadius: 2 }
+            ]
+          : [
+              { label: 'Revenue ($)', data: dataRevTotal, backgroundColor: '#0284c7', borderRadius: 3 },
+              { label: 'GP ($)', data: dataGpTotal, backgroundColor: '#10b981', borderRadius: 3 }
+            ];
 
         chActivityVelocity = new Chart(ctxVel.getContext('2d'), {
           type: 'bar',
           plugins: [stackedTotalsPlugin],
           data: {
             labels,
-            datasets: [
-              { label: 'Committed', data: dataCommitted, backgroundColor: '#10b981', borderRadius: 2 },
-              { label: 'At Risk', data: dataAtRisk, backgroundColor: '#ef4444', borderRadius: 2 },
-              { label: 'Upside', data: dataUpside, backgroundColor: '#f59e0b', borderRadius: 2 },
-              { label: 'Uncommitted', data: dataUncommitted, backgroundColor: '#94a3b8', borderRadius: 2 }
-            ]
+            datasets: velDatasets
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              x: { stacked: true, grid: { display: false } },
+              x: { stacked: isCount, grid: { display: false } },
               y: {
-                stacked: true,
+                stacked: isCount,
                 beginAtZero: true,
                 grace: '15%',
                 ticks: {
@@ -6809,11 +7307,11 @@
                 if (!bucket) return;
                 const stageMap = ['Committed', 'AtRisk', 'Upside', 'Uncommitted'];
                 const stageLabels = ['Committed', 'At Risk', 'Upside', 'Uncommitted'];
-                const targetCat = (dIdx !== undefined && dIdx >= 0) ? stageMap[dIdx] : null;
-                const stageName = (dIdx !== undefined && dIdx >= 0) ? stageLabels[dIdx] : 'All';
+                const targetCat = (isCount && dIdx !== undefined && dIdx >= 0) ? stageMap[dIdx] : null;
+                const stageName = (isCount && dIdx !== undefined && dIdx >= 0) ? stageLabels[dIdx] : 'All';
 
                 const matched = (filteredPipeline || []).filter(deal => {
-                  const dateStr = (deal.estInvDate || deal.shipDate || '').substring(0, 10);
+                  const dateStr = (deal.createdOn || (deal.details && deal.details.createdOn) || deal.estInvDate || deal.shipDate || '').substring(0, 10);
                   let inBucket = false;
                   if (storytellerMode === 'monthly') {
                     inBucket = dateStr.startsWith(bucket.key);
@@ -7257,7 +7755,7 @@
         chartLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
         const qForecastSums = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
         chartDeals.forEach(d => {
-          const q = d.quarter || calculateNoventiqQuarter(d.estInvDate || d.shipDate);
+          const q = calculateNoventiqQuarter(d.createdOn || d.estInvDate || d.shipDate) || d.quarter;
           if (qForecastSums[q] !== undefined) qForecastSums[q] += (d.profit || 0);
         });
         chartForecast = [Math.round(qForecastSums.Q1), Math.round(qForecastSums.Q2), Math.round(qForecastSums.Q3), Math.round(qForecastSums.Q4)];
@@ -7310,7 +7808,7 @@
         chartForecast = fiscalMonths.map(m => {
           let sum = 0;
           chartDeals.forEach(d => {
-            const dateStr = d.estInvDate || d.shipDate || '';
+            const dateStr = d.createdOn || d.estInvDate || d.shipDate || '';
             if (dateStr.startsWith(m.key)) sum += (d.profit || 0);
           });
           return Math.round(sum);
@@ -7472,8 +7970,16 @@
       }
 
       // 7. Auxiliary: Team & AM Summary Breakdown (Screenshot 3 & Request 3)
+      updateDashboardAsOfToday();
       const thName = document.getElementById('th-team-summary-name');
       const tbody = document.querySelector('#team-summary-table tbody');
+      const isSummaryGP = (summaryTableMetric === 'gp');
+      const teamSummarySub = document.getElementById('lbl-team-am-subtitle');
+      if (teamSummarySub) {
+        teamSummarySub.innerText = (currentTeamAMView === 'teams'
+          ? 'High-level summary across all sales teams'
+          : `Account Manager breakdown for Team ${currentTeamAMView}`) + (isSummaryGP ? ' • Metric: Gross Profit ($)' : ' • Metric: Revenue ($)');
+      }
 
       if (tbody) {
         tbody.innerHTML = '';
@@ -7494,7 +8000,7 @@
               else if (lower.includes('edwin')) t = 'Edwin';
               else t = 'Others';
             }
-            const val = parseFloat(i.revenue) || 0;
+            const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
             const s = (i.stage || '').toLowerCase();
             if (s.includes('risk')) matrix[t].AtRisk += val;
             else if (s === 'committed') matrix[t].Committed += val;
@@ -7560,7 +8066,7 @@
             if (t.toLowerCase() === chosenTeam.toLowerCase()) {
               const amName = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
               if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, TotalGP: 0, count: 0 };
-              const val = parseFloat(i.revenue) || 0;
+              const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
               const gpVal = parseFloat(i.profit) || 0;
               const s = (i.stage || '').toLowerCase();
               if (s.includes('risk')) amMatrix[amName].AtRisk += val;
@@ -7759,13 +8265,15 @@
         wTbody.innerHTML = rows.map(row => {
           const wAmount = row.r * row.weight;
           const wProfit = row.p * row.weight;
+          const revStyle = !isSummaryGP ? 'background:#f0f9ff; color:#0b408b;' : 'color:#64748b;';
+          const gpStyle = isSummaryGP ? 'background:#ecfdf5; color:#059669;' : 'color:#059669;';
           return `
             <tr style="cursor:pointer;" onclick="showDrilldownModal('${scopeTitle} - ${row.name}', (window.currentWeightedDeals || []).filter(i => { const s = (i.stage||'').toLowerCase(); if ('${row.filterStage}' === 'committed') return s === 'committed'; if ('${row.filterStage}' === 'risk') return s.includes('risk'); if ('${row.filterStage}' === 'upside') return s.includes('upside'); return s.includes('uncommitted') || s === 'open' || !s; }))">
               <td><strong style="color:var(--nv-navy);">${row.name}</strong> <span style="font-size:10px; color:#64748b; background:#f1f5f9; padding:1px 5px; border-radius:3px; margin-left:4px;">${row.factorLabel}</span></td>
-              <td style="text-align:right; font-family:monospace; font-weight:600; color:#334155;">${fmt(row.r)}</td>
-              <td style="text-align:right; font-family:monospace; font-weight:600; color:#059669;">${fmt(row.p)}</td>
-              <td style="text-align:right; font-family:monospace; font-weight:700; color:var(--nv-blue-dark);">${fmt(wAmount)}</td>
-              <td style="text-align:right; font-family:monospace; font-weight:700; color:#0f766e;">${fmt(wProfit)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:600; ${revStyle}">${fmt(row.r)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:600; ${gpStyle}">${fmt(row.p)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:700; ${revStyle}">${fmt(wAmount)}</td>
+              <td style="text-align:right; font-family:monospace; font-weight:700; ${gpStyle}">${fmt(wProfit)}</td>
             </tr>
           `;
         }).join('') + `
@@ -8638,13 +9146,25 @@
           applyGlobalFilters();
           return;
         }
+      } else if (field === 'createdOn') {
+        const val = newVal.trim ? newVal.trim() : newVal;
+        item.createdOn = val;
+        if (!item.details) item.details = {};
+        item.details.createdOn = val;
+        payload.createdOn = val;
+        const computedQ = calculateNoventiqQuarter(val || item.estInvDate || item.shipDate);
+        item.quarter = computedQ;
+        payload.quarter = computedQ;
+        showToast(`Created Date updated to <strong>${val}</strong> (Quarter: <strong>${computedQ || '-'}</strong>).`);
+        renderPipelineTable();
+        renderPipelineCharts();
       } else if (field === 'estInvDate' || field === 'shipDate') {
         const val = newVal.trim ? newVal.trim() : newVal;
         item.estInvDate = val;
         item.shipDate = val;
         payload.estInvDate = val;
         payload.shipDate = val;
-        const computedQ = calculateNoventiqQuarter(val);
+        const computedQ = calculateNoventiqQuarter(item.createdOn || val);
         item.quarter = computedQ;
         payload.quarter = computedQ;
         showToast(`Date updated to <strong>${val}</strong> (Quarter: <strong>${computedQ || '-'}</strong>).`);
@@ -9900,10 +10420,12 @@
       dataArr.forEach(i => {
         let v = i[colKey];
         if (colKey === 'quarter') {
-          v = i.quarter || calculateNoventiqQuarter(i.estInvDate || i.shipDate);
+          const cDate = i.createdOn || (i.details && i.details.createdOn) || i.estInvDate || i.shipDate;
+          v = i.quarter || calculateNoventiqQuarter(cDate);
+        } else if (colKey === 'createdOn') {
+          v = String(i.createdOn || (i.details && i.details.createdOn) || (i.rawAttributes && i.rawAttributes['Created on']) || '').trim().split('T')[0];
         } else if (colKey === 'shipDate' || colKey === 'estInvDate') {
-          const rawDate = String(v || '').trim();
-          v = rawDate.length >= 7 ? rawDate.substring(0, 7) : rawDate;
+          v = String(i.estInvDate || i.shipDate || '').trim().split('T')[0];
         } else if (colKey === 'actionStatus' || colKey === 'action') {
           v = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
         } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
@@ -9936,6 +10458,8 @@
       const colTitles = {
         am: 'AM (Account Manager)',
         oppName: 'Opportunity Name',
+        createdOn: 'Created Date',
+        estInvDate: 'Est. Inv. Date',
         fiscalQuarter: 'Fiscal Quarter',
         subsidiary: 'Subsidiary',
         endDate: 'End Date',
@@ -10004,15 +10528,83 @@
       `;
 
       const mNames = { '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr', '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Aug', '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec' };
+      const isDateCol = ['createdOn', 'estInvDate', 'shipDate'].includes(colKey);
+
+      if (isDateCol) {
+        // 3-Level Excel Hierarchical Date Tree: Year -> Month -> Day
+        const tree = new Map();
+        const extraVals = [];
+        vals.forEach(v => {
+          const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (m) {
+            const [, yr, mo, dy] = m;
+            if (!tree.has(yr)) tree.set(yr, new Map());
+            const mMap = tree.get(yr);
+            if (!mMap.has(mo)) mMap.set(mo, []);
+            mMap.get(mo).push({ full: v, day: dy });
+          } else {
+            extraVals.push(v);
+          }
+        });
+
+        Array.from(tree.keys()).sort((a, b) => b.localeCompare(a)).forEach(yr => {
+          const mMap = tree.get(yr);
+          html += `
+            <div class="dt-year-grp" style="margin-bottom:3px;">
+              <div style="display:flex; align-items:center; gap:5px; padding:3px 4px; background:#f8fafc; border-radius:4px; font-weight:700; font-size:11.5px;">
+                <button type="button" onclick="event.stopPropagation(); const b=this.closest('.dt-year-grp').querySelector('.dt-year-kids'); const o=b.style.display!=='none'; b.style.display=o?'none':'block'; this.innerText=o?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 3px;color:#475569;">▸</button>
+                <input type="checkbox" class="dt-year-chk" checked onchange="const g=this.closest('.dt-year-grp'); g.querySelectorAll('.pop-val-chk, .dt-month-chk').forEach(c=>c.checked=this.checked); syncDateTreeParents(); updatePopSelectAllMaster();" style="cursor:pointer;">
+                <span>${yr}</span>
+              </div>
+              <div class="dt-year-kids" style="display:none; padding-left:16px;">
+          `;
+          Array.from(mMap.keys()).sort().forEach(mo => {
+            const days = mMap.get(mo).sort((a, b) => a.day.localeCompare(b.day));
+            html += `
+              <div class="dt-month-grp" style="margin-top:2px;">
+                <div style="display:flex; align-items:center; gap:5px; padding:2px 4px; font-weight:600; font-size:11px;">
+                  <button type="button" onclick="event.stopPropagation(); const b=this.closest('.dt-month-grp').querySelector('.dt-month-kids'); const o=b.style.display!=='none'; b.style.display=o?'none':'block'; this.innerText=o?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 3px;color:#475569;">▸</button>
+                  <input type="checkbox" class="dt-month-chk" checked onchange="const g=this.closest('.dt-month-grp'); g.querySelectorAll('.pop-val-chk').forEach(c=>c.checked=this.checked); syncDateTreeParents(); updatePopSelectAllMaster();" style="cursor:pointer;">
+                  <span>${mNames[mo] || mo} (${yr}-${mo})</span>
+                </div>
+                <div class="dt-month-kids" style="display:none; padding-left:18px;">
+                  ${days.map(d => {
+                    const isChecked = !activeSet || activeSet.has(d.full);
+                    return `
+                      <label class="val-item" style="padding:2px 4px;">
+                        <input type="checkbox" class="pop-val-chk" value="${d.full}" ${isChecked ? 'checked' : ''} onchange="syncDateTreeParents(); updatePopSelectAllMaster();">
+                        <span>${d.full}</span>
+                      </label>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          });
+          html += `</div></div>`;
+        });
+
+        extraVals.forEach(v => {
+          const isChecked = !activeSet || activeSet.has(v);
+          const isBlank = (blankLabel && v === blankLabel);
+          const labelStyle = isBlank ? 'background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:2px 4px;' : '';
+          html += `
+            <label class="val-item" style="${labelStyle}">
+              <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} onchange="syncDateTreeParents(); updatePopSelectAllMaster()">
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${v}</span>
+            </label>`;
+        });
+
+        container.innerHTML = html;
+        if (typeof syncDateTreeParents === 'function') syncDateTreeParents();
+        updatePopSelectAllMaster();
+        return;
+      }
+
       vals.forEach(v => {
         const isChecked = !activeSet || activeSet.has(v);
         const isBlank = (blankLabel && v === blankLabel);
         const labelStyle = isBlank ? 'background:#fef3c7; color:#92400e; font-weight:700; border-radius:4px; padding:2px 4px;' : '';
         let displayLabel = v;
-        if ((colKey === 'shipDate' || colKey === 'estInvDate') && v.match(/^\d{4}-\d{2}$/)) {
-          const [yr, mo] = v.split('-');
-          displayLabel = `${v} (${mNames[mo] || mo} ${yr})`;
-        }
         html += `
           <label class="val-item" style="${labelStyle}">
             <input type="checkbox" class="pop-val-chk" value="${v.replace(/"/g, '&quot;')}" ${isChecked ? 'checked' : ''} onchange="updatePopSelectAllMaster()">
@@ -10022,6 +10614,25 @@
       });
       container.innerHTML = html;
       updatePopSelectAllMaster();
+    }
+
+    function syncDateTreeParents() {
+      document.querySelectorAll('.dt-month-grp').forEach(mGrp => {
+        const mChk = mGrp.querySelector('.dt-month-chk');
+        const kids = Array.from(mGrp.querySelectorAll('.pop-val-chk'));
+        if (!mChk || kids.length === 0) return;
+        const c = kids.filter(k => k.checked).length;
+        mChk.checked = c === kids.length;
+        mChk.indeterminate = c > 0 && c < kids.length;
+      });
+      document.querySelectorAll('.dt-year-grp').forEach(yGrp => {
+        const yChk = yGrp.querySelector('.dt-year-chk');
+        const kids = Array.from(yGrp.querySelectorAll('.pop-val-chk'));
+        if (!yChk || kids.length === 0) return;
+        const c = kids.filter(k => k.checked).length;
+        yChk.checked = c === kids.length;
+        yChk.indeterminate = c > 0 && c < kids.length;
+      });
     }
 
     function toggleSelectAllPop(master) {
@@ -10071,6 +10682,18 @@
       const { tracker, colKey } = activePopover;
       if (!tracker) return;
       pageConfig[tracker].sort = colKey + '-' + dir;
+      pageConfig[tracker].page = 1;
+      const sel = document.getElementById('sort-select-' + tracker);
+      if (sel) {
+        const optExists = Array.from(sel.options).some(o => o.value === pageConfig[tracker].sort);
+        if (!optExists) {
+          const opt = document.createElement('option');
+          opt.value = pageConfig[tracker].sort;
+          opt.text = `Sort: ${colKey} (${dir === 'asc' ? 'Earliest / A-Z' : 'Latest / Z-A'})`;
+          sel.appendChild(opt);
+        }
+        sel.value = pageConfig[tracker].sort;
+      }
       closeExcelPopover();
       if (tracker === 'pipeline') renderPipelineTable();
       else renderOpportunityTable();
@@ -10128,6 +10751,7 @@
       const [col, dir] = sortKey.split('-');
       const mult = dir === 'desc' ? -1 : 1;
       const numCols = ['revenue', 'profit', 'cost', 'seats', 'marginPct'];
+      const dateCols = ['createdOn', 'estInvDate', 'shipDate'];
 
       arr.sort((a, b) => {
         if (col === 'pendingCreatio') {
@@ -10141,11 +10765,26 @@
           const valB = parseFloat(b[col]) || 0;
           return (valA - valB) * mult;
         }
+        if (dateCols.includes(col)) {
+          const getDateStr = (item) => {
+            if (col === 'createdOn') return String(item.createdOn || (item.details && item.details.createdOn) || (item.rawAttributes && item.rawAttributes['Created on']) || '').trim().split('T')[0];
+            return String(item.estInvDate || item.shipDate || '').trim().split('T')[0];
+          };
+          const dA = getDateStr(a);
+          const dB = getDateStr(b);
+          if (!dA && !dB) return 0;
+          if (!dA) return 1;
+          if (!dB) return -1;
+          return dA.localeCompare(dB) * mult;
+        }
         let rawA = a[col];
         let rawB = b[col];
         if (col === 'quarter') {
-          rawA = a.quarter || calculateNoventiqQuarter(a.estInvDate || a.shipDate);
-          rawB = b.quarter || calculateNoventiqQuarter(b.estInvDate || b.shipDate);
+          rawA = a.quarter || calculateNoventiqQuarter(a.createdOn || (a.details && a.details.createdOn) || a.estInvDate || a.shipDate);
+          rawB = b.quarter || calculateNoventiqQuarter(b.createdOn || (b.details && b.details.createdOn) || b.estInvDate || b.shipDate);
+        } else if (col === 'paymentNature') {
+          rawA = a.paymentNature || (a.rawAttributes && (a.rawAttributes['Payment nature'] || a.rawAttributes['Payment Nature'])) || '';
+          rawB = b.paymentNature || (b.rawAttributes && (b.rawAttributes['Payment nature'] || b.rawAttributes['Payment Nature'])) || '';
         }
         const valA = (rawA !== undefined && rawA !== null) ? String(rawA).toLowerCase() : '';
         const valB = (rawB !== undefined && rawB !== null) ? String(rawB).toLowerCase() : '';
@@ -10447,6 +11086,27 @@
           } else if (drilldownSortCol === 'oppName') {
             va = a.oppName || a.mainLineItem || ''; vb = b.oppName || b.mainLineItem || '';
             return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'createdOn') {
+            va = String(a.createdOn || (a.details && a.details.createdOn) || a.estInvDate || '').substring(0, 10);
+            vb = String(b.createdOn || (b.details && b.details.createdOn) || b.estInvDate || '').substring(0, 10);
+            if (!va && !vb) return 0;
+            if (!va) return 1;
+            if (!vb) return -1;
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'quarter') {
+            va = a.fiscalQuarter || a.quarter || ''; vb = b.fiscalQuarter || b.quarter || '';
+            return mult * va.localeCompare(vb);
+          } else if (drilldownSortCol === 'seats') {
+            va = parseFloat(a.seats) || 0; vb = parseFloat(b.seats) || 0;
+            return mult * (va - vb);
+          } else if (drilldownSortCol === 'copilot') {
+            va = ['yes', 'true', '1', 'eligible'].includes(String(a.copilotEligible || '').toLowerCase()) ? 1 : 0;
+            vb = ['yes', 'true', '1', 'eligible'].includes(String(b.copilotEligible || '').toLowerCase()) ? 1 : 0;
+            return mult * (va - vb);
+          } else if (drilldownSortCol === 'remarks') {
+            va = (typeof safeGetRemarksCount === 'function') ? safeGetRemarksCount(a) : (Array.isArray(a.remarksHistory) ? a.remarksHistory.length : 0);
+            vb = (typeof safeGetRemarksCount === 'function') ? safeGetRemarksCount(b) : (Array.isArray(b.remarksHistory) ? b.remarksHistory.length : 0);
+            return mult * (va - vb);
           } else if (drilldownSortCol === 'revenue') {
             va = parseFloat(a.revenue) || 0; vb = parseFloat(b.revenue) || 0;
             return mult * (va - vb);
@@ -10524,10 +11184,10 @@
                   <th onclick="sortDrilldown('oppName')" style="cursor:pointer; user-select:none;">Main Line Item ${sortIndicator('oppName')}</th>
                   <th onclick="sortDrilldown('am')" style="cursor:pointer; user-select:none;">Owner (AM) ${sortIndicator('am')}</th>
                   <th onclick="sortDrilldown('team')" style="cursor:pointer; user-select:none;">Team ${sortIndicator('team')}</th>
-                  <th>Quarter</th>
+                  <th onclick="sortDrilldown('quarter')" style="cursor:pointer; user-select:none;">Quarter ${sortIndicator('quarter')}</th>
                   <th onclick="sortDrilldown('revenue')" style="cursor:pointer; user-select:none; text-align:right;">Revenue ($) ${sortIndicator('revenue')}</th>
-                  <th style="text-align:right;">Seats</th>
-                  <th>Copilot</th>
+                  <th onclick="sortDrilldown('seats')" style="cursor:pointer; user-select:none; text-align:right;">Seats ${sortIndicator('seats')}</th>
+                  <th onclick="sortDrilldown('copilot')" style="cursor:pointer; user-select:none;">Copilot ${sortIndicator('copilot')}</th>
                   <th onclick="sortDrilldown('stage')" style="cursor:pointer; user-select:none;">Status ${sortIndicator('stage')}</th>
                 </tr>
               </thead>
@@ -10571,11 +11231,12 @@
                   <th onclick="sortDrilldown('team')" style="cursor:pointer; user-select:none; width:65px;">Team ${sortIndicator('team')}</th>
                   <th onclick="sortDrilldown('customer')" style="cursor:pointer; user-select:none; min-width:130px;">Customer ${sortIndicator('customer')}</th>
                   <th onclick="sortDrilldown('oppName')" style="cursor:pointer; user-select:none; min-width:150px;">Opportunity Name ${sortIndicator('oppName')}</th>
+                  <th onclick="sortDrilldown('createdOn')" style="cursor:pointer; user-select:none; width:95px;">Created Date ${sortIndicator('createdOn')}</th>
                   <th onclick="sortDrilldown('revenue')" style="cursor:pointer; user-select:none; text-align:right; width:95px;">Revenue ($) ${sortIndicator('revenue')}</th>
                   <th onclick="sortDrilldown('profit')" style="cursor:pointer; user-select:none; text-align:right; width:95px;">Gross Profit ($) ${sortIndicator('profit')}</th>
                   <th onclick="sortDrilldown('stage')" style="cursor:pointer; user-select:none; width:130px;">Stage (Commitment) ${sortIndicator('stage')}</th>
                   <th onclick="sortDrilldown('status')" style="cursor:pointer; user-select:none; width:110px;">Status ${sortIndicator('status')}</th>
-                  <th style="width:90px; text-align:center;">Remarks</th>
+                  <th onclick="sortDrilldown('remarks')" style="cursor:pointer; user-select:none; width:90px; text-align:center;">Remarks ${sortIndicator('remarks')}</th>
                   <th onclick="sortDrilldown('creatio')" style="cursor:pointer; user-select:none; text-align:center; width:130px;">Creatio CRM Sync ${sortIndicator('creatio')}</th>
                 </tr>
               </thead>
@@ -10602,6 +11263,7 @@
                       <td><strong style="color:var(--nv-blue-dark);">${safeHtml(i.team || getTeamForAM(i.am) || '-')}</strong></td>
                       <td><strong>${safeHtml(i.customer || '')}</strong></td>
                       <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeHtml(i.oppName || '')}">${safeHtml(i.oppName || '-')}</td>
+                      <td style="font-family:monospace; font-size:10.5px; color:#475569; white-space:nowrap;">${safeHtml((i.createdOn || (i.details && i.details.createdOn) || '-').substring(0, 10))}</td>
                       <td style="text-align:right; font-weight:600; font-family:monospace;">$${(parseFloat(i.revenue) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                       <td style="text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace;">$${(parseFloat(i.profit) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                       <td>

@@ -5,6 +5,7 @@
 * **Remote Repository:** `https://github.com/knsarwen/noventiq-pipeline-tracker.git`
 * **Active Git Commit:** `PATCH-20261130-073` (feat(client): implement team review feedback - line-by-line GP%, commas, YYYY-MM month filter, Q3 Nov connection, blank campaigns, multi-FY selector [PATCH-20261130-073])
 * **Active Git Commit:** `PATCH-20261202-078` (feat: integrate Opportunity-ID-only Deal Rooms with data-table side-panel chat, @Mention Outlook sync & RBAC-scoped Pipeline AI Assistant [PATCH-20261202-078])
+* **Active Git Commit:** `PATCH-20261203-079` (feat: implement all 17 Dec-3 feedback fixes & 4-part Pipeline Data Table UI/UX upgrade [PATCH-20261203-079])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -14,7 +15,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | Full platform revamp deployed with team review feedback incorporated. 5-Tier Analytical Dashboard operational with dual-row Executive KPI cards, today-anchored Micro-Level Activity & Velocity Storyteller, 3 Category Distribution Donuts, Top Accounts Table, 12-Month Forecast vs Quota Combo Chart with dynamic monthly curves, zeroed mock actuals ($0.00 default), 100% reliable indexed click drilldowns, directly editable drilldown modal table, line-by-line GP% with live reactive updates, number formatting with commas, YYYY-MM month filter grouping, Q3 November connection fix, blank campaign handling, and Multi-Fiscal Year Selector (`FY27`, `FY28`, `Previous FY`). 84/84 automated tests passing (100%). |
+| **Overall Health** | 🟢 **GREEN** | All 17 Dec-3 feedback items (`BUgs reported 3.12.docx`) and the 4-part Pipeline Data Table UI/UX upgrade deployed: cross-filtering universal filters, combined expandable `Fiscal Quarter` tree, `Payment nature` & `Customer Type` filters, 3-level Excel Date Tree (`Year -> Month -> Day`), chronological date sorting, `Created Date` primary quarter anchoring & Lead Velocity Revenue+GP combined bar chart, `QUOTA + ACTUAL + FORECAST VIEW` banner with live `As of Today`, `Revenue ($)` / `GP ($)` summary table toggle, `Pending Creatio` preservation across `.xlsx` uploads, User Mgmt SQL `MERGE` persistence + `Sales Leader` + `Others` team, 50-row pagination with FAB clearance, sticky left/right columns, `⚙️ Columns` (`Core View`/`All Columns`) picker, and edit-on-hover cells. **92/92 automated tests passing (100%).** |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing 1,979 deals; App Service staging live. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational with IP allowed. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 

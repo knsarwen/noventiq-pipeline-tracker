@@ -174,6 +174,12 @@ async function initSchema(p) {
         ALTER TABLE PipelineDeals ADD lineId NVARCHAR(100);
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'paymentNature')
         ALTER TABLE PipelineDeals ADD paymentNature NVARCHAR(100);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'createdOn')
+        ALTER TABLE PipelineDeals ADD createdOn NVARCHAR(50);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'needsCreatioSync')
+        ALTER TABLE PipelineDeals ADD needsCreatioSync BIT DEFAULT 0;
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'creatioDiff')
+        ALTER TABLE PipelineDeals ADD creatioDiff NVARCHAR(MAX);
 
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'campaign')
         ALTER TABLE OpportunityDeals ADD campaign NVARCHAR(100);
@@ -217,6 +223,14 @@ function normalizeDealRecord(row) {
   }
   if (d.isPromoted !== undefined) {
     d.isPromoted = Boolean(d.isPromoted);
+  }
+  if (d.needsCreatioSync !== undefined) {
+    d.needsCreatioSync = Boolean(d.needsCreatioSync);
+  }
+  if (typeof d.creatioDiff === 'string') {
+    try { d.creatioDiff = JSON.parse(d.creatioDiff); } catch (_) { d.creatioDiff = []; }
+  } else if (!Array.isArray(d.creatioDiff)) {
+    d.creatioDiff = [];
   }
   return d;
 }
@@ -293,6 +307,9 @@ async function bulkSavePipelineDealsToSql(deals) {
           .input('rowGuid', sql.NVarChar(100), String(d.rowGuid || '').slice(0, 100))
           .input('lineId', sql.NVarChar(100), String(d.lineId || '').slice(0, 100))
           .input('paymentNature', sql.NVarChar(100), String(d.paymentNature || (d.rawAttributes && (d.rawAttributes['Payment nature'] || d.rawAttributes['Payment Nature'])) || '').slice(0, 100))
+          .input('createdOn', sql.NVarChar(50), String(d.createdOn || (d.details && d.details.createdOn) || '').slice(0, 50))
+          .input('needsCreatioSync', sql.Bit, d.needsCreatioSync ? 1 : 0)
+          .input('creatioDiff', sql.NVarChar(sql.MAX), JSON.stringify(d.creatioDiff || []))
           .query(`
             MERGE PipelineDeals AS target
             USING (SELECT @id AS id) AS source
@@ -304,10 +321,11 @@ async function bulkSavePipelineDealsToSql(deals) {
                          remarks=@remarks, promotedFromOppId=@promotedFromOppId,
                          campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
                          remarksHistory=@remarksHistory, oppId=@oppId, rowGuid=@rowGuid, lineId=@lineId,
-                         paymentNature=@paymentNature, updatedAt=SYSUTCDATETIME()
+                         paymentNature=@paymentNature, createdOn=@createdOn,
+                         needsCreatioSync=@needsCreatioSync, creatioDiff=@creatioDiff, updatedAt=SYSUTCDATETIME()
             WHEN NOT MATCHED THEN
-              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, updatedAt)
-              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, SYSUTCDATETIME());
+              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, createdOn, needsCreatioSync, creatioDiff, updatedAt)
+              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, @createdOn, @needsCreatioSync, @creatioDiff, SYSUTCDATETIME());
           `)
           .catch(err => {
             console.warn('[Azure SQL] Skip invalid pipeline deal:', dealId, err.message);
@@ -499,8 +517,8 @@ async function syncUsersToSql(userList) {
         .input('isActive', sql.Int, u.isActive !== undefined ? u.isActive : 1)
         .query(`
           MERGE Users AS target
-          USING (SELECT @id AS id, @email AS email, @fullName AS fullName, @role AS role, @assignedTeam AS assignedTeam, @isActive AS isActive) AS src
-          ON target.id = src.id
+          USING (SELECT @id AS id, LOWER(LTRIM(RTRIM(@email))) AS email, @fullName AS fullName, @role AS role, @assignedTeam AS assignedTeam, @isActive AS isActive) AS src
+          ON (LOWER(LTRIM(RTRIM(target.email))) = src.email OR target.id = src.id)
           WHEN MATCHED THEN
             UPDATE SET target.email = src.email, target.fullName = src.fullName, target.role = src.role, target.assignedTeam = src.assignedTeam, target.isActive = src.isActive
           WHEN NOT MATCHED THEN

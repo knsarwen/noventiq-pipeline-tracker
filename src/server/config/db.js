@@ -223,6 +223,15 @@ function loadData() {
           const pn = d.rawAttributes['Payment nature'] || d.rawAttributes['Payment Nature'] || '';
           if (pn) d.paymentNature = String(pn).trim();
         }
+        if (!d.createdOn) {
+          const rawC = (d.details && d.details.createdOn) || (d.rawAttributes && (d.rawAttributes['Created on'] || d.rawAttributes['Created On'])) || '';
+          if (rawC) d.createdOn = String(rawC).trim().split('T')[0];
+        }
+        if (d.createdOn) {
+          d.quarter = calculateNoventiqQuarter(d.createdOn);
+        } else if (!d.quarter && (d.estInvDate || d.shipDate)) {
+          d.quarter = calculateNoventiqQuarter(d.estInvDate || d.shipDate);
+        }
       });
       if (data.targets && typeof data.targets === 'object') {
         systemTargets = {
@@ -613,12 +622,20 @@ module.exports = {
       deal.marginPct = calculateMarginPercentage(deal.profit, rev);
     }
 
-    // Auto-recalculate Noventiq Fiscal Quarter if date changed
+    // Auto-recalculate Noventiq Fiscal Quarter (anchored on Created Date, fallback Est. Inv. Date)
+    if (updates.createdOn !== undefined) {
+      deal.createdOn = updates.createdOn;
+      if (!deal.details) deal.details = {};
+      deal.details.createdOn = updates.createdOn;
+      deal.quarter = calculateNoventiqQuarter(deal.createdOn || deal.estInvDate);
+    }
     if (updates.estInvDate !== undefined || updates.shipDate !== undefined) {
       const targetDate = updates.estInvDate !== undefined ? updates.estInvDate : updates.shipDate;
       deal.estInvDate = targetDate;
       deal.shipDate = targetDate;
-      deal.quarter = calculateNoventiqQuarter(targetDate);
+      if (!deal.createdOn) {
+        deal.quarter = calculateNoventiqQuarter(targetDate);
+      }
     }
 
     // Creatio Sync Detection: Flag row if any operational field changed (excluding remarks and isNewCustomer)
@@ -1265,7 +1282,8 @@ module.exports = {
       const oppName = String(rec['Opportunity name'] || rec.oppName || rec.OpportunityName || rec['Opportunity Name'] || '').trim();
       const campaign = String(rec['Campaign'] || rec.campaign || rec.Campaign || '').trim();
       const estInvDate = formatExcelDateStr(rec['Est. Inv. Date'] || rec.estInvDate || rec.shipDate || rec.ShipDate || rec['Ship Date'] || '');
-      const quarter = calculateNoventiqQuarter(estInvDate);
+      const createdOn = formatExcelDateStr(rec['Created on'] || rec['Created On'] || rec.createdOn || (rec.details && rec.details.createdOn) || '');
+      const quarter = calculateNoventiqQuarter(createdOn || estInvDate);
       const commitmentLevel = String(rec['Commitment Level'] || rec.commitmentLevel || rec.stage || rec.Stage || rec.Stages || 'Uncommitted').trim();
       const solutionFamily = String(rec['Solution Family'] || rec.solutionFamily || rec.lob || rec.LOB || 'Software & Cloud').trim();
       const solutionSales = String(rec['Solution Sales'] || rec.solutionSales || rec.ss || rec.SS || '').trim();
@@ -1277,7 +1295,7 @@ module.exports = {
       const noteVal = String(rec['Notes'] || rec.notes || rec['Description'] || rec.description || rec['Remarks'] || rec.remarks || '').trim();
       const details = {
         accountId: String(rec['Account ID'] || (rec.details && rec.details.accountId) || '').trim(),
-        createdOn: formatExcelDateStr(rec['Created on'] || (rec.details && rec.details.createdOn) || ''),
+        createdOn,
         solutionGroup: String(rec['Solution Group'] || (rec.details && rec.details.solutionGroup) || '').trim(),
         solutionSubGroup: String(rec['Solution Sub-Group'] || (rec.details && rec.details.solutionSubGroup) || '').trim(),
         mainLineItem: String(rec['Main Line Item'] || rec.mainLineItem || (rec.details && rec.details.mainLineItem) || '').trim(),
@@ -1301,7 +1319,9 @@ module.exports = {
         existing.status = status || existing.status;
         existing.estInvDate = estInvDate || existing.estInvDate;
         existing.shipDate = existing.estInvDate;
-        existing.quarter = quarter || calculateNoventiqQuarter(existing.estInvDate);
+        existing.createdOn = createdOn || existing.createdOn || (existing.details && existing.details.createdOn) || '';
+        existing.quarter = calculateNoventiqQuarter(existing.createdOn || existing.estInvDate);
+        // Strictly preserve existing.needsCreatioSync and existing.creatioDiff across re-uploads!
         existing.am = am || existing.am;
         existing.team = team || existing.team;
         existing.solutionSales = solutionSales || existing.solutionSales;
@@ -1342,6 +1362,7 @@ module.exports = {
           rowGuid,
           lineId,
           status: status || 'Open',
+          createdOn,
           estInvDate,
           shipDate: estInvDate,
           am,
@@ -1679,6 +1700,9 @@ module.exports = {
             if (sqlD.rowGuid) existing.rowGuid = sqlD.rowGuid;
             if (sqlD.lineId) existing.lineId = sqlD.lineId;
             if (sqlD.paymentNature) existing.paymentNature = sqlD.paymentNature;
+            if (sqlD.createdOn) existing.createdOn = sqlD.createdOn;
+            if (sqlD.needsCreatioSync !== undefined) existing.needsCreatioSync = Boolean(sqlD.needsCreatioSync);
+            if (Array.isArray(sqlD.creatioDiff) && sqlD.creatioDiff.length > 0) existing.creatioDiff = sqlD.creatioDiff;
             if (sqlD.remarks) existing.remarks = sqlD.remarks;
             if (normHist.length > 0) {
               existing.remarksHistory = normHist;

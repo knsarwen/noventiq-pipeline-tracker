@@ -198,13 +198,13 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})'), 'Number formatting with commas exists');
     assert.ok(html.includes("replace(/,/g,'')"), 'Comma cleanup on change/blur exists');
 
-    // 4. Filter by Month YYYY-MM
-    assert.ok(html.includes("colKey === 'shipDate' || colKey === 'estInvDate'"), 'shipDate/estInvDate monthly grouping condition exists');
-    assert.ok(html.includes('rawDate.substring(0, 7)'), 'Grouping by YYYY-MM substring exists');
-    assert.ok(html.includes('displayLabel = `${v} (${mNames[mo] || mo} ${yr})`'), 'Month display label formatting exists');
+    // 4. Filter by Excel Date Tree (Year -> Month -> Day)
+    assert.ok(html.includes("['createdOn', 'estInvDate', 'shipDate'].includes(colKey)"), 'createdOn/estInvDate/shipDate Excel Date Tree condition exists');
+    assert.ok(html.includes('syncDateTreeParents'), 'Excel Date Tree tri-state checkbox helper exists');
+    assert.ok(html.includes('dt-year-grp') && html.includes('dt-month-grp'), 'Excel Date Tree Year->Month->Day hierarchy exists');
 
-    // 5. Q3 November Connection Fix
-    assert.ok(html.includes("if (q === 'Q3' && ['10', '11', '12'].includes(m)) return true;"), 'Q3 strictly connects November deals in filterDataset');
+    // 5. Q3 November Connection Fix (via Fiscal Quarter engine anchored on Created Date)
+    assert.ok(html.includes('fqChecked.includes(itemFQ)'), 'Combined Fiscal Quarter filter matches computed Noventiq quarter');
 
     // 6. Campaign Blank Handling
     assert.ok(html.includes('hasEmptyCamp'), 'hasEmptyCamp detection exists');
@@ -243,8 +243,8 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('function updateDashboardRefreshBanner'), 'updateDashboardRefreshBanner helper exists');
     assert.ok(html.includes('<span>Payment nature</span>'), 'Payment nature column header exists');
     assert.ok(html.includes("openExcelFilter(event, 'pipeline', 'paymentNature')"), 'Payment nature column filter exists');
-    assert.ok(html.includes('min-width:340px;'), 'Opportunity Name column header is widened to 340px');
-    assert.ok(html.includes('min-width:320px; width:340px;'), 'Opportunity Name input width is widened to 340px');
+    assert.ok(html.includes('min-width:250px;'), 'Opportunity Name column header is widened for readability');
+    assert.ok(html.includes('min-width:230px; width:260px;'), 'Opportunity Name input width is widened for readability');
 
     // 2. Backend Multi-Milestone Ingestion & Refresh Meta checks
     const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
@@ -276,5 +276,57 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     const reIngestRes = db.ingestPipelineRecords(milestones, admin);
     assert.equal(reIngestRes.importedCount, 0, 'Re-upload does not duplicate existing milestones');
     assert.equal(reIngestRes.updatedCount, 5, 'Re-upload updates all 5 milestones cleanly');
+  });
+
+  await t.test('Tier 10: Dec 3 Feedback Fixes (17 Items) & 4-Part Table UI/UX Upgrade', () => {
+    // 1. Cross-filtering, Combined Fiscal Quarter Tree, Payment Nature Filter & Customer Type Fix
+    assert.ok(html.includes('function cascadeUniversalFilterOptions('), 'Universal filter cross-filtering exists');
+    assert.ok(html.includes('id="filter-dd-payment-nature"') && html.includes('id="menu-payment-nature"'), 'Payment nature universal filter exists');
+    assert.ok(html.includes('fq-year-chk') && html.includes('fq-q-chk'), 'Combined Fiscal Year + Quarter expandable tree exists');
+
+    // 2. Dashboard Banner, As-of-Today, Summary Table Revenue/GP Toggle & Created Date Velocity
+    assert.ok(html.includes('QUOTA + ACTUAL + FORECAST VIEW'), 'QUOTA + ACTUAL + FORECAST VIEW banner exists');
+    assert.ok(html.includes('id="dashboard-as-of-today"'), 'As-of-Today dynamic indicator exists');
+    assert.ok(html.includes('function setSummaryTableMetric('), 'Team & Weighted summary Revenue/GP toggle exists');
+    assert.ok(html.includes('anchored on Created Date'), 'Lead Velocity anchored on Created Date');
+
+    // 3. Drilldown Created Date + Sorting, Remarks Input Order, Sales Leader & Others Team
+    assert.ok(html.includes("sortDrilldown('createdOn')"), 'Drilldown modal includes sortable Created Date column');
+    const remarksAddIdx = html.indexOf('id="remarks-add-box"');
+    const remarksListIdx = html.indexOf('id="remarks-timeline-list"');
+    assert.ok(remarksAddIdx !== -1 && remarksListIdx !== -1 && remarksAddIdx < remarksListIdx, 'Add Remark box appears above Activity Timeline');
+    assert.ok(html.includes('Sales Leader') && html.includes('<option value="Others">Others</option>'), 'User Management supports Sales Leader label and Others team');
+
+    // 4. 50-Row Pagination, FAB Clearance, Sticky Columns, Column Picker & Edit-on-Hover
+    assert.ok(html.includes('pipeline: { page: 1, size: 50,'), 'Pipeline table defaults to 50 entries per page');
+    assert.ok(html.includes('id="pipeline-page-size"'), 'Pipeline page size selector exists');
+    assert.ok(html.includes('col-sticky-id') && html.includes('col-sticky-customer') && html.includes('col-sticky-actions'), 'Sticky left & right columns CSS/HTML exist');
+    assert.ok(html.includes('id="btn-pipeline-cols"') && html.includes('setColumnPreset(\'core\')'), 'Columns visibility picker with Core/All presets exists');
+
+    // 5. Backend: Created Date quarter derivation & Pending Creatio preservation across .xlsx re-upload
+    const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
+    const createdDeal = [{
+      'Id': 'guid-tier10-1',
+      'Opportunity ID': 'APAC-T10-001',
+      'Customer (Account)': 'Tier 10 Corp',
+      'Created on': '2026-10-15',
+      'Est. Inv. Date': '2027-02-10',
+      'Invoice amount, $': 50000,
+      'Profit, $': 10000
+    }];
+    db.ingestPipelineRecords(createdDeal, admin);
+    let deal = db.getPipelineDeals(admin, { all: true }).find(d => d.oppId === 'APAC-T10-001');
+    assert.ok(deal, 'Tier 10 deal ingested');
+    assert.equal(deal.createdOn, '2026-10-15', 'createdOn extracted from Created on column');
+    assert.equal(deal.quarter, 'Q3', 'Quarter derived from Created Date (Oct -> Q3), not Est. Inv. Date (Feb -> Q4)');
+
+    // Mark Pending Creatio via in-app edit, then re-upload .xlsx -> Pending Creatio must be preserved!
+    db.updatePipelineDeal(deal.id, { status: 'Won' }, admin);
+    deal = db.getPipelineDeals(admin, { all: true }).find(d => d.oppId === 'APAC-T10-001');
+    assert.equal(deal.needsCreatioSync, true, 'Deal flagged Pending Creatio after edit');
+
+    db.ingestPipelineRecords(createdDeal, admin);
+    deal = db.getPipelineDeals(admin, { all: true }).find(d => d.oppId === 'APAC-T10-001');
+    assert.equal(deal.needsCreatioSync, true, 'Pending Creatio flag preserved across new .xlsx upload');
   });
 });

@@ -5,6 +5,37 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261203-079] Implement 17 Dec-3 Feedback Enhancements/Fixes & 4-Part Pipeline Data Table UI/UX Upgrade
+* **Date / Time:** 2026-12-03 16:50:00 +08:00
+* **Category:** Feature Enhancement / Bug Fix / UI-UX Upgrade / Data Integrity
+* **Related Requirements:** BRD-ANA-001, TRD-FE-002, PLT-FR-001, `BUgs reported 3.12.docx` (Items 1–17)
+* **Capabilities & Fixes Delivered:**
+  1. **Universal Filters, Combined Fiscal Quarter Tree & Excel Date Tree (Items 1, 2, 3, 7, 11, 12):**
+     - Added bidirectional cross-filtering (`cascadeUniversalFilterOptions`) across all universal dropdowns.
+     - Combined `Fiscal Year` and `Quarter` into a single expandable **Fiscal Quarter** tree (`FY28`, `FY27`, `FY26` -> `Q1..Q4`).
+     - Added **`Payment nature`** universal filter (`Recurring`, `Non-Recurring`, `(Blank)`) and populated `Customer Type` dropdown (`Existing`, `New Logo`, `To Be Assigned`).
+     - Upgraded table date column popovers (`createdOn`, `estInvDate`, `shipDate`) to a 3-level collapsible Excel Date Tree (`Year` -> `Month` -> `Day`) with tri-state parent checkboxes, and fixed chronological sorting (blanks pushed to bottom, page reset to 1).
+  2. **Created Date Anchoring & Pending Creatio Preservation (Items 9, 17):**
+     - Added `createdOn` column to Azure SQL (`PipelineDeals`), backend ingestion/normalization (`db.js`, `azureSql.js`), Lead Velocity chart, Tier 5 Forecast vs Quota chart, Drilldown modal, and Pipeline Data Table.
+     - Switched Noventiq Fiscal Quarter calculation to anchor primarily on **`Created Date`** (`createdOn || estInvDate`).
+     - Preserved `needsCreatioSync` and `creatioDiff` flags across new `.xlsx` master report uploads (only cleared when explicitly confirmed via **Sync to Creatio**).
+  3. **Executive Dashboard & Summary Table Enhancements (Items 4, 5, 13, 14):**
+     - Added **`QUOTA + ACTUAL + FORECAST VIEW`** executive banner and dynamic **"As of Today"** timestamp indicator (`updateDashboardAsOfToday()`) above KPI cards.
+     - Added **`Revenue ($)` | `GP ($)`** toggle (`setSummaryTableMetric`) on both **Team & AM Performance Breakdown** and **Weighted Pipeline** summary tables.
+     - Upgraded **Lead Velocity** chart to render a combined **Revenue ($) & GP ($)** grouped bar chart when toggled to `Revenue & GP ($)` mode, anchored on `Created Date`.
+  4. **Drilldown, Remarks Order & User Management Fixes (Items 6, 15, 16):**
+     - Added sortable **`Created Date`** column and all-header click sorting in Drilldown Modal (`renderDrilldownTable`).
+     - Moved **`Add Follow-Up Remark / Update`** input box **above** `Activity Timeline & Remarks Log` in `#modal-remarks`.
+     - Awaited `azureSql.syncUsersToSql` on `POST /api/users` & `PUT /api/users/:id` with `MERGE Users` matching on `email OR id` to prevent disappearing users; added `Others` to `Assigned Team` dropdown (e.g., for `Jeremy Lim`) and updated `TeamLeader` UI label to `Sales Leader`.
+  5. **4-Part Pipeline Data Table UI/UX Upgrade & 50-Row Pagination (Items 8, 10):**
+     - Increased default page size to **50 entries** (`pageConfig.pipeline.size = 50`) with `50 / 100 / 200` selector, expanded `.table-container` height, and added right/bottom clearance so `.ncp-fab` (`Ask Pipeline AI`) never overlaps `Next >`.
+     - Front-loaded key commercial columns, added **sticky left** (`Opportunity ID`, `Customer`) and **sticky right** (`Remarks & Action`), added **`⚙️ Columns`** visibility picker (`Core View` / `All Columns` persisted in `localStorage`), and applied clean **edit-on-hover** styling.
+* **Verification Evidence:**
+  - Client `<script>` syntax validation (`new Function()`): **3/3 inline script blocks passed**.
+  - Automated unit test suite (`npm test`): **92/92 tests passing (100%)**, including new `Tier 10` suite in `tests/unit/analyticalDashboardEnhancements.test.js`.
+
+---
+
 ### [PATCH-20261202-078] Integrate Opportunity-ID-Only Deal Rooms (with Table Side-Panel Chat, @Mention Outlook Sync & Nightly AI Recap) + RBAC-Scoped Pipeline AI Assistant
 * **Date / Time:** 2026-12-02 13:17:00 +08:00
 * **Category:** Feature Integration / Opportunity Collaboration / AI Copilot / RBAC
