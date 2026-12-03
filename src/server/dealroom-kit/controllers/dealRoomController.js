@@ -210,7 +210,14 @@ async function getDealRoomRooms(req, res) {
         totalRevenue: totalRev,
         totalProfit,
         marginPct: totalRev > 0 ? (totalProfit / totalRev) * 100 : 0,
-        deals
+        deals: deals.map(d => ({
+          id: d.id,
+          lineId: d.lineId,
+          stage: d.stage || d.status || 'Open',
+          quarter: d.quarter || '-',
+          revenue: Number(d.revenue || 0),
+          profit: Number(d.profit || 0)
+        }))
       });
     }
 

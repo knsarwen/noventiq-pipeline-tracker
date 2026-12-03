@@ -1015,6 +1015,18 @@
       padding-bottom: 76px;
     }
 
+    #pipeline-data-table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    #pipeline-data-table th,
+    #pipeline-data-table td {
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      box-sizing: border-box;
+    }
+
     #pipeline-data-table .inline-edit-input,
     #pipeline-data-table .select-input {
       border: 1px solid transparent;
@@ -1037,31 +1049,43 @@
     #pipeline-data-table .col-sticky-id {
       position: sticky;
       left: 0;
-      z-index: 3;
+      width: 120px;
+      min-width: 120px;
+      max-width: 120px;
+      z-index: 5;
       background: #ffffff;
       box-shadow: inset -1px 0 0 #e2e8f0;
     }
 
     #pipeline-data-table .col-sticky-customer {
       position: sticky;
-      left: 118px;
-      z-index: 3;
+      left: 120px;
+      width: 190px;
+      min-width: 190px;
+      max-width: 190px;
+      z-index: 5;
       background: #ffffff;
-      box-shadow: 2px 0 6px -2px rgba(15, 39, 68, 0.12);
+      box-shadow: 2px 0 6px -2px rgba(15, 39, 68, 0.14);
     }
 
     #pipeline-data-table .col-sticky-actions {
       position: sticky;
       right: 0;
-      z-index: 3;
+      width: 330px;
+      min-width: 330px;
+      z-index: 5;
       background: #ffffff;
-      box-shadow: -2px 0 6px -2px rgba(15, 39, 68, 0.12);
+      box-shadow: -2px 0 6px -2px rgba(15, 39, 68, 0.14);
+    }
+
+    #pipeline-data-table thead th {
+      z-index: 10;
     }
 
     #pipeline-data-table thead th.col-sticky-id,
     #pipeline-data-table thead th.col-sticky-customer,
     #pipeline-data-table thead th.col-sticky-actions {
-      z-index: 12;
+      z-index: 20;
       background: #f8fafc;
     }
 
@@ -2745,7 +2769,7 @@
               MASTER PIPELINE TOTALS: <span id="master-pipe-count-label" style="color:#38bdf8; font-weight:800;">0
                 Deals</span>
             </div>
-            <div style="display:flex; align-items:center; gap:20px; font-size:12px;">
+            <div style="display:flex; align-items:center; gap:16px; font-size:12px; margin-left:auto; flex-wrap:wrap;">
               <div>Gross Revenue: <strong id="master-pipe-total-rev"
                   style="color:#ffffff; font-size:13px;">$0.00</strong></div>
               <div>Gross Profit: <strong id="master-pipe-total-gp" style="color:#4ade80; font-size:13px;">$0.00</strong>
@@ -2761,24 +2785,24 @@
                   style="background:#92400e; color:#ffffff; border:1px solid #fef3c7; border-radius:3px; padding:1px 6px; font-size:9.5px; font-weight:700; cursor:pointer;"
                   title="Download Excel list of all pending Creatio records with all 83 columns">Export .xlsx</button>
               </div>
-            </div>
-            <!-- Column Visibility Picker & View Presets -->
-            <div style="position:relative; margin-left:8px;" id="pipeline-col-picker-wrap">
-              <button type="button" id="btn-pipeline-cols" onclick="toggleColumnPicker(event)"
-                style="background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:3px 9px; font-size:10.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"
-                title="Customize visible columns or switch between Core View and All Columns">
-                ⚙️ Columns <span id="col-picker-badge" style="background:#0284c7; color:#fff; padding:0 5px; border-radius:8px; font-size:9.5px;">All</span>
-              </button>
-              <div id="pipeline-col-picker-menu"
-                style="display:none; position:absolute; right:0; top:calc(100% + 6px); width:260px; background:#ffffff; color:#0f2744; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 25px rgba(15,39,68,0.18); z-index:90; padding:10px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #e2e8f0; margin-bottom:8px;">
-                  <span style="font-size:11px; font-weight:800; color:#0f2744;">Table Columns</span>
-                  <div style="display:flex; gap:4px;">
-                    <button type="button" onclick="setColumnPreset('core')" style="font-size:10px; font-weight:700; padding:2px 7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f2744; border-radius:4px; cursor:pointer;">Core View</button>
-                    <button type="button" onclick="setColumnPreset('all')" style="font-size:10px; font-weight:700; padding:2px 7px; border:1px solid #0284c7; background:#eff6ff; color:#0369a1; border-radius:4px; cursor:pointer;">All Columns</button>
+              <!-- Column Visibility Picker & View Presets -->
+              <div style="position:relative;" id="pipeline-col-picker-wrap">
+                <button type="button" id="btn-pipeline-cols" onclick="toggleColumnPicker(event)"
+                  style="background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:3px 9px; font-size:10.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"
+                  title="Customize visible columns or switch between Core View and All Columns">
+                  ⚙️ Columns <span id="col-picker-badge" style="background:#0284c7; color:#fff; padding:0 5px; border-radius:8px; font-size:9.5px;">All</span>
+                </button>
+                <div id="pipeline-col-picker-menu"
+                  style="display:none; position:absolute; right:0; top:calc(100% + 6px); width:260px; background:#ffffff; color:#0f2744; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 25px rgba(15,39,68,0.18); z-index:90; padding:10px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid #e2e8f0; margin-bottom:8px;">
+                    <span style="font-size:11px; font-weight:800; color:#0f2744;">Table Columns</span>
+                    <div style="display:flex; gap:4px;">
+                      <button type="button" onclick="setColumnPreset('core')" style="font-size:10px; font-weight:700; padding:2px 7px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f2744; border-radius:4px; cursor:pointer;">Core View</button>
+                      <button type="button" onclick="setColumnPreset('all')" style="font-size:10px; font-weight:700; padding:2px 7px; border:1px solid #0284c7; background:#eff6ff; color:#0369a1; border-radius:4px; cursor:pointer;">All Columns</button>
+                    </div>
                   </div>
+                  <div id="pipeline-col-picker-list" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:11px;"></div>
                 </div>
-                <div id="pipeline-col-picker-list" style="max-height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; font-size:11px;"></div>
               </div>
             </div>
           </div>
@@ -2788,12 +2812,12 @@
             <table class="grid-table" id="pipeline-data-table">
               <thead>
                 <tr>
-                  <th data-col="id" class="col-sticky-id" style="min-width:118px; width:118px;">
+                  <th data-col="id" class="col-sticky-id">
                     <div class="th-flex"><span>Opportunity ID</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th data-col="customer" class="col-sticky-customer" style="min-width:185px;">
+                  <th data-col="customer" class="col-sticky-customer">
                     <div class="th-flex"><span>Customer (Account)</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
@@ -6579,7 +6603,7 @@
 
           <!-- 2. Customer (Account) (Sticky Left) -->
           <td data-col="customer" class="col-sticky-customer">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:175px; font-weight:700; color:var(--nv-navy);" title="${safeVal(item.customer)}">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:100%; font-weight:700; color:var(--nv-navy); overflow:hidden; text-overflow:ellipsis;" title="${safeVal(item.customer)}">
           </td>
 
           <!-- 3. Opportunity Name -->
@@ -6703,21 +6727,21 @@
           </td>
 
           <!-- 19. Remarks & Action (Sticky Right) -->
-          <td data-col="remarks" class="col-sticky-actions" style="min-width:240px; padding:6px 12px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-              <div style="flex:1; min-width:0;">
+          <td data-col="remarks" class="col-sticky-actions" style="padding:6px 10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="width:112px; flex:0 0 112px; overflow:hidden; display:flex; align-items:center;">
                 ${(latestNote && latestNote !== '-')
-            ? `<span style="font-size:11px; color:#1e293b; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:125px; background:#f1f5f9; padding:2px 7px; border-radius:4px; border:1px solid #e2e8f0; display:inline-block;" title="${safeVal(latestNote)}">${safeVal(latestNote)}</span>`
+            ? `<span style="font-size:10.5px; color:#1e293b; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; background:#f1f5f9; padding:2px 6px; border-radius:4px; border:1px solid #e2e8f0; display:block;" title="${safeVal(latestNote)}">${safeVal(latestNote)}</span>`
             : `<span style="color:#cbd5e1; font-size:12px; padding-left:2px;">&mdash;</span>`}
               </div>
-              <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                <button class="btn btn-outline" style="padding:3px 9px; font-size:11px; font-weight:700; color:#e30613; border:1px solid #fecaca; background:#fff1f2; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openDealRoomForRow('${item.id}')" title="Open Opportunity Deal Room side-panel chat">
+              <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:auto;">
+                <button class="btn btn-outline" style="width:94px; justify-content:center; padding:3px 8px; font-size:11px; font-weight:700; color:#e30613; border:1px solid #fecaca; background:#fff1f2; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openDealRoomForRow('${item.id}')" title="Open Opportunity Deal Room side-panel chat">
                   💬 Deal Room
                 </button>
-                <button class="btn btn-outline" style="padding:3px 9px; font-size:11px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View details & remarks history">
+                <button class="btn btn-outline" style="width:90px; justify-content:center; padding:3px 8px; font-size:11px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View details & remarks history">
                   📋 Details${remarksHistoryCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 5px; border-radius:10px; font-size:10px; font-weight:800;">${remarksHistoryCount}</span>` : ''}
                 </button>
-                ${needsSync ? `<button class="btn" style="padding:3px 8px; font-size:10px; font-weight:800; background:#d97706; color:#ffffff; border:none; border-radius:5px; cursor:pointer; white-space:nowrap;" onclick="confirmCreatioSync('${item.id}')" title="Click to confirm this change was updated in Creatio CRM">⚡ Sync to Creatio</button>` : ''}
+                ${needsSync ? `<button class="btn" style="padding:3px 7px; font-size:10px; font-weight:800; background:#d97706; color:#ffffff; border:none; border-radius:5px; cursor:pointer; white-space:nowrap;" onclick="confirmCreatioSync('${item.id}')" title="Click to confirm this change was updated in Creatio CRM">⚡ Sync</button>` : ''}
               </div>
             </div>
           </td>

@@ -237,9 +237,9 @@
       const teams = [...new Set(state.rooms.map(r => r.salesTeam).filter(Boolean))];
       q('#ndr-team-filter').innerHTML = '<option value="All">All Teams</option>' + teams.map(t => `<option value="${escHtml(t)}">${escHtml(t)}</option>`).join('');
       renderRoom();
-      await loadMessages();
+      loadMessages().catch(() => {});
       if (pollTimer) clearInterval(pollTimer);
-      pollTimer = setInterval(loadMessages, 15000);
+      pollTimer = setInterval(() => { loadMessages().catch(() => {}); }, 15000);
     }
 
     q('#ndr-team-filter').onchange = e => { state.teamFilter = e.target.value; state.selectedId = ''; renderRoom(); loadMessages(); };
