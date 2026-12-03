@@ -928,12 +928,22 @@ module.exports = {
     }
 
     deal.remarksHistory = safeRemarksArray(deal.remarksHistory, actor.fullName);
+    const cleanText = String(text || '').trim();
+    const nowMs = Date.now();
+    const lastEntry = deal.remarksHistory[deal.remarksHistory.length - 1];
+    const isDuplicateRapidSubmit = lastEntry &&
+      String(lastEntry.text || '').trim() === cleanText &&
+      String(lastEntry.authorEmail || '').toLowerCase() === String(actor.email || '').toLowerCase() &&
+      lastEntry.timestamp && Math.abs(nowMs - new Date(lastEntry.timestamp).getTime()) < 5000;
+    if (isDuplicateRapidSubmit) {
+      return { success: true, deal, remarksHistory: deal.remarksHistory, deduplicated: true };
+    }
     const entry = {
-      timestamp: new Date().toISOString(),
+      timestamp: new Date(nowMs).toISOString(),
       author: actor.fullName,
       authorEmail: actor.email,
       role: actor.role,
-      text: String(text || '').trim()
+      text: cleanText
     };
     deal.remarksHistory.push(entry);
     deal.remarks = entry.text;

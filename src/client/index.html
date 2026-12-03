@@ -9607,7 +9607,9 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    let isSubmittingRemark = false;
     async function submitNewRemark() {
+      if (isSubmittingRemark) return;
       const tracker = document.getElementById('remarks-target-type').value;
       const id = document.getElementById('remarks-target-id').value;
       const text = document.getElementById('new-remark-text').value.trim();
@@ -9620,6 +9622,10 @@
       const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
       const deal = dataArr.find(i => i.id === id);
       if (!deal) return;
+
+      const postBtn = document.querySelector('#remarks-add-box button');
+      isSubmittingRemark = true;
+      if (postBtn) { postBtn.disabled = true; postBtn.style.opacity = '0.6'; }
 
       try {
         if (window.location.protocol.startsWith('http')) {
@@ -9652,6 +9658,9 @@
         else renderOpportunityTable();
       } catch (err) {
         alert('Error submitting remark: ' + err.message);
+      } finally {
+        isSubmittingRemark = false;
+        if (postBtn) { postBtn.disabled = false; postBtn.style.opacity = '1'; }
       }
     }
 
