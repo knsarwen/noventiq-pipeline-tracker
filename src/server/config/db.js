@@ -1703,6 +1703,9 @@ module.exports = {
             if (sqlD.createdOn) existing.createdOn = sqlD.createdOn;
             if (sqlD.needsCreatioSync !== undefined) existing.needsCreatioSync = Boolean(sqlD.needsCreatioSync);
             if (Array.isArray(sqlD.creatioDiff) && sqlD.creatioDiff.length > 0) existing.creatioDiff = sqlD.creatioDiff;
+            if (sqlD.rawAttributes && typeof sqlD.rawAttributes === 'object' && Object.keys(sqlD.rawAttributes).length > 0 && (!existing.rawAttributes || Object.keys(existing.rawAttributes).length === 0)) {
+              existing.rawAttributes = sqlD.rawAttributes;
+            }
             if (sqlD.remarks) existing.remarks = sqlD.remarks;
             if (normHist.length > 0) {
               existing.remarksHistory = normHist;

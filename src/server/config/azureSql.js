@@ -180,6 +180,8 @@ async function initSchema(p) {
         ALTER TABLE PipelineDeals ADD needsCreatioSync BIT DEFAULT 0;
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'creatioDiff')
         ALTER TABLE PipelineDeals ADD creatioDiff NVARCHAR(MAX);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'rawAttributes')
+        ALTER TABLE PipelineDeals ADD rawAttributes NVARCHAR(MAX);
 
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'campaign')
         ALTER TABLE OpportunityDeals ADD campaign NVARCHAR(100);
@@ -231,6 +233,20 @@ function normalizeDealRecord(row) {
     try { d.creatioDiff = JSON.parse(d.creatioDiff); } catch (_) { d.creatioDiff = []; }
   } else if (!Array.isArray(d.creatioDiff)) {
     d.creatioDiff = [];
+  }
+  if (typeof d.rawAttributes === 'string') {
+    try { d.rawAttributes = JSON.parse(d.rawAttributes); } catch (_) { d.rawAttributes = {}; }
+  } else if (!d.rawAttributes || typeof d.rawAttributes !== 'object') {
+    d.rawAttributes = {};
+  }
+  if (!d.createdOn && d.rawAttributes) {
+    const rawC = d.rawAttributes['Created on'] || d.rawAttributes['Created On'] || d.rawAttributes['Created Date'];
+    if (typeof rawC === 'number' && !isNaN(rawC)) {
+      d.createdOn = new Date(Math.round((rawC - 25569) * 86400 * 1000)).toISOString().split('T')[0];
+    } else if (rawC) {
+      const parsed = new Date(String(rawC).trim());
+      d.createdOn = !isNaN(parsed.getTime()) ? parsed.toISOString().split('T')[0] : String(rawC).trim().split('T')[0];
+    }
   }
   return d;
 }
@@ -310,6 +326,7 @@ async function bulkSavePipelineDealsToSql(deals) {
           .input('createdOn', sql.NVarChar(50), String(d.createdOn || (d.details && d.details.createdOn) || '').slice(0, 50))
           .input('needsCreatioSync', sql.Bit, d.needsCreatioSync ? 1 : 0)
           .input('creatioDiff', sql.NVarChar(sql.MAX), JSON.stringify(d.creatioDiff || []))
+          .input('rawAttributes', sql.NVarChar(sql.MAX), JSON.stringify(d.rawAttributes || {}))
           .query(`
             MERGE PipelineDeals AS target
             USING (SELECT @id AS id) AS source
@@ -322,10 +339,10 @@ async function bulkSavePipelineDealsToSql(deals) {
                          campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
                          remarksHistory=@remarksHistory, oppId=@oppId, rowGuid=@rowGuid, lineId=@lineId,
                          paymentNature=@paymentNature, createdOn=@createdOn,
-                         needsCreatioSync=@needsCreatioSync, creatioDiff=@creatioDiff, updatedAt=SYSUTCDATETIME()
+                         needsCreatioSync=@needsCreatioSync, creatioDiff=@creatioDiff, rawAttributes=@rawAttributes, updatedAt=SYSUTCDATETIME()
             WHEN NOT MATCHED THEN
-              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, createdOn, needsCreatioSync, creatioDiff, updatedAt)
-              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, @createdOn, @needsCreatioSync, @creatioDiff, SYSUTCDATETIME());
+              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, createdOn, needsCreatioSync, creatioDiff, rawAttributes, updatedAt)
+              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, @createdOn, @needsCreatioSync, @creatioDiff, @rawAttributes, SYSUTCDATETIME());
           `)
           .catch(err => {
             console.warn('[Azure SQL] Skip invalid pipeline deal:', dealId, err.message);
