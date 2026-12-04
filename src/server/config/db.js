@@ -149,12 +149,43 @@ function addOneYearToDate(dateStr) {
   return str;
 }
 
+function normalizeAmLookupKey(name) {
+  const s = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ALIASES = {
+    leeyvonne: 'yvonnelee',
+    muhammadsyafiqmahadzir: 'syafiqmahadzir',
+    kukuhpratama: 'kukuhwahyudinpratama',
+    effasyedyusof: 'effasyedyusof',
+    syjiunnwong: 'syjiunnwong'
+  };
+  return ALIASES[s] || s;
+}
+
+function findActiveUserByAMName(am) {
+  if (!am || !Array.isArray(users)) return null;
+  const target = normalizeAmLookupKey(am);
+  if (!target) return null;
+  return users.find(u => {
+    if (!u || u.isActive === 0) return false;
+    if (!['AccountManager', 'TeamLeader', 'CoAdmin'].includes(u.role)) return false;
+    if (u.role === 'CoAdmin' && !u.assignedTeam) return false;
+    const uKey = normalizeAmLookupKey(u.fullName);
+    return uKey === target || uKey.includes(target) || target.includes(uKey);
+  }) || null;
+}
+
 function normalizeTeams(arr) {
-  // If team column is 0, blank, or unspecified, categorize as Others
+  const hasDirectoryAMs = Array.isArray(users) && users.some(u => u && u.isActive !== 0 && u.role === 'AccountManager');
+  // If team column is 0, blank, or unspecified (or AM is not an active AM in User Management), categorize as Others
   arr.forEach(i => {
+    if (hasDirectoryAMs && i.am && !findActiveUserByAMName(i.am)) {
+      i.team = 'Others';
+      return;
+    }
     let t = String(i.team !== undefined && i.team !== null ? i.team : '').trim();
     if (t === '0' || t === '' || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') {
-      i.team = 'Others';
+      const mapped = getTeamForAM(i.am);
+      i.team = mapped || 'Others';
     } else {
       const lower = t.toLowerCase();
       if (lower.includes('eddie')) i.team = 'Eddie';
@@ -167,6 +198,14 @@ function normalizeTeams(arr) {
 
 function getTeamForAM(am) {
   if (!am) return '';
+  const hasDirectoryAMs = Array.isArray(users) && users.some(u => u && u.isActive !== 0 && u.role === 'AccountManager');
+  const matchedUser = findActiveUserByAMName(am);
+  if (matchedUser) {
+    return matchedUser.assignedTeam || 'Others';
+  }
+  if (hasDirectoryAMs) {
+    return 'Others';
+  }
   const a = am.toLowerCase().trim();
   if (a.includes('effa') || a.includes('sharul') || a.includes('eddie') || a.includes('ameer') || a.includes('shukri') || a.includes('amirul')) return 'Eddie';
   if (a.includes('lily') || a.includes('syafiq') || a.includes('yvonne') || a.includes('aqilah') || a.includes('shum')) return 'Lily';
@@ -504,6 +543,77 @@ module.exports = {
       azureSql.syncUsersToSql([u]).catch(e => console.warn('[DB] Error syncing updated user to Azure SQL:', e.message));
     }
     return u;
+  },
+  bulkImportUsersFromCsvRows: (rows, actor) => {
+    if (actor && !canUserManageUsers(actor)) {
+      return { error: 'Forbidden: Super Admin privileges required.', code: 403 };
+    }
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return { error: 'No user rows provided.', code: 400 };
+    }
+    const mapCsvRole = (r) => {
+      const s = String(r || '').toLowerCase().trim();
+      if (s.includes('account manager') || s === 'accountmanager') return 'AccountManager';
+      if (s.includes('sales manager') || s.includes('sales leader') || s.includes('team leader') || s === 'teamleader') return 'TeamLeader';
+      if (s.includes('country gm') || s.includes('management')) return 'Management';
+      if (s.includes('co-admin') || s === 'coadmin') return 'CoAdmin';
+      if (s.includes('super admin') || s === 'superadmin') return 'SuperAdmin';
+      return 'Viewer';
+    };
+    const mapCsvTeam = (t) => {
+      const s = String(t || '').toLowerCase().trim();
+      if (s.includes('eddie')) return 'Eddie';
+      if (s.includes('lily')) return 'Lily';
+      if (s.includes('edwin')) return 'Edwin';
+      if (s.includes('none') || !s) return null;
+      return 'Others';
+    };
+
+    let added = 0, updated = 0;
+    const syncedUsers = [];
+    rows.forEach(r => {
+      const fullName = String(r['Full Name'] || r.fullName || '').trim();
+      const email = String(r['Email'] || r.email || '').trim().toLowerCase();
+      if (!email || !fullName) return;
+      const role = mapCsvRole(r['Role'] || r.role);
+      const assignedTeam = mapCsvTeam(r['Sales Team'] || r.assignedTeam);
+      const isActive = String(r['Status'] || 'Active').toLowerCase() === 'active' ? 1 : 0;
+
+      const existing = users.find(u => u.email.toLowerCase() === email);
+      if (existing) {
+        if (!['SuperAdmin', 'CoAdmin'].includes(existing.role)) {
+          existing.role = role;
+        }
+        existing.fullName = fullName;
+        if (assignedTeam !== null) existing.assignedTeam = assignedTeam;
+        existing.isActive = isActive;
+        syncedUsers.push(existing);
+        updated++;
+      } else {
+        const newU = {
+          id: `usr-${Math.floor(100000 + Math.random() * 900000)}`,
+          email,
+          fullName,
+          role,
+          assignedTeam,
+          isActive
+        };
+        users.push(newU);
+        syncedUsers.push(newU);
+        added++;
+      }
+    });
+
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: (actor && actor.email) || 'admin@noventiq.com',
+      action: 'BULK_IMPORT_USERS',
+      target: 'USERS_REGISTRY',
+      details: `Imported ${added} new users, updated ${updated} users from CSV`
+    });
+    saveData();
+    return { success: true, added, updated, users: syncedUsers, allUsers: users };
   },
 
   // --- PIPELINE DEALS ---

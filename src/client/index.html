@@ -4016,8 +4016,18 @@
 
         <!-- Add New User Form -->
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:20px;">
-          <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin-bottom:10px;">Provision New Corporate
-            User</h4>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Provision New Corporate
+              User</h4>
+            <div>
+              <input type="file" id="file-upload-users-csv" accept=".csv,.xlsx,.xls" style="display:none;" onchange="handleUsersCsvUpload(event)">
+              <button type="button" class="btn btn-outline" onclick="document.getElementById('file-upload-users-csv').click()"
+                style="font-size:11px; padding:4px 10px; font-weight:700; color:#0f2744; border-color:#cbd5e1; background:#ffffff;"
+                title="Bulk import AMs and Sales Leaders from Users Registry CSV (preserves existing SuperAdmin/CoAdmin roles)">
+                📥 Import Users (.csv)
+              </button>
+            </div>
+          </div>
           <form id="create-user-form" onsubmit="handleCreateUser(event)"
             style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 120px; gap:10px; align-items:end;">
             <div>
@@ -4817,9 +4827,98 @@
       }
     }
 
-    // Verified Noventiq Account Manager to Team Mapping from Official Dataset
+    window.activeDirectoryUsers = [];
+
+    function normalizeAmLookupKey(name) {
+      const s = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const ALIASES = {
+        leeyvonne: 'yvonnelee',
+        muhammadsyafiqmahadzir: 'syafiqmahadzir',
+        kukuhpratama: 'kukuhwahyudinpratama',
+        effasyedyusof: 'effasyedyusof',
+        syjiunnwong: 'syjiunnwong'
+      };
+      return ALIASES[s] || s;
+    }
+
+    function findActiveDirectoryAM(am) {
+      if (!am || !Array.isArray(window.activeDirectoryUsers)) return null;
+      const target = normalizeAmLookupKey(am);
+      if (!target) return null;
+      return window.activeDirectoryUsers.find(u => {
+        if (!u || u.isActive === 0) return false;
+        if (!['AccountManager', 'TeamLeader', 'CoAdmin'].includes(u.role)) return false;
+        if (u.role === 'CoAdmin' && !u.assignedTeam) return false;
+        const uKey = normalizeAmLookupKey(u.fullName);
+        return uKey === target || uKey.includes(target) || target.includes(uKey);
+      }) || null;
+    }
+
+    function isValidActiveAM(am) {
+      const hasDir = Array.isArray(window.activeDirectoryUsers) && window.activeDirectoryUsers.some(u => u && u.role === 'AccountManager' && u.isActive !== 0);
+      if (!hasDir) return true;
+      return Boolean(findActiveDirectoryAM(am));
+    }
+    window.isValidActiveAM = isValidActiveAM;
+
+    async function loadActiveDirectoryUsers() {
+      try {
+        const headers = (currentUser && currentUser.email) ? { 'x-user-email': currentUser.email } : {};
+        const res = await fetch('/api/users/directory', { headers });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.users)) {
+          window.activeDirectoryUsers = data.users;
+          if (typeof normalizeTeams === 'function' && Array.isArray(pipelineData) && pipelineData.length > 0) {
+            normalizeTeams(pipelineData);
+            if (typeof applyGlobalFilters === 'function') applyGlobalFilters();
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load user directory:', e.message);
+      }
+    }
+    window.loadActiveDirectoryUsers = loadActiveDirectoryUsers;
+    document.addEventListener('DOMContentLoaded', () => { loadActiveDirectoryUsers(); });
+
+    async function handleUsersCsvUpload(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentUser && currentUser.email) headers['x-user-email'] = currentUser.email;
+        const res = await fetch('/api/users/import-csv', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ rows })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          alert('User CSV import failed: ' + (data.error || res.status));
+          return;
+        }
+        await loadActiveDirectoryUsers();
+        if (typeof renderUsersTable === 'function') renderUsersTable();
+        showToast(`👥 <strong>Users Imported:</strong> Added ${data.added}, updated ${data.updated} users.`);
+      } catch (err) {
+        alert('Error reading Users CSV: ' + err.message);
+      } finally {
+        evt.target.value = '';
+      }
+    }
+    window.handleUsersCsvUpload = handleUsersCsvUpload;
+
+    // Verified Noventiq Account Manager to Team Mapping (User Management single source of truth)
     function getTeamForAM(am) {
       if (!am) return '';
+      const hasDir = Array.isArray(window.activeDirectoryUsers) && window.activeDirectoryUsers.some(u => u && u.role === 'AccountManager' && u.isActive !== 0);
+      const matched = findActiveDirectoryAM(am);
+      if (matched) return matched.assignedTeam || 'Others';
+      if (hasDir) return 'Others';
       const a = am.toLowerCase().trim();
       if (a.includes('effa') || a.includes('sharul') || a.includes('eddie') || a.includes('ameer') || a.includes('shukri') || a.includes('amirul')) return 'Eddie';
       if (a.includes('lily') || a.includes('syafiq') || a.includes('yvonne') || a.includes('aqilah') || a.includes('shum')) return 'Lily';
@@ -4883,9 +4982,14 @@
       return `Q${qNum}'${shortYear}`;
     }
 
-    // If team column is 0, blank, or unspecified, categorize by AM or Others
+    // If team column is 0, blank, or unspecified (or AM is not an active AM in User Management), categorize as Others
     function normalizeTeams(arr) {
+      const hasDir = Array.isArray(window.activeDirectoryUsers) && window.activeDirectoryUsers.some(u => u && u.role === 'AccountManager' && u.isActive !== 0);
       arr.forEach(i => {
+        if (hasDir && i.am && !findActiveDirectoryAM(i.am)) {
+          i.team = 'Others';
+          return;
+        }
         let t = String(i.team !== undefined && i.team !== null ? i.team : '').trim();
         if (t === '0' || t === '' || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') {
           i.team = getTeamForAM(i.am) || 'Others';
@@ -5141,10 +5245,17 @@
     function populateActualsScopeDropdown(selectedScope) {
       const sel = document.getElementById('actuals-scope-select');
       if (!sel) return;
-      const amKeys = Array.from(new Set([
-        ...Object.keys(systemTargets?.amTargets || {}),
-        ...Object.keys(systemTargets?.actualMarginMonthlyByAM || {})
-      ])).sort();
+      const dirAMs = (Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : [])
+        .filter(u => u && u.isActive !== 0 && u.role === 'AccountManager')
+        .map(u => u.fullName)
+        .filter(Boolean);
+      const amKeys = (dirAMs.length > 0
+        ? Array.from(new Set(dirAMs))
+        : Array.from(new Set([
+            ...Object.keys(systemTargets?.amTargets || {}),
+            ...Object.keys(systemTargets?.actualMarginMonthlyByAM || {})
+          ]))
+      ).sort();
       let html = '<option value="country">Country Total (All Teams)</option>';
       ['Edwin', 'Lily', 'Eddie'].forEach(t => {
         html += `<option value="team:${t}">Team ${t}</option>`;

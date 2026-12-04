@@ -159,12 +159,43 @@ app.use('/api', (req, res, next) => {
 // Mount Opportunity Deal Rooms & AI Copilot API
 app.use('/api', dealRoomKit.router);
 
-// 3. User Management APIs (Super Admin Only)
+// 3. User Management APIs (Super Admin Only + Read-Only Directory)
+app.get('/api/users/directory', (req, res) => {
+  const dir = db.getUsers()
+    .filter(u => u && u.isActive !== 0)
+    .map(u => ({
+      id: u.id,
+      fullName: u.fullName,
+      role: u.role,
+      assignedTeam: u.assignedTeam || null,
+      isActive: u.isActive
+    }));
+  res.json({ users: dir });
+});
+
 app.get('/api/users', (req, res) => {
   if (!db.canUserManageUsers(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
   }
   res.json({ users: db.getUsers() });
+});
+
+app.post('/api/users/import-csv', async (req, res) => {
+  if (!db.canUserManageUsers(req.currentUser)) {
+    return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
+  }
+  const result = db.bulkImportUsersFromCsvRows(req.body && req.body.rows, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  if (azureSql.isAzureSqlConfigured() && Array.isArray(result.users) && result.users.length > 0) {
+    try {
+      await azureSql.syncUsersToSql(result.users);
+    } catch (sqlErr) {
+      console.warn('[Azure SQL] Bulk user import sync note:', sqlErr.message);
+    }
+  }
+  res.json({ success: true, added: result.added, updated: result.updated, users: result.allUsers });
 });
 
 app.post('/api/users', async (req, res) => {
