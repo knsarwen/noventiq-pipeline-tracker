@@ -156,6 +156,42 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   assert.ok(upsideIdx > 0 && uncommittedIdx > 0, 'Both Upside and Uncommitted must be in weighted rows');
   assert.ok(upsideIdx < uncommittedIdx, 'Upside (40%) must appear before Uncommitted (10%) in weighted table rows');
 
+  // 11. Verification of Actual_FY27.xlsx Scoped Actuals Ingestion & Chart Integration
+  assert.ok(indexHtml.includes('id="file-upload-actuals"'), 'HTML should include Actuals Excel upload input');
+  assert.ok(indexHtml.includes('id="actuals-scope-select"'), 'HTML should include Country/Team/AM actuals scope selector');
+  assert.ok(indexHtml.includes('actualMarginMonthlyByAM') && indexHtml.includes('actualMarginQuarterlyByTeam'), 'HTML chart should read scoped Team & AM actuals');
+
+  const XLSX = require('xlsx');
+  const actualsWbPath = path.join(__dirname, '../../Actual_FY27.xlsx');
+  if (fs.existsSync(actualsWbPath)) {
+    const wb = XLSX.readFile(actualsWbPath);
+    const sheets = {};
+    ['MY_Edwin', 'MY_Sales_Lily', 'MY_Sales_Eddie'].forEach(n => {
+      if (wb.Sheets[n]) sheets[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 });
+    });
+
+    // Viewer blocked (403)
+    const viewerActualRes = await fetch(`${baseUrl}/api/targets/upload-actuals`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-email': 'viewer@noventiq.com' },
+      body: JSON.stringify({ sheets })
+    });
+    assert.equal(viewerActualRes.status, 403, 'Viewer must be blocked from uploading Actuals');
+
+    // Admin allowed (200)
+    const adminActualRes = await fetch(`${baseUrl}/api/targets/upload-actuals`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-user-email': 'admin@noventiq.com' },
+      body: JSON.stringify({ sheets })
+    });
+    assert.equal(adminActualRes.status, 200, 'Super Admin can upload Actuals workbook');
+    const actualData = await adminActualRes.json();
+    assert.equal(actualData.summary.teamsProcessed, 3, 'All 3 team sheets processed');
+    assert.equal(actualData.summary.amsProcessed, 13, 'All 13 AMs in Actual_FY27.xlsx processed');
+    assert.ok(actualData.targets.actualMarginQuarterlyByAM['Lee Will'] && actualData.targets.actualMarginQuarterlyByAM['Lee Will'].Q1 > 348000, 'Alias Lee Will Liam -> Lee Will resolved with Q1 Actuals');
+    assert.ok(actualData.targets.actualMarginQuarterlyByTeam['Edwin'] && actualData.targets.actualMarginQuarterlyByTeam['Edwin'].Q2 > 1178000, 'Team Edwin Q2 Actuals populated');
+  }
+
   // Reset to clean test state
   await fetch(`${baseUrl}/api/auth/switch-persona`, {
     method: 'POST',

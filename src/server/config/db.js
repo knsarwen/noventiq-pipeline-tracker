@@ -82,6 +82,10 @@ const DEFAULT_TARGETS = {
     Q3: 0,
     Q4: 0
   },
+  actualMarginMonthlyByTeam: {},
+  actualMarginQuarterlyByTeam: {},
+  actualMarginMonthlyByAM: {},
+  actualMarginQuarterlyByAM: {},
   teamTargets: {
     Lily: { revTarget: 25000000, gpTarget: 2800000, qTargets: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 } },
     Eddie: { revTarget: 28000000, gpTarget: 3100000, qTargets: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 } },
@@ -1630,7 +1634,13 @@ module.exports = {
       teamTargets: JSON.parse(JSON.stringify(systemTargets.teamTargets || {})),
       amTargets: JSON.parse(JSON.stringify(systemTargets.amTargets || DEFAULT_TARGETS.amTargets || {})),
       amQuotaProfiles: JSON.parse(JSON.stringify(systemTargets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles || {})),
-      teamQuotaProfiles: JSON.parse(JSON.stringify(systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles || {}))
+      teamQuotaProfiles: JSON.parse(JSON.stringify(systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles || {})),
+      actualMarginMonthly: { ...(systemTargets.actualMarginMonthly || DEFAULT_TARGETS.actualMarginMonthly) },
+      actualMarginQuarterly: { ...(systemTargets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly) },
+      actualMarginMonthlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualMarginMonthlyByTeam || {})),
+      actualMarginQuarterlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByTeam || {})),
+      actualMarginMonthlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginMonthlyByAM || {})),
+      actualMarginQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByAM || {}))
     };
   },
   updateTargets: (newTargets, actor) => {
@@ -1663,7 +1673,11 @@ module.exports = {
       amQuotaProfiles: newTargets.amQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.amQuotaProfiles)) : (systemTargets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles),
       teamQuotaProfiles: newTargets.teamQuotaProfiles ? JSON.parse(JSON.stringify(newTargets.teamQuotaProfiles)) : (systemTargets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles),
       actualMarginMonthly: newTargets.actualMarginMonthly ? { ...newTargets.actualMarginMonthly } : (systemTargets.actualMarginMonthly || DEFAULT_TARGETS.actualMarginMonthly),
-      actualMarginQuarterly: newTargets.actualMarginQuarterly ? { ...newTargets.actualMarginQuarterly } : (systemTargets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly)
+      actualMarginQuarterly: newTargets.actualMarginQuarterly ? { ...newTargets.actualMarginQuarterly } : (systemTargets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly),
+      actualMarginMonthlyByTeam: newTargets.actualMarginMonthlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualMarginMonthlyByTeam)) : (systemTargets.actualMarginMonthlyByTeam || {}),
+      actualMarginQuarterlyByTeam: newTargets.actualMarginQuarterlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByTeam)) : (systemTargets.actualMarginQuarterlyByTeam || {}),
+      actualMarginMonthlyByAM: newTargets.actualMarginMonthlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginMonthlyByAM)) : (systemTargets.actualMarginMonthlyByAM || {}),
+      actualMarginQuarterlyByAM: newTargets.actualMarginQuarterlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByAM)) : (systemTargets.actualMarginQuarterlyByAM || {})
     };
 
     auditLogs.unshift({
@@ -1677,6 +1691,163 @@ module.exports = {
 
     saveData();
     return { success: true, targets: systemTargets };
+  },
+
+  ingestActualsWorkbook: (sheets, actor) => {
+    if (actor && actor.role && !canUserManageUsers(actor) && actor.role !== 'CoAdmin') {
+      return { error: 'Forbidden: Only Super Admin and Co-Admin can import actuals.', code: 403 };
+    }
+    if (!sheets || typeof sheets !== 'object') {
+      return { error: 'Invalid actuals workbook payload.', code: 400 };
+    }
+
+    const FISCAL_MONTHS = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+    const ACTUALS_AM_ALIASES = {
+      'lee will liam': 'Lee Will',
+      'lee will': 'Lee Will',
+      'syjiunn wong': 'Sy Jiunn Wong',
+      'sy jiunn wong': 'Sy Jiunn Wong',
+      'wai lun choong': 'Wai Lun Choong',
+      'zulia zulkifli': 'Zulia Zulkifli',
+      'syafiq mahadzir': 'Muhammad Syafiq Mahadzir',
+      'muhammad syafiq mahadzir': 'Muhammad Syafiq Mahadzir',
+      'sharul sharom': 'Sharul Sofian Sharom',
+      'sharul sofian sharom': 'Sharul Sofian Sharom',
+      'yvonne lee': 'Lee Yvonne',
+      'lee yvonne': 'Lee Yvonne',
+      'ken shum': 'Waijian Shum',
+      'waijian shum': 'Waijian Shum',
+      'raja aqilah': 'Raja Aqilah',
+      'effa syed yusof': 'Effa Syedyusof',
+      'effa syedyusof': 'Effa Syedyusof',
+      'shukri ali': 'Shukri Ali',
+      'amirul yaman': 'Amirul Yaman',
+      'ameer firdaus': 'Ameer Firdaus'
+    };
+
+    const SHEET_TEAM_MAP = {
+      MY_Edwin: 'Edwin',
+      MY_Sales_Lily: 'Lily',
+      MY_Sales_Eddie: 'Eddie'
+    };
+
+    const teamMonthly = {};
+    const teamQuarterly = {};
+    const amMonthly = {};
+    const amQuarterly = {};
+    const countryMonthly = {};
+    FISCAL_MONTHS.forEach(m => { countryMonthly[m] = 0; });
+
+    let teamsProcessed = 0;
+    let amsProcessed = 0;
+    const monthsWithDataSet = new Set();
+
+    function calcQuarterlyFromMonthly(mMap) {
+      return {
+        Q1: Math.round(((mMap['2026-04'] || 0) + (mMap['2026-05'] || 0) + (mMap['2026-06'] || 0)) * 100) / 100,
+        Q2: Math.round(((mMap['2026-07'] || 0) + (mMap['2026-08'] || 0) + (mMap['2026-09'] || 0)) * 100) / 100,
+        Q3: Math.round(((mMap['2026-10'] || 0) + (mMap['2026-11'] || 0) + (mMap['2026-12'] || 0)) * 100) / 100,
+        Q4: Math.round(((mMap['2027-01'] || 0) + (mMap['2027-02'] || 0) + (mMap['2027-03'] || 0)) * 100) / 100
+      };
+    }
+
+    Object.entries(SHEET_TEAM_MAP).forEach(([sheetName, teamName]) => {
+      const rows = sheets[sheetName];
+      if (!Array.isArray(rows) || rows.length === 0) return;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r[0]) continue;
+        const headerText = String(r[0]).trim();
+        const isManager = /\(Sales Manager\)/i.test(headerText);
+        const isAM = /\((Senior )?Account Manager\)/i.test(headerText);
+        if (!isManager && !isAM) continue;
+
+        // Find the month header row (usually i + 2) containing '2026-04'
+        let hdrRow = null;
+        for (let k = i + 1; k <= Math.min(i + 5, rows.length - 1); k++) {
+          if (Array.isArray(rows[k]) && rows[k].some(c => String(c || '').trim() === '2026-04')) {
+            hdrRow = rows[k];
+            break;
+          }
+        }
+        if (!hdrRow) continue;
+
+        const monthColIdx = {};
+        hdrRow.forEach((cell, cIdx) => {
+          const val = String(cell || '').trim();
+          if (FISCAL_MONTHS.includes(val)) monthColIdx[val] = cIdx;
+        });
+
+        // Sum the 4 'Actual' rows inside this person's block (up to next person or +20 rows)
+        const mTotals = {};
+        FISCAL_MONTHS.forEach(m => { mTotals[m] = 0; });
+
+        for (let k = i + 1; k <= Math.min(i + 18, rows.length - 1); k++) {
+          const row = rows[k];
+          if (!row) continue;
+          if (k > i + 1 && row[0] && /\((Sales Manager|(Senior )?Account Manager)\)/i.test(String(row[0]))) break;
+          if (String(row[1] || '').trim().toLowerCase() === 'actual') {
+            FISCAL_MONTHS.forEach(m => {
+              const col = monthColIdx[m];
+              if (col !== undefined) {
+                const v = parseFloat(row[col]);
+                if (!isNaN(v)) {
+                  mTotals[m] = Math.round((mTotals[m] + v) * 100) / 100;
+                  if (Math.abs(v) > 0.01) monthsWithDataSet.add(m);
+                }
+              }
+            });
+          }
+        }
+
+        if (isManager) {
+          teamMonthly[teamName] = mTotals;
+          teamQuarterly[teamName] = calcQuarterlyFromMonthly(mTotals);
+          FISCAL_MONTHS.forEach(m => {
+            countryMonthly[m] = Math.round((countryMonthly[m] + (mTotals[m] || 0)) * 100) / 100;
+          });
+          teamsProcessed++;
+        } else if (isAM) {
+          const rawName = headerText.replace(/\s*\([^)]*\)\s*/g, '').trim();
+          const canonicalName = ACTUALS_AM_ALIASES[rawName.toLowerCase()] || rawName;
+          amMonthly[canonicalName] = mTotals;
+          amQuarterly[canonicalName] = calcQuarterlyFromMonthly(mTotals);
+          amsProcessed++;
+        }
+      }
+    });
+
+    const knownAMs = Object.keys(systemTargets.amTargets || DEFAULT_TARGETS.amTargets || {});
+    const missingAMs = knownAMs.filter(am => !amMonthly[am]);
+
+    systemTargets.actualMarginMonthlyByTeam = teamMonthly;
+    systemTargets.actualMarginQuarterlyByTeam = teamQuarterly;
+    systemTargets.actualMarginMonthlyByAM = amMonthly;
+    systemTargets.actualMarginQuarterlyByAM = amQuarterly;
+    systemTargets.actualMarginMonthly = countryMonthly;
+    systemTargets.actualMarginQuarterly = calcQuarterlyFromMonthly(countryMonthly);
+
+    auditLogs.unshift({
+      id: `log-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      operator: actor ? (actor.email || actor.fullName || 'admin@noventiq.com') : 'admin@noventiq.com',
+      action: 'INGEST_ACTUALS',
+      target: 'SYSTEM_SETTINGS',
+      details: `Imported FY27 Actual GP for ${teamsProcessed} teams and ${amsProcessed} AMs (${missingAMs.length} AMs not in file)`
+    });
+
+    saveData();
+    return {
+      success: true,
+      targets: systemTargets,
+      summary: {
+        teamsProcessed,
+        amsProcessed,
+        missingAMs,
+        monthsWithData: Array.from(monthsWithDataSet).sort()
+      }
+    };
   },
 
   getRefreshMeta: () => {

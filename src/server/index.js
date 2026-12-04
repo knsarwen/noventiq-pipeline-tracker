@@ -443,6 +443,17 @@ app.post('/api/system/targets', (req, res) => {
   res.json(result);
 });
 
+app.post('/api/targets/upload-actuals', (req, res) => {
+  if (req.currentUser && req.currentUser.role === 'Viewer') {
+    return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot import actuals.' });
+  }
+  const result = db.ingestActualsWorkbook(req.body && req.body.sheets, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 400).json({ error: result.error });
+  }
+  res.json(result);
+});
+
 // Synchronize all deals currently in memory/storage directly into Azure SQL Database
 app.post('/api/admin/sync-to-sql', async (req, res) => {
   if (!db.canUserIngestAndPromote(req.currentUser)) {

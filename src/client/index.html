@@ -3517,6 +3517,30 @@
         </div>
 
         <form id="form-actuals-input" onsubmit="handleSaveActuals(event)" style="padding:20px;">
+          <!-- Excel Import Bar for Actual_FY27.xlsx -->
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:12px; font-weight:700; color:#166534;">Import Official Actuals Workbook (.xlsx)</div>
+              <div id="actuals-import-summary" style="font-size:10.5px; color:#15803d; margin-top:2px;">Upload <code>Actual_FY27.xlsx</code> (MY_Edwin, MY_Sales_Lily, MY_Sales_Eddie) to auto-populate Country, Team &amp; AM Actual GP.</div>
+            </div>
+            <div>
+              <input type="file" id="file-upload-actuals" accept=".xlsx,.xls" style="display:none;" onchange="handleActualsFileUpload(event)">
+              <button type="button" class="btn" onclick="document.getElementById('file-upload-actuals').click()"
+                style="background:#15803d; color:#ffffff; border:none; padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                <i data-lucide="upload" style="width:13px; height:13px;"></i> Upload Actuals (.xlsx)
+              </button>
+            </div>
+          </div>
+
+          <!-- Scope Selector (Country / Team / Individual AM) -->
+          <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
+            <label for="actuals-scope-select" style="font-size:11.5px; font-weight:700; color:#0f2744;">Viewing / Editing Scope:</label>
+            <select id="actuals-scope-select" onchange="loadActualsScopeFields(this.value)"
+              style="flex:1; max-width:340px; padding:5px 8px; font-size:12px; font-weight:600; border:1px solid #cbd5e1; border-radius:6px; color:#0f2744; background:#ffffff;">
+              <option value="country">Country Total (All Teams)</option>
+            </select>
+          </div>
+
           <!-- Quarterly Actuals -->
           <div style="margin-bottom:18px;">
             <h4
@@ -5107,19 +5131,53 @@
     }
     window.setDonutMetric = setDonutMetric;
 
-    function openActualsModal() {
-      const modal = document.getElementById('modal-actuals-input');
-      if (!modal) return;
-      const qActs = systemTargets?.actualMarginQuarterly || {};
+    function populateActualsScopeDropdown(selectedScope) {
+      const sel = document.getElementById('actuals-scope-select');
+      if (!sel) return;
+      const amKeys = Array.from(new Set([
+        ...Object.keys(systemTargets?.amTargets || {}),
+        ...Object.keys(systemTargets?.actualMarginMonthlyByAM || {})
+      ])).sort();
+      let html = '<option value="country">Country Total (All Teams)</option>';
+      ['Edwin', 'Lily', 'Eddie'].forEach(t => {
+        html += `<option value="team:${t}">Team ${t}</option>`;
+      });
+      amKeys.forEach(am => {
+        html += `<option value="am:${escapeHtml(am)}">AM: ${escapeHtml(am)}</option>`;
+      });
+      sel.innerHTML = html;
+      sel.value = selectedScope || 'country';
+    }
+
+    function loadActualsScopeFields(scopeVal) {
+      const scope = scopeVal || 'country';
+      let qActs = systemTargets?.actualMarginQuarterly || {};
+      let mActs = systemTargets?.actualMarginMonthly || {};
+      if (scope.startsWith('team:')) {
+        const t = scope.slice(5);
+        qActs = (systemTargets?.actualMarginQuarterlyByTeam && systemTargets.actualMarginQuarterlyByTeam[t]) || {};
+        mActs = (systemTargets?.actualMarginMonthlyByTeam && systemTargets.actualMarginMonthlyByTeam[t]) || {};
+      } else if (scope.startsWith('am:')) {
+        const am = scope.slice(3);
+        qActs = (systemTargets?.actualMarginQuarterlyByAM && systemTargets.actualMarginQuarterlyByAM[am]) || {};
+        mActs = (systemTargets?.actualMarginMonthlyByAM && systemTargets.actualMarginMonthlyByAM[am]) || {};
+      }
       ['q1', 'q2', 'q3', 'q4'].forEach(q => {
         const el = document.getElementById('actual-input-' + q);
         if (el) el.value = qActs[q.toUpperCase()] !== undefined ? qActs[q.toUpperCase()] : '';
       });
-      const mActs = systemTargets?.actualMarginMonthly || {};
       ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'].forEach(m => {
         const el = document.getElementById('actual-input-' + m);
         if (el) el.value = mActs[m] !== undefined ? mActs[m] : '';
       });
+    }
+    window.loadActualsScopeFields = loadActualsScopeFields;
+
+    function openActualsModal() {
+      const modal = document.getElementById('modal-actuals-input');
+      if (!modal) return;
+      populateActualsScopeDropdown('country');
+      loadActualsScopeFields('country');
       modal.style.display = 'flex';
       if (window.lucide) lucide.createIcons();
     }
@@ -5131,25 +5189,96 @@
     }
     window.closeActualsModal = closeActualsModal;
 
+    async function handleActualsFileUpload(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const summaryEl = document.getElementById('actuals-import-summary');
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+        const sheets = {};
+        ['MY_Edwin', 'MY_Sales_Lily', 'MY_Sales_Eddie'].forEach(name => {
+          if (wb.Sheets[name]) {
+            sheets[name] = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1 });
+          }
+        });
+        if (Object.keys(sheets).length === 0) {
+          alert('No MY_Edwin, MY_Sales_Lily, or MY_Sales_Eddie sheets found in this workbook.');
+          return;
+        }
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentUser && currentUser.email) headers['x-user-email'] = currentUser.email;
+        const res = await fetch('/api/targets/upload-actuals', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ sheets })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          alert('Actuals import failed: ' + (data.error || res.status));
+          return;
+        }
+        systemTargets = data.targets;
+        const s = data.summary || {};
+        const missingTxt = (s.missingAMs && s.missingAMs.length > 0)
+          ? ` (Missing AMs defaulted to $0: ${s.missingAMs.join(', ')})`
+          : '';
+        if (summaryEl) {
+          summaryEl.innerHTML = `<strong>Imported!</strong> ${s.teamsProcessed || 0} Teams &amp; ${s.amsProcessed || 0} AMs (${(s.monthsWithData || []).join(', ')})${escapeHtml(missingTxt)}`;
+        }
+        populateActualsScopeDropdown(document.getElementById('actuals-scope-select')?.value || 'country');
+        loadActualsScopeFields(document.getElementById('actuals-scope-select')?.value || 'country');
+        renderPipelineCharts();
+        showToast(`Actuals imported for <strong>${s.teamsProcessed || 0} Teams</strong> and <strong>${s.amsProcessed || 0} AMs</strong>.`);
+      } catch (err) {
+        alert('Error reading Actuals workbook: ' + err.message);
+      } finally {
+        evt.target.value = '';
+      }
+    }
+    window.handleActualsFileUpload = handleActualsFileUpload;
+
     async function handleSaveActuals(e) {
       if (e) e.preventDefault();
       if (!systemTargets) systemTargets = {};
-      if (!systemTargets.actualMarginQuarterly) systemTargets.actualMarginQuarterly = {};
-      if (!systemTargets.actualMarginMonthly) systemTargets.actualMarginMonthly = {};
+      const scope = document.getElementById('actuals-scope-select')?.value || 'country';
+      const qTarget = {};
+      const mTarget = {};
 
       ['q1', 'q2', 'q3', 'q4'].forEach(q => {
         const el = document.getElementById('actual-input-' + q);
-        if (el && el.value !== '') systemTargets.actualMarginQuarterly[q.toUpperCase()] = parseFloat(el.value) || 0;
+        if (el && el.value !== '') qTarget[q.toUpperCase()] = parseFloat(el.value) || 0;
       });
       ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'].forEach(m => {
         const el = document.getElementById('actual-input-' + m);
-        if (el && el.value !== '') systemTargets.actualMarginMonthly[m] = parseFloat(el.value) || 0;
+        if (el && el.value !== '') mTarget[m] = parseFloat(el.value) || 0;
       });
 
+      if (scope.startsWith('team:')) {
+        const t = scope.slice(5);
+        if (!systemTargets.actualMarginQuarterlyByTeam) systemTargets.actualMarginQuarterlyByTeam = {};
+        if (!systemTargets.actualMarginMonthlyByTeam) systemTargets.actualMarginMonthlyByTeam = {};
+        systemTargets.actualMarginQuarterlyByTeam[t] = { ...(systemTargets.actualMarginQuarterlyByTeam[t] || {}), ...qTarget };
+        systemTargets.actualMarginMonthlyByTeam[t] = { ...(systemTargets.actualMarginMonthlyByTeam[t] || {}), ...mTarget };
+      } else if (scope.startsWith('am:')) {
+        const am = scope.slice(3);
+        if (!systemTargets.actualMarginQuarterlyByAM) systemTargets.actualMarginQuarterlyByAM = {};
+        if (!systemTargets.actualMarginMonthlyByAM) systemTargets.actualMarginMonthlyByAM = {};
+        systemTargets.actualMarginQuarterlyByAM[am] = { ...(systemTargets.actualMarginQuarterlyByAM[am] || {}), ...qTarget };
+        systemTargets.actualMarginMonthlyByAM[am] = { ...(systemTargets.actualMarginMonthlyByAM[am] || {}), ...mTarget };
+      } else {
+        if (!systemTargets.actualMarginQuarterly) systemTargets.actualMarginQuarterly = {};
+        if (!systemTargets.actualMarginMonthly) systemTargets.actualMarginMonthly = {};
+        Object.assign(systemTargets.actualMarginQuarterly, qTarget);
+        Object.assign(systemTargets.actualMarginMonthly, mTarget);
+      }
+
       try {
-        await fetch('/api/targets', {
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentUser && currentUser.email) headers['x-user-email'] = currentUser.email;
+        await fetch('/api/system/targets', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(systemTargets)
         });
       } catch (err) {
@@ -7816,7 +7945,16 @@
         }
 
         const defaultQActs = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-        const qActs = (activeAM || isSingleTeam) ? defaultQActs : (systemTargets?.actualMarginQuarterly || defaultQActs);
+        let qActs = systemTargets?.actualMarginQuarterly || defaultQActs;
+        if (activeAM) {
+          const byAM = systemTargets?.actualMarginQuarterlyByAM || {};
+          const amKey = Object.keys(byAM).find(k => k.toLowerCase() === activeAM.toLowerCase());
+          qActs = amKey ? byAM[amKey] : defaultQActs;
+        } else if (isSingleTeam) {
+          const byTeam = systemTargets?.actualMarginQuarterlyByTeam || {};
+          const tKey = Object.keys(byTeam).find(k => k.toLowerCase() === teams[0].toLowerCase());
+          qActs = tKey ? byTeam[tKey] : defaultQActs;
+        }
         chartActuals = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => Number(qActs[q] || 0));
       } else {
         const fiscalMonths = [
@@ -7870,7 +8008,16 @@
           '2026-10': 0, '2026-11': 0, '2026-12': 0,
           '2027-01': 0, '2027-02': 0, '2027-03': 0
         };
-        const mActs = (activeAM || isSingleTeam) ? defaultMActs : (systemTargets?.actualMarginMonthly || defaultMActs);
+        let mActs = systemTargets?.actualMarginMonthly || defaultMActs;
+        if (activeAM) {
+          const byAM = systemTargets?.actualMarginMonthlyByAM || {};
+          const amKey = Object.keys(byAM).find(k => k.toLowerCase() === activeAM.toLowerCase());
+          mActs = amKey ? byAM[amKey] : defaultMActs;
+        } else if (isSingleTeam) {
+          const byTeam = systemTargets?.actualMarginMonthlyByTeam || {};
+          const tKey = Object.keys(byTeam).find(k => k.toLowerCase() === teams[0].toLowerCase());
+          mActs = tKey ? byTeam[tKey] : defaultMActs;
+        }
         chartActuals = fiscalMonths.map(m => Number(mActs[m.key] || 0));
       }
 
