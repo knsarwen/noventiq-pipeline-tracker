@@ -117,7 +117,13 @@ const DEFAULT_TARGETS = {
     'Norazmila Ismail': 303108
   },
   amQuotaProfiles: quotaProfiles.ams || {},
-  teamQuotaProfiles: quotaProfiles.teams || {}
+  teamQuotaProfiles: quotaProfiles.teams || {},
+  fy26Q4Actuals: {
+    Eddie: { revenue: 7306177, profit: 649768 },
+    Lily: { revenue: 10454607, profit: 1319707 },
+    Edwin: { revenue: 2530440, profit: 421579 },
+    Others: { revenue: 0, profit: 0 }
+  }
 };
 
 let systemTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
@@ -293,7 +299,8 @@ function loadData() {
           amQuotaProfiles: data.targets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles,
           teamQuotaProfiles: data.targets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles,
           actualMarginMonthly: data.targets.actualMarginMonthly || DEFAULT_TARGETS.actualMarginMonthly,
-          actualMarginQuarterly: data.targets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly
+          actualMarginQuarterly: data.targets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly,
+          fy26Q4Actuals: data.targets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals
         };
       }
 
@@ -1750,7 +1757,8 @@ module.exports = {
       actualMarginMonthlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualMarginMonthlyByTeam || {})),
       actualMarginQuarterlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByTeam || {})),
       actualMarginMonthlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginMonthlyByAM || {})),
-      actualMarginQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByAM || {}))
+      actualMarginQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByAM || {})),
+      fy26Q4Actuals: JSON.parse(JSON.stringify(systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals))
     };
   },
   updateTargets: (newTargets, actor) => {
@@ -1787,7 +1795,8 @@ module.exports = {
       actualMarginMonthlyByTeam: newTargets.actualMarginMonthlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualMarginMonthlyByTeam)) : (systemTargets.actualMarginMonthlyByTeam || {}),
       actualMarginQuarterlyByTeam: newTargets.actualMarginQuarterlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByTeam)) : (systemTargets.actualMarginQuarterlyByTeam || {}),
       actualMarginMonthlyByAM: newTargets.actualMarginMonthlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginMonthlyByAM)) : (systemTargets.actualMarginMonthlyByAM || {}),
-      actualMarginQuarterlyByAM: newTargets.actualMarginQuarterlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByAM)) : (systemTargets.actualMarginQuarterlyByAM || {})
+      actualMarginQuarterlyByAM: newTargets.actualMarginQuarterlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByAM)) : (systemTargets.actualMarginQuarterlyByAM || {}),
+      fy26Q4Actuals: newTargets.fy26Q4Actuals ? JSON.parse(JSON.stringify(newTargets.fy26Q4Actuals)) : (systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals)
     };
 
     auditLogs.unshift({

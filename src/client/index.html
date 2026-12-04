@@ -2188,28 +2188,63 @@
                   simultaneously</div>
               </div>
             </div>
-            <!-- Segmented Team Switcher Tabs -->
-            <div class="team-am-view-tabs"
-              style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; font-size:10px; font-weight:600; gap:2px;">
-              <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')"
-                style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:700;">Teams
-                (All)</button>
-              <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')"
-                style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Eddie's
-                AMs</button>
-              <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')"
-                style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Lily's
-                AMs</button>
-              <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')"
-                style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Edwin's
-                AMs</button>
-              <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')"
-                style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Others</button>
+            <!-- View Switcher + Segmented Team Switcher Tabs -->
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="display:inline-flex; background:#e2e8f0; padding:2px; border-radius:6px; gap:2px;">
+                <button type="button" id="btn-scope-view-matrix" onclick="setSalesScopeViewMode('matrix')"
+                  style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 9px; cursor:pointer; font-size:10.5px; font-weight:700;">📊 Quarterly Matrix</button>
+                <button type="button" id="btn-scope-view-summary" onclick="setSalesScopeViewMode('summary')"
+                  style="background:transparent; color:#475569; border:none; border-radius:4px; padding:3px 9px; cursor:pointer; font-size:10.5px; font-weight:600;">📋 Summary &amp; AM View</button>
+              </div>
+              <div class="team-am-view-tabs"
+                style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; font-size:10px; font-weight:600; gap:2px;">
+                <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')"
+                  style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:700;">Teams
+                  (All)</button>
+                <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie'); setSalesScopeViewMode('summary');"
+                  style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Eddie's
+                  AMs</button>
+                <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily'); setSalesScopeViewMode('summary');"
+                  style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Lily's
+                  AMs</button>
+                <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin'); setSalesScopeViewMode('summary');"
+                  style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Edwin's
+                  AMs</button>
+                <button type="button" id="tab-view-others" onclick="setTeamAMView('Others'); setSalesScopeViewMode('summary');"
+                  style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Others</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quarterly Matrix View (Executive Forecast vs Target Matrix) -->
+          <div id="sales-scope-matrix-view" style="display:block;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div style="font-size:10.5px; color:#475569;">
+                <strong>Quarterly Forecast vs Target Matrix</strong> · Committed (100%), At Risk (80%), Upside (40%), Uncommitted (10%) · Click any row to drill down into deals.
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <select id="select-matrix-quarters" onchange="renderQuarterlyForecastMatrix()"
+                  style="font-size:10.5px; padding:3px 8px; border:1px solid #cbd5e1; border-radius:5px; font-weight:600; color:#0f2744; background:#fff; cursor:pointer;">
+                  <option value="H2" selected>Q3 &amp; Q4 (H2)</option>
+                  <option value="H1">Q1 &amp; Q2 (H1)</option>
+                  <option value="ALL">All Quarters (Q1–Q4)</option>
+                </select>
+                <button type="button" onclick="exportQuarterlyMatrixExcel()" class="btn btn-outline"
+                  style="font-size:10.5px; padding:3px 9px; font-weight:600; border-color:#16a34a; color:#15803d;">
+                  📥 Export Matrix (.xlsx)
+                </button>
+              </div>
+            </div>
+            <div class="table-container" style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:6px;">
+              <table id="quarterly-forecast-matrix-table" style="width:100%; border-collapse:collapse; font-size:11px; white-space:nowrap;">
+                <thead id="quarterly-matrix-thead"></thead>
+                <tbody id="quarterly-matrix-tbody"></tbody>
+              </table>
             </div>
           </div>
 
           <!-- Top Row: Team & AM Summary and Total by Commitment Levels Side by Side -->
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:start;">
+          <div id="sales-scope-summary-view" style="display:none; grid-template-columns: 1fr 1fr; gap:12px; align-items:start;">
             <!-- Left: Team & AM Performance Breakdown -->
             <div
               style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; display:flex; flex-direction:column;">
@@ -5525,6 +5560,277 @@
     }
     window.setSelectedScopedAM = setSelectedScopedAM;
 
+    let currentSalesScopeView = 'matrix';
+    function setSalesScopeViewMode(mode) {
+      currentSalesScopeView = mode === 'summary' ? 'summary' : 'matrix';
+      const matrixEl = document.getElementById('sales-scope-matrix-view');
+      const summaryEl = document.getElementById('sales-scope-summary-view');
+      const btnMatrix = document.getElementById('btn-scope-view-matrix');
+      const btnSummary = document.getElementById('btn-scope-view-summary');
+      if (matrixEl) matrixEl.style.display = currentSalesScopeView === 'matrix' ? 'block' : 'none';
+      if (summaryEl) summaryEl.style.display = currentSalesScopeView === 'summary' ? 'grid' : 'none';
+      if (btnMatrix) {
+        btnMatrix.style.background = currentSalesScopeView === 'matrix' ? '#0f2744' : 'transparent';
+        btnMatrix.style.color = currentSalesScopeView === 'matrix' ? '#ffffff' : '#475569';
+        btnMatrix.style.fontWeight = currentSalesScopeView === 'matrix' ? '700' : '600';
+      }
+      if (btnSummary) {
+        btnSummary.style.background = currentSalesScopeView === 'summary' ? '#0f2744' : 'transparent';
+        btnSummary.style.color = currentSalesScopeView === 'summary' ? '#ffffff' : '#475569';
+        btnSummary.style.fontWeight = currentSalesScopeView === 'summary' ? '700' : '600';
+      }
+    }
+    window.setSalesScopeViewMode = setSalesScopeViewMode;
+
+    function renderQuarterlyForecastMatrix() {
+      const thead = document.getElementById('quarterly-matrix-thead');
+      const tbody = document.getElementById('quarterly-matrix-tbody');
+      if (!thead || !tbody) return;
+
+      const qMode = (document.getElementById('select-matrix-quarters')?.value) || 'H2';
+      const quarters = qMode === 'H1' ? ['Q1', 'Q2'] : (qMode === 'ALL' ? ['Q1', 'Q2', 'Q3', 'Q4'] : ['Q3', 'Q4']);
+      const fy = systemTargets?.fiscalYear || 'FY27';
+
+      const tiers = [
+        { key: 'committed', label: 'Committed', weight: 1.0, pctLabel: '100%' },
+        { key: 'risk', label: 'At Risk', weight: 0.8, pctLabel: '80%' },
+        { key: 'upside', label: 'Upside', weight: 0.4, pctLabel: '40%' },
+        { key: 'uncommitted', label: 'Uncommitted', weight: 0.1, pctLabel: '10%' }
+      ];
+
+      const defaultQTargets = {
+        Eddie: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 },
+        Lily: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 },
+        Edwin: { Q1: 547260, Q2: 590134, Q3: 676930, Q4: 585676 },
+        Others: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }
+      };
+      const defaultFy26Q4 = {
+        Eddie: { revenue: 7306177, profit: 649768 },
+        Lily: { revenue: 10454607, profit: 1319707 },
+        Edwin: { revenue: 2530440, profit: 421579 },
+        Others: { revenue: 0, profit: 0 }
+      };
+
+      const resolveTeam = (d) => {
+        const rawT = (d.team && d.team !== '0' && d.team !== 0) ? String(d.team).trim() : (getTeamForAM(d.am) || 'Others');
+        const tl = rawT.toLowerCase();
+        if (tl.includes('eddie')) return 'Eddie';
+        if (tl.includes('lily')) return 'Lily';
+        if (tl.includes('edwin')) return 'Edwin';
+        return 'Others';
+      };
+
+      const resolveTier = (d) => {
+        const s = (d.stage || '').toLowerCase();
+        if (s.includes('risk')) return 'risk';
+        if (s === 'committed') return 'committed';
+        if (s.includes('upside')) return 'upside';
+        return 'uncommitted';
+      };
+
+      const resolveQuarter = (d) => {
+        if (d.quarter && /^Q[1-4]$/i.test(String(d.quarter).trim())) return String(d.quarter).trim().toUpperCase();
+        if (typeof computeFiscalQuarter === 'function' && d.estInvDate) return computeFiscalQuarter(d.estInvDate) || '';
+        return '';
+      };
+
+      // Aggregate filteredPipeline by team -> quarter -> tier
+      const agg = {};
+      const teamList = ['Eddie', 'Lily', 'Edwin'];
+      let hasOthersDeals = false;
+      const initTeam = (t) => {
+        agg[t] = {};
+        quarters.forEach(q => {
+          agg[t][q] = {};
+          tiers.forEach(tr => { agg[t][q][tr.key] = { rev: 0, gp: 0, deals: [] }; });
+        });
+      };
+      teamList.forEach(initTeam);
+      initTeam('Others');
+
+      (filteredPipeline || []).forEach(d => {
+        const t = resolveTeam(d);
+        const q = resolveQuarter(d);
+        if (!quarters.includes(q)) return;
+        if (t === 'Others') hasOthersDeals = true;
+        const tr = resolveTier(d);
+        const rev = parseFloat(d.revenue) || 0;
+        const gp = parseFloat(d.profit) || (rev * ((parseFloat(d.marginPct) || 0) / 100)) || 0;
+        agg[t][q][tr].rev += rev;
+        agg[t][q][tr].gp += gp;
+        agg[t][q][tr].deals.push(d);
+      });
+
+      const activeTeams = hasOthersDeals ? [...teamList, 'Others'] : teamList;
+      window._matrixDrilldownMap = {};
+      let drillIdx = 0;
+      const regDrill = (title, deals) => {
+        const id = 'mx_' + (++drillIdx);
+        window._matrixDrilldownMap[id] = { title, deals };
+        return id;
+      };
+
+      const fmtN = (n) => Math.round(n || 0).toLocaleString();
+      const fmtGap = (n) => {
+        const r = Math.round(n || 0);
+        if (r < 0) return `<span style="color:#dc2626; font-weight:700;">(${Math.abs(r).toLocaleString()})</span>`;
+        if (r > 0) return `<span style="color:#16a34a; font-weight:700;">+${r.toLocaleString()}</span>`;
+        return '0';
+      };
+
+      // Build 3-row Excel-style Header
+      const thBase = 'border:1px solid #cbd5e1; padding:4px 6px; text-align:center;';
+      let r1 = `<th rowspan="2" style="${thBase} background:#f8fafc; color:#0f2744; font-weight:800; text-align:left; position:sticky; left:0; z-index:3; min-width:110px;">Sales Team</th>`;
+      quarters.forEach((q, idx) => {
+        const sep = idx > 0 ? 'border-left:2px solid #0f2744;' : '';
+        r1 += `<th colspan="8" style="${thBase} ${sep} background:#0f2744; color:#ffffff; font-weight:800; font-size:11.5px;">MY ${fy} - ${q}</th>`;
+      });
+      r1 += `<th colspan="2" style="${thBase} border-left:2px solid #0f2744; background:#0f2744; color:#ffffff; font-weight:800; font-size:11.5px;">FY26 Q4</th>`;
+
+      let r2 = '';
+      quarters.forEach((q, idx) => {
+        const sep = idx > 0 ? 'border-left:2px solid #0f2744;' : '';
+        r2 += `<th colspan="2" style="${thBase} ${sep} background:#e2e8f0; color:#0f2744; font-weight:700;">Forecast</th>`;
+        r2 += `<th colspan="3" style="${thBase} background:#e2e8f0; color:#0f2744; font-weight:700;">Weighted</th>`;
+        r2 += `<th colspan="3" style="${thBase} background:#e2e8f0; color:#0f2744; font-weight:700;">Profit</th>`;
+      });
+      r2 += `<th colspan="2" style="${thBase} border-left:2px solid #0f2744; background:#e2e8f0; color:#0f2744; font-weight:700;">Actual</th>`;
+
+      let r3 = `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700; text-align:left; position:sticky; left:0; z-index:3;">Commitment</th>`;
+      quarters.forEach((q, idx) => {
+        const sep = idx > 0 ? 'border-left:2px solid #0f2744;' : '';
+        r3 += `<th style="${thBase} ${sep} background:#f1f5f9; color:#334155; font-weight:700;">Revenue</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">Profit</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">%</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">Rev</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">GP</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">Target</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">Gap to go</th>`;
+        r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">%</th>`;
+      });
+      r3 += `<th style="${thBase} border-left:2px solid #0f2744; background:#f1f5f9; color:#334155; font-weight:700;">Revenue</th>`;
+      r3 += `<th style="${thBase} background:#f1f5f9; color:#334155; font-weight:700;">Profit</th>`;
+
+      thead.innerHTML = `<tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr>`;
+
+      // Grand totals across teams (Committed totals per quarter, matching Screenshot 1)
+      const grand = {};
+      quarters.forEach(q => { grand[q] = { commRev: 0, commGp: 0, target: 0, gap: 0 }; });
+
+      let bodyHtml = '';
+      const tdBase = 'border:1px solid #e2e8f0; padding:4px 7px; text-align:right; font-variant-numeric:tabular-nums;';
+      const totalCols = 1 + quarters.length * 8 + 2;
+
+      activeTeams.forEach(team => {
+        const fy26 = systemTargets?.fy26Q4Actuals?.[team] || defaultFy26Q4[team] || { revenue: 0, profit: 0 };
+        bodyHtml += `<tr><td colspan="${totalCols}" style="background:#f8fafc; font-weight:800; color:#0f2744; padding:6px 8px; border-top:2px solid #94a3b8; border-bottom:1px solid #cbd5e1; text-align:left; position:sticky; left:0;">${team}</td></tr>`;
+
+        const teamTot = {};
+        quarters.forEach(q => { teamTot[q] = { rev: 0, gp: 0, wRev: 0, wGp: 0, deals: [] }; });
+
+        tiers.forEach(tr => {
+          const isComm = tr.key === 'committed';
+          const rowBg = isComm ? 'background:#dcfce7;' : 'background:#ffffff;';
+          const rowDeals = [];
+          quarters.forEach(q => rowDeals.push(...agg[team][q][tr.key].deals));
+          const dId = regDrill(`${team} - ${tr.label} (${quarters.join(', ')})`, rowDeals);
+
+          let rowHtml = `<tr style="${rowBg} cursor:pointer;" onclick="const m=window._matrixDrilldownMap['${dId}']; if(m) showDrilldownModal(m.title, m.deals);">`;
+          rowHtml += `<td style="border:1px solid #e2e8f0; padding:4px 8px; text-align:left; font-weight:${isComm ? '700' : '500'}; color:#1e293b; ${rowBg} position:sticky; left:0;">${tr.label}</td>`;
+
+          quarters.forEach((q, qIdx) => {
+            const cell = agg[team][q][tr.key];
+            const wRev = cell.rev * tr.weight;
+            const wGp = cell.gp * tr.weight;
+            teamTot[q].rev += cell.rev;
+            teamTot[q].gp += cell.gp;
+            teamTot[q].wRev += wRev;
+            teamTot[q].wGp += wGp;
+            teamTot[q].deals.push(...cell.deals);
+
+            const sep = qIdx > 0 ? 'border-left:2px solid #94a3b8;' : '';
+            rowHtml += `<td style="${tdBase} ${sep}">${fmtN(cell.rev)}</td>`;
+            rowHtml += `<td style="${tdBase}">${fmtN(cell.gp)}</td>`;
+            rowHtml += `<td style="${tdBase} text-align:center; color:#475569;">${tr.pctLabel}</td>`;
+            rowHtml += `<td style="${tdBase}">${fmtN(wRev)}</td>`;
+            rowHtml += `<td style="${tdBase}">${fmtN(wGp)}</td>`;
+
+            if (isComm) {
+              const tGp = Number(systemTargets?.teamTargets?.[team]?.qTargets?.[q] ?? defaultQTargets[team]?.[q] ?? 0);
+              const gap = cell.gp - tGp;
+              const attPct = tGp > 0 ? Math.round((cell.gp / tGp) * 100) : 0;
+              grand[q].commRev += cell.rev;
+              grand[q].commGp += cell.gp;
+              grand[q].target += tGp;
+              grand[q].gap += gap;
+              rowHtml += `<td style="${tdBase} font-weight:600;">${fmtN(tGp)}</td>`;
+              rowHtml += `<td style="${tdBase}">${fmtGap(gap)}</td>`;
+              rowHtml += `<td style="${tdBase} text-align:center; font-weight:800; color:#0f2744;">${attPct}%</td>`;
+            } else {
+              rowHtml += `<td style="${tdBase}"></td><td style="${tdBase}"></td><td style="${tdBase}"></td>`;
+            }
+          });
+
+          if (isComm) {
+            rowHtml += `<td style="${tdBase} border-left:2px solid #94a3b8; font-weight:600;">${fmtN(fy26.revenue)}</td>`;
+            rowHtml += `<td style="${tdBase} font-weight:600;">${fmtN(fy26.profit)}</td>`;
+          } else {
+            rowHtml += `<td style="${tdBase} border-left:2px solid #94a3b8;"></td><td style="${tdBase}"></td>`;
+          }
+          rowHtml += `</tr>`;
+          bodyHtml += rowHtml;
+        });
+
+        // Overall total row for team
+        const allTeamDeals = [];
+        quarters.forEach(q => allTeamDeals.push(...teamTot[q].deals));
+        const totId = regDrill(`${team} - Overall Total (${quarters.join(', ')})`, allTeamDeals);
+        let totHtml = `<tr style="background:#f8fafc; font-weight:800; cursor:pointer; border-top:1.5px solid #475569; border-bottom:2px solid #475569;" onclick="const m=window._matrixDrilldownMap['${totId}']; if(m) showDrilldownModal(m.title, m.deals);">`;
+        totHtml += `<td style="border:1px solid #cbd5e1; padding:5px 8px; text-align:left; font-weight:800; color:#0f2744; background:#f8fafc; position:sticky; left:0;">Overall total</td>`;
+        quarters.forEach((q, qIdx) => {
+          const sep = qIdx > 0 ? 'border-left:2px solid #94a3b8;' : '';
+          totHtml += `<td style="${tdBase} ${sep} font-weight:800;">${fmtN(teamTot[q].rev)}</td>`;
+          totHtml += `<td style="${tdBase} font-weight:800;">${fmtN(teamTot[q].gp)}</td>`;
+          totHtml += `<td style="${tdBase}"></td>`;
+          totHtml += `<td style="${tdBase} font-weight:800;">${fmtN(teamTot[q].wRev)}</td>`;
+          totHtml += `<td style="${tdBase} font-weight:800;">${fmtN(teamTot[q].wGp)}</td>`;
+          totHtml += `<td style="${tdBase}"></td><td style="${tdBase}"></td><td style="${tdBase}"></td>`;
+        });
+        totHtml += `<td style="${tdBase} border-left:2px solid #94a3b8;"></td><td style="${tdBase}"></td></tr>`;
+        bodyHtml += totHtml;
+      });
+
+      // Country grand total row (Yellow highlight matching Screenshot 1)
+      let grandHtml = `<tr style="background:#fef08a; font-weight:800; border-top:2px solid #0f2744; border-bottom:2px solid #0f2744;">`;
+      grandHtml += `<td style="border:1px solid #cbd5e1; padding:6px 8px; text-align:left; font-weight:800; color:#0f2744; background:#fef08a; position:sticky; left:0;">Country grand total (Committed)</td>`;
+      quarters.forEach((q, qIdx) => {
+        const sep = qIdx > 0 ? 'border-left:2px solid #94a3b8;' : '';
+        const attPct = grand[q].target > 0 ? Math.round((grand[q].commGp / grand[q].target) * 100) : 0;
+        grandHtml += `<td style="${tdBase} ${sep} font-weight:800;">${fmtN(grand[q].commRev)}</td>`;
+        grandHtml += `<td style="${tdBase} font-weight:800;">${fmtN(grand[q].commGp)}</td>`;
+        grandHtml += `<td style="${tdBase}"></td><td style="${tdBase}"></td><td style="${tdBase}"></td>`;
+        grandHtml += `<td style="${tdBase} font-weight:800;">${fmtN(grand[q].target)}</td>`;
+        grandHtml += `<td style="${tdBase} font-weight:800;">${fmtGap(grand[q].gap)}</td>`;
+        grandHtml += `<td style="${tdBase} text-align:center; font-weight:800; color:#0f2744;">${attPct}%</td>`;
+      });
+      grandHtml += `<td style="${tdBase} border-left:2px solid #94a3b8;"></td><td style="${tdBase}"></td></tr>`;
+
+      tbody.innerHTML = bodyHtml + grandHtml;
+    }
+    window.renderQuarterlyForecastMatrix = renderQuarterlyForecastMatrix;
+
+    function exportQuarterlyMatrixExcel() {
+      const table = document.getElementById('quarterly-forecast-matrix-table');
+      if (!table || typeof XLSX === 'undefined') {
+        alert('Excel export engine is not available.');
+        return;
+      }
+      const wb = XLSX.utils.table_to_book(table, { sheet: 'Quarterly Forecast Matrix' });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Noventiq_Quarterly_Forecast_Matrix_${dateStr}.xlsx`);
+    }
+    window.exportQuarterlyMatrixExcel = exportQuarterlyMatrixExcel;
+
     function setTeamAMView(viewMode) {
       selectedScopedAM = null;
       currentTeamAMView = viewMode;
@@ -8819,6 +9125,11 @@
             <td style="text-align:right; font-family:monospace; font-weight:800; color:#0f766e;">${fmt(totWP)}</td>
           </tr>
         `;
+      }
+
+      // 7c. Quarterly Forecast vs Target Matrix (Screenshot 1 Executive Matrix)
+      if (typeof renderQuarterlyForecastMatrix === 'function') {
+        renderQuarterlyForecastMatrix();
       }
 
       // 8. Auxiliary: Campaign Performance Leaderboard (Clean visual contribution share bars)
