@@ -191,6 +191,13 @@ async function initSchema(p) {
         ALTER TABLE OpportunityDeals ADD creatioId NVARCHAR(50);
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('OpportunityDeals') AND name = 'remarksHistory')
         ALTER TABLE OpportunityDeals ADD remarksHistory NVARCHAR(MAX);
+
+      IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='SystemSettings' and xtype='U')
+      CREATE TABLE SystemSettings (
+        settingKey NVARCHAR(100) PRIMARY KEY,
+        settingValue NVARCHAR(MAX) NOT NULL,
+        updatedAt DATETIME2 DEFAULT SYSUTCDATETIME()
+      );
     `);
 
     console.log('[Azure SQL] Database schema verified and initialized.');
@@ -255,12 +262,17 @@ async function loadDataFromSql() {
   const p = await getPool();
   if (!p) return null;
   try {
-    const [pipeRes, oppRes, userRes, refreshRes] = await Promise.all([
+    const [pipeRes, oppRes, userRes, refreshRes, settingsRes] = await Promise.all([
       p.request().query('SELECT * FROM PipelineDeals ORDER BY updatedAt DESC'),
       p.request().query('SELECT * FROM OpportunityDeals ORDER BY updatedAt DESC'),
       p.request().query('SELECT * FROM Users ORDER BY createdAt ASC'),
-      p.request().query("SELECT TOP 1 timestamp, changedBy FROM AuditLogs WHERE action='INGEST_PIPELINE' ORDER BY timestamp DESC").catch(() => ({ recordset: [] }))
+      p.request().query("SELECT TOP 1 timestamp, changedBy FROM AuditLogs WHERE action='INGEST_PIPELINE' ORDER BY timestamp DESC").catch(() => ({ recordset: [] })),
+      p.request().query("SELECT settingValue FROM SystemSettings WHERE settingKey='systemTargets'").catch(() => ({ recordset: [] }))
     ]);
+    let savedSystemTargets = null;
+    if (settingsRes && settingsRes.recordset && settingsRes.recordset[0] && settingsRes.recordset[0].settingValue) {
+      try { savedSystemTargets = JSON.parse(settingsRes.recordset[0].settingValue); } catch (_) {}
+    }
     const pipeList = (pipeRes.recordset || []).map(normalizeDealRecord);
     const oppList = (oppRes.recordset || []).map(normalizeDealRecord);
     const latestRefresh = refreshRes && refreshRes.recordset && refreshRes.recordset[0];
@@ -277,7 +289,8 @@ async function loadDataFromSql() {
       opportunities: oppList,
       opportunityDeals: oppList,
       users: userRes.recordset || [],
-      refreshMeta
+      refreshMeta,
+      systemTargets: savedSystemTargets
     };
   } catch (err) {
     console.error('[Azure SQL] Failed to query tables:', err.message);
@@ -604,6 +617,32 @@ async function recoverAuditLogUpdates() {
   }
 }
 
+async function saveSystemTargetsToSql(targets) {
+  const p = await getPool();
+  if (!p || !targets) return false;
+  try {
+    const jsonVal = JSON.stringify(targets);
+    await p.request()
+      .input('settingKey', sql.NVarChar(100), 'systemTargets')
+      .input('settingValue', sql.NVarChar(sql.MAX), jsonVal)
+      .query(`
+        MERGE SystemSettings AS target
+        USING (SELECT @settingKey AS settingKey) AS source
+        ON (target.settingKey = source.settingKey)
+        WHEN MATCHED THEN
+          UPDATE SET settingValue=@settingValue, updatedAt=SYSUTCDATETIME()
+        WHEN NOT MATCHED THEN
+          INSERT (settingKey, settingValue, updatedAt)
+          VALUES (@settingKey, @settingValue, SYSUTCDATETIME());
+      `);
+    console.log('[Azure SQL] Synchronized systemTargets & Actuals to SystemSettings.');
+    return true;
+  } catch (err) {
+    console.error('[Azure SQL] Error saving systemTargets:', err.message);
+    return false;
+  }
+}
+
 module.exports = {
   isAzureSqlConfigured: () => {
     if (isTestMode() && !process.env.TEST_ENABLE_AZURE_SQL) return false;
@@ -623,5 +662,6 @@ module.exports = {
   deletePipelineDealsByIdsFromSql,
   purgePipelineGeneralCampaignFromSql,
   purgeAllDataFromSql,
-  recoverAuditLogUpdates
+  recoverAuditLogUpdates,
+  saveSystemTargetsToSql
 };

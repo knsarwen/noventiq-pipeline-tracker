@@ -459,11 +459,12 @@ app.post(['/api/admin/purge-opportunity-campaign', '/api/opportunities/purge-cam
 });
 
 // 10. Forecast Targets API (Super Admin & Co-Admin Configurable)
-app.get('/api/system/targets', (req, res) => {
+app.get('/api/system/targets', async (req, res) => {
+  await ensureSqlSynced();
   res.json({ success: true, targets: db.getTargets() });
 });
 
-app.post('/api/system/targets', (req, res) => {
+app.post('/api/system/targets', async (req, res) => {
   if (req.currentUser && req.currentUser.role === 'Viewer') {
     return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot modify forecast targets.' });
   }
@@ -471,16 +472,22 @@ app.post('/api/system/targets', (req, res) => {
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
   }
+  if (azureSql.isAzureSqlConfigured() && typeof azureSql.saveSystemTargetsToSql === 'function') {
+    await azureSql.saveSystemTargetsToSql(result.targets);
+  }
   res.json(result);
 });
 
-app.post('/api/targets/upload-actuals', (req, res) => {
+app.post('/api/targets/upload-actuals', async (req, res) => {
   if (req.currentUser && req.currentUser.role === 'Viewer') {
     return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot import actuals.' });
   }
   const result = db.ingestActualsWorkbook(req.body && req.body.sheets, req.currentUser);
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
+  }
+  if (azureSql.isAzureSqlConfigured() && typeof azureSql.saveSystemTargetsToSql === 'function') {
+    await azureSql.saveSystemTargetsToSql(result.targets);
   }
   res.json(result);
 });

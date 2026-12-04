@@ -1800,6 +1800,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured() && typeof azureSql.saveSystemTargetsToSql === 'function') {
+      azureSql.saveSystemTargetsToSql(systemTargets).catch(e => console.warn('[Azure SQL] Targets sync note:', e.message));
+    }
     return { success: true, targets: systemTargets };
   },
 
@@ -1948,6 +1951,9 @@ module.exports = {
     });
 
     saveData();
+    if (azureSql.isAzureSqlConfigured() && typeof azureSql.saveSystemTargetsToSql === 'function') {
+      azureSql.saveSystemTargetsToSql(systemTargets).catch(e => console.warn('[Azure SQL] Actuals sync note:', e.message));
+    }
     return {
       success: true,
       targets: systemTargets,
@@ -1981,6 +1987,9 @@ module.exports = {
 
   syncFromSqlData: (sqlData) => {
     if (!sqlData) return { pipelineCount: pipelineDeals.length, opportunityCount: opportunityDeals.length };
+    if (sqlData.systemTargets && typeof sqlData.systemTargets === 'object') {
+      systemTargets = { ...systemTargets, ...sqlData.systemTargets };
+    }
     if (sqlData.refreshMeta && sqlData.refreshMeta.refreshedAt) {
       if (!lastRefreshMeta.refreshedAt || new Date(sqlData.refreshMeta.refreshedAt) > new Date(lastRefreshMeta.refreshedAt)) {
         lastRefreshMeta = { ...sqlData.refreshMeta };
