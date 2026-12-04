@@ -2060,8 +2060,7 @@
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Revenue <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-rev" style="font-size:20px; font-weight:800; color:#0b408b; margin-top:3px;">$0.00</div>
-              <div style="font-size:10px; color:#25aadd; margin-top:2px;"><i data-lucide="trending-up"
-                  style="width:10px; height:10px; display:inline;"></i> Filtered Scope</div>
+              <div id="kpi-rev-sub" style="font-size:10px; color:#25aadd; margin-top:2px;">0 active deals · Filtered Scope</div>
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
@@ -2070,8 +2069,9 @@
               </div>
               <div id="kpi-attain-rev-pct" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">0.00%
               </div>
+              <div id="kpi-attain-rev-sub" style="font-size:10px; color:#64748b; margin-top:2px;">vs FY27 target</div>
               <div class="bar-bg"
-                style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:6px; overflow:hidden;">
+                style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:5px; overflow:hidden;">
                 <div class="bar-fill" id="attain-rev-bar"
                   style="width: 0%; height:100%; background:#25aadd; border-radius:3px; transition:width 0.4s ease;">
                 </div>
@@ -2084,7 +2084,7 @@
               </div>
               <div id="gap-rev-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)
               </div>
-              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">Variance to Quota</div>
+              <div id="kpi-gap-rev-sub" style="font-size:10px; color:#94a3b8; margin-top:2px;">Variance to Quota</div>
             </div>
           </div>
 
@@ -2130,7 +2130,7 @@
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Margin <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-gp" style="font-size:20px; font-weight:800; color:#10b981; margin-top:3px;">$0.00</div>
-              <div style="font-size:10px; color:#059669; font-weight:600; margin-top:2px;">Blended Margin: <strong
+              <div id="kpi-gp-sub" style="font-size:10px; color:#059669; font-weight:600; margin-top:2px;">Blended Margin: <strong
                   id="kpi-gp-pct">0.00%</strong></div>
             </div>
             <div class="kpi-metric-cell"
@@ -2156,7 +2156,7 @@
               </div>
               <div id="gap-gp-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)
               </div>
-              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">(Actual + Forecast) vs Quota</div>
+              <div id="kpi-gap-gp-sub" style="font-size:10px; color:#94a3b8; margin-top:2px;">(Actual + Forecast) vs Quota</div>
             </div>
           </div>
         </div>
@@ -6871,15 +6871,88 @@
       const gapRev = totalRev - targetRev;
       const gapGP = combinedGP - targetGP;
 
+      // Dynamic period & scope descriptors for all 9 KPI cards
+      const fyMonthOrder = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+      const fyMonthNames = { '2026-04': 'Apr', '2026-05': 'May', '2026-06': 'Jun', '2026-07': 'Jul', '2026-08': 'Aug', '2026-09': 'Sep', '2026-10': 'Oct', '2026-11': 'Nov', '2026-12': 'Dec', '2027-01': 'Jan', '2027-02': 'Feb', '2027-03': 'Mar' };
+      const formatMonthRange = (keys) => {
+        const sorted = fyMonthOrder.filter(k => keys.includes(k));
+        if (sorted.length === 0) return '';
+        if (sorted.length === 1) return fyMonthNames[sorted[0]];
+        return `${fyMonthNames[sorted[0]]}–${fyMonthNames[sorted[sorted.length - 1]]}`;
+      };
+
+      // Resolve scoped monthly & quarterly actuals to detect active actuals window
+      let scopedMonthlyActuals = {};
+      let scopedQuarterActuals = {};
+      if (activeAM) {
+        const byAMm = systemTargets?.actualMarginMonthlyByAM || {};
+        const amKeyM = Object.keys(byAMm).find(k => k.toLowerCase() === activeAM.toLowerCase());
+        scopedMonthlyActuals = amKeyM ? byAMm[amKeyM] : {};
+        const byAMq = systemTargets?.actualMarginQuarterlyByAM || {};
+        const amKeyQ = Object.keys(byAMq).find(k => k.toLowerCase() === activeAM.toLowerCase());
+        scopedQuarterActuals = amKeyQ ? byAMq[amKeyQ] : {};
+      } else if (activeScopeTeam) {
+        const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};
+        const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === activeScopeTeam.toLowerCase());
+        scopedMonthlyActuals = tKeyM ? byTmM[tKeyM] : {};
+        const byTmQ = systemTargets?.actualMarginQuarterlyByTeam || {};
+        const tKeyQ = Object.keys(byTmQ).find(k => k.toLowerCase() === activeScopeTeam.toLowerCase());
+        scopedQuarterActuals = tKeyQ ? byTmQ[tKeyQ] : {};
+      } else if (!isAllTeams && teams.length > 1) {
+        const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};
+        const byTmQ = systemTargets?.actualMarginQuarterlyByTeam || {};
+        teams.forEach(tName => {
+          const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === tName.toLowerCase());
+          if (tKeyM && byTmM[tKeyM]) {
+            Object.entries(byTmM[tKeyM]).forEach(([mk, mv]) => { scopedMonthlyActuals[mk] = (scopedMonthlyActuals[mk] || 0) + (Number(mv) || 0); });
+          }
+          const tKeyQ = Object.keys(byTmQ).find(k => k.toLowerCase() === tName.toLowerCase());
+          if (tKeyQ && byTmQ[tKeyQ]) {
+            Object.entries(byTmQ[tKeyQ]).forEach(([qk, qv]) => { scopedQuarterActuals[qk] = (scopedQuarterActuals[qk] || 0) + (Number(qv) || 0); });
+          }
+        });
+      } else {
+        scopedMonthlyActuals = systemTargets?.actualMarginMonthly || {};
+        scopedQuarterActuals = systemTargets?.actualMarginQuarterly || {};
+      }
+
+      const activeActualMonthKeys = fyMonthOrder.filter(mk => (Number(scopedMonthlyActuals?.[mk]) || 0) > 0);
+      const activeActualQuarters = ['Q1', 'Q2', 'Q3', 'Q4'].filter(q => (Number(scopedQuarterActuals?.[q]) || 0) > 0);
+      const actualRangeText = formatMonthRange(activeActualMonthKeys) || (activeActualQuarters.length > 0 ? activeActualQuarters.join('–') : '');
+
+      // Detect active forecast month range from kpiDeals
+      const forecastMonthKeys = new Set();
+      kpiDeals.forEach(d => {
+        const rawDt = String(d.estInvDate || d.invMonth || '').trim();
+        const ym = rawDt.slice(0, 7);
+        if (fyMonthNames[ym]) forecastMonthKeys.add(ym);
+      });
+      const forecastRangeText = formatMonthRange(Array.from(forecastMonthKeys));
+      const scopeShortLabel = activeAM ? activeAM : (activeScopeTeam ? `Team ${activeScopeTeam}` : (!isAllTeams && teams.length > 1 ? teams.join(', ') : 'Country'));
+
       // Update Row 1: Revenue Performance
       const elQuotaRev = document.getElementById('kpi-quota-rev');
       if (elQuotaRev) elQuotaRev.innerText = formatM(targetRev);
       const elQuotaRevSub = document.getElementById('kpi-quota-rev-sub');
-      if (elQuotaRevSub) elQuotaRevSub.innerText = quotaRevSubText;
+      if (elQuotaRevSub) {
+        elQuotaRevSub.innerText = activeAM
+          ? `Sum of Q1–Q4 ${activeAM} targets`
+          : (activeScopeTeam ? `Sum of Q1–Q4 ${activeScopeTeam} targets` : `Sum of Q1–Q4 ${fy} country targets`);
+      }
       const elRev = document.getElementById('kpi-rev');
       if (elRev) elRev.innerText = formatM(totalRev);
+      const elRevSub = document.getElementById('kpi-rev-sub');
+      if (elRevSub) {
+        elRevSub.innerText = kpiDeals.length > 0
+          ? `${kpiDeals.length.toLocaleString()} active deal${kpiDeals.length === 1 ? '' : 's'}${forecastRangeText ? ' · ' + forecastRangeText + ' forecast' : ''}`
+          : 'No deals in current filter';
+      }
       const elAttainRevPct = document.getElementById('kpi-attain-rev-pct');
       if (elAttainRevPct) elAttainRevPct.innerText = attainRevPct.toFixed(2) + '%';
+      const elAttainRevSub = document.getElementById('kpi-attain-rev-sub');
+      if (elAttainRevSub) {
+        elAttainRevSub.innerText = `${formatM(totalRev)} vs ${formatM(targetRev)} ${fy} target`;
+      }
       const elAttainRevBar = document.getElementById('attain-rev-bar');
       if (elAttainRevBar) elAttainRevBar.style.width = Math.min(attainRevPct, 100).toFixed(1) + '%';
       const elGapRev = document.getElementById('gap-rev-val');
@@ -6887,30 +6960,60 @@
         elGapRev.innerText = gapRev < 0 ? '($' + (Math.abs(gapRev) / 1000000).toFixed(2) + 'M)' : (gapRev === 0 ? '$0.00M' : '+$' + (gapRev / 1000000).toFixed(2) + 'M');
         elGapRev.style.color = gapRev < 0 ? '#dc2626' : '#16a34a';
       }
+      const elGapRevSub = document.getElementById('kpi-gap-rev-sub');
+      if (elGapRevSub) {
+        elGapRevSub.innerText = gapRev > 0
+          ? `Above target (+${(attainRevPct - 100).toFixed(1)}% surplus)`
+          : (gapRev < 0 ? `Shortfall to target (${(100 - attainRevPct).toFixed(1)}% remaining)` : 'On target (100.0% covered)');
+      }
 
       // Update Row 2: Margin Performance
       const elQuotaGP = document.getElementById('kpi-quota-gp');
       if (elQuotaGP) elQuotaGP.innerText = formatM(targetGP);
       const elQuotaTeamScope = document.getElementById('kpi-quota-team-scope');
-      if (elQuotaTeamScope) elQuotaTeamScope.innerText = quotaScopeText;
+      if (elQuotaTeamScope) {
+        elQuotaTeamScope.innerText = activeAM
+          ? `Sum of Q1–Q4 ${activeAM} GP targets`
+          : (activeScopeTeam ? `Sum of Q1–Q4 ${activeScopeTeam} GP targets` : `Sum of Q1–Q4 ${fy} GP targets`);
+      }
       const elActualGP = document.getElementById('kpi-actual-gp');
       if (elActualGP) elActualGP.innerText = formatM(actualGP);
       const elActualGPSub = document.getElementById('kpi-actual-gp-sub');
-      if (elActualGPSub) elActualGPSub.innerText = activeAM ? `${activeAM} Actuals` : (activeScopeTeam ? `${activeScopeTeam} Team Actuals` : 'Country Realized Actuals');
+      if (elActualGPSub) {
+        elActualGPSub.innerText = actualGP > 0
+          ? `${actualRangeText} actual · ${scopeShortLabel}`
+          : `No actuals recorded · ${scopeShortLabel}`;
+      }
       const elGP = document.getElementById('kpi-gp');
       if (elGP) elGP.innerText = formatM(totalGP);
-      const elGPPct = document.getElementById('kpi-gp-pct');
-      if (elGPPct) elGPPct.innerText = marginPct.toFixed(2) + '%';
+      const elGPSub = document.getElementById('kpi-gp-sub');
+      if (elGPSub) {
+        elGPSub.innerHTML = `Blended: <strong id="kpi-gp-pct">${marginPct.toFixed(2)}%</strong> · ${kpiDeals.length.toLocaleString()} deal${kpiDeals.length === 1 ? '' : 's'}${forecastRangeText ? ' (' + forecastRangeText + ')' : ''}`;
+      }
       const elAttainGPPct = document.getElementById('kpi-attain-gp-pct');
       if (elAttainGPPct) elAttainGPPct.innerText = attainGPPct.toFixed(2) + '%';
       const elAttainGPSub = document.getElementById('kpi-attain-gp-sub');
-      if (elAttainGPSub) elAttainGPSub.innerText = `Actual + Forecast: ${formatM(combinedGP)}`;
+      if (elAttainGPSub) {
+        if (actualGP > 0 && totalGP > 0) {
+          elAttainGPSub.innerText = `${actualRangeText || 'Actual'} (${formatM(actualGP)}) + ${forecastRangeText || 'Forecast'} (${formatM(totalGP)})`;
+        } else if (actualGP > 0) {
+          elAttainGPSub.innerText = `Actual only: ${formatM(actualGP)} vs ${formatM(targetGP)} target`;
+        } else {
+          elAttainGPSub.innerText = `Forecast only: ${formatM(totalGP)} vs ${formatM(targetGP)} target`;
+        }
+      }
       const elAttainGPBar = document.getElementById('attain-gp-bar');
       if (elAttainGPBar) elAttainGPBar.style.width = Math.min(attainGPPct, 100).toFixed(1) + '%';
       const elGapGP = document.getElementById('gap-gp-val');
       if (elGapGP) {
         elGapGP.innerText = gapGP < 0 ? '($' + (Math.abs(gapGP) / 1000000).toFixed(2) + 'M)' : (gapGP === 0 ? '$0.00M' : '+$' + (gapGP / 1000000).toFixed(2) + 'M');
         elGapGP.style.color = gapGP < 0 ? '#dc2626' : '#16a34a';
+      }
+      const elGapGPSub = document.getElementById('kpi-gap-gp-sub');
+      if (elGapGPSub) {
+        elGapGPSub.innerText = gapGP > 0
+          ? `Above GP target (+${(attainGPPct - 100).toFixed(1)}% surplus)`
+          : (gapGP < 0 ? `Shortfall to GP target (${(100 - attainGPPct).toFixed(1)}% remaining)` : 'On GP target (100.0% covered)');
       }
 
       // Legacy / compatibility elements
