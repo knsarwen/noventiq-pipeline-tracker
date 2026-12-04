@@ -433,6 +433,30 @@ async function bulkSaveOpportunityDealsToSql(opps) {
   }
 }
 
+async function deletePipelineDealsByIdsFromSql(ids) {
+  const p = await getPool();
+  if (!p || !Array.isArray(ids) || ids.length === 0) return 0;
+  let deleted = 0;
+  try {
+    const batchSize = 50;
+    for (let i = 0; i < ids.length; i += batchSize) {
+      const batch = ids.slice(i, i + batchSize);
+      await Promise.all(batch.map(idVal =>
+        p.request()
+          .input('id', sql.NVarChar(50), String(idVal).slice(0, 50))
+          .query('DELETE FROM PipelineDeals WHERE id = @id;')
+          .then(r => { if (r.rowsAffected && r.rowsAffected[0]) deleted += r.rowsAffected[0]; })
+          .catch(() => null)
+      ));
+    }
+    console.log(`[Azure SQL] Pruned ${deleted} stale PipelineDeals not in latest report.`);
+    return deleted;
+  } catch (err) {
+    console.error('[Azure SQL] Error pruning stale pipeline deals:', err.message);
+    return deleted;
+  }
+}
+
 async function purgePipelineGeneralCampaignFromSql() {
   const p = await getPool();
   if (!p) return 0;
@@ -596,6 +620,7 @@ module.exports = {
   resetUsersInSql,
   purgeOpportunityDataFromSql,
   purgeOpportunityCampaignFromSql,
+  deletePipelineDealsByIdsFromSql,
   purgePipelineGeneralCampaignFromSql,
   purgeAllDataFromSql,
   recoverAuditLogUpdates

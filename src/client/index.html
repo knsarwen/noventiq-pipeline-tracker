@@ -2724,7 +2724,12 @@
             </div>
           </div>
           <div
-            style="display:flex; align-items:center; gap:10px; flex:0 0 auto; flex-shrink:0; white-space:nowrap; margin-left:auto;">
+            style="display:flex; align-items:center; gap:10px; flex:0 0 auto; flex-shrink:0; white-space:nowrap; margin-left:auto; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:#334155; background:#f8fafc; border:1px solid #cbd5e1; padding:7px 10px; border-radius:6px; cursor:pointer;"
+              title="When checked, any older deals not present in this uploaded Management Report are removed so the database matches the report">
+              <input type="checkbox" id="chk-prune-missing-pipeline" style="cursor:pointer;">
+              <span>Remove older deals not in report</span>
+            </label>
             <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;"
               onchange="handlePipelineFileUpload(event)">
             <button class="btn btn-primary" onclick="document.getElementById('file-upload-pipeline').click()"
@@ -10053,6 +10058,7 @@
               });
             });
 
+            const pruneMissing = Boolean(document.getElementById('chk-prune-missing-pipeline')?.checked);
             showToast(`⏳ Processing and smart-merging ${recordsToSend.length} deals...`);
             fetch('/api/ingest/pipeline', {
               method: 'POST',
@@ -10060,7 +10066,7 @@
                 'Content-Type': 'application/json',
                 ...(currentUser && currentUser.email ? { 'x-user-email': currentUser.email } : {})
               },
-              body: JSON.stringify({ records: recordsToSend })
+              body: JSON.stringify({ records: recordsToSend, pruneMissing })
             })
               .then(async res => {
                 const resData = await res.json().catch(() => ({ error: `Server returned HTTP ${res.status}: ${res.statusText}` }));
@@ -10071,7 +10077,8 @@
                   alert('Ingestion error: ' + (res.data.error || 'HTTP ' + res.status));
                   showToast('❌ Ingestion failed: ' + (res.data.error || 'HTTP ' + res.status));
                 } else {
-                  showToast(`🎉 <strong>Pipeline Ingested:</strong> Added ${res.data.importedCount} new deals, updated ${res.data.updatedCount} deals. Customer types, remarks and Creatio sync status preserved!`);
+                  const removedNote = res.data.removedCount > 0 ? `, removed ${res.data.removedCount} older deals` : '';
+                  showToast(`🎉 <strong>Pipeline Ingested:</strong> Added ${res.data.importedCount} new deals, updated ${res.data.updatedCount} deals${removedNote}. Customer types, remarks and Creatio sync status preserved!`);
                   const authHeaders = (currentUser && currentUser.email) ? { 'x-user-email': currentUser.email } : {};
                   fetch('/api/pipeline/deals?view=all', { headers: authHeaders })
                     .then(r => r.json())

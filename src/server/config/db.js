@@ -1181,13 +1181,15 @@ module.exports = {
   },
 
   // --- PIPELINE INGESTION & SMART CREATIO RECONCILIATION ENGINE ---
-  ingestPipelineRecords: (records, actor) => {
+  ingestPipelineRecords: (records, actor, options = {}) => {
     if (!canUserIngestAndPromote(actor)) {
       throw new Error('Access Denied: Only Super Admin and Co-Admin can ingest pipeline files.');
     }
 
     let importedCount = 0;
     let updatedCount = 0;
+    let removedCount = 0;
+    const matchedOrCreatedIds = new Set();
     const idMap = new Map();
     const guidMap = new Map();
     const lineIdMap = new Map();
@@ -1362,6 +1364,7 @@ module.exports = {
         if (details.description) existing.details.description = details.description;
         existing.rawAttributes = Object.assign({}, existing.rawAttributes || {}, rawAttributes);
         existing.updatedAt = new Date().toISOString();
+        matchedOrCreatedIds.add(String(existing.id).toLowerCase());
         updatedCount++;
       } else {
         // Add brand new pipeline deal
@@ -1412,9 +1415,21 @@ module.exports = {
         if (rowGuid) guidMap.set(rowGuid.toLowerCase(), newDeal);
         if (lineId) lineIdMap.set(lineId.toLowerCase(), newDeal);
         pipelineDeals.unshift(newDeal);
+        matchedOrCreatedIds.add(String(newDeal.id).toLowerCase());
         importedCount++;
       }
     });
+
+    let removedIds = [];
+    if (options && options.pruneMissing && records.length >= 100 && matchedOrCreatedIds.size > 0) {
+      removedIds = pipelineDeals
+        .filter(d => !matchedOrCreatedIds.has(String(d.id).toLowerCase()))
+        .map(d => d.id);
+      if (removedIds.length > 0) {
+        pipelineDeals = pipelineDeals.filter(d => matchedOrCreatedIds.has(String(d.id).toLowerCase()));
+        removedCount = removedIds.length;
+      }
+    }
 
     normalizeTeams(pipelineDeals);
     const nowIso = new Date().toISOString();
@@ -1435,13 +1450,18 @@ module.exports = {
     saveData();
     let syncPromise = null;
     if (azureSql.isAzureSqlConfigured()) {
-      syncPromise = azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
+      syncPromise = (async () => {
+        if (removedIds.length > 0 && typeof azureSql.deletePipelineDealsByIdsFromSql === 'function') {
+          await azureSql.deletePipelineDealsByIdsFromSql(removedIds).catch(e => console.warn('[Azure SQL] Prune stale note:', e.message));
+        }
+        await azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
+      })();
       if (typeof azureSql.logAuditToSql === 'function') {
         azureSql.logAuditToSql('PIPELINE_DATASTORE', 'INGEST', 'INGEST_PIPELINE', null, lastRefreshMeta, uploader)
           .catch(e => console.warn('[Azure SQL] Ingest audit log note:', e.message));
       }
     }
-    return { success: true, importedCount, updatedCount, refreshMeta: { ...lastRefreshMeta }, syncPromise };
+    return { success: true, importedCount, updatedCount, removedCount, refreshMeta: { ...lastRefreshMeta }, syncPromise };
   },
 
   // --- CREATIO CRM SYNC ACTIONS ---
