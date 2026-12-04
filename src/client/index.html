@@ -2031,19 +2031,6 @@
       <!-- Pipeline Sub-View 1: Analytical Dashboard -->
       <div id="pipeline-sub-dashboard" class="view-section active">
 
-        <!-- QUOTA + ACTUAL + FORECAST VIEW Banner -->
-        <div id="dashboard-scope-banner"
-          style="background:linear-gradient(90deg, #b91c1c 0%, #dc2626 100%); color:#ffffff; border-radius:8px; padding:8px 16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; box-shadow:0 2px 6px rgba(185,28,28,0.18);">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span style="background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:4px; font-size:10px; font-weight:800; letter-spacing:0.6px; text-transform:uppercase;">EXECUTIVE VIEW</span>
-            <span style="font-size:13px; font-weight:800; letter-spacing:0.5px;">QUOTA + ACTUAL + FORECAST VIEW</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:600; background:rgba(0,0,0,0.18); padding:3px 10px; border-radius:999px;">
-            <i data-lucide="calendar-clock" style="width:13px; height:13px;"></i>
-            <span id="dashboard-as-of-today">As of Today: Loading...</span>
-          </div>
-        </div>
-
         <!-- ====================================================================
              TIER 2: DUAL EXECUTIVE KPI CARDS (REVENUE & MARGIN PERFORMANCE)
              ==================================================================== -->
@@ -2059,8 +2046,9 @@
               <span style="font-size:11px; color:#64748b; margin-top:2px;">Country Budget vs Actual Pipeline</span>
             </div>
             <div class="kpi-metric-cell"
-              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Revenue</div>
+              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
+              title="The full-year sales revenue goal set for the selected scope (Country, Sales Team, or Account Manager).">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Revenue <span style="opacity:0.65;">ⓘ</span></div>
               <div id="kpi-quota-rev" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">$72.63M
               </div>
               <div id="kpi-quota-rev-sub" style="font-size:10px; color:#94a3b8; margin-top:2px;">FY27 Country Budget
@@ -2068,16 +2056,17 @@
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:pointer;"
-              onclick="showKPIModal('revenue')" title="Click for breakdown">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Revenue
+              onclick="showKPIModal('revenue')" title="Total expected sales revenue from all deals currently in your filtered pipeline. Click to see the deal list.">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Revenue <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-rev" style="font-size:20px; font-weight:800; color:#0b408b; margin-top:3px;">$0.00</div>
               <div style="font-size:10px; color:#25aadd; margin-top:2px;"><i data-lucide="trending-up"
                   style="width:10px; height:10px; display:inline;"></i> Filtered Scope</div>
             </div>
             <div class="kpi-metric-cell"
-              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Attainment
+              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
+              title="How much of your Revenue Quota is covered by Forecast Revenue (Forecast Revenue ÷ Quota Revenue × 100%).">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Attainment <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-attain-rev-pct" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">0.00%
               </div>
@@ -2089,8 +2078,9 @@
               </div>
             </div>
             <div class="kpi-metric-cell"
-              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Gap-to-Go
+              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
+              title="Difference between Forecast Revenue and Quota Revenue. Green (+$) means above target; red (parentheses) means shortfall remaining.">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Gap-to-Go <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="gap-rev-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)
               </div>
@@ -2108,9 +2098,10 @@
               <span style="font-size:11px; color:#64748b; margin-top:2px;">Quota vs Actual + Forecast GP</span>
             </div>
             <div class="kpi-metric-cell"
-              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
+              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
+              title="The full-year Gross Profit (margin) target set for the selected scope (Country, Sales Team, or Account Manager).">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Margin
+                <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Margin <span style="opacity:0.65;">ⓘ</span>
                 </div>
                 <button id="btn-edit-target-quota" onclick="openTargetsModal()"
                   style="border:none; background:transparent; color:#64748b; cursor:pointer; padding:0;"
@@ -2125,8 +2116,8 @@
             </div>
             <div class="kpi-metric-cell"
               style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 14px; cursor:pointer;"
-              onclick="openActualsModal()" title="Click to view or import Actual GP">
-              <div style="font-size:11px; font-weight:600; color:#15803d; text-transform:uppercase;">Actual Margin
+              onclick="openActualsModal()" title="Realized Gross Profit already closed and booked in Finance/NetSuite (from Actual_FY27.xlsx) for the selected scope. Click to view or update Actuals.">
+              <div style="font-size:11px; font-weight:600; color:#15803d; text-transform:uppercase;">Actual Margin <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-actual-gp" style="font-size:20px; font-weight:800; color:#15803d; margin-top:3px;">$0.00M
               </div>
@@ -2135,16 +2126,17 @@
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:pointer;"
-              onclick="showKPIModal('profit')" title="Click for breakdown">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Margin
+              onclick="showKPIModal('profit')" title="Expected Gross Profit from all active pipeline deals in your current filter scope. Click to see the deal list.">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Margin <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-gp" style="font-size:20px; font-weight:800; color:#10b981; margin-top:3px;">$0.00</div>
               <div style="font-size:10px; color:#059669; font-weight:600; margin-top:2px;">Blended Margin: <strong
                   id="kpi-gp-pct">0.00%</strong></div>
             </div>
             <div class="kpi-metric-cell"
-              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Attainment
+              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
+              title="Percentage of Quota Margin achieved by combining Realized Actuals + Pipeline Forecast ((Actual Margin + Forecast Margin) ÷ Quota Margin × 100%).">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Attainment <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="kpi-attain-gp-pct" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">0.00%
               </div>
@@ -2158,8 +2150,9 @@
               </div>
             </div>
             <div class="kpi-metric-cell"
-              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
-              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Gap-to-Go
+              style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
+              title="How much Gross Profit is above or below Quota when combining Actuals and Forecast: (Actual Margin + Forecast Margin) − Quota Margin. Green (+$) means surplus; red (parentheses) means shortfall.">
+              <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Gap-to-Go <span style="opacity:0.65;">ⓘ</span>
               </div>
               <div id="gap-gp-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)
               </div>
@@ -6985,9 +6978,9 @@
           <!-- 1. Opportunity ID (Sticky Left) -->
           <td data-col="id" class="col-sticky-id">
             <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-              ${needsSync ? `<span title="${diffText}" style="color:#d97706; cursor:help; font-size:12px;">⚠️</span>` : ''}
+              ${needsSync ? `<span onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" title="Click to inspect full Creatio field change log" style="color:#d97706; cursor:pointer; font-size:12px;">⚠️</span>` : ''}
               <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.displayId || item.id || '-')}</strong>
-              ${needsSync ? `<span class="badge" style="background:#d97706; color:#ffffff; font-size:8.5px; font-weight:800; padding:1px 4px; border-radius:3px;" title="${diffText || 'Modified - Pending update in Creatio CRM'}">Pending</span>` : ''}
+              ${needsSync ? `<button type="button" onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" class="badge" style="background:#d97706; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Click to view all field changes (${Array.isArray(item.creatioDiff) ? item.creatioDiff.length : 1} change(s))">Pending (${Array.isArray(item.creatioDiff) && item.creatioDiff.length > 0 ? item.creatioDiff.length : '1'}) ▸</button>` : ''}
             </div>
           </td>
 
@@ -11847,6 +11840,76 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function formatCreatioDiffLog(deal) {
+      if (!deal) return '';
+      if (!Array.isArray(deal.creatioDiff) || deal.creatioDiff.length === 0) {
+        return deal.needsCreatioSync ? 'Modified in Pipeline Tracker - pending update in Creatio CRM' : '';
+      }
+      return deal.creatioDiff.map((d, idx) => {
+        const ts = d.changedAt ? new Date(d.changedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+        const by = d.changedBy || 'User';
+        return `${idx + 1}. [${ts}] ${by} changed ${d.field}: "${d.from !== undefined ? d.from : ''}" -> "${d.to !== undefined ? d.to : ''}"`;
+      }).join('\n');
+    }
+
+    function openCreatioChangeLogModal(dealId) {
+      const deal = (pipelineData || []).find(d => String(d.id) === String(dealId));
+      if (!deal) return;
+      const existing = document.getElementById('modal-creatio-changelog');
+      if (existing) existing.remove();
+      const diffs = Array.isArray(deal.creatioDiff) ? deal.creatioDiff : [];
+      const rowsHtml = diffs.length > 0
+        ? diffs.slice().reverse().map((d, idx) => {
+            const ts = d.changedAt ? new Date(d.changedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' }) : '-';
+            return `
+              <tr>
+                <td style="padding:7px 8px; font-size:11px; color:#475569; white-space:nowrap;">${escapeHtml(ts)}</td>
+                <td style="padding:7px 8px; font-size:11px; font-weight:700; color:#0f2744;">${escapeHtml(d.changedBy || 'User')}</td>
+                <td style="padding:7px 8px; font-size:11px;"><code style="background:#f1f5f9; padding:1px 5px; border-radius:3px;">${escapeHtml(d.field || '-')}</code></td>
+                <td style="padding:7px 8px; font-size:11px; color:#b91c1c;">${escapeHtml(String(d.from !== undefined && d.from !== '' ? d.from : '(Blank)'))}</td>
+                <td style="padding:7px 8px; font-size:11px; color:#15803d; font-weight:700;">${escapeHtml(String(d.to !== undefined && d.to !== '' ? d.to : '(Blank)'))}</td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b; font-size:12px;">Flagged as Pending Creatio sync (no detailed field diff recorded for this edit).</td></tr>`;
+
+      const modal = document.createElement('div');
+      modal.id = 'modal-creatio-changelog';
+      modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.innerHTML = `
+        <div style="background:#ffffff; border-radius:10px; width:100%; max-width:780px; max-height:85vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);">
+          <div style="padding:14px 18px; background:#fffbeb; border-bottom:1px solid #fde68a; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:14px; font-weight:800; color:#92400e;">⚡ Pending Creatio Change Log — ${escapeHtml(deal.oppId || deal.id)}</div>
+              <div style="font-size:11px; color:#b45309; margin-top:2px;">${escapeHtml(deal.customer || '')} • ${escapeHtml(deal.oppName || '')}</div>
+            </div>
+            <button type="button" onclick="document.getElementById('modal-creatio-changelog').remove()" style="border:none; background:transparent; font-size:20px; color:#92400e; cursor:pointer;">&times;</button>
+          </div>
+          <div style="padding:16px; overflow-y:auto;">
+            <table class="grid-table" style="width:100%; font-size:11px; border:1px solid #e2e8f0;">
+              <thead>
+                <tr>
+                  <th style="padding:7px 8px;">Timestamp</th>
+                  <th style="padding:7px 8px;">Changed By</th>
+                  <th style="padding:7px 8px;">Field</th>
+                  <th style="padding:7px 8px;">Previous Value</th>
+                  <th style="padding:7px 8px;">New Value</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+            <button type="button" class="btn" style="background:#d97706; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;" onclick="document.getElementById('modal-creatio-changelog').remove(); confirmCreatioSync('${deal.id}');">⚡ Mark Synced to Creatio</button>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('modal-creatio-changelog').remove()" style="padding:6px 14px; font-size:11.5px;">Close</button>
+          </div>
+        </div>
+      `;
+      modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+      document.body.appendChild(modal);
+    }
+    window.openCreatioChangeLogModal = openCreatioChangeLogModal;
+
     function exportPipelineExcel(mode) {
       if (typeof XLSX === 'undefined') {
         alert('Excel export engine (SheetJS) is initializing. Please try again in a moment.');
@@ -11965,8 +12028,8 @@
           if (row['Remarks'] !== undefined) row['Remarks'] = deal.remarks;
         }
 
-        if (mode === 'pendingCreatio') {
-          row['Creatio Sync Attention'] = deal.creatioDiff || 'Modified in Pipeline Tracker — pending update in Creatio';
+        if (mode === 'pendingCreatio' || deal.needsCreatioSync || deal.pendingCreatioSync) {
+          row['Creatio Sync Attention'] = formatCreatioDiffLog(deal);
         }
 
         return row;

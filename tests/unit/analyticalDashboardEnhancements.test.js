@@ -284,9 +284,10 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('id="filter-dd-payment-nature"') && html.includes('id="menu-payment-nature"'), 'Payment nature universal filter exists');
     assert.ok(html.includes('fq-year-chk') && html.includes('fq-q-chk'), 'Combined Fiscal Year + Quarter expandable tree exists');
 
-    // 2. Dashboard Banner, As-of-Today, Summary Table Revenue/GP Toggle & Created Date Velocity
-    assert.ok(html.includes('QUOTA + ACTUAL + FORECAST VIEW'), 'QUOTA + ACTUAL + FORECAST VIEW banner exists');
-    assert.ok(html.includes('id="dashboard-as-of-today"'), 'As-of-Today dynamic indicator exists');
+    // 2. Dashboard Actual Margin KPI, Layman Hover Tooltips, Summary Table Toggle & Created Date Velocity
+    assert.ok(html.includes('id="kpi-actual-gp"') && html.includes('Actual + Forecast:'), 'Actual Margin KPI card and Actual+Forecast attainment exist');
+    assert.ok(!html.includes('id="dashboard-scope-banner"'), 'Red executive banner removed per user request');
+    assert.ok(html.includes('function openCreatioChangeLogModal(') && html.includes('function formatCreatioDiffLog('), 'Pending Creatio full field change log modal & Excel formatter exist');
     assert.ok(html.includes('function setSummaryTableMetric('), 'Team & Weighted summary Revenue/GP toggle exists');
     assert.ok(html.includes('anchored on Created Date'), 'Lead Velocity anchored on Created Date');
 
