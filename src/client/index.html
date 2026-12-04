@@ -2100,12 +2100,12 @@
 
           <!-- Row 2: Margin Performance -->
           <div class="kpi-performance-row"
-            style="display:grid; grid-template-columns: 210px repeat(4, 1fr); align-items:stretch; gap:16px; padding-top:14px;">
+            style="display:grid; grid-template-columns: 210px repeat(5, 1fr); align-items:stretch; gap:14px; padding-top:14px;">
             <div style="display:flex; flex-direction:column; justify-content:center;">
               <span
                 style="font-size:17px; font-weight:800; font-style:italic; color:#0f2744; letter-spacing:0.3px;">Margin
                 Performance</span>
-              <span style="font-size:11px; color:#64748b; margin-top:2px;">Gross Profit Target & Realization</span>
+              <span style="font-size:11px; color:#64748b; margin-top:2px;">Quota vs Actual + Forecast GP</span>
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px;">
@@ -2124,6 +2124,16 @@
                 Country Quota ($8.00M)</div>
             </div>
             <div class="kpi-metric-cell"
+              style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 14px; cursor:pointer;"
+              onclick="openActualsModal()" title="Click to view or import Actual GP">
+              <div style="font-size:11px; font-weight:600; color:#15803d; text-transform:uppercase;">Actual Margin
+              </div>
+              <div id="kpi-actual-gp" style="font-size:20px; font-weight:800; color:#15803d; margin-top:3px;">$0.00M
+              </div>
+              <div id="kpi-actual-gp-sub" style="font-size:10px; color:#166534; font-weight:600; margin-top:2px;">
+                Realized Actuals</div>
+            </div>
+            <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:pointer;"
               onclick="showKPIModal('profit')" title="Click for breakdown">
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Forecast Margin
@@ -2138,8 +2148,10 @@
               </div>
               <div id="kpi-attain-gp-pct" style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">0.00%
               </div>
+              <div id="kpi-attain-gp-sub" style="font-size:10px; color:#475569; font-weight:600; margin-top:2px;">
+                Actual + Forecast: $0.00M</div>
               <div class="bar-bg"
-                style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:6px; overflow:hidden;">
+                style="height:6px; background:#e2e8f0; border-radius:3px; margin-top:5px; overflow:hidden;">
                 <div class="bar-fill" id="attain-gp-bar"
                   style="width: 0%; height:100%; background:#10b981; border-radius:3px; transition:width 0.4s ease;">
                 </div>
@@ -2151,7 +2163,7 @@
               </div>
               <div id="gap-gp-val" style="font-size:20px; font-weight:800; color:#dc2626; margin-top:3px;">($0.00M)
               </div>
-              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">Variance to Quota</div>
+              <div style="font-size:10px; color:#94a3b8; margin-top:2px;">(Actual + Forecast) vs Quota</div>
             </div>
           </div>
         </div>
@@ -2724,12 +2736,7 @@
             </div>
           </div>
           <div
-            style="display:flex; align-items:center; gap:10px; flex:0 0 auto; flex-shrink:0; white-space:nowrap; margin-left:auto; flex-wrap:wrap;">
-            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:#334155; background:#f8fafc; border:1px solid #cbd5e1; padding:7px 10px; border-radius:6px; cursor:pointer;"
-              title="When checked, any older deals not present in this uploaded Management Report are removed so the database matches the report">
-              <input type="checkbox" id="chk-prune-missing-pipeline" style="cursor:pointer;">
-              <span>Remove older deals not in report</span>
-            </label>
+            style="display:flex; align-items:center; gap:10px; flex:0 0 auto; flex-shrink:0; white-space:nowrap; margin-left:auto;">
             <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;"
               onchange="handlePipelineFileUpload(event)">
             <button class="btn btn-primary" onclick="document.getElementById('file-upload-pipeline').click()"
@@ -6730,10 +6737,35 @@
         quotaRevSubText = teams.join(', ') + ' Quota';
       }
 
+      // Compute scoped Actual GP from imported Actual_FY27 targets (Country / Team / AM)
+      let actualGP = 0;
+      const sumQuarterMap = (qMap) => {
+        if (!qMap || typeof qMap !== 'object') return 0;
+        return ['Q1', 'Q2', 'Q3', 'Q4'].reduce((s, q) => s + (Number(qMap[q]) || 0), 0);
+      };
+      if (activeAM) {
+        const byAM = systemTargets?.actualMarginQuarterlyByAM || {};
+        const amKey = Object.keys(byAM).find(k => k.toLowerCase() === activeAM.toLowerCase());
+        actualGP = amKey ? sumQuarterMap(byAM[amKey]) : 0;
+      } else if (activeScopeTeam) {
+        const byTeam = systemTargets?.actualMarginQuarterlyByTeam || {};
+        const tKey = Object.keys(byTeam).find(k => k.toLowerCase() === activeScopeTeam.toLowerCase());
+        actualGP = tKey ? sumQuarterMap(byTeam[tKey]) : 0;
+      } else if (!isAllTeams && teams.length > 1) {
+        const byTeam = systemTargets?.actualMarginQuarterlyByTeam || {};
+        actualGP = teams.reduce((s, tName) => {
+          const tKey = Object.keys(byTeam).find(k => k.toLowerCase() === tName.toLowerCase());
+          return s + (tKey ? sumQuarterMap(byTeam[tKey]) : 0);
+        }, 0);
+      } else {
+        actualGP = sumQuarterMap(systemTargets?.actualMarginQuarterly);
+      }
+
+      const combinedGP = actualGP + totalGP;
       const attainRevPct = targetRev > 0 ? (totalRev / targetRev) * 100 : 0;
-      const attainGPPct = targetGP > 0 ? (totalGP / targetGP) * 100 : 0;
+      const attainGPPct = targetGP > 0 ? (combinedGP / targetGP) * 100 : 0;
       const gapRev = totalRev - targetRev;
-      const gapGP = totalGP - targetGP;
+      const gapGP = combinedGP - targetGP;
 
       // Update Row 1: Revenue Performance
       const elQuotaRev = document.getElementById('kpi-quota-rev');
@@ -6757,12 +6789,18 @@
       if (elQuotaGP) elQuotaGP.innerText = formatM(targetGP);
       const elQuotaTeamScope = document.getElementById('kpi-quota-team-scope');
       if (elQuotaTeamScope) elQuotaTeamScope.innerText = quotaScopeText;
+      const elActualGP = document.getElementById('kpi-actual-gp');
+      if (elActualGP) elActualGP.innerText = formatM(actualGP);
+      const elActualGPSub = document.getElementById('kpi-actual-gp-sub');
+      if (elActualGPSub) elActualGPSub.innerText = activeAM ? `${activeAM} Actuals` : (activeScopeTeam ? `${activeScopeTeam} Team Actuals` : 'Country Realized Actuals');
       const elGP = document.getElementById('kpi-gp');
       if (elGP) elGP.innerText = formatM(totalGP);
       const elGPPct = document.getElementById('kpi-gp-pct');
       if (elGPPct) elGPPct.innerText = marginPct.toFixed(2) + '%';
       const elAttainGPPct = document.getElementById('kpi-attain-gp-pct');
       if (elAttainGPPct) elAttainGPPct.innerText = attainGPPct.toFixed(2) + '%';
+      const elAttainGPSub = document.getElementById('kpi-attain-gp-sub');
+      if (elAttainGPSub) elAttainGPSub.innerText = `Actual + Forecast: ${formatM(combinedGP)}`;
       const elAttainGPBar = document.getElementById('attain-gp-bar');
       if (elAttainGPBar) elAttainGPBar.style.width = Math.min(attainGPPct, 100).toFixed(1) + '%';
       const elGapGP = document.getElementById('gap-gp-val');
@@ -6775,7 +6813,7 @@
       const targetRevM = (targetRev / 1000000).toFixed(2) + 'M';
       const targetGPM = (targetGP / 1000000).toFixed(2) + 'M';
       if (document.getElementById('attain-rev-val')) document.getElementById('attain-rev-val').innerText = formatM(totalRev) + ' / $' + targetRevM + ' Target';
-      if (document.getElementById('attain-gp-val')) document.getElementById('attain-gp-val').innerText = formatM(totalGP) + ' / $' + targetGPM + ' Target';
+      if (document.getElementById('attain-gp-val')) document.getElementById('attain-gp-val').innerText = formatM(combinedGP) + ' / $' + targetGPM + ' Target';
       if (document.getElementById('kpi-clients')) document.getElementById('kpi-clients').innerText = newClients;
     }
 
