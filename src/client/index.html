@@ -2594,12 +2594,6 @@
                   </optgroup>
                 </select>
               </div>
-              <button id="btn-edit-actuals" class="btn btn-outline" onclick="openActualsModal()"
-                style="font-size:11px; padding:4px 10px; border-color:#cbd5e1; color:#0f2744; font-weight:600; display:flex; align-items:center; gap:4px; cursor:pointer;"
-                title="Input actual closed margin performance">
-                <i data-lucide="edit-3" style="width:12px; height:12px;"></i>
-                <span>Input Actuals</span>
-              </button>
               <div style="display:flex; background:#f1f5f9; padding:2px; border-radius:6px; border:1px solid #cbd5e1;">
                 <button id="btn-combo-monthly" class="btn" onclick="setComboGranularity('monthly')"
                   style="font-size:11px; font-weight:700; padding:4px 10px; border:none; background:#0b408b; color:#fff; border-radius:4px; cursor:pointer;"
@@ -3527,492 +3521,271 @@
        FORECAST TARGETS & QUOTA CONFIGURATION MODAL
        ====================================================================== -->
     <!-- ======================================================================
-       ACTUAL CLOSED PERFORMANCE CONFIGURATION MODAL
+       UNIFIED FORECAST TARGETS, QUOTAS & ACTUALS CONFIGURATION HUB
        ====================================================================== -->
-    <div id="modal-actuals-input" class="modal-backdrop"
-      style="display:none; align-items:center; justify-content:center; z-index:9999; background:rgba(15,23,42,0.6); position:fixed; inset:0; padding:16px;">
-      <div
-        style="background:#ffffff; border-radius:12px; width:100%; max-width:680px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); border:1px solid #e2e8f0;">
-        <div
-          style="padding:16px 20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-top-left-radius:12px; border-top-right-radius:12px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <div
-              style="width:32px; height:32px; border-radius:8px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center;">
-              <i data-lucide="check-circle" style="width:18px; height:18px;"></i>
-            </div>
-            <div>
-              <h3 style="font-size:14px; font-weight:700; color:#0f2744; margin:0;">Configure Actual Closed Margin
-                Performance</h3>
-              <p style="font-size:11px; color:#64748b; margin:2px 0 0 0;">Input realized Gross Profit margins ($) for
-                Monthly & Quarterly combo charts</p>
-            </div>
-          </div>
-          <button type="button" onclick="closeActualsModal()"
-            style="border:none; background:transparent; color:#64748b; cursor:pointer; font-size:18px; line-height:1;">&times;</button>
-        </div>
-
-        <form id="form-actuals-input" onsubmit="handleSaveActuals(event)" style="padding:20px;">
-          <!-- Excel Import Bar for Actual_FY27.xlsx -->
-          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 14px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div>
-              <div style="font-size:12px; font-weight:700; color:#166534;">Import Official Actuals Workbook (.xlsx)</div>
-              <div id="actuals-import-summary" style="font-size:10.5px; color:#15803d; margin-top:2px;">Upload <code>Actual_FY27.xlsx</code> (MY_Edwin, MY_Sales_Lily, MY_Sales_Eddie) to auto-populate Country, Team &amp; AM Actual GP.</div>
-            </div>
-            <div>
-              <input type="file" id="file-upload-actuals" accept=".xlsx,.xls" style="display:none;" onchange="handleActualsFileUpload(event)">
-              <button type="button" class="btn" onclick="document.getElementById('file-upload-actuals').click()"
-                style="background:#15803d; color:#ffffff; border:none; padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                <i data-lucide="upload" style="width:13px; height:13px;"></i> Upload Actuals (.xlsx)
-              </button>
-            </div>
-          </div>
-
-          <!-- Scope Selector (Country / Team / Individual AM) -->
-          <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
-            <label for="actuals-scope-select" style="font-size:11.5px; font-weight:700; color:#0f2744;">Viewing / Editing Scope:</label>
-            <select id="actuals-scope-select" onchange="loadActualsScopeFields(this.value)"
-              style="flex:1; max-width:340px; padding:5px 8px; font-size:12px; font-weight:600; border:1px solid #cbd5e1; border-radius:6px; color:#0f2744; background:#ffffff;">
-              <option value="country">Country Total (All Teams)</option>
-            </select>
-          </div>
-
-          <!-- Quarterly Actuals -->
-          <div style="margin-bottom:18px;">
-            <h4
-              style="font-size:12px; font-weight:700; color:#0f2744; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">
-              Quarterly Closed Actual GP Margin ($)</h4>
-            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
-              <div>
-                <label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q1
-                  Actual ($)</label>
-                <input type="number" step="any" id="actual-input-q1" placeholder="e.g. 1850000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q2
-                  Actual ($)</label>
-                <input type="number" step="any" id="actual-input-q2" placeholder="e.g. 2010000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q3
-                  Actual ($)</label>
-                <input type="number" step="any" id="actual-input-q3" placeholder="e.g. 0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q4
-                  Actual ($)</label>
-                <input type="number" step="any" id="actual-input-q4" placeholder="e.g. 0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-            </div>
-          </div>
-
-          <!-- Monthly Actuals -->
-          <div style="margin-bottom:18px;">
-            <h4
-              style="font-size:12px; font-weight:700; color:#0f2744; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">
-              Monthly Closed Actual GP Margin ($)</h4>
-            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Apr
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-04" placeholder="450000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">May
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-05" placeholder="680000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Jun
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-06" placeholder="720000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Jul
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-07" placeholder="610000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Aug
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-08" placeholder="690000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Sep
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-09" placeholder="710000"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Oct
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-10" placeholder="0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Nov
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-11" placeholder="0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Dec
-                  2026</label>
-                <input type="number" step="any" id="actual-input-2026-12" placeholder="0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Jan
-                  2027</label>
-                <input type="number" step="any" id="actual-input-2027-01" placeholder="0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Feb
-                  2027</label>
-                <input type="number" step="any" id="actual-input-2027-02" placeholder="0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Mar
-                  2027</label>
-                <input type="number" step="any" id="actual-input-2027-03" placeholder="0"
-                  style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;">
-              </div>
-            </div>
-          </div>
-
-          <div
-            style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:14px; margin-top:10px;">
-            <button type="button" class="btn btn-outline" onclick="closeActualsModal()"
-              style="padding:6px 14px; font-size:12px; border-radius:6px; cursor:pointer;">Cancel</button>
-            <button type="submit" class="btn btn-primary"
-              style="padding:6px 16px; font-size:12px; border-radius:6px; background:#0f2744; color:#fff; font-weight:700; cursor:pointer;">Save
-              Actuals</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
     <div id="targets-modal" class="modal-backdrop"
-      style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center;">
+      style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:16px;">
       <div
-        style="background:white; border-radius:12px; width:95%; max-width:650px; max-height:90vh; overflow-y:auto; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; padding:24px;">
+        style="background:white; border-radius:12px; width:96%; max-width:740px; max-height:90vh; overflow-y:auto; box-shadow:0 25px 50px -12px rgba(0,0,0,0.25); border:1px solid #e2e8f0; padding:22px;">
 
         <div
-          style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px;">
+          style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:14px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <div
               style="width:36px; height:36px; border-radius:8px; background:#eff6ff; display:flex; align-items:center; justify-content:center; color:var(--nv-blue-dark);">
               <i data-lucide="target" style="width:20px; height:20px;"></i>
             </div>
             <div>
-              <h3 style="font-size:16px; font-weight:800; color:var(--nv-navy); margin:0;">Configure Forecast Targets &
-                Quotas</h3>
-              <p style="font-size:12px; color:var(--text-muted); margin:0;">Set annual quotas and quarterly profit
-                targets to drive analytical attainment metrics.</p>
+              <h3 style="font-size:16px; font-weight:800; color:var(--nv-navy); margin:0;">Targets, Quotas &amp; Actuals Hub</h3>
+              <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Configure FY, Quarterly &amp; Monthly targets, User-Management AM quotas, and upload Actuals in one place.</p>
             </div>
           </div>
-          <button class="btn btn-outline" onclick="closeTargetsModal()"
-            style="padding:4px 8px; font-size:16px;">&times;</button>
+          <button type="button" class="btn btn-outline" onclick="closeTargetsModal()"
+            style="padding:4px 9px; font-size:16px;">&times;</button>
         </div>
 
+        <!-- Unified Modal Navigation Tabs -->
+        <div style="display:flex; gap:6px; background:#f1f5f9; padding:4px; border-radius:8px; margin-bottom:16px; flex-wrap:wrap;">
+          <button type="button" id="btn-targets-tab-quotas" onclick="switchTargetsModalTab('quotas')"
+            style="flex:1; min-width:160px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer; background:#0f2744; color:#ffffff;">
+            🎯 FY / Quarterly / Monthly Targets
+          </button>
+          <button type="button" id="btn-targets-tab-teams" onclick="switchTargetsModalTab('teams')"
+            style="flex:1; min-width:160px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
+            👥 Team &amp; AM Quotas
+          </button>
+          <button type="button" id="btn-targets-tab-actuals" onclick="switchTargetsModalTab('actuals')"
+            style="flex:1; min-width:160px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
+            ✅ Actuals &amp; Workbook Upload
+          </button>
+        </div>
+
+        <!-- TAB 1 & 2 FORM: Quota Targets + Team/AM Quotas -->
         <form id="targets-form" onsubmit="handleSaveTargets(event)">
-          <!-- Fiscal Year & Annual Quota Targets -->
-          <div
-            style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Annual Quota Targets</h4>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Fiscal Year:</label>
-                <input type="text" id="target-input-fiscal-year" value="FY27" placeholder="FY27" class="select-input"
-                  style="width:75px; font-size:12px; padding:4px 8px; font-weight:700; text-align:center; text-transform:uppercase;">
+          <!-- TAB 1: FY / Quarterly / Monthly Quota Targets -->
+          <div id="targets-panel-quotas">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Annual Quota Targets</h4>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted);">Fiscal Year:</label>
+                  <input type="text" id="target-input-fiscal-year" value="FY27" placeholder="FY27" class="select-input"
+                    style="width:75px; font-size:12px; padding:4px 8px; font-weight:700; text-align:center; text-transform:uppercase;">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Year Revenue Target ($)</label>
+                  <input type="number" id="target-input-rev" step="any" min="0" required placeholder="72630000"
+                    class="select-input" style="width:100%; font-size:13px; padding:7px 10px; font-weight:600;">
+                </div>
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full Year Gross Profit Target ($)</label>
+                  <input type="number" id="target-input-gp" step="any" min="0" required placeholder="8000000"
+                    class="select-input" style="width:100%; font-size:13px; padding:7px 10px; font-weight:600;">
+                </div>
               </div>
             </div>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px;">
-              <div>
-                <label
-                  style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full
-                  Year Revenue Target ($)</label>
-                <input type="number" id="target-input-rev" step="any" min="0" required placeholder="72630000"
-                  class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
-                <span style="font-size:10px; color:var(--text-muted);">Used for Country Revenue Attainment &
-                  Gap-To-Go</span>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 10px 0;">Quarterly Gross Profit Targets ($)</h4>
+              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q1 GP Target ($)</label>
+                  <input type="number" id="target-input-q1" step="any" min="0" required placeholder="1867603" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+                </div>
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q2 GP Target ($)</label>
+                  <input type="number" id="target-input-q2" step="any" min="0" required placeholder="2059679" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+                </div>
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q3 GP Target ($)</label>
+                  <input type="number" id="target-input-q3" step="any" min="0" required placeholder="2218704" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+                </div>
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q4 GP Target ($)</label>
+                  <input type="number" id="target-input-q4" step="any" min="0" required placeholder="1854014" class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
+                </div>
               </div>
-              <div>
-                <label
-                  style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Full
-                  Year Gross Profit Target ($)</label>
-                <input type="number" id="target-input-gp" step="any" min="0" required placeholder="8000000"
-                  class="select-input" style="width:100%; font-size:13px; padding:8px 10px; font-weight:600;">
-                <span style="font-size:10px; color:var(--text-muted);">Used for Country Margin Attainment &
-                  Gap-To-Go</span>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Monthly Gross Profit Targets ($)</h4>
+                  <span style="font-size:10.5px; color:var(--text-muted);">Drives the Monthly Forecast vs Quota Combo Chart line.</span>
+                </div>
+                <button type="button" class="btn btn-outline" onclick="recalcQuarterlyFromMonthlyTargets()"
+                  style="font-size:10.5px; padding:4px 9px; font-weight:600; color:#0369a1; border-color:#bae6fd;">
+                  ↻ Sync Months → Q1–Q4 &amp; FY GP
+                </button>
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px;">
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Apr 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-04" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">May 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-05" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Jun 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-06" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Jul 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-07" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Aug 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-08" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Sep 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-09" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Oct 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-10" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Nov 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-11" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Dec 2026</label><input type="number" step="any" min="0" id="target-input-m-2026-12" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Jan 2027</label><input type="number" step="any" min="0" id="target-input-m-2027-01" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Feb 2027</label><input type="number" step="any" min="0" id="target-input-m-2027-02" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">Mar 2027</label><input type="number" step="any" min="0" id="target-input-m-2027-03" class="select-input" style="width:100%; font-size:11.5px; padding:5px 7px;"></div>
               </div>
             </div>
           </div>
 
-          <!-- Team Quotas (Dynamic Switching) -->
-          <div
-            style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
-            <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 4px 0;">Team Gross Profit
-              Quotas ($)</h4>
-            <p style="font-size:11px; color:var(--text-muted); margin:0 0 10px 0;">Applied automatically when the
-              Universal Filter is filtered to a specific Sales Team.</p>
-            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;">
-              <div>
-                <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:4px;">Lily's
-                  Team GP ($)</label>
-                <input type="number" id="target-input-lily-gp" step="any" min="0" placeholder="2800000"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
-                <span style="font-size:10px; color:var(--text-muted);">Default: $2,800,000</span>
+          <!-- TAB 2: Team Annual/Quarterly Targets & Dynamic User-Management AM KPIs -->
+          <div id="targets-panel-teams" style="display:none;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 4px 0;">Team Annual &amp; Quarterly GP Quotas ($)</h4>
+              <p style="font-size:11px; color:var(--text-muted); margin:0 0 10px 0;">Drives Team KPI cards and the Quarterly Forecast vs Target Matrix.</p>
+              <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:12px;">
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:3px;">Lily's Annual GP ($)</label>
+                  <input type="number" id="target-input-lily-gp" step="any" min="0" placeholder="2800000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+                </div>
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:3px;">Eddie's Annual GP ($)</label>
+                  <input type="number" id="target-input-eddie-gp" step="any" min="0" placeholder="3100000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+                </div>
+                <div>
+                  <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:3px;">Edwin's Annual GP ($)</label>
+                  <input type="number" id="target-input-edwin-gp" step="any" min="0" placeholder="2400000" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+                </div>
               </div>
-              <div>
-                <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:4px;">Eddie's
-                  Team GP ($)</label>
-                <input type="number" id="target-input-eddie-gp" step="any" min="0" placeholder="3100000"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
-                <span style="font-size:10px; color:var(--text-muted);">Default: $3,100,000</span>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                  <thead>
+                    <tr style="background:#e2e8f0; color:#0f2744;">
+                      <th style="padding:5px 8px; text-align:left;">Team</th>
+                      <th style="padding:5px 6px; text-align:center;">Q1 GP ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Q2 GP ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Q3 GP ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Q4 GP ($)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="padding:4px 8px; font-weight:700;">Eddie</td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Eddie-Q1" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Eddie-Q2" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Eddie-Q3" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Eddie-Q4" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                    </tr>
+                    <tr>
+                      <td style="padding:4px 8px; font-weight:700;">Lily</td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Lily-Q1" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Lily-Q2" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Lily-Q3" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Lily-Q4" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                    </tr>
+                    <tr>
+                      <td style="padding:4px 8px; font-weight:700;">Edwin</td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Edwin-Q1" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Edwin-Q2" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Edwin-Q3" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                      <td style="padding:3px;"><input type="number" step="any" min="0" id="target-input-team-Edwin-Q4" class="select-input" style="width:100%; font-size:11px; padding:4px 6px;"></td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-              <div>
-                <label style="font-size:11px; font-weight:700; color:#0369a1; display:block; margin-bottom:4px;">Edwin's
-                  Team GP ($)</label>
-                <input type="number" id="target-input-edwin-gp" step="any" min="0" placeholder="2400000"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
-                <span style="font-size:10px; color:var(--text-muted);">Default: $2,400,000</span>
+            </div>
+
+            <!-- Dynamic Account Manager KPIs (Follows Active AMs in User Management Only) -->
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Individual Account Manager KPIs ($)</h4>
+                  <p style="font-size:10.5px; color:var(--text-muted); margin:2px 0 0 0;">Synced automatically from active Account Managers in User Management.</p>
+                </div>
+                <div style="display:flex; gap:4px;">
+                  <button type="button" class="btn btn-outline" id="btn-kpi-tab-edwin" onclick="switchKpiTab('edwin')"
+                    style="font-size:10.5px; padding:3px 9px; font-weight:700; background:#0f2744; color:#fff; cursor:pointer;">Edwin</button>
+                  <button type="button" class="btn btn-outline" id="btn-kpi-tab-lily" onclick="switchKpiTab('lily')"
+                    style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Lily</button>
+                  <button type="button" class="btn btn-outline" id="btn-kpi-tab-eddie" onclick="switchKpiTab('eddie')"
+                    style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Eddie</button>
+                  <button type="button" class="btn btn-outline" id="btn-kpi-tab-others" onclick="switchKpiTab('others')"
+                    style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Others</button>
+                </div>
               </div>
+              <div id="kpi-panel-edwin" class="kpi-team-panel" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:8px;"></div>
+              <div id="kpi-panel-lily" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:8px;"></div>
+              <div id="kpi-panel-eddie" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:8px;"></div>
+              <div id="kpi-panel-others" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:8px;"></div>
             </div>
           </div>
 
-          <!-- Individual Account Manager Gross Profit Quotas ($) -->
-          <div
-            style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:16px;">
-            <div
-              style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:8px;">
-              <div>
-                <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Individual Account Manager
-                  KPIs ($)</h4>
-                <p style="font-size:11px; color:var(--text-muted); margin:2px 0 0 0;">Applied automatically when the
-                  Universal Filter or Micro Scope is focused on an individual AM.</p>
-              </div>
-              <div style="display:flex; gap:4px;">
-                <button type="button" class="btn btn-outline" id="btn-kpi-tab-edwin" onclick="switchKpiTab('edwin')"
-                  style="font-size:10.5px; padding:3px 9px; font-weight:700; background:#0f2744; color:#fff; cursor:pointer;">Edwin</button>
-                <button type="button" class="btn btn-outline" id="btn-kpi-tab-lily" onclick="switchKpiTab('lily')"
-                  style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Lily</button>
-                <button type="button" class="btn btn-outline" id="btn-kpi-tab-eddie" onclick="switchKpiTab('eddie')"
-                  style="font-size:10.5px; padding:3px 9px; font-weight:600; color:#475569; cursor:pointer;">Eddie</button>
-              </div>
-            </div>
-
-            <!-- Edwin AMs -->
-            <div id="kpi-panel-edwin" class="kpi-team-panel"
-              style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:10px;">
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Zulia
-                  Zulkifli ($)</label>
-                <input type="number" id="target-input-am-zulia" step="any" min="0" placeholder="670000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $670,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Sy
-                  Jiunn Wong ($)</label>
-                <input type="number" id="target-input-am-syjiunn" step="any" min="0" placeholder="520000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $520,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Ryugi
-                  Yap ($)</label>
-                <input type="number" id="target-input-am-ryugi" step="any" min="0" placeholder="370000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $370,000</span>
-              </div>
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Isabel Loo
-                  ($)</label>
-                <input type="number" id="target-input-am-isabel" step="any" min="0" placeholder="370000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $370,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Lee
-                  Will ($)</label>
-                <input type="number" id="target-input-am-leewill" step="any" min="0" placeholder="680000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $680,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Wai
-                  Lun Choong ($)</label>
-                <input type="number" id="target-input-am-wailun" step="any" min="0" placeholder="630000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $630,000</span>
-              </div>
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Sharon Ng
-                  ($)</label>
-                <input type="number" id="target-input-am-sharon" step="any" min="0" placeholder="161300"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $161,300</span>
-              </div>
-            </div>
-
-            <!-- Lily AMs -->
-            <div id="kpi-panel-lily" class="kpi-team-panel"
-              style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:10px;">
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Muhammad
-                  Syafiq Mahadzir ($)</label>
-                <input type="number" id="target-input-am-syafiq" step="any" min="0" placeholder="512000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $512,000</span>
-              </div>
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Sharul
-                  Sofian Sharom ($)</label>
-                <input type="number" id="target-input-am-sharul" step="any" min="0" placeholder="1550000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $1,550,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Lee
-                  Yvonne ($)</label>
-                <input type="number" id="target-input-am-yvonne" step="any" min="0" placeholder="370000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $370,000</span>
-              </div>
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Waijian
-                  Shum (Ken) ($)</label>
-                <input type="number" id="target-input-am-waijian" step="any" min="0" placeholder="350000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $350,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Raja
-                  Aqilah ($)</label>
-                <input type="number" id="target-input-am-raja" step="any" min="0" placeholder="336000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $336,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Kukuh
-                  Pratama ($)</label>
-                <input type="number" id="target-input-am-kukuh" step="any" min="0" placeholder="269760"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $269,760</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Eng
-                  Eng ($)</label>
-                <input type="number" id="target-input-am-engeng" step="any" min="0" placeholder="152800"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $152,800</span>
-              </div>
-            </div>
-
-            <!-- Eddie AMs -->
-            <div id="kpi-panel-eddie" class="kpi-team-panel"
-              style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:10px;">
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Amirul
-                  Yaman ($)</label>
-                <input type="number" id="target-input-am-amirul" step="any" min="0" placeholder="1050000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $1,050,000</span>
-              </div>
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Shukri Ali
-                  ($)</label>
-                <input type="number" id="target-input-am-shukri" step="any" min="0" placeholder="600000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $600,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Effa
-                  Syedyusof ($)</label>
-                <input type="number" id="target-input-am-effa" step="any" min="0" placeholder="550000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $550,000</span>
-              </div>
-              <div>
-                <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Ameer
-                  Firdaus ($)</label>
-                <input type="number" id="target-input-am-ameer" step="any" min="0" placeholder="500000"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $500,000</span>
-              </div>
-              <div>
-                <label
-                  style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">Norazmila
-                  Ismail ($)</label>
-                <input type="number" id="target-input-am-norazmila" step="any" min="0" placeholder="303108"
-                  class="select-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
-                <span style="font-size:9.5px; color:var(--text-muted);">FY27 Target: $303,108</span>
-              </div>
-            </div>
-          </div>
-
-          <div
-            style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:20px;">
-            <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 10px 0;">Quarterly Gross Profit
-              Targets ($)</h4>
-            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
-              <div>
-                <label
-                  style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q1
-                  GP Target ($)</label>
-                <input type="number" id="target-input-q1" step="any" min="0" required placeholder="1867603"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
-              </div>
-              <div>
-                <label
-                  style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q2
-                  GP Target ($)</label>
-                <input type="number" id="target-input-q2" step="any" min="0" required placeholder="2059679"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
-              </div>
-              <div>
-                <label
-                  style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q3
-                  GP Target ($)</label>
-                <input type="number" id="target-input-q3" step="any" min="0" required placeholder="2218704"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
-              </div>
-              <div>
-                <label
-                  style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Q4
-                  GP Target ($)</label>
-                <input type="number" id="target-input-q4" step="any" min="0" required placeholder="1854014"
-                  class="select-input" style="width:100%; font-size:12px; padding:6px 8px;">
-              </div>
-            </div>
-          </div>
-
-          <div style="display:flex; justify-content:flex-end; gap:8px;">
-            <button type="button" class="btn btn-outline" onclick="closeTargetsModal()"
-              style="padding:7px 14px; font-size:12px;">Cancel</button>
-            <button type="submit" class="btn btn-primary" style="padding:7px 16px; font-size:12px; font-weight:700;">
-              <i data-lucide="check" style="width:14px;"></i> Save & Apply Targets
+          <div id="targets-form-footer" style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
+            <button type="button" class="btn btn-outline" onclick="closeTargetsModal()" style="padding:7px 14px; font-size:12px;">Cancel</button>
+            <button type="submit" id="btn-save-targets" class="btn btn-primary" style="padding:7px 16px; font-size:12px; font-weight:700;">
+              <i data-lucide="check" style="width:14px;"></i> Save &amp; Apply Targets
             </button>
           </div>
         </form>
+
+        <!-- TAB 3: Actuals Workbook Upload, Scoped Actuals & FY26 Q4 Baseline -->
+        <div id="targets-panel-actuals" style="display:none;">
+          <form id="form-actuals-input" onsubmit="handleSaveActuals(event)">
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <div style="font-size:12px; font-weight:700; color:#166534;">Import Official Actuals Workbook (.xlsx)</div>
+                <div id="actuals-import-summary" style="font-size:10.5px; color:#15803d; margin-top:2px;">Upload <code>Actual_FY27.xlsx</code> (MY_Edwin, MY_Sales_Lily, MY_Sales_Eddie) to auto-populate Country, Team &amp; AM Actual GP.</div>
+              </div>
+              <div>
+                <input type="file" id="file-upload-actuals" accept=".xlsx,.xls" style="display:none;" onchange="handleActualsFileUpload(event)">
+                <button type="button" class="btn" onclick="document.getElementById('file-upload-actuals').click()"
+                  style="background:#15803d; color:#ffffff; border:none; padding:6px 12px; font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                  <i data-lucide="upload" style="width:13px; height:13px;"></i> Upload Actuals (.xlsx)
+                </button>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
+              <label for="actuals-scope-select" style="font-size:11.5px; font-weight:700; color:#0f2744;">Viewing / Editing Scope:</label>
+              <select id="actuals-scope-select" onchange="loadActualsScopeFields(this.value)"
+                style="flex:1; max-width:340px; padding:5px 8px; font-size:12px; font-weight:600; border:1px solid #cbd5e1; border-radius:6px; color:#0f2744; background:#ffffff;">
+                <option value="country">Country Total (All Teams)</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h4 style="font-size:11.5px; font-weight:700; color:#0f2744; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Quarterly Closed Actual GP Margin ($)</h4>
+              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
+                <div><label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q1 Actual ($)</label><input type="number" step="any" id="actual-input-q1" placeholder="e.g. 1850000" style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q2 Actual ($)</label><input type="number" step="any" id="actual-input-q2" placeholder="e.g. 2010000" style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q3 Actual ($)</label><input type="number" step="any" id="actual-input-q3" placeholder="e.g. 0" style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:11px; font-weight:600; color:#475569; display:block; margin-bottom:4px;">Q4 Actual ($)</label><input type="number" step="any" id="actual-input-q4" placeholder="e.g. 0" style="width:100%; padding:6px 8px; font-size:12px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <h4 style="font-size:11.5px; font-weight:700; color:#0f2744; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Monthly Closed Actual GP Margin ($)</h4>
+              <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Apr 2026</label><input type="number" step="any" id="actual-input-2026-04" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">May 2026</label><input type="number" step="any" id="actual-input-2026-05" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Jun 2026</label><input type="number" step="any" id="actual-input-2026-06" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Jul 2026</label><input type="number" step="any" id="actual-input-2026-07" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Aug 2026</label><input type="number" step="any" id="actual-input-2026-08" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Sep 2026</label><input type="number" step="any" id="actual-input-2026-09" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Oct 2026</label><input type="number" step="any" id="actual-input-2026-10" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Nov 2026</label><input type="number" step="any" id="actual-input-2026-11" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Dec 2026</label><input type="number" step="any" id="actual-input-2026-12" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Jan 2027</label><input type="number" step="any" id="actual-input-2027-01" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Feb 2027</label><input type="number" step="any" id="actual-input-2027-02" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+                <div><label style="font-size:10.5px; font-weight:600; color:#475569; display:block; margin-bottom:3px;">Mar 2027</label><input type="number" step="any" id="actual-input-2027-03" style="width:100%; padding:5px 7px; font-size:11.5px; border:1px solid #cbd5e1; border-radius:6px;"></div>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
+              <button type="button" class="btn btn-outline" onclick="closeTargetsModal()" style="padding:6px 14px; font-size:12px; border-radius:6px;">Cancel</button>
+              <button type="submit" class="btn btn-primary" style="padding:6px 16px; font-size:12px; border-radius:6px; background:#0f2744; color:#fff; font-weight:700;">Save Actuals</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
 
@@ -4753,7 +4526,7 @@
     };
 
     function switchKpiTab(team) {
-      const teams = ['edwin', 'lily', 'eddie'];
+      const teams = ['edwin', 'lily', 'eddie', 'others'];
       teams.forEach(t => {
         const btn = document.getElementById('btn-kpi-tab-' + t);
         const panel = document.getElementById('kpi-panel-' + t);
@@ -5320,18 +5093,12 @@
     window.loadActualsScopeFields = loadActualsScopeFields;
 
     function openActualsModal() {
-      const modal = document.getElementById('modal-actuals-input');
-      if (!modal) return;
-      populateActualsScopeDropdown('country');
-      loadActualsScopeFields('country');
-      modal.style.display = 'flex';
-      if (window.lucide) lucide.createIcons();
+      openTargetsModal('actuals');
     }
     window.openActualsModal = openActualsModal;
 
     function closeActualsModal() {
-      const modal = document.getElementById('modal-actuals-input');
-      if (modal) modal.style.display = 'none';
+      closeTargetsModal();
     }
     window.closeActualsModal = closeActualsModal;
 
@@ -10485,10 +10252,84 @@
       }
     }
 
-    /* FORECAST TARGETS MODAL SYSTEM (Super Admin & Co-Admin) */
-    function openTargetsModal() {
+    /* UNIFIED TARGETS, QUOTAS & ACTUALS HUB (Super Admin & Co-Admin) */
+    function switchTargetsModalTab(tab) {
+      const tabs = ['quotas', 'teams', 'actuals'];
+      const activeTab = tabs.includes(tab) ? tab : 'quotas';
+      const formEl = document.getElementById('targets-form');
+      const actualsPanel = document.getElementById('targets-panel-actuals');
+      const quotasPanel = document.getElementById('targets-panel-quotas');
+      const teamsPanel = document.getElementById('targets-panel-teams');
+
+      if (formEl) formEl.style.display = activeTab === 'actuals' ? 'none' : 'block';
+      if (quotasPanel) quotasPanel.style.display = activeTab === 'quotas' ? 'block' : 'none';
+      if (teamsPanel) teamsPanel.style.display = activeTab === 'teams' ? 'block' : 'none';
+      if (actualsPanel) actualsPanel.style.display = activeTab === 'actuals' ? 'block' : 'none';
+
+      tabs.forEach(t => {
+        const btn = document.getElementById('btn-targets-tab-' + t);
+        if (!btn) return;
+        const isActive = t === activeTab;
+        btn.style.background = isActive ? '#0f2744' : 'transparent';
+        btn.style.color = isActive ? '#ffffff' : '#475569';
+        btn.style.fontWeight = isActive ? '700' : '600';
+      });
+    }
+    window.switchTargetsModalTab = switchTargetsModalTab;
+
+    function recalcQuarterlyFromMonthlyTargets() {
+      const getM = (k) => parseFloat(document.getElementById('target-input-m-' + k)?.value) || 0;
+      const q1 = Math.round(getM('2026-04') + getM('2026-05') + getM('2026-06'));
+      const q2 = Math.round(getM('2026-07') + getM('2026-08') + getM('2026-09'));
+      const q3 = Math.round(getM('2026-10') + getM('2026-11') + getM('2026-12'));
+      const q4 = Math.round(getM('2027-01') + getM('2027-02') + getM('2027-03'));
+      if (document.getElementById('target-input-q1')) document.getElementById('target-input-q1').value = q1;
+      if (document.getElementById('target-input-q2')) document.getElementById('target-input-q2').value = q2;
+      if (document.getElementById('target-input-q3')) document.getElementById('target-input-q3').value = q3;
+      if (document.getElementById('target-input-q4')) document.getElementById('target-input-q4').value = q4;
+      if (document.getElementById('target-input-gp')) document.getElementById('target-input-gp').value = q1 + q2 + q3 + q4;
+      showToast('✅ Synced Monthly GP targets into Q1–Q4 and Full Year GP.');
+    }
+    window.recalcQuarterlyFromMonthlyTargets = recalcQuarterlyFromMonthlyTargets;
+
+    function renderDynamicAMTargetInputs() {
+      const dirUsers = Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : [];
+      const activeAMs = dirUsers.filter(u => u && u.isActive !== 0 && u.role === 'AccountManager');
+      const curAmTargets = (systemTargets && systemTargets.amTargets) ? systemTargets.amTargets : DEFAULT_AM_TARGETS;
+
+      const grouped = { edwin: [], lily: [], eddie: [], others: [] };
+      activeAMs.forEach(u => {
+        const t = String(u.assignedTeam || '').trim().toLowerCase();
+        if (t.includes('edwin')) grouped.edwin.push(u.fullName);
+        else if (t.includes('lily')) grouped.lily.push(u.fullName);
+        else if (t.includes('eddie')) grouped.eddie.push(u.fullName);
+        else grouped.others.push(u.fullName);
+      });
+
+      ['edwin', 'lily', 'eddie', 'others'].forEach(teamKey => {
+        const panel = document.getElementById('kpi-panel-' + teamKey);
+        if (!panel) return;
+        const names = Array.from(new Set(grouped[teamKey])).sort();
+        if (names.length === 0) {
+          panel.innerHTML = `<div style="grid-column:1/-1; font-size:11px; color:#64748b; padding:8px 0;">No active Account Managers assigned to ${teamKey.charAt(0).toUpperCase() + teamKey.slice(1)} in User Management.</div>`;
+          return;
+        }
+        panel.innerHTML = names.map(name => {
+          const val = curAmTargets[name] !== undefined ? curAmTargets[name] : (DEFAULT_AM_TARGETS[name] || 0);
+          return `
+            <div>
+              <label style="font-size:10.5px; font-weight:700; color:#0f2744; display:block; margin-bottom:2px;">${escapeHtml(name)} ($)</label>
+              <input type="number" step="any" min="0" data-am-name="${escapeHtml(name)}" value="${val}"
+                class="select-input dynamic-am-target-input" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+            </div>
+          `;
+        }).join('');
+      });
+    }
+
+    function openTargetsModal(defaultTab) {
       if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
-        alert('Access Denied: Only Super Admin & Co-Admin can configure forecast targets.');
+        alert('Access Denied: Only Super Admin & Co-Admin can configure forecast targets and actuals.');
         return;
       }
       if (document.getElementById('target-input-fiscal-year')) {
@@ -10510,20 +10351,44 @@
         document.getElementById('target-input-edwin-gp').value = wGp;
       }
 
+      // Team Quarterly GP Targets
+      const defTeamQ = {
+        Eddie: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 },
+        Lily: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 },
+        Edwin: { Q1: 547260, Q2: 590134, Q3: 676930, Q4: 585676 }
+      };
+      ['Eddie', 'Lily', 'Edwin'].forEach(tm => {
+        ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
+          const el = document.getElementById(`target-input-team-${tm}-${q}`);
+          if (el) el.value = systemTargets?.teamTargets?.[tm]?.qTargets?.[q] ?? defTeamQ[tm][q];
+        });
+      });
+
       document.getElementById('target-input-q1').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q1 !== undefined) ? systemTargets.qTargets.Q1 : 1867603;
       document.getElementById('target-input-q2').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q2 !== undefined) ? systemTargets.qTargets.Q2 : 2059679;
       document.getElementById('target-input-q3').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q3 !== undefined) ? systemTargets.qTargets.Q3 : 2218704;
       document.getElementById('target-input-q4').value = (systemTargets && systemTargets.qTargets && systemTargets.qTargets.Q4 !== undefined) ? systemTargets.qTargets.Q4 : 1854014;
 
-      // Populate individual Account Manager Gross Profit Targets
-      const curAmTargets = (systemTargets && systemTargets.amTargets) ? systemTargets.amTargets : DEFAULT_AM_TARGETS;
-      for (const [inputId, amName] of Object.entries(AM_INPUT_ID_MAP)) {
-        const el = document.getElementById(inputId);
-        if (el) {
-          el.value = curAmTargets[amName] !== undefined ? curAmTargets[amName] : (DEFAULT_AM_TARGETS[amName] || '');
-        }
-      }
+      // Populate Monthly GP Targets (Apr 2026 - Mar 2027)
+      const defMonths = {
+        '2026-04': 596071, '2026-05': 616272, '2026-06': 655260,
+        '2026-07': 670671, '2026-08': 682745, '2026-09': 706263,
+        '2026-10': 721114, '2026-11': 740301, '2026-12': 757289,
+        '2027-01': 610293, '2027-02': 582022, '2027-03': 661700
+      };
+      Object.keys(defMonths).forEach(mk => {
+        const el = document.getElementById('target-input-m-' + mk);
+        if (el) el.value = systemTargets?.monthlyGpTargets?.[mk] ?? defMonths[mk];
+      });
 
+      // Render Dynamic AMs strictly from User Management
+      renderDynamicAMTargetInputs();
+
+      // Populate Actuals tab controls too
+      populateActualsScopeDropdown('country');
+      loadActualsScopeFields('country');
+
+      switchTargetsModalTab(defaultTab || 'quotas');
       document.getElementById('targets-modal').style.display = 'flex';
       if (window.lucide) lucide.createIcons();
     }
@@ -10534,19 +10399,90 @@
 
     async function handleSaveTargets(e) {
       if (e) e.preventDefault();
-      const elFY = document.getElementById('target-input-fiscal-year');
-      const fiscalYear = elFY ? elFY.value.trim().toUpperCase() : 'FY27';
-      const rev = parseFloat(document.getElementById('target-input-rev').value);
-      const gp = parseFloat(document.getElementById('target-input-gp').value);
-      const lilyGp = parseFloat(document.getElementById('target-input-lily-gp')?.value);
-      const eddieGp = parseFloat(document.getElementById('target-input-eddie-gp')?.value);
-      const edwinGp = parseFloat(document.getElementById('target-input-edwin-gp')?.value);
-      const q1 = parseFloat(document.getElementById('target-input-q1').value);
-      const q2 = parseFloat(document.getElementById('target-input-q2').value);
-      const q3 = parseFloat(document.getElementById('target-input-q3').value);
-      const q4 = parseFloat(document.getElementById('target-input-q4').value);
+      const btn = document.getElementById('btn-save-targets');
+      if (btn) btn.disabled = true;
 
-      if (isNaN(rev) || rev < 0) {
+      try {
+        const elFY = document.getElementById('target-input-fiscal-year');
+        const fiscalYear = elFY ? elFY.value.trim().toUpperCase() : 'FY27';
+        const rev = parseFloat(document.getElementById('target-input-rev').value);
+        const gp = parseFloat(document.getElementById('target-input-gp').value);
+        const lilyGp = parseFloat(document.getElementById('target-input-lily-gp')?.value);
+        const eddieGp = parseFloat(document.getElementById('target-input-eddie-gp')?.value);
+        const edwinGp = parseFloat(document.getElementById('target-input-edwin-gp')?.value);
+        const q1 = parseFloat(document.getElementById('target-input-q1').value);
+        const q2 = parseFloat(document.getElementById('target-input-q2').value);
+        const q3 = parseFloat(document.getElementById('target-input-q3').value);
+        const q4 = parseFloat(document.getElementById('target-input-q4').value);
+
+        if (isNaN(rev) || rev < 0 || isNaN(gp) || gp < 0) {
+          alert('Please enter valid non-negative Annual Revenue and Gross Profit targets.');
+          return;
+        }
+
+        const monthlyGpTargets = {};
+        ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'].forEach(mk => {
+          const val = parseFloat(document.getElementById('target-input-m-' + mk)?.value);
+          if (!isNaN(val) && val >= 0) monthlyGpTargets[mk] = val;
+        });
+
+        const teamTargets = JSON.parse(JSON.stringify(systemTargets?.teamTargets || {}));
+        const updateTeamTarget = (tm, annualGp) => {
+          if (!teamTargets[tm] || typeof teamTargets[tm] !== 'object') teamTargets[tm] = {};
+          if (!isNaN(annualGp) && annualGp >= 0) teamTargets[tm].gpTarget = annualGp;
+          teamTargets[tm].qTargets = teamTargets[tm].qTargets || {};
+          ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
+            const qv = parseFloat(document.getElementById(`target-input-team-${tm}-${q}`)?.value);
+            if (!isNaN(qv) && qv >= 0) teamTargets[tm].qTargets[q] = qv;
+          });
+        };
+        updateTeamTarget('Lily', lilyGp);
+        updateTeamTarget('Eddie', eddieGp);
+        updateTeamTarget('Edwin', edwinGp);
+
+        const amTargets = { ...(systemTargets?.amTargets || {}) };
+        document.querySelectorAll('.dynamic-am-target-input').forEach(inp => {
+          const amName = inp.getAttribute('data-am-name');
+          const val = parseFloat(inp.value);
+          if (amName && !isNaN(val) && val >= 0) {
+            amTargets[amName] = val;
+          }
+        });
+
+        const payload = {
+          ...(systemTargets || {}),
+          fiscalYear,
+          revTarget: rev,
+          gpTarget: gp,
+          qTargets: {
+            Q1: isNaN(q1) ? 0 : q1,
+            Q2: isNaN(q2) ? 0 : q2,
+            Q3: isNaN(q3) ? 0 : q3,
+            Q4: isNaN(q4) ? 0 : q4
+          },
+          monthlyGpTargets,
+          teamTargets,
+          amTargets
+        };
+
+        const res = await fetch('/api/targets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          alert('Failed to save targets: ' + (data.error || res.statusText));
+          return;
+        }
+        systemTargets = data.targets || payload;
+        updatePipelineKPIs();
+        renderPipelineCharts();
+        closeTargetsModal();
+        showToast('✅ Targets & Quotas saved to database and applied across dashboard.');
+      } catch (err) {
+        alert('Error saving targets: ' + err.message);
+      } finally {
         if (btn) btn.disabled = false;
       }
     }
