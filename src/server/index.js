@@ -365,7 +365,10 @@ app.post('/api/ingest/pipeline', async (req, res) => {
   }
 
   try {
-    const result = await db.ingestPipelineRecords(records, req.currentUser);
+    const result = db.ingestPipelineRecords(records, req.currentUser);
+    if (result && result.syncPromise) {
+      await result.syncPromise;
+    }
     res.json({ success: true, importedCount: result.importedCount, updatedCount: result.updatedCount, refreshMeta: result.refreshMeta });
   } catch (err) {
     res.status(400).json({ error: err.message });

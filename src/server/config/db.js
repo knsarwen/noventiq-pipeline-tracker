@@ -1433,14 +1433,15 @@ module.exports = {
       details: `Uploaded ${records.length} pipeline rows (${importedCount} new, ${updatedCount} updated)`
     });
     saveData();
+    let syncPromise = null;
     if (azureSql.isAzureSqlConfigured()) {
-      azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
+      syncPromise = azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
       if (typeof azureSql.logAuditToSql === 'function') {
         azureSql.logAuditToSql('PIPELINE_DATASTORE', 'INGEST', 'INGEST_PIPELINE', null, lastRefreshMeta, uploader)
           .catch(e => console.warn('[Azure SQL] Ingest audit log note:', e.message));
       }
     }
-    return { success: true, importedCount, updatedCount, refreshMeta: { ...lastRefreshMeta } };
+    return { success: true, importedCount, updatedCount, refreshMeta: { ...lastRefreshMeta }, syncPromise };
   },
 
   // --- CREATIO CRM SYNC ACTIONS ---
