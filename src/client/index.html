@@ -7898,6 +7898,18 @@
         else prodTypes['Software'] += valItem;
       });
 
+      const formatDonutDatalabel = (val, ctx) => {
+        const dataArr = ctx.chart.data.datasets[0].data || [];
+        let sum = 0;
+        dataArr.forEach(d => sum += (Number(d) || 0));
+        if (sum <= 0 || !val || val <= 0) return '';
+        const pct = ((val * 100) / sum).toFixed(1) + '%';
+        const compactVal = val >= 1000000
+          ? '$' + (val / 1000000).toFixed(2) + 'M'
+          : (val >= 1000 ? '$' + Math.round(val / 1000) + 'k' : '$' + Math.round(val));
+        return pct + '\n' + compactVal;
+      };
+
       const ctxProd = document.getElementById('chart-product-type');
       if (ctxProd) {
         if (chPipeProdType) chPipeProdType.destroy();
@@ -7919,11 +7931,9 @@
               legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10.5, weight: '600' } } },
               datalabels: {
                 color: '#fff',
-                font: { weight: 'bold', size: 11 },
-                formatter: (val, ctx) => {
-                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
-                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
-                }
+                textAlign: 'center',
+                font: { weight: 'bold', size: 10 },
+                formatter: formatDonutDatalabel
               }
             },
             onClick: (evt, els) => {
@@ -7985,11 +7995,9 @@
               legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10.5, weight: '600' } } },
               datalabels: {
                 color: '#fff',
-                font: { weight: 'bold', size: 11 },
-                formatter: (val, ctx) => {
-                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
-                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
-                }
+                textAlign: 'center',
+                font: { weight: 'bold', size: 10 },
+                formatter: formatDonutDatalabel
               }
             },
             onClick: (evt, els) => {
@@ -8045,11 +8053,9 @@
               legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10.5, weight: '600' } } },
               datalabels: {
                 color: '#fff',
-                font: { weight: 'bold', size: 11 },
-                formatter: (val, ctx) => {
-                  let sum = 0; ctx.chart.data.datasets[0].data.forEach(d => sum += d);
-                  return (sum === 0 || val === 0) ? '' : ((val * 100) / sum).toFixed(1) + '%';
-                }
+                textAlign: 'center',
+                font: { weight: 'bold', size: 10 },
+                formatter: formatDonutDatalabel
               }
             },
             onClick: (evt, els) => {
