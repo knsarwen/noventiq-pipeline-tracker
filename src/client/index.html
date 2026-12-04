@@ -5189,6 +5189,93 @@
     }
     window.closeActualsModal = closeActualsModal;
 
+    function parseActualsSheetsLocally(sheets) {
+      const MONTHS = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+      const ALIASES = {
+        'lee will liam': 'Lee Will', 'lee will': 'Lee Will',
+        'syjiunn wong': 'Sy Jiunn Wong', 'sy jiunn wong': 'Sy Jiunn Wong',
+        'wai lun choong': 'Wai Lun Choong', 'zulia zulkifli': 'Zulia Zulkifli',
+        'syafiq mahadzir': 'Muhammad Syafiq Mahadzir', 'muhammad syafiq mahadzir': 'Muhammad Syafiq Mahadzir',
+        'sharul sharom': 'Sharul Sofian Sharom', 'sharul sofian sharom': 'Sharul Sofian Sharom',
+        'yvonne lee': 'Lee Yvonne', 'lee yvonne': 'Lee Yvonne',
+        'ken shum': 'Waijian Shum', 'waijian shum': 'Waijian Shum',
+        'raja aqilah': 'Raja Aqilah', 'effa syed yusof': 'Effa Syedyusof',
+        'effa syedyusof': 'Effa Syedyusof', 'shukri ali': 'Shukri Ali',
+        'amirul yaman': 'Amirul Yaman', 'ameer firdaus': 'Ameer Firdaus'
+      };
+      const SHEET_TEAM = { MY_Edwin: 'Edwin', MY_Sales_Lily: 'Lily', MY_Sales_Eddie: 'Eddie' };
+      const calcQ = (m) => ({
+        Q1: Math.round(((m['2026-04'] || 0) + (m['2026-05'] || 0) + (m['2026-06'] || 0)) * 100) / 100,
+        Q2: Math.round(((m['2026-07'] || 0) + (m['2026-08'] || 0) + (m['2026-09'] || 0)) * 100) / 100,
+        Q3: Math.round(((m['2026-10'] || 0) + (m['2026-11'] || 0) + (m['2026-12'] || 0)) * 100) / 100,
+        Q4: Math.round(((m['2027-01'] || 0) + (m['2027-02'] || 0) + (m['2027-03'] || 0)) * 100) / 100
+      });
+      const teamM = {}, teamQ = {}, amM = {}, amQ = {}, countryM = {};
+      MONTHS.forEach(m => { countryM[m] = 0; });
+      let teamsProcessed = 0, amsProcessed = 0;
+      const monthsSet = new Set();
+
+      Object.entries(SHEET_TEAM).forEach(([sName, tName]) => {
+        const rows = sheets[sName];
+        if (!Array.isArray(rows)) return;
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || !r[0]) continue;
+          const hTxt = String(r[0]).trim();
+          const isMgr = /\(Sales Manager\)/i.test(hTxt);
+          const isAM = /\((Senior )?Account Manager\)/i.test(hTxt);
+          if (!isMgr && !isAM) continue;
+          let hdrRow = null;
+          for (let k = i + 1; k <= Math.min(i + 5, rows.length - 1); k++) {
+            if (Array.isArray(rows[k]) && rows[k].some(c => String(c || '').trim() === '2026-04')) { hdrRow = rows[k]; break; }
+          }
+          if (!hdrRow) continue;
+          const mIdx = {};
+          hdrRow.forEach((cell, cIdx) => { const v = String(cell || '').trim(); if (MONTHS.includes(v)) mIdx[v] = cIdx; });
+          const mTotals = {};
+          MONTHS.forEach(m => { mTotals[m] = 0; });
+          for (let k = i + 1; k <= Math.min(i + 18, rows.length - 1); k++) {
+            const row = rows[k];
+            if (!row) continue;
+            if (k > i + 1 && row[0] && /\((Sales Manager|(Senior )?Account Manager)\)/i.test(String(row[0]))) break;
+            if (String(row[1] || '').trim().toLowerCase() === 'actual') {
+              MONTHS.forEach(m => {
+                const col = mIdx[m];
+                if (col !== undefined) {
+                  const v = parseFloat(row[col]);
+                  if (!isNaN(v)) { mTotals[m] = Math.round((mTotals[m] + v) * 100) / 100; if (Math.abs(v) > 0.01) monthsSet.add(m); }
+                }
+              });
+            }
+          }
+          if (isMgr) {
+            teamM[tName] = mTotals; teamQ[tName] = calcQ(mTotals);
+            MONTHS.forEach(m => { countryM[m] = Math.round((countryM[m] + (mTotals[m] || 0)) * 100) / 100; });
+            teamsProcessed++;
+          } else {
+            const rawName = hTxt.replace(/\s*\([^)]*\)\s*/g, '').trim();
+            const cName = ALIASES[rawName.toLowerCase()] || rawName;
+            amM[cName] = mTotals; amQ[cName] = calcQ(mTotals);
+            amsProcessed++;
+          }
+        }
+      });
+      const knownAMs = Object.keys(systemTargets?.amTargets || {});
+      const missingAMs = knownAMs.filter(am => !amM[am]);
+      return {
+        targets: {
+          ...(systemTargets || {}),
+          actualMarginMonthlyByTeam: teamM,
+          actualMarginQuarterlyByTeam: teamQ,
+          actualMarginMonthlyByAM: amM,
+          actualMarginQuarterlyByAM: amQ,
+          actualMarginMonthly: countryM,
+          actualMarginQuarterly: calcQ(countryM)
+        },
+        summary: { teamsProcessed, amsProcessed, missingAMs, monthsWithData: Array.from(monthsSet).sort() }
+      };
+    }
+
     async function handleActualsFileUpload(evt) {
       const file = evt.target.files && evt.target.files[0];
       if (!file) return;
@@ -5213,8 +5300,28 @@
           headers,
           body: JSON.stringify({ sheets })
         });
-        const data = await res.json();
-        if (!res.ok || data.error) {
+        const rawTxt = await res.text();
+        let data = null;
+        if (rawTxt && !rawTxt.trim().startsWith('<')) {
+          try { data = JSON.parse(rawTxt); } catch (_) {}
+        }
+        if (!data) {
+          // Fallback: parse locally and persist via /api/system/targets
+          const parsed = parseActualsSheetsLocally(sheets);
+          const saveRes = await fetch('/api/system/targets', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(parsed.targets)
+          });
+          const saveTxt = await saveRes.text();
+          let saveData = null;
+          try { saveData = JSON.parse(saveTxt); } catch (_) {}
+          if (!saveRes.ok || (saveData && saveData.error)) {
+            alert('Actuals import failed: ' + ((saveData && saveData.error) || `HTTP ${saveRes.status}`));
+            return;
+          }
+          data = { success: true, targets: (saveData && saveData.targets) || parsed.targets, summary: parsed.summary };
+        } else if (!res.ok || data.error) {
           alert('Actuals import failed: ' + (data.error || res.status));
           return;
         }
@@ -9878,200 +9985,6 @@
       const q4 = parseFloat(document.getElementById('target-input-q4').value);
 
       if (isNaN(rev) || rev < 0) {
-        alert('Please enter a valid positive number for Full Year Revenue Target');
-        return;
-      }
-      if (isNaN(gp) || gp < 0) {
-        alert('Please enter a valid positive number for Full Year Gross Profit Target');
-        return;
-      }
-
-      const collectedAmTargets = {};
-      for (const [inputId, amName] of Object.entries(AM_INPUT_ID_MAP)) {
-        const el = document.getElementById(inputId);
-        if (el && el.value !== '') {
-          const val = parseFloat(el.value);
-          collectedAmTargets[amName] = isNaN(val) ? (DEFAULT_AM_TARGETS[amName] || 0) : val;
-        } else {
-          collectedAmTargets[amName] = DEFAULT_AM_TARGETS[amName] || 0;
-        }
-      }
-
-      const payload = {
-        fiscalYear: fiscalYear || 'FY27',
-        revTarget: rev,
-        gpTarget: gp,
-        qTargets: {
-          Q1: isNaN(q1) ? 0 : q1,
-          Q2: isNaN(q2) ? 0 : q2,
-          Q3: isNaN(q3) ? 0 : q3,
-          Q4: isNaN(q4) ? 0 : q4
-        },
-        teamTargets: {
-          Lily: { gpTarget: isNaN(lilyGp) ? 2800000 : lilyGp, revTarget: Math.round((isNaN(lilyGp) ? 2800000 : lilyGp) * 9.078) },
-          Eddie: { gpTarget: isNaN(eddieGp) ? 3100000 : eddieGp, revTarget: Math.round((isNaN(eddieGp) ? 3100000 : eddieGp) * 9.078) },
-          Edwin: { gpTarget: isNaN(edwinGp) ? 2400000 : edwinGp, revTarget: Math.round((isNaN(edwinGp) ? 2400000 : edwinGp) * 9.078) },
-          Others: { gpTarget: 0, revTarget: 0 }
-        },
-        amTargets: collectedAmTargets
-      };
-
-      try {
-        if (window.location.protocol.startsWith('http')) {
-          const res = await fetch('/api/system/targets', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (data.error) {
-            alert('Failed to save targets: ' + data.error);
-            return;
-          }
-          systemTargets = data.targets;
-        } else {
-          systemTargets = payload;
-        }
-
-        closeTargetsModal();
-        updatePipelineKPIs();
-        renderPipelineCharts();
-        if (typeof recalculatePlannerTotals === 'function') recalculatePlannerTotals();
-        showToast('🎯 <strong>Forecast Targets Updated:</strong> Quotas and quarterly targets successfully saved and applied.');
-      } catch (err) {
-        alert('Error saving targets: ' + err.message);
-      }
-    }
-
-    /* PURGE PIPELINE GENERAL CAMPAIGN ONLY ENGINE */
-    async function confirmPurgePipelineGeneral() {
-      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
-        alert("Access Denied: Only Super Admin & Co-Admin can clean pipeline deals.");
-        return;
-      }
-      if (!confirm("⚠️ CONFIRM PIPELINE TARGETED CLEANUP:\n\nAre you sure you want to clean ONLY the Pipeline Tracker deals attached to campaign 'General'?\n\n• Exactly all deals with campaign 'General' will be removed.\n• All other pipeline campaigns (e.g. converted deals) remain safe.\n• ALL Opportunity Tracker deals (5,200+ deals) remain 100% UNTOUCHED.\n\nProceed?")) {
-        return;
-      }
-      showToast("⏳ Cleaning 'General' pipeline deals... Please wait.");
-      try {
-        if (window.location.protocol.startsWith('http')) {
-          const res = await fetch('/api/admin/purge-pipeline-general', { method: 'POST' });
-          const data = await res.json();
-          if (data.error) {
-            alert('Purge error: ' + data.error);
-            return;
-          }
-          showToast(`✅ <strong>Pipeline Cleaned:</strong> ${data.result.deletedCount} 'General' deals cleaned. Remaining pipeline: ${data.result.remainingPipeline}. Opportunity Tracker untouched (${data.result.preservedOpportunities} deals safe)!`);
-        } else {
-          const beforeCount = pipelineData.length;
-          pipelineData = pipelineData.filter(d => String(d.campaign || 'General').trim().toLowerCase() !== 'general');
-          const deleted = beforeCount - pipelineData.length;
-          showToast(`✅ Cleaned ${deleted} 'General' pipeline deals locally. Opportunity Tracker safe!`);
-        }
-        pipelineData = pipelineData.filter(d => String(d.campaign || 'General').trim().toLowerCase() !== 'general');
-        populateDynamicFilterDropdowns();
-        applyGlobalFilters();
-      } catch (err) {
-        alert('Network error cleaning General pipeline deals: ' + err.message);
-      }
-    }
-
-    /* PURGE ALL DATA ENGINE */
-    function confirmPurgeAllData() {
-      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
-        alert('Access Denied: Only Super Admin & Co-Admin can purge all data.');
-        return;
-      }
-      document.getElementById('purge-confirm-modal').classList.add('active');
-    }
-
-    function closePurgeConfirmModal() {
-      document.getElementById('purge-confirm-modal').classList.remove('active');
-    }
-
-    async function executePurgeAllData() {
-      try {
-        if (window.location.protocol.startsWith('http')) {
-          const res = await fetch('/api/admin/purge-all', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
-          });
-          const data = await res.json();
-          if (data.error) {
-            alert('Purge failed: ' + data.error);
-            return;
-          }
-        }
-
-        pipelineData = [];
-        opportunityData = [];
-        filteredPipeline = [];
-        filteredOpportunity = [];
-
-        closePurgeConfirmModal();
-        populateDynamicFilterDropdowns();
-        applyGlobalFilters();
-        showToast('🧹 <strong>Datastore Purged:</strong> Pipeline and Opportunity Trackers reset cleanly to 0 records in both Azure SQL and local storage.');
-      } catch (err) {
-        alert('Error purging datastore: ' + err.message);
-      }
-    }
-
-    /* PURGE OPPORTUNITY TRACKER ONLY ENGINE */
-    function confirmPurgeOpportunityData() {
-      if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
-        showToast('Access Denied: Only Super Admin & Co-Admin can reset Opportunity Tracker.');
-        return;
-      }
-      document.getElementById('purge-opp-confirm-modal').classList.add('active');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function closePurgeOppModal() {
-      document.getElementById('purge-opp-confirm-modal').classList.remove('active');
-    }
-
-    async function executePurgeOpportunityData() {
-      try {
-        showToast('⏳ Resetting Opportunity Tracker in Azure SQL Database...');
-        if (window.location.protocol.startsWith('http')) {
-          const res = await fetch('/api/admin/purge-opportunity', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
-          });
-          const data = await res.json();
-          if (data.error) {
-            alert('Reset failed: ' + data.error);
-            return;
-          }
-        }
-
-        opportunityData = [];
-        filteredOpportunity = [];
-        closePurgeOppModal();
-        populateDynamicFilterDropdowns();
-        applyGlobalFilters();
-        showToast('🧹 <strong>Opportunity Tracker Reset:</strong> Opportunity records reset to 0 in Azure SQL. All Pipeline Deals & Users remain safe. Ready for fresh upload!');
-      } catch (err) {
-        alert('Error resetting Opportunity Tracker: ' + err.message);
-      }
-    }
-
-    async function triggerAzureSqlSync() {
-      const btn = document.getElementById('btn-sync-sql-trigger');
-      if (btn) btn.disabled = true;
-      showToast('⏳ Synchronizing records directly to Azure SQL Database... Please wait.');
-      try {
-        const res = await fetch('/api/admin/sync-to-sql', { method: 'POST' });
-        const data = await res.json();
-        if (data.success) {
-          showToast(`✅ <strong>Azure SQL Synchronized:</strong> ${data.counts.pipeline} pipeline deals and ${data.counts.opportunities} opportunities committed to Azure SQL!`);
-        } else {
-          alert('Sync note: ' + (data.error || 'Failed to sync to Azure SQL'));
-        }
-      } catch (err) {
-        alert('Network error syncing to Azure SQL: ' + err.message);
-      } finally {
         if (btn) btn.disabled = false;
       }
     }
