@@ -5,6 +5,17 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-098] Collapse Outlook Email Signatures & Subject Banners in Deal Room Replies
+* **Date / Time:** 2026-12-07 10:34:00 +08:00
+* **Category:** UI-UX Polish / Deal Room Readability
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-005
+* **Capabilities & Fixes Delivered:**
+  - Added `formatMessageBodyHtml()` in `src/client/js/dealroom-widget.js` to render Outlook replies with a compact `📧 Outlook Reply` pill badge and show only the core reply text by default, collapsing email signatures (`Best Regards`, `Noventiq Solutions`, `From:`, `On ... wrote:`, etc.) and the verbose subject/ref line under a clickable `⋯ Show signature / email details` `<details>` toggle.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **93/93 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-097] Instant Optimistic Deal Room Messaging & Email Delivery Status Confirmation
 * **Date / Time:** 2026-12-07 10:30:00 +08:00
 * **Category:** UI-UX Polish / Deal Room Collaboration

@@ -114,9 +114,53 @@
     };
   }
 
+  function formatMessageBodyHtml(c, cls) {
+    const raw = String(c.commentText || '');
+    if (cls !== 'outlook') {
+      return `<p class="ndr-msg-text">${escHtml(raw)}</p>`;
+    }
+
+    let subjectLine = '';
+    let bodyText = raw;
+    const subjMatch = raw.match(/^📧\s*\[Outlook Email:\s*([^\]]*(?:\[DEALROOM-REF:[^\]]+\][^\]]*)?)\]\s*\n*/i);
+    if (subjMatch) {
+      subjectLine = subjMatch[1].trim();
+      bodyText = raw.slice(subjMatch[0].length);
+    }
+
+    const lines = bodyText.split(/\r?\n/);
+    const sigMarkerRe = /^(?:best\s+regards|warm\s+regards|kind\s+regards|regards|many\s+thanks|thanks(?:\s*(?:&|and)\s*regards)?|thank\s+you|cheers|sincerely|yours\s+(?:sincerely|faithfully|truly)|sent\s+from\s+my\b|get\s+outlook\s+for\b|noventiq\s+solutions\b|from:\s|on\s.+wrote:$|--\s*$|____+|----+$)/i;
+    let splitIdx = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (!trimmed) continue;
+      if (sigMarkerRe.test(trimmed)) {
+        splitIdx = i;
+        break;
+      }
+    }
+
+    const mainText = (splitIdx > 0 ? lines.slice(0, splitIdx) : (splitIdx === 0 ? [] : lines)).join('\n').trim();
+    const extraParts = [];
+    if (splitIdx >= 0) {
+      const sigText = lines.slice(splitIdx).join('\n').trim();
+      if (sigText) extraParts.push(sigText);
+    }
+    if (subjectLine) {
+      extraParts.push(`Subject: ${subjectLine}`);
+    }
+
+    const badge = `<div style="margin-bottom:4px;"><span style="display:inline-block;font-size:10px;font-weight:700;color:#1d4ed8;background:#dbeafe;padding:1px 7px;border-radius:999px;" title="${escHtml(subjectLine)}">📧 Outlook Reply</span></div>`;
+    const mainHtml = mainText ? `<p class="ndr-msg-text">${escHtml(mainText)}</p>` : '';
+    const extraHtml = extraParts.length > 0
+      ? `<details style="margin-top:6px;"><summary style="font-size:10.5px;color:#64748b;cursor:pointer;user-select:none;list-style:none;">⋯ Show signature / email details</summary><div style="margin-top:5px;padding-top:6px;border-top:1px dashed #cbd5e1;font-size:11px;color:#64748b;white-space:pre-wrap;line-height:1.4;">${escHtml(extraParts.join('\n\n'))}</div></details>`
+      : '';
+    return badge + mainHtml + extraHtml;
+  }
+
   function renderMessagesHtml(comments) {
     if (!comments || comments.length === 0) {
-      return '<div style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No messages yet. Start the conversation or tag a colleague with @Name.</div>';
+      return '<div class="ndr-empty-hint" style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No messages yet. Start the conversation or tag a colleague with @Name.</div>';
     }
     return comments.map(c => {
       const cls = classifyMsg(c);
@@ -127,7 +171,7 @@
             <span>${escHtml(c.userName || c.userEmail)}</span>
             <span class="ndr-msg-time">${escHtml(time)}</span>
           </div>
-          <p class="ndr-msg-text">${escHtml(c.commentText)}</p>
+          ${formatMessageBodyHtml(c, cls)}
         </div>`;
     }).join('');
   }
