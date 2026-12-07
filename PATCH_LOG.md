@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-099] 3-Level Fiscal Quarter → Month Tree Filter, Equal-Split Period Quotas & Non-Cumulative Actual Margin
+* **Date / Time:** 2026-12-07 15:15:00 +08:00
+* **Category:** Feature Enhancement / Analytical Dashboard Accuracy
+* **Related Requirements:** BRD-ANA-001, TRD-FE-002, PLT-FR-001
+* **Capabilities & Fixes Delivered:**
+  1. **3-Level Fiscal Quarter → Month Filter Tree (`menu-quarter`):**
+     - Upgraded `#menu-quarter` in `src/client/index.html` from 2 levels (`FY` → `Quarter`) to **3 levels** (`FY` → `Quarter` → `Month`, e.g., `FY27-Q1-04 (Apr)`..`FY27-Q4-03 (Mar)`), with full tri-state parent/child checkbox synchronization and cross-filtering in `cascadeUniversalFilterOptions()`.
+  2. **Equal-Split Period Quota Scaling (Option A — ÷4 per Quarter / ÷12 per Month):**
+     - Updated `updatePipelineKPIs()` in `src/client/index.html` so both `QUOTA REVENUE` and `QUOTA MARGIN` scale evenly (`selectedMonths / 12`) when specific Quarter(s) or Month(s) are filtered (e.g., `FY27-Q3` = `$20.00M` Rev / `$2.00M` GP), automatically updating `REVENUE ATTAINMENT`, `REVENUE GAP-TO-GO`, `MARGIN ATTAINMENT`, and `MARGIN GAP-TO-GO`.
+  3. **Non-Cumulative `ACTUAL MARGIN` & `—` Empty State:**
+     - Updated `actualGP` calculation in `updatePipelineKPIs()` to sum **only** the selected month(s)/quarter(s) instead of cumulative YTD when filtered, and display `—` with subtitle `No actuals recorded for selected period` when the selected period has no actuals yet.
+* **Verification Evidence:**
+  - Updated `tests/unit/targetsPersistence.test.js` and `tests/unit/analyticalDashboardEnhancements.test.js`.
+  - Automated unit test suite (`npm test`): **93/93 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-098] Collapse Outlook Email Signatures & Subject Banners in Deal Room Replies
 * **Date / Time:** 2026-12-07 10:34:00 +08:00
 * **Category:** UI-UX Polish / Deal Room Readability

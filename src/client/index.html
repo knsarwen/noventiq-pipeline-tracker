@@ -6174,7 +6174,13 @@
       const sss = Array.from(ssSet).sort();
       renderFilterDropdownMenu('menu-ss', sss.map(s => ({ value: s, label: s })), hasEmptySS ? '(No SS)' : null);
 
-      // 3. Combined Fiscal Year -> Quarter Hierarchical Tree (FY27-Q1..Q4, FY26-Q1..Q4, etc.)
+      // 3. Combined Fiscal Year -> Quarter -> Month Hierarchical Tree (FY27 -> FY27-Q1 -> FY27-Q1-04..06)
+      const QUARTER_MONTH_DEFS = {
+        Q1: [{ mm: '04', name: 'Apr' }, { mm: '05', name: 'May' }, { mm: '06', name: 'Jun' }],
+        Q2: [{ mm: '07', name: 'Jul' }, { mm: '08', name: 'Aug' }, { mm: '09', name: 'Sep' }],
+        Q3: [{ mm: '10', name: 'Oct' }, { mm: '11', name: 'Nov' }, { mm: '12', name: 'Dec' }],
+        Q4: [{ mm: '01', name: 'Jan' }, { mm: '02', name: 'Feb' }, { mm: '03', name: 'Mar' }]
+      };
       const fyQuarterMap = new Map();
       let hasEmptyQ = false;
       activeData.forEach(i => {
@@ -6214,16 +6220,31 @@
             <div class="fq-year-group" style="margin-bottom:4px;">
               <div style="display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:5px; background:#f8fafc; font-weight:700; font-size:11.5px;">
                 <button type="button" onclick="event.stopPropagation(); const box=this.closest('.fq-year-group').querySelector('.fq-year-children'); const open=box.style.display!=='none'; box.style.display=open?'none':'block'; this.innerText=open?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 3px;color:#475569;">▸</button>
-                <input type="checkbox" class="fq-year-chk" data-fy="${fy}" checked onchange="const grp=this.closest('.fq-year-group'); grp.querySelectorAll('.fq-q-chk').forEach(c=>c.checked=this.checked); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
+                <input type="checkbox" class="fq-year-chk" data-fy="${fy}" checked onchange="const grp=this.closest('.fq-year-group'); grp.querySelectorAll('.fq-q-chk, .fq-m-chk').forEach(c=>{c.checked=this.checked; c.indeterminate=false;}); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
                 <span style="cursor:pointer;" onclick="this.previousElementSibling.click();">${fy}</span>
               </div>
-              <div class="fq-year-children" style="display:none; padding-left:22px; margin-top:2px;">
-                ${fqList.map(fq => `
-                  <label class="filter-option" style="padding:3px 6px;">
-                    <input type="checkbox" class="fq-q-chk" value="${fq}" checked onchange="onFilterItemChange('menu-quarter')">
-                    <span>${fq}</span>
-                  </label>
-                `).join('')}
+              <div class="fq-year-children" style="display:none; padding-left:18px; margin-top:2px;">
+                ${fqList.map(fq => {
+                  const qCode = fq.split('-')[1] || '';
+                  const mDefs = QUARTER_MONTH_DEFS[qCode] || [];
+                  return `
+                    <div class="fq-q-group" style="margin-bottom:2px;">
+                      <div style="display:flex; align-items:center; gap:5px; padding:2px 4px; border-radius:4px; font-size:11.5px; font-weight:600;">
+                        <button type="button" onclick="event.stopPropagation(); const box=this.closest('.fq-q-group').querySelector('.fq-q-children'); const open=box.style.display!=='none'; box.style.display=open?'none':'block'; this.innerText=open?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:10.5px;padding:0 2px;color:#64748b;">▸</button>
+                        <input type="checkbox" class="fq-q-chk" value="${fq}" data-fy="${fy}" checked onchange="const qgrp=this.closest('.fq-q-group'); qgrp.querySelectorAll('.fq-m-chk').forEach(c=>c.checked=this.checked); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
+                        <span style="cursor:pointer;" onclick="this.previousElementSibling.click();">${fq}</span>
+                      </div>
+                      <div class="fq-q-children" style="display:none; padding-left:20px; margin-top:1px;">
+                        ${mDefs.map(m => `
+                          <label class="filter-option" style="padding:2px 6px; font-size:11px;">
+                            <input type="checkbox" class="fq-m-chk" value="${fq}-${m.mm}" data-fy="${fy}" data-fq="${fq}" checked onchange="onFilterItemChange('menu-quarter')">
+                            <span>${fq}-${m.mm} <span style="color:#64748b;">(${m.name})</span></span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
               </div>
             </div>
           `;
@@ -6360,12 +6381,20 @@
         if (excludeKey !== 'ss' && !ctx.isAllSS && ctx.sss.length > 0 && !ctx.sss.includes(item.ss || '')) return false;
         if (excludeKey !== 'status' && !ctx.isAllStatuses && ctx.statuses.length > 0 && item.status && !ctx.statuses.includes(item.status)) return false;
         if (excludeKey !== 'family' && !ctx.isAllFamilies && ctx.families.length > 0 && !ctx.families.includes(item.solutionFamily || '')) return false;
-        if (excludeKey !== 'quarter' && !ctx.isAllFQs && ctx.fqChecked.length > 0) {
+        if (excludeKey !== 'quarter' && !ctx.isAllFQs && ctx.fmChecked && ctx.fmChecked.length > 0) {
           const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
           const fy = calculateNoventiqFiscalYear(cDate);
           const q = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
-          const fq = (fy && q) ? `${fy}-${q}` : '(No Quarter)';
-          if (!ctx.fqChecked.includes(fq)) return false;
+          const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
+          const mm = mMatch ? mMatch[1] : '';
+          const fq = (fy && q) ? `${fy}-${q}` : '';
+          if (!fq) {
+            if (!ctx.noQChecked) return false;
+          } else if (mm) {
+            if (!ctx.fmChecked.includes(`${fq}-${mm}`)) return false;
+          } else if (!ctx.fmChecked.some(m => m.startsWith(fq + '-'))) {
+            return false;
+          }
         }
         if (excludeKey !== 'campaign' && !ctx.isAllCamps && ctx.campaigns.length > 0) {
           const cVal = (item.campaign || '').trim();
@@ -6442,7 +6471,11 @@
           const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
           const fy = calculateNoventiqFiscalYear(cDate);
           const q = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
-          if (fy && q) sets.fq.add(`${fy}-${q}`); else blanks.fq = true;
+          if (fy && q) {
+            sets.fq.add(`${fy}-${q}`);
+            const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
+            if (mMatch) sets.fq.add(`${fy}-${q}-${mMatch[1]}`);
+          } else blanks.fq = true;
         }
       });
 
@@ -6453,11 +6486,31 @@
       toggleOptionsVisibility('menu-status', sets.status, () => false);
       toggleOptionsVisibility('menu-family', sets.family, () => blanks.family);
       toggleOptionsVisibility('menu-payment-nature', sets.paymentNature, () => blanks.paymentNature);
-      toggleOptionsVisibility('menu-quarter', sets.fq, () => blanks.fq);
-      document.querySelectorAll('#menu-quarter .fq-year-group').forEach(grp => {
-        const anyVisible = Array.from(grp.querySelectorAll('label.filter-option')).some(l => l.style.display !== 'none');
-        grp.style.display = anyVisible ? '' : 'none';
-      });
+      const menuQuarterEl = document.getElementById('menu-quarter');
+      if (menuQuarterEl) {
+        menuQuarterEl.querySelectorAll('label.filter-option').forEach(lbl => {
+          const cb = lbl.querySelector('input[type="checkbox"]:not(.filter-select-all)');
+          if (!cb) return;
+          const v = cb.value;
+          if (v === '(No Quarter)') {
+            lbl.style.display = blanks.fq ? '' : 'none';
+          } else if (cb.classList.contains('fq-m-chk')) {
+            lbl.style.display = (sets.fq.has(v) || sets.fq.has(cb.dataset.fq)) ? '' : 'none';
+          } else {
+            lbl.style.display = sets.fq.has(v) ? '' : 'none';
+          }
+        });
+        menuQuarterEl.querySelectorAll('.fq-q-group').forEach(qgrp => {
+          const qChk = qgrp.querySelector('.fq-q-chk');
+          const anyChild = Array.from(qgrp.querySelectorAll('label.filter-option')).some(l => l.style.display !== 'none');
+          const qVis = qChk && sets.fq.has(qChk.value);
+          qgrp.style.display = (qVis || anyChild) ? '' : 'none';
+        });
+        menuQuarterEl.querySelectorAll('.fq-year-group').forEach(grp => {
+          const anyVisible = Array.from(grp.querySelectorAll('.fq-q-group')).some(qg => qg.style.display !== 'none');
+          grp.style.display = anyVisible ? '' : 'none';
+        });
+      }
     }
 
     function toggleMenu(id) {
@@ -6587,13 +6640,44 @@
       const lblPN = document.getElementById('lbl-payment-nature');
       if (lblPN) lblPN.innerText = isAllPN ? 'All' : (paymentNatures.length === 0 ? 'None' : (paymentNatures.length === 1 ? paymentNatures[0] : paymentNatures.length + ' selected'));
 
-      // Update dropdown button label texts (ignore hidden year group checkboxes for quarter count)
+      // Update dropdown button label texts & sync 3-level Fiscal Quarter tree (Year -> Quarter -> Month)
+      document.querySelectorAll('#menu-quarter .fq-q-group').forEach(qgrp => {
+        const qChk = qgrp.querySelector('.fq-q-chk');
+        const mKids = Array.from(qgrp.querySelectorAll('.fq-m-chk'));
+        if (!qChk || mKids.length === 0) return;
+        const mn = mKids.filter(k => k.checked).length;
+        qChk.checked = mn === mKids.length;
+        qChk.indeterminate = mn > 0 && mn < mKids.length;
+      });
+      document.querySelectorAll('#menu-quarter .fq-year-group').forEach(grp => {
+        const yChk = grp.querySelector('.fq-year-chk');
+        const mKids = Array.from(grp.querySelectorAll('.fq-m-chk'));
+        if (!yChk || mKids.length === 0) return;
+        const yn = mKids.filter(k => k.checked).length;
+        yChk.checked = yn === mKids.length;
+        yChk.indeterminate = yn > 0 && yn < mKids.length;
+      });
+
+      const fmChecked = Array.from(document.querySelectorAll('#menu-quarter input.fq-m-chk:checked')).map(c => c.value);
+      const fmTotal = document.querySelectorAll('#menu-quarter input.fq-m-chk').length;
+      const noQChkEl = document.querySelector('#menu-quarter input.fq-q-chk[value="(No Quarter)"]');
+      const noQChecked = Boolean(noQChkEl && noQChkEl.checked);
       const fqChecked = Array.from(document.querySelectorAll('#menu-quarter input.fq-q-chk:checked')).map(c => c.value);
-      const fqTotal = document.querySelectorAll('#menu-quarter input.fq-q-chk').length;
-      const isAllFQs = fqTotal === 0 || fqChecked.length === fqTotal;
+      const isAllFQs = (fmTotal === 0 && fqChecked.length === 0) || (fmChecked.length === fmTotal && (!noQChkEl || noQChecked));
+
+      const fqSummaryLabels = [];
+      document.querySelectorAll('#menu-quarter .fq-q-group').forEach(qgrp => {
+        const qChk = qgrp.querySelector('.fq-q-chk');
+        const mKids = Array.from(qgrp.querySelectorAll('.fq-m-chk'));
+        const checkedM = mKids.filter(k => k.checked);
+        if (mKids.length > 0 && checkedM.length === mKids.length && qChk) fqSummaryLabels.push(qChk.value);
+        else checkedM.forEach(k => fqSummaryLabels.push(k.value));
+      });
+      if (noQChecked) fqSummaryLabels.push('(No Quarter)');
+
       document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : (ams.length === 1 ? ams[0] : ams.length + ' selected'));
       document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : (sss.length === 1 ? sss[0] : sss.length + ' selected'));
-      if (document.getElementById('lbl-quarter')) document.getElementById('lbl-quarter').innerText = isAllFQs ? 'All Quarters' : (fqChecked.length === 0 ? 'None' : (fqChecked.length <= 2 ? fqChecked.join(', ') : fqChecked.length + ' selected'));
+      if (document.getElementById('lbl-quarter')) document.getElementById('lbl-quarter').innerText = isAllFQs ? 'All Quarters' : (fqSummaryLabels.length === 0 ? 'None' : (fqSummaryLabels.length <= 2 ? fqSummaryLabels.join(', ') : fqSummaryLabels.length + ' selected'));
       document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : (teams.length <= 2 ? teams.join(', ') : teams.length + ' selected'));
       document.getElementById('lbl-commit').innerText = isAllCommits ? 'All Levels' : (commits.length === 0 ? 'None' : (commits.length === 1 ? commits[0] : commits.length + ' selected'));
       document.getElementById('lbl-family').innerText = isAllFamilies ? 'All Families' : (families.length === 0 ? 'None' : (families.length === 1 ? families[0] : families.length + ' selected'));
@@ -6605,15 +6689,6 @@
 
       // Keep master (Select All) checkbox states visually synchronized
       ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
-      // Sync parent FY checkboxes in menu-quarter
-      document.querySelectorAll('#menu-quarter .fq-year-group').forEach(grp => {
-        const yChk = grp.querySelector('.fq-year-chk');
-        const kids = Array.from(grp.querySelectorAll('.fq-q-chk'));
-        if (!yChk || kids.length === 0) return;
-        const n = kids.filter(k => k.checked).length;
-        yChk.checked = n === kids.length;
-        yChk.indeterminate = n > 0 && n < kids.length;
-      });
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -6643,16 +6718,20 @@
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
 
-            // Combined Fiscal Year + Quarter matching anchored on Created Date
+            // Combined Fiscal Year + Quarter + Month matching anchored on Created Date
             if (!isAllFQs) {
-              if (fqChecked.length === 0) return false;
+              if (fmChecked.length === 0 && !noQChecked) return false;
               const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
               const itemFY = calculateNoventiqFiscalYear(cDate);
               const rawQ = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
               const itemFQ = (itemFY && rawQ) ? `${itemFY}-${rawQ}` : '';
+              const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
+              const itemMM = mMatch ? mMatch[1] : '';
               if (!itemFQ) {
-                if (!fqChecked.includes('(No Quarter)')) return false;
-              } else if (!fqChecked.includes(itemFQ)) {
+                if (!noQChecked) return false;
+              } else if (itemMM) {
+                if (!fmChecked.includes(`${itemFQ}-${itemMM}`)) return false;
+              } else if (!fmChecked.some(m => m.startsWith(itemFQ + '-'))) {
                 return false;
               }
             }
@@ -6780,7 +6859,7 @@
       // Cross-filter / cascade all Universal Filter Dropdown options to match currently active criteria
       if (typeof cascadeUniversalFilterOptions === 'function' && activeTracker === 'pipeline') {
         cascadeUniversalFilterOptions({
-          isAllAM, ams, isAllSS, sss, isAllFQs, fqChecked, isAllTeams, teams,
+          isAllAM, ams, isAllSS, sss, isAllFQs, fqChecked, fmChecked, noQChecked, isAllTeams, teams,
           isAllCamps, campaigns, isAllCommits, commits, isAllFamilies, families,
           isAllStatuses, statuses, isAllCustTypes, custTypes, isAllPN, paymentNatures
         });
@@ -6938,39 +7017,40 @@
         quotaRevSubText = teams.join(', ') + ' Quota';
       }
 
-      // Compute scoped Actual GP from imported Actual_FY27 targets (Country / Team / AM)
-      let actualGP = 0;
-      const sumQuarterMap = (qMap) => {
-        if (!qMap || typeof qMap !== 'object') return 0;
-        return ['Q1', 'Q2', 'Q3', 'Q4'].reduce((s, q) => s + (Number(qMap[q]) || 0), 0);
-      };
-      if (activeAM) {
-        const byAM = systemTargets?.actualMarginQuarterlyByAM || {};
-        const amKey = Object.keys(byAM).find(k => k.toLowerCase() === activeAM.toLowerCase());
-        actualGP = amKey ? sumQuarterMap(byAM[amKey]) : 0;
-      } else if (activeScopeTeam) {
-        const byTeam = systemTargets?.actualMarginQuarterlyByTeam || {};
-        const tKey = Object.keys(byTeam).find(k => k.toLowerCase() === activeScopeTeam.toLowerCase());
-        actualGP = tKey ? sumQuarterMap(byTeam[tKey]) : 0;
-      } else if (!isAllTeams && teams.length > 1) {
-        const byTeam = systemTargets?.actualMarginQuarterlyByTeam || {};
-        actualGP = teams.reduce((s, tName) => {
-          const tKey = Object.keys(byTeam).find(k => k.toLowerCase() === tName.toLowerCase());
-          return s + (tKey ? sumQuarterMap(byTeam[tKey]) : 0);
-        }, 0);
-      } else {
-        actualGP = sumQuarterMap(systemTargets?.actualMarginQuarterly);
+      // Period scaling (Option A: equal split by 4 per Quarter / 12 per Month for both Rev and GP)
+      const fmAllList = document.querySelectorAll('#menu-quarter input.fq-m-chk');
+      const fmSelected = Array.from(document.querySelectorAll('#menu-quarter input.fq-m-chk:checked')).map(c => c.value);
+      const noQChkEl = document.querySelector('#menu-quarter input.fq-q-chk[value="(No Quarter)"]');
+      const noQSel = Boolean(noQChkEl && noQChkEl.checked);
+      const isAllPeriodFQs = fmAllList.length === 0 || (fmSelected.length === fmAllList.length && (!noQChkEl || noQSel));
+      const periodFactor = isAllPeriodFQs ? 1 : (fmSelected.length === 0 ? 0 : Math.min(1, fmSelected.length / 12));
+      if (!isAllPeriodFQs) {
+        targetRev = targetRev * periodFactor;
+        targetGP = targetGP * periodFactor;
       }
 
-      const combinedGP = actualGP + totalGP;
-      const attainRevPct = targetRev > 0 ? (totalRev / targetRev) * 100 : 0;
-      const attainGPPct = targetGP > 0 ? (combinedGP / targetGP) * 100 : 0;
-      const gapRev = totalRev - targetRev;
-      const gapGP = combinedGP - targetGP;
+      const periodSummaryTokens = [];
+      if (!isAllPeriodFQs) {
+        document.querySelectorAll('#menu-quarter .fq-q-group').forEach(qgrp => {
+          const qChk = qgrp.querySelector('.fq-q-chk');
+          const mKids = Array.from(qgrp.querySelectorAll('.fq-m-chk'));
+          const checkedM = mKids.filter(k => k.checked);
+          if (mKids.length > 0 && checkedM.length === mKids.length && qChk) periodSummaryTokens.push(qChk.value);
+          else checkedM.forEach(k => periodSummaryTokens.push(k.value));
+        });
+      }
+      const periodTargetLabel = isAllPeriodFQs
+        ? `Q1–Q4 ${fy}`
+        : (periodSummaryTokens.length > 0 ? periodSummaryTokens.slice(0, 2).join(', ') + (periodSummaryTokens.length > 2 ? ` (+${periodSummaryTokens.length - 2})` : '') : 'No period');
 
-      // Dynamic period & scope descriptors for all 9 KPI cards
       const fyMonthOrder = ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
       const fyMonthNames = { '2026-04': 'Apr', '2026-05': 'May', '2026-06': 'Jun', '2026-07': 'Jul', '2026-08': 'Aug', '2026-09': 'Sep', '2026-10': 'Oct', '2026-11': 'Nov', '2026-12': 'Dec', '2027-01': 'Jan', '2027-02': 'Feb', '2027-03': 'Mar' };
+      const MM_TO_FY27_KEY = {
+        '04': '2026-04', '05': '2026-05', '06': '2026-06',
+        '07': '2026-07', '08': '2026-08', '09': '2026-09',
+        '10': '2026-10', '11': '2026-11', '12': '2026-12',
+        '01': '2027-01', '02': '2027-02', '03': '2027-03'
+      };
       const formatMonthRange = (keys) => {
         const sorted = fyMonthOrder.filter(k => keys.includes(k));
         if (sorted.length === 0) return '';
@@ -6978,7 +7058,7 @@
         return `${fyMonthNames[sorted[0]]}–${fyMonthNames[sorted[sorted.length - 1]]}`;
       };
 
-      // Resolve scoped monthly & quarterly actuals to detect active actuals window
+      // Resolve scoped monthly & quarterly actuals
       let scopedMonthlyActuals = {};
       let scopedQuarterActuals = {};
       if (activeAM) {
@@ -7013,8 +7093,31 @@
         scopedQuarterActuals = systemTargets?.actualMarginQuarterly || {};
       }
 
-      const activeActualMonthKeys = fyMonthOrder.filter(mk => (Number(scopedMonthlyActuals?.[mk]) || 0) > 0);
-      const activeActualQuarters = ['Q1', 'Q2', 'Q3', 'Q4'].filter(q => (Number(scopedQuarterActuals?.[q]) || 0) > 0);
+      // Non-cumulative Actual GP: sum ONLY the selected period's months when filtered
+      const sumQuarterMap = (qMap) => {
+        if (!qMap || typeof qMap !== 'object') return 0;
+        return ['Q1', 'Q2', 'Q3', 'Q4'].reduce((s, q) => s + (Number(qMap[q]) || 0), 0);
+      };
+      const selectedActualMonthKeys = isAllPeriodFQs
+        ? fyMonthOrder
+        : Array.from(new Set(
+            fmSelected
+              .filter(v => v.startsWith(fy + '-'))
+              .map(v => MM_TO_FY27_KEY[v.split('-')[2] || ''])
+              .filter(Boolean)
+          ));
+      const actualGP = isAllPeriodFQs
+        ? (sumQuarterMap(scopedQuarterActuals) || fyMonthOrder.reduce((s, mk) => s + (Number(scopedMonthlyActuals?.[mk]) || 0), 0))
+        : selectedActualMonthKeys.reduce((s, mk) => s + (Number(scopedMonthlyActuals?.[mk]) || 0), 0);
+
+      const combinedGP = actualGP + totalGP;
+      const attainRevPct = targetRev > 0 ? (totalRev / targetRev) * 100 : 0;
+      const attainGPPct = targetGP > 0 ? (combinedGP / targetGP) * 100 : 0;
+      const gapRev = totalRev - targetRev;
+      const gapGP = combinedGP - targetGP;
+
+      const activeActualMonthKeys = selectedActualMonthKeys.filter(mk => (Number(scopedMonthlyActuals?.[mk]) || 0) > 0);
+      const activeActualQuarters = isAllPeriodFQs ? ['Q1', 'Q2', 'Q3', 'Q4'].filter(q => (Number(scopedQuarterActuals?.[q]) || 0) > 0) : [];
       const actualRangeText = formatMonthRange(activeActualMonthKeys) || (activeActualQuarters.length > 0 ? activeActualQuarters.join('–') : '');
 
       // Detect active forecast month range from kpiDeals
@@ -7032,9 +7135,10 @@
       if (elQuotaRev) elQuotaRev.innerText = formatM(targetRev);
       const elQuotaRevSub = document.getElementById('kpi-quota-rev-sub');
       if (elQuotaRevSub) {
+        const scaleNote = !isAllPeriodFQs ? ` (${fmSelected.length}/12)` : '';
         elQuotaRevSub.innerText = activeAM
-          ? `Sum of Q1–Q4 ${activeAM} targets`
-          : (activeScopeTeam ? `Sum of Q1–Q4 ${activeScopeTeam} targets` : `Sum of Q1–Q4 ${fy} country targets`);
+          ? `${periodTargetLabel} ${activeAM} target${scaleNote}`
+          : (activeScopeTeam ? `${periodTargetLabel} ${activeScopeTeam} target${scaleNote}` : `${periodTargetLabel} country target${scaleNote}`);
       }
       const elRev = document.getElementById('kpi-rev');
       if (elRev) elRev.innerText = formatM(totalRev);
@@ -7048,7 +7152,7 @@
       if (elAttainRevPct) elAttainRevPct.innerText = attainRevPct.toFixed(2) + '%';
       const elAttainRevSub = document.getElementById('kpi-attain-rev-sub');
       if (elAttainRevSub) {
-        elAttainRevSub.innerText = `${formatM(totalRev)} vs ${formatM(targetRev)} ${fy} target`;
+        elAttainRevSub.innerText = `${formatM(totalRev)} vs ${formatM(targetRev)} ${isAllPeriodFQs ? fy : periodTargetLabel} target`;
       }
       const elAttainRevBar = document.getElementById('attain-rev-bar');
       if (elAttainRevBar) elAttainRevBar.style.width = Math.min(attainRevPct, 100).toFixed(1) + '%';
@@ -7069,17 +7173,18 @@
       if (elQuotaGP) elQuotaGP.innerText = formatM(targetGP);
       const elQuotaTeamScope = document.getElementById('kpi-quota-team-scope');
       if (elQuotaTeamScope) {
+        const scaleNote = !isAllPeriodFQs ? ` (${fmSelected.length}/12)` : '';
         elQuotaTeamScope.innerText = activeAM
-          ? `Sum of Q1–Q4 ${activeAM} GP targets`
-          : (activeScopeTeam ? `Sum of Q1–Q4 ${activeScopeTeam} GP targets` : `Sum of Q1–Q4 ${fy} GP targets`);
+          ? `${periodTargetLabel} ${activeAM} GP target${scaleNote}`
+          : (activeScopeTeam ? `${periodTargetLabel} ${activeScopeTeam} GP target${scaleNote}` : `${periodTargetLabel} GP target${scaleNote}`);
       }
       const elActualGP = document.getElementById('kpi-actual-gp');
-      if (elActualGP) elActualGP.innerText = formatM(actualGP);
+      if (elActualGP) elActualGP.innerText = actualGP > 0 ? formatM(actualGP) : '—';
       const elActualGPSub = document.getElementById('kpi-actual-gp-sub');
       if (elActualGPSub) {
         elActualGPSub.innerText = actualGP > 0
           ? `${actualRangeText} actual · ${scopeShortLabel}`
-          : `No actuals recorded · ${scopeShortLabel}`;
+          : (!isAllPeriodFQs ? 'No actuals recorded for selected period' : `No actuals recorded · ${scopeShortLabel}`);
       }
       const elGP = document.getElementById('kpi-gp');
       if (elGP) elGP.innerText = formatM(totalGP);

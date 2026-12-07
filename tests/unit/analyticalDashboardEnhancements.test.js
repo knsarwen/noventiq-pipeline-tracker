@@ -203,8 +203,11 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     assert.ok(html.includes('syncDateTreeParents'), 'Excel Date Tree tri-state checkbox helper exists');
     assert.ok(html.includes('dt-year-grp') && html.includes('dt-month-grp'), 'Excel Date Tree Year->Month->Day hierarchy exists');
 
-    // 5. Q3 November Connection Fix (via Fiscal Quarter engine anchored on Created Date)
-    assert.ok(html.includes('fqChecked.includes(itemFQ)'), 'Combined Fiscal Quarter filter matches computed Noventiq quarter');
+    // 5. Q3 November Connection Fix (via Fiscal Quarter -> Month engine anchored on Created Date)
+    assert.ok(
+      html.includes('fmChecked.includes(`${itemFQ}-${itemMM}`)') || html.includes('fqChecked.includes(itemFQ)'),
+      'Combined Fiscal Quarter/Month filter matches computed Noventiq quarter'
+    );
 
     // 6. Campaign Blank Handling
     assert.ok(html.includes('hasEmptyCamp'), 'hasEmptyCamp detection exists');

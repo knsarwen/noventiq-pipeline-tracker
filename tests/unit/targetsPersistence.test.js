@@ -101,6 +101,11 @@ test('Targets & Actuals Persistence across /api/system/targets, /api/targets, an
     assert.ok(html.includes("fetch('/api/system/targets'"), 'Frontend calls /api/system/targets');
     assert.ok(html.includes('id="btn-save-actuals"'), 'Tab 3 Save Actuals button has id');
     assert.ok(html.includes('Failed to save actuals:'), 'handleSaveActuals surfaces HTTP/DB errors instead of silent close');
+
+    // 5. 3-level Fiscal Quarter -> Month tree, equal-split KPI scaling, and non-cumulative Actual Margin
+    assert.ok(html.includes('QUARTER_MONTH_DEFS') && html.includes('class="fq-m-chk"'), 'Fiscal Quarter tree includes Month level (.fq-m-chk)');
+    assert.ok(html.includes('fmSelected.length / 12'), 'Quota Revenue & Margin scale by equal split (N/12) when filtered');
+    assert.ok(html.includes('No actuals recorded for selected period'), 'Actual Margin displays empty state when selected period has no actuals');
   } finally {
     db.updateTargets(originalTargets, { email: 'sarwen.kumar@noventiq.com', role: 'SuperAdmin' });
     await new Promise(resolve => server.close(resolve));
