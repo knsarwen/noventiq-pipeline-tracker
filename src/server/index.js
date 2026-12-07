@@ -269,6 +269,26 @@ app.put('/api/pipeline/deals/:id', (req, res) => {
     actionLabel: 'Pipeline Update',
     details: `Stage: ${d.stage || d.commitmentLevel || '-'} | Revenue: $${Number(d.revenue || 0).toLocaleString()} | Profit: $${Number(d.profit || 0).toLocaleString()} (${d.marginPct || 0}%)`
   }).catch(() => {});
+  if (result.commitDowngradeEvent) {
+    const ev = result.commitDowngradeEvent;
+    dealRoomKit.logDealRoomActivity({
+      entityId: d.oppId || d.id || req.params.id,
+      accountName: d.customer || '',
+      userEmail: req.currentUser?.email,
+      userName: req.currentUser?.fullName,
+      actionLabel: '⚠️ Commit Downgrade Alert',
+      details: `${ev.field}: ${ev.from} -> ${ev.to} (via ${ev.source})`
+    }).catch(() => {});
+  }
+  res.json({ success: true, deal: result.deal });
+});
+
+// Clear Commit Downgrade Flag (Strictly Super Admin & Co-Admin Only)
+app.post('/api/pipeline/deals/:id/clear-commit-flag', (req, res) => {
+  const result = db.clearCommitDowngradeFlag(req.params.id, req.currentUser);
+  if (result.error) {
+    return res.status(result.code || 403).json({ error: result.error });
+  }
   res.json({ success: true, deal: result.deal });
 });
 
@@ -400,7 +420,26 @@ app.post('/api/ingest/pipeline', async (req, res) => {
     if (result && result.syncPromise) {
       await result.syncPromise;
     }
-    res.json({ success: true, importedCount: result.importedCount, updatedCount: result.updatedCount, removedCount: result.removedCount || 0, refreshMeta: result.refreshMeta });
+    if (Array.isArray(result.downgradedEvents) && result.downgradedEvents.length > 0) {
+      result.downgradedEvents.forEach(({ deal, event }) => {
+        dealRoomKit.logDealRoomActivity({
+          entityId: deal.oppId || deal.id,
+          accountName: deal.customer || '',
+          userEmail: req.currentUser?.email,
+          userName: req.currentUser?.fullName,
+          actionLabel: '⚠️ Commit Downgrade Alert',
+          details: `${event.field}: ${event.from} -> ${event.to} (via ${event.source})`
+        }).catch(() => {});
+      });
+    }
+    res.json({
+      success: true,
+      importedCount: result.importedCount,
+      updatedCount: result.updatedCount,
+      removedCount: result.removedCount || 0,
+      commitDowngradeCount: Array.isArray(result.downgradedEvents) ? result.downgradedEvents.length : 0,
+      refreshMeta: result.refreshMeta
+    });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

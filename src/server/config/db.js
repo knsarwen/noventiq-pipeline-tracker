@@ -443,6 +443,36 @@ function safeRemarksArray(val, defaultAuthor = 'System') {
   return [];
 }
 
+function isPromisedCommitmentLevel(val) {
+  const s = String(val || '').trim().toLowerCase();
+  return s === 'committed' || s === 'committed at risk' || s === 'at risk';
+}
+
+function detectCommitDowngrade(prevStage, prevStatus, nextStage, nextStatus) {
+  if (!isPromisedCommitmentLevel(prevStage)) return null;
+  const pStage = String(prevStage || '').trim();
+  const nStage = String(nextStage !== undefined ? nextStage : prevStage).trim();
+  const pStatus = String(prevStatus || '').trim();
+  const nStatus = String(nextStatus !== undefined ? nextStatus : prevStatus).trim();
+
+  const nStageLower = nStage.toLowerCase();
+  const nStatusLower = nStatus.toLowerCase();
+  const isDropToUpsideOrUncommitted = nStageLower === 'upside' || nStageLower === 'uncommitted';
+  const isLostOrCancelled =
+    nStatusLower === 'lost' || nStatusLower === 'cancelled' || nStatusLower === 'canceled' ||
+    nStageLower === 'lost' || nStageLower === 'cancelled' || nStageLower === 'canceled';
+
+  if (isLostOrCancelled && (nStatusLower !== pStatus.toLowerCase() || nStageLower !== pStage.toLowerCase())) {
+    const fromLabel = pStage + (pStatus && pStatus.toLowerCase() !== 'open' ? ` (${pStatus})` : '');
+    const toLabel = (nStatusLower === 'lost' || nStatusLower === 'cancelled' || nStatusLower === 'canceled') ? nStatus : nStage;
+    return { field: 'Status / Commitment', from: fromLabel, to: toLabel };
+  }
+  if (isDropToUpsideOrUncommitted && nStageLower !== pStage.toLowerCase()) {
+    return { field: 'Commitment Level', from: pStage, to: nStage };
+  }
+  return null;
+}
+
 module.exports = {
   saveData,
   getTeamForAM,
@@ -693,7 +723,35 @@ module.exports = {
     }
 
     const oldValues = { ...deal };
+    if (updates.commitDowngradeFlag === false && !canUserIngestAndPromote(currentUser)) {
+      return { error: 'Forbidden: Only Super Admin and Co-Admin can clear Commit Downgrade flags.', code: 403 };
+    }
+    if (updates.commitmentLevel !== undefined && updates.stage === undefined) updates.stage = updates.commitmentLevel;
+    if (updates.stage !== undefined && updates.commitmentLevel === undefined) updates.commitmentLevel = updates.stage;
     Object.assign(deal, updates);
+
+    // Commit Level Downgrade Detection (Committed / At Risk -> Upside / Uncommitted or Lost / Cancelled)
+    let commitDowngradeEvent = null;
+    const downgradeInfo = detectCommitDowngrade(
+      oldValues.stage || oldValues.commitmentLevel,
+      oldValues.status,
+      deal.stage || deal.commitmentLevel,
+      deal.status
+    );
+    if (downgradeInfo) {
+      deal.commitDowngradeFlag = true;
+      deal.commitDowngradeLog = Array.isArray(deal.commitDowngradeLog) ? deal.commitDowngradeLog : [];
+      commitDowngradeEvent = {
+        timestamp: new Date().toISOString(),
+        changedBy: currentUser.fullName || currentUser.email || 'User',
+        changedByEmail: currentUser.email || '',
+        source: 'Dashboard Edit',
+        field: downgradeInfo.field,
+        from: downgradeInfo.from,
+        to: downgradeInfo.to
+      };
+      deal.commitDowngradeLog.push(commitDowngradeEvent);
+    }
 
     // If remarks was updated, synchronize remarksHistory timeline
     if (updates.remarks !== undefined) {
@@ -772,6 +830,7 @@ module.exports = {
       k !== 'isNewCustomer' && k !== 'customerType' &&
       k !== 'needsCreatioSync' && k !== 'creatioDiff' &&
       k !== 'creatioSyncedBy' && k !== 'creatioSyncedAt' &&
+      k !== 'commitDowngradeFlag' && k !== 'commitDowngradeLog' &&
       k !== 'updatedAt' && k !== 'statusUpdatedAt' && k !== 'statusUpdatedBy'
     );
     if (operationalKeys.length > 0) {
@@ -807,7 +866,7 @@ module.exports = {
     if (azureSql.isAzureSqlConfigured()) {
       azureSql.bulkSavePipelineDealsToSql([deal]).catch(err => console.error('[Azure SQL] Sync error on updatePipelineDeal:', err.message));
     }
-    return { deal };
+    return { deal, commitDowngradeEvent };
   },
 
   // --- OPPORTUNITY DEALS ---
@@ -1341,6 +1400,8 @@ module.exports = {
       return str;
     }
 
+    const downgradedEvents = [];
+
     records.forEach(rec => {
       // Handle both raw spreadsheet keys (Management Report) and camelCase payload keys
       const rowGuid = String(rec['Id'] || rec.rowGuid || '').trim();
@@ -1456,6 +1517,29 @@ module.exports = {
         // Note: Incoming spreadsheet represents official data, so do NOT mark incoming deals as pending Creatio sync.
         // In-app changes made by users in updatePipelineDeal are what set needsCreatioSync.
 
+        // Detect Commit Level Downgrade on Excel Management Report ingestion BEFORE overwriting
+        const downgradeInfo = detectCommitDowngrade(
+          existing.stage || existing.commitmentLevel,
+          existing.status,
+          commitmentLevel || existing.commitmentLevel,
+          status || existing.status
+        );
+        if (downgradeInfo) {
+          existing.commitDowngradeFlag = true;
+          existing.commitDowngradeLog = Array.isArray(existing.commitDowngradeLog) ? existing.commitDowngradeLog : [];
+          const ev = {
+            timestamp: new Date().toISOString(),
+            changedBy: actor ? (actor.fullName || actor.email || 'Excel Import') : 'Excel Import',
+            changedByEmail: actor ? (actor.email || '') : '',
+            source: 'Excel Management Report',
+            field: downgradeInfo.field,
+            from: downgradeInfo.from,
+            to: downgradeInfo.to
+          };
+          existing.commitDowngradeLog.push(ev);
+          downgradedEvents.push({ deal: existing, event: ev });
+        }
+
         existing.status = status || existing.status;
         existing.estInvDate = estInvDate || existing.estInvDate;
         existing.shipDate = existing.estInvDate;
@@ -1534,6 +1618,8 @@ module.exports = {
           creatioDiff: [],
           creatioSyncedBy: null,
           creatioSyncedAt: null,
+          commitDowngradeFlag: false,
+          commitDowngradeLog: [],
           details,
           rawAttributes,
           createdAt: details.createdOn ? new Date(details.createdOn).toISOString() : new Date().toISOString(),
@@ -1589,7 +1675,38 @@ module.exports = {
           .catch(e => console.warn('[Azure SQL] Ingest audit log note:', e.message));
       }
     }
-    return { success: true, importedCount, updatedCount, removedCount, refreshMeta: { ...lastRefreshMeta }, syncPromise };
+    return { success: true, importedCount, updatedCount, removedCount, downgradedEvents, refreshMeta: { ...lastRefreshMeta }, syncPromise };
+  },
+
+  clearCommitDowngradeFlag: (id, currentUser) => {
+    if (!canUserIngestAndPromote(currentUser)) {
+      return { error: 'Forbidden: Only Super Admin and Co-Admin can clear Commit Downgrade flags.', code: 403 };
+    }
+    const deal = pipelineDeals.find(d =>
+      String(d.id).toLowerCase() === String(id).toLowerCase() ||
+      (d.rowGuid && d.rowGuid.toLowerCase() === String(id).toLowerCase())
+    );
+    if (!deal) return { error: 'Deal not found', code: 404 };
+    deal.commitDowngradeFlag = false;
+    deal.commitDowngradeClearedBy = currentUser ? (currentUser.fullName || currentUser.email) : 'Admin';
+    deal.commitDowngradeClearedAt = new Date().toISOString();
+    deal.updatedAt = new Date().toISOString();
+
+    auditLogs.push({
+      auditId: Date.now(),
+      entityType: 'PipelineDeal',
+      entityId: id,
+      action: 'CLEAR_COMMIT_DOWNGRADE_FLAG',
+      newValues: { commitDowngradeFlag: false, clearedBy: deal.commitDowngradeClearedBy, clearedAt: deal.commitDowngradeClearedAt },
+      changedBy: currentUser ? currentUser.email : 'system',
+      timestamp: new Date().toISOString()
+    });
+
+    saveData();
+    if (azureSql.isAzureSqlConfigured()) {
+      azureSql.bulkSavePipelineDealsToSql([deal]).catch(err => console.error('[Azure SQL] Sync error on clearCommitDowngradeFlag:', err.message));
+    }
+    return { success: true, deal };
   },
 
   // --- CREATIO CRM SYNC ACTIONS ---
@@ -2050,6 +2167,8 @@ module.exports = {
             if (sqlD.createdOn) existing.createdOn = sqlD.createdOn;
             if (sqlD.needsCreatioSync !== undefined) existing.needsCreatioSync = Boolean(sqlD.needsCreatioSync);
             if (Array.isArray(sqlD.creatioDiff) && sqlD.creatioDiff.length > 0) existing.creatioDiff = sqlD.creatioDiff;
+            if (sqlD.commitDowngradeFlag !== undefined) existing.commitDowngradeFlag = Boolean(sqlD.commitDowngradeFlag);
+            if (Array.isArray(sqlD.commitDowngradeLog) && sqlD.commitDowngradeLog.length > 0) existing.commitDowngradeLog = sqlD.commitDowngradeLog;
             if (sqlD.rawAttributes && typeof sqlD.rawAttributes === 'object' && Object.keys(sqlD.rawAttributes).length > 0 && (!existing.rawAttributes || Object.keys(existing.rawAttributes).length === 0)) {
               existing.rawAttributes = sqlD.rawAttributes;
             }

@@ -5,6 +5,26 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-100] Commit Level Downgrade Flagging (`Committed`/`At Risk` → `Upside`/`Uncommitted` or `Lost`/`Cancelled`) with Deal Room Alert & Admin-Only Clear
+* **Date / Time:** 2026-12-07 16:08:00 +08:00
+* **Category:** Governance / Risk Alerting / RBAC / Persistence
+* **Related Requirements:** BRD-ANA-001, TRD-FE-002, PLT-FR-001
+* **Capabilities & Fixes Delivered:**
+  1. **Dual-Source Downgrade Detection (`db.js` & `server/index.js`):**
+     - Added `detectCommitDowngrade()` in `src/server/config/db.js` triggered on both **Dashboard inline edits** (`updatePipelineDeal`) and **Excel Management Report ingestion** (`ingestPipelineRecords`) whenever a `Committed` or `Committed At Risk` deal moves to `Upside` / `Uncommitted` OR `Lost` / `Cancelled` (excluding `Committed` → `Committed At Risk`).
+     - Preserves `commitDowngradeFlag` and `commitDowngradeLog` across subsequent `.xlsx` re-uploads and auto-posts a `⚠️ Commit Downgrade Alert` audit message into the Opportunity's **Deal Room**.
+  2. **Azure SQL & RBAC-Protected Clear (`azureSql.js` & `server/index.js`):**
+     - Added `commitDowngradeFlag` (`BIT`) and `commitDowngradeLog` (`NVARCHAR(MAX)`) columns to `PipelineDeals` in `src/server/config/azureSql.js` (`initSchema`, `normalizeDealRecord`, `bulkSavePipelineDealsToSql`) and `syncFromSqlData()`.
+     - Added `POST /api/pipeline/deals/:id/clear-commit-flag` (and `PUT` guard) strictly enforcing `SuperAdmin` / `CoAdmin` only (`HTTP 403` for all other roles).
+  3. **Distinct Rose/Red UI Highlight, Filter Pill & Export (`src/client/index.html`):**
+     - Flagged rows render with rose tint (`#fff1f2` / `#e11d48` border) and clickable `🚨 Downgraded ▸` badge opening `openCommitDowngradeModal()`, with `✓ Acknowledge & Clear Flag` visible only to `SuperAdmin` / `CoAdmin`.
+     - Added `🚨 Commit Downgraded (N)` header filter pill (`toggleCommitDowngradeFilter`) and `Commit Downgrade Alert` column in `exportPipelineExcel()`.
+* **Verification Evidence:**
+  - Added `tests/unit/commitDowngradeFlag.test.js`.
+  - Automated unit test suite (`npm test`): **94/94 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-099] 3-Level Fiscal Quarter → Month Tree Filter, Equal-Split Period Quotas & Non-Cumulative Actual Margin
 * **Date / Time:** 2026-12-07 15:15:00 +08:00
 * **Category:** Feature Enhancement / Analytical Dashboard Accuracy

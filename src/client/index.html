@@ -2022,6 +2022,13 @@
           <span>⚠️ Pending Creatio (<span id="creatio-pending-counter">0</span>)</span>
         </button>
 
+        <!-- Commit Level Downgrade Alert Filter Pill -->
+        <button class="btn btn-outline" id="btn-filter-commit-downgrade" onclick="toggleCommitDowngradeFilter()"
+          style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#e11d48; color:#be123c; display:flex; align-items:center; gap:5px;"
+          title="Filter table to deals downgraded from Committed/At Risk to Upside/Uncommitted or Lost/Cancelled">
+          <span>🚨 Commit Downgraded (<span id="commit-downgrade-counter">0</span>)</span>
+        </button>
+
         <!-- Reset Button -->
         <button class="btn btn-outline" onclick="resetFilters()" style="margin-left:auto;"><i data-lucide="rotate-ccw"
             style="width:13px;"></i> Reset Filters</button>
@@ -6528,10 +6535,16 @@
     function resetFilters() {
       userCustomFilters = {};
       filterOnlyCreatioPending = false;
+      filterOnlyCommitDowngrade = false;
       const creatioBtn = document.getElementById('btn-filter-creatio-pending');
       if (creatioBtn) {
         creatioBtn.style.background = 'transparent';
         creatioBtn.style.color = '#b45309';
+      }
+      const commitBtn = document.getElementById('btn-filter-commit-downgrade');
+      if (commitBtn) {
+        commitBtn.style.background = 'transparent';
+        commitBtn.style.color = '#be123c';
       }
       if (pageConfig && pageConfig.pipeline) pageConfig.pipeline.page = 1;
       if (pageConfig && pageConfig.opportunity) pageConfig.opportunity.page = 1;
@@ -6551,6 +6564,7 @@
 
 
     let filterOnlyCreatioPending = false;
+    let filterOnlyCommitDowngrade = false;
     function toggleCreatioFilter() {
       filterOnlyCreatioPending = !filterOnlyCreatioPending;
       const btn = document.getElementById('btn-filter-creatio-pending');
@@ -6563,6 +6577,20 @@
       }
       applyGlobalFilters();
     }
+
+    function toggleCommitDowngradeFilter() {
+      filterOnlyCommitDowngrade = !filterOnlyCommitDowngrade;
+      const btn = document.getElementById('btn-filter-commit-downgrade');
+      if (btn) {
+        btn.style.background = filterOnlyCommitDowngrade ? '#e11d48' : 'transparent';
+        btn.style.color = filterOnlyCommitDowngrade ? '#ffffff' : '#be123c';
+      }
+      if (pageConfig && pageConfig.pipeline) {
+        pageConfig.pipeline.page = 1;
+      }
+      applyGlobalFilters();
+    }
+    window.toggleCommitDowngradeFilter = toggleCommitDowngradeFilter;
 
     async function confirmCreatioSync(id) {
       try {
@@ -6715,6 +6743,7 @@
 
           if (trackerKey === 'pipeline') {
             if (filterOnlyCreatioPending && !Boolean(item.needsCreatioSync || item.pendingCreatioSync)) return false;
+            if (filterOnlyCommitDowngrade && !Boolean(item.commitDowngradeFlag)) return false;
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
 
@@ -7265,12 +7294,16 @@
         const remarksHistoryCount = safeGetRemarksCount(item);
         const campName = item.campaign || 'General';
         const needsSync = Boolean(item.needsCreatioSync || item.pendingCreatioSync);
+        const commitDowngraded = Boolean(item.commitDowngradeFlag);
         const diffText = (item.creatioDiff && item.creatioDiff.length > 0)
           ? item.creatioDiff.map(d => d.field + ': ' + d.from + ' -> ' + d.to).join('; ')
           : 'Pending update in Creatio CRM';
 
         const tr = document.createElement('tr');
-        if (needsSync) {
+        if (commitDowngraded) {
+          tr.className = 'commit-downgrade-row';
+          tr.style.cssText = 'background: #fff1f2 !important; border-left: 6px solid #e11d48 !important; font-weight: 500;';
+        } else if (needsSync) {
           tr.className = 'pending-creatio-row';
           tr.style.cssText = 'background: #fef3c7 !important; border-left: 6px solid #d97706 !important; font-weight: 500;';
         }
@@ -7283,6 +7316,7 @@
           <!-- 1. Opportunity ID (Sticky Left) -->
           <td data-col="id" class="col-sticky-id">
             <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+              ${commitDowngraded ? `<button type="button" onclick="event.stopPropagation(); openCommitDowngradeModal('${item.id}')" class="badge" style="background:#e11d48; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Commitment downgraded from Committed/At Risk — click to inspect or clear">🚨 Downgraded ▸</button>` : ''}
               ${needsSync ? `<span onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" title="Click to inspect full Creatio field change log" style="color:#d97706; cursor:pointer; font-size:12px;">⚠️</span>` : ''}
               <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.displayId || item.id || '-')}</strong>
               ${needsSync ? `<button type="button" onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" class="badge" style="background:#d97706; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Click to view all field changes (${Array.isArray(item.creatioDiff) ? item.creatioDiff.length : 1} change(s))">Pending (${Array.isArray(item.creatioDiff) && item.creatioDiff.length > 0 ? item.creatioDiff.length : '1'}) ▸</button>` : ''}
@@ -7444,13 +7478,14 @@
       if (countLabel) {
         countLabel.innerText = `${filteredPipeline.length.toLocaleString()} of ${pipelineData.length.toLocaleString()} Deals`;
       }
-      let pipeTotRev = 0, pipeTotGp = 0, pipePendingCreatio = 0;
+      let pipeTotRev = 0, pipeTotGp = 0, pipePendingCreatio = 0, pipeCommitDowngraded = 0;
       filteredPipeline.forEach(i => {
         const val = i.invoiceAmount !== undefined ? i.invoiceAmount : (i.revenue || 0);
         const p = i.profit || 0;
         pipeTotRev += val;
         pipeTotGp += p;
         if (i.needsCreatioSync || i.pendingCreatioSync) pipePendingCreatio++;
+        if (i.commitDowngradeFlag) pipeCommitDowngraded++;
       });
       const blendedMargin = pipeTotRev > 0 ? ((pipeTotGp / pipeTotRev) * 100).toFixed(1) : '0.0';
 
@@ -7464,8 +7499,10 @@
       const creatioBadge = document.getElementById('master-pipe-creatio-badge');
       const creatioCount = document.getElementById('master-pipe-creatio-count');
       const creatioCounter = document.getElementById('creatio-pending-counter');
+      const commitDowngradeCounter = document.getElementById('commit-downgrade-counter');
       const topCreatioCount = document.getElementById('top-creatio-count');
       if (creatioCounter) creatioCounter.innerText = pipePendingCreatio;
+      if (commitDowngradeCounter) commitDowngradeCounter.innerText = pipeCommitDowngraded;
       if (topCreatioCount) topCreatioCount.innerText = pipePendingCreatio;
       if (creatioBadge && creatioCount) {
         creatioBadge.style.display = pipePendingCreatio > 0 ? 'inline-flex' : 'none';
@@ -12402,6 +12439,94 @@
     }
     window.openCreatioChangeLogModal = openCreatioChangeLogModal;
 
+    function openCommitDowngradeModal(dealId) {
+      const deal = (pipelineData || []).find(d => String(d.id) === String(dealId));
+      if (!deal) return;
+      const existing = document.getElementById('modal-commit-downgrade');
+      if (existing) existing.remove();
+      const logs = Array.isArray(deal.commitDowngradeLog) ? deal.commitDowngradeLog : [];
+      const canClear = (typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser)) ||
+        (currentUser && (currentUser.role === 'SuperAdmin' || currentUser.role === 'CoAdmin'));
+
+      const rowsHtml = logs.length > 0
+        ? logs.slice().reverse().map(ev => {
+            const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' }) : '-';
+            return `
+              <tr>
+                <td style="padding:7px 8px; font-size:11px; color:#475569; white-space:nowrap;">${escapeHtml(ts)}</td>
+                <td style="padding:7px 8px; font-size:11px; font-weight:700; color:#0f2744;">${escapeHtml(ev.changedBy || 'User')}</td>
+                <td style="padding:7px 8px; font-size:11px;"><span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-weight:600;">${escapeHtml(ev.source || 'Update')}</span></td>
+                <td style="padding:7px 8px; font-size:11px; color:#15803d; font-weight:700;">${escapeHtml(ev.from || '-')}</td>
+                <td style="padding:7px 8px; font-size:11px; color:#be123c; font-weight:700;">${escapeHtml(ev.to || '-')}</td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="5" style="padding:16px; text-align:center; color:#64748b; font-size:12px;">Flagged as Commitment Downgrade.</td></tr>`;
+
+      const modal = document.createElement('div');
+      modal.id = 'modal-commit-downgrade';
+      modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.innerHTML = `
+        <div style="background:#ffffff; border-radius:10px; width:100%; max-width:780px; max-height:85vh; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);">
+          <div style="padding:14px 18px; background:#fff1f2; border-bottom:1px solid #fecdd3; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:14px; font-weight:800; color:#9f1239;">🚨 Commit Level Downgrade Alert — ${escapeHtml(deal.oppId || deal.id)}</div>
+              <div style="font-size:11px; color:#be123c; margin-top:2px;">${escapeHtml(deal.customer || '')} • ${escapeHtml(deal.oppName || '')}</div>
+            </div>
+            <button type="button" onclick="document.getElementById('modal-commit-downgrade').remove()" style="border:none; background:transparent; font-size:20px; color:#9f1239; cursor:pointer;">&times;</button>
+          </div>
+          <div style="padding:16px; overflow-y:auto;">
+            <table class="grid-table" style="width:100%; font-size:11px; border:1px solid #e2e8f0;">
+              <thead>
+                <tr>
+                  <th style="padding:7px 8px;">Timestamp</th>
+                  <th style="padding:7px 8px;">Changed By</th>
+                  <th style="padding:7px 8px;">Source</th>
+                  <th style="padding:7px 8px;">Previous Promise</th>
+                  <th style="padding:7px 8px;">Downgraded To</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          <div style="padding:12px 18px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+            ${canClear
+              ? `<button type="button" class="btn" style="background:#e11d48; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:11.5px; font-weight:700; cursor:pointer;" onclick="clearCommitDowngradeFlagAction('${deal.id}')">✓ Acknowledge &amp; Clear Flag</button>`
+              : `<span style="font-size:11px; color:#64748b; font-weight:600;">🔒 Only Super Admin or Co-Admin can clear this flag.</span>`}
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('modal-commit-downgrade').remove()" style="padding:6px 14px; font-size:11.5px;">Close</button>
+          </div>
+        </div>
+      `;
+      modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+      document.body.appendChild(modal);
+    }
+    window.openCommitDowngradeModal = openCommitDowngradeModal;
+
+    async function clearCommitDowngradeFlagAction(dealId) {
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentUser && currentUser.email) headers['x-user-email'] = currentUser.email;
+        const res = await fetch('/api/pipeline/deals/' + encodeURIComponent(dealId) + '/clear-commit-flag', {
+          method: 'POST',
+          headers
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          alert(data.error || 'Failed to clear Commit Downgrade flag.');
+          return;
+        }
+        const deal = (pipelineData || []).find(d => String(d.id) === String(dealId));
+        if (deal && data.deal) Object.assign(deal, data.deal);
+        const modal = document.getElementById('modal-commit-downgrade');
+        if (modal) modal.remove();
+        applyGlobalFilters();
+        showToast('✅ Commit Downgrade flag cleared.');
+      } catch (err) {
+        alert('Error clearing flag: ' + err.message);
+      }
+    }
+    window.clearCommitDowngradeFlagAction = clearCommitDowngradeFlagAction;
+
     function exportPipelineExcel(mode) {
       if (typeof XLSX === 'undefined') {
         alert('Excel export engine (SheetJS) is initializing. Please try again in a moment.');
@@ -12454,7 +12579,9 @@
       }
 
       // If pendingCreatio mode, ensure Creatio Sync Attention column is present at the front
-      const finalHeaders = mode === 'pendingCreatio' ? ['Creatio Sync Attention', ...orderedKeys] : [...orderedKeys];
+      const finalHeaders = mode === 'pendingCreatio'
+        ? ['Creatio Sync Attention', 'Commit Downgrade Alert', ...orderedKeys]
+        : ['Commit Downgrade Alert', ...orderedKeys];
 
       // 2. Build rows mapping raw attributes + authoritative in-app operational overrides
       const rows = targetDeals.map(deal => {
@@ -12523,6 +12650,11 @@
         if (mode === 'pendingCreatio' || deal.needsCreatioSync || deal.pendingCreatioSync) {
           row['Creatio Sync Attention'] = formatCreatioDiffLog(deal);
         }
+        row['Commit Downgrade Alert'] = deal.commitDowngradeFlag
+          ? ((Array.isArray(deal.commitDowngradeLog) && deal.commitDowngradeLog.length > 0)
+              ? deal.commitDowngradeLog.map(ev => `${ev.from} -> ${ev.to} (${ev.source || 'Update'} by ${ev.changedBy || 'User'})`).join(' | ')
+              : 'Flagged')
+          : '';
 
         return row;
       });

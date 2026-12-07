@@ -180,6 +180,10 @@ async function initSchema(p) {
         ALTER TABLE PipelineDeals ADD needsCreatioSync BIT DEFAULT 0;
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'creatioDiff')
         ALTER TABLE PipelineDeals ADD creatioDiff NVARCHAR(MAX);
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'commitDowngradeFlag')
+        ALTER TABLE PipelineDeals ADD commitDowngradeFlag BIT DEFAULT 0;
+      IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'commitDowngradeLog')
+        ALTER TABLE PipelineDeals ADD commitDowngradeLog NVARCHAR(MAX);
       IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('PipelineDeals') AND name = 'rawAttributes')
         ALTER TABLE PipelineDeals ADD rawAttributes NVARCHAR(MAX);
 
@@ -240,6 +244,14 @@ function normalizeDealRecord(row) {
     try { d.creatioDiff = JSON.parse(d.creatioDiff); } catch (_) { d.creatioDiff = []; }
   } else if (!Array.isArray(d.creatioDiff)) {
     d.creatioDiff = [];
+  }
+  if (d.commitDowngradeFlag !== undefined) {
+    d.commitDowngradeFlag = Boolean(d.commitDowngradeFlag);
+  }
+  if (typeof d.commitDowngradeLog === 'string') {
+    try { d.commitDowngradeLog = JSON.parse(d.commitDowngradeLog); } catch (_) { d.commitDowngradeLog = []; }
+  } else if (!Array.isArray(d.commitDowngradeLog)) {
+    d.commitDowngradeLog = [];
   }
   if (typeof d.rawAttributes === 'string') {
     try { d.rawAttributes = JSON.parse(d.rawAttributes); } catch (_) { d.rawAttributes = {}; }
@@ -339,6 +351,8 @@ async function bulkSavePipelineDealsToSql(deals) {
           .input('createdOn', sql.NVarChar(50), String(d.createdOn || (d.details && d.details.createdOn) || '').slice(0, 50))
           .input('needsCreatioSync', sql.Bit, d.needsCreatioSync ? 1 : 0)
           .input('creatioDiff', sql.NVarChar(sql.MAX), JSON.stringify(d.creatioDiff || []))
+          .input('commitDowngradeFlag', sql.Bit, d.commitDowngradeFlag ? 1 : 0)
+          .input('commitDowngradeLog', sql.NVarChar(sql.MAX), JSON.stringify(d.commitDowngradeLog || []))
           .input('rawAttributes', sql.NVarChar(sql.MAX), JSON.stringify(d.rawAttributes || {}))
           .query(`
             MERGE PipelineDeals AS target
@@ -352,10 +366,10 @@ async function bulkSavePipelineDealsToSql(deals) {
                          campaign=@campaign, manufacturer=@manufacturer, lob=@lob, mainLineItem=@mainLineItem,
                          remarksHistory=@remarksHistory, oppId=@oppId, rowGuid=@rowGuid, lineId=@lineId,
                          paymentNature=@paymentNature, createdOn=@createdOn,
-                         needsCreatioSync=@needsCreatioSync, creatioDiff=@creatioDiff, rawAttributes=@rawAttributes, updatedAt=SYSUTCDATETIME()
+                         needsCreatioSync=@needsCreatioSync, creatioDiff=@creatioDiff, commitDowngradeFlag=@commitDowngradeFlag, commitDowngradeLog=@commitDowngradeLog, rawAttributes=@rawAttributes, updatedAt=SYSUTCDATETIME()
             WHEN NOT MATCHED THEN
-              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, createdOn, needsCreatioSync, creatioDiff, rawAttributes, updatedAt)
-              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, @createdOn, @needsCreatioSync, @creatioDiff, @rawAttributes, SYSUTCDATETIME());
+              INSERT (id, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, promotedFromOppId, campaign, manufacturer, lob, mainLineItem, remarksHistory, oppId, rowGuid, lineId, paymentNature, createdOn, needsCreatioSync, creatioDiff, commitDowngradeFlag, commitDowngradeLog, rawAttributes, updatedAt)
+              VALUES (@id, @status, @shipDate, @am, @ss, @team, @customer, @oppName, @stage, @solutionFamily, @quarter, @revenue, @cost, @profit, @marginPct, @remarks, @promotedFromOppId, @campaign, @manufacturer, @lob, @mainLineItem, @remarksHistory, @oppId, @rowGuid, @lineId, @paymentNature, @createdOn, @needsCreatioSync, @creatioDiff, @commitDowngradeFlag, @commitDowngradeLog, @rawAttributes, SYSUTCDATETIME());
           `)
           .catch(err => {
             console.warn('[Azure SQL] Skip invalid pipeline deal:', dealId, err.message);
