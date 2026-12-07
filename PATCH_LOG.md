@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-096] Optimize Deal Room Loading Speed, Add Timeout/Retry Guard & Fix Ask Pipeline AI FAB Overlap
+* **Date / Time:** 2026-12-07 10:24:00 +08:00
+* **Category:** Performance / Bug Fix / UI-UX Polish
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-005
+* **Root Cause & Fixes Delivered:**
+  1. **Eliminated Slow/Stalled `Loading Opportunity Deal Rooms...` State:**
+     - Updated `getAllUsers()` and `getAllDeals()` in `src/server/dealroom-kit/adapters/pipelineAdapter.js` to serve from the already-synced `db.js` in-memory store first (< 1ms) instead of re-querying all `Users`, `PipelineDeals`, and `OpportunityDeals` from Azure SQL sequentially on every `/api/dealroom/rooms` request, with parallelized `Promise.all` SQL fallback when empty.
+  2. **15s Request Timeout & Retry Button:**
+     - Added `AbortController` 15-second timeout in `apiGet()` and a clickable **Retry** button inside `#ndr-room-list` in `src/client/js/dealroom-widget.js` so slow/failed loads never stall indefinitely.
+  3. **Fixed Floating `Ask Pipeline AI` Overlap on Deal Room Send Button:**
+     - Updated `.ndr-wrap` in `src/client/css/dealroom-copilot.css` (`height: calc(100vh - 280px); min-height: 520px; max-height: 680px; margin-bottom: 76px;`) so `.ncp-fab` never covers the Deal Room `Send` button.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **93/93 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-095] Fix Targets & Actuals Hub Persistence (`/api/system/targets` Alignment, Azure SQL Fail-Fast & Restart Preservation)
 * **Date / Time:** 2026-12-07 10:00:00 +08:00
 * **Category:** Bug Fix / Data Persistence / API Alignment

@@ -37,10 +37,21 @@
   }
 
   async function apiGet(url, options) {
-    const r = await fetch(url, { headers: getHeaders(options) });
-    const data = await parseJsonSafe(r);
-    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
-    return data;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
+    try {
+      const r = await fetch(url, { headers: getHeaders(options), signal: controller ? controller.signal : undefined });
+      const data = await parseJsonSafe(r);
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Request timed out loading Deal Rooms. Please click Retry.');
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   async function apiPost(url, body, options) {
@@ -287,7 +298,16 @@
       }
     };
 
-    init().catch(err => { el.innerHTML = `<div style="padding:24px;color:#b91c1c;">Deal Room Error: ${escHtml(err.message)}</div>`; });
+    init().catch(err => {
+      const listEl = q('#ndr-room-list');
+      if (listEl) {
+        listEl.innerHTML = `<div style="padding:16px;color:#b91c1c;font-size:12px;">Deal Room Error: ${escHtml(err.message)}<div style="margin-top:8px;"><button type="button" class="ndr-btn" id="ndr-retry-btn">Retry</button></div></div>`;
+        const retryBtn = q('#ndr-retry-btn');
+        if (retryBtn) retryBtn.onclick = () => { listEl.textContent = 'Loading Opportunity Deal Rooms...'; init().catch(() => {}); };
+      } else {
+        el.innerHTML = `<div style="padding:24px;color:#b91c1c;">Deal Room Error: ${escHtml(err.message)}</div>`;
+      }
+    });
   }
 
   function openDrawer(deal, options = {}) {

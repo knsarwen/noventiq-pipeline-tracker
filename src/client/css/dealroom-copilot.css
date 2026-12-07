@@ -1,5 +1,5 @@
 /* Noventiq Opportunity Deal Room & AI Copilot Kit Styles */
-.ndr-wrap { display: flex; height: 680px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
+.ndr-wrap { display: flex; height: calc(100vh - 280px); min-height: 520px; max-height: 680px; margin-bottom: 76px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
 .ndr-sidebar { width: 340px; border-right: 1px solid #e2e8f0; background: #f8fafc; display: flex; flex-direction: column; }
 .ndr-sidebar-head { padding: 14px; background: #0f172a; color: #fff; border-bottom: 3px solid #e30613; }
 .ndr-filters { padding: 10px; border-bottom: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 6px; background: #fff; }

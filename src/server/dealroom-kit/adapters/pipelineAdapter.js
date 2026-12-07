@@ -106,7 +106,10 @@ function normalizeTeamKey(team) {
 async function getAllUsers() {
   const db = getDb();
   let rows = [];
-  if (isSqlReady()) {
+  if (db && typeof db.getUsers === 'function') {
+    rows = (db.getUsers() || []).filter(u => u.isActive !== 0 && u.isActive !== false);
+  }
+  if ((!rows || rows.length === 0) && isSqlReady()) {
     try {
       const pool = await getSqlPool();
       if (pool) {
@@ -116,9 +119,6 @@ async function getAllUsers() {
     } catch (e) {
       console.warn('[DealRoom] SQL Users query fallback:', e.message);
     }
-  }
-  if ((!rows || rows.length === 0) && db && typeof db.getUsers === 'function') {
-    rows = (db.getUsers() || []).filter(u => u.isActive !== 0 && u.isActive !== false);
   }
   return rows.map(u => ({
     id: u.id,
@@ -156,27 +156,29 @@ async function getAllDeals() {
   let pipeRows = [];
   let oppRows = [];
 
-  if (isSqlReady()) {
+  if (db) {
+    if (typeof db.getAllPipelineDeals === 'function') pipeRows = db.getAllPipelineDeals() || [];
+    else if (typeof db.getPipelineDeals === 'function') pipeRows = db.getPipelineDeals({ role: 'SuperAdmin' }, { all: true }) || [];
+    if (typeof db.getAllOpportunities === 'function') oppRows = db.getAllOpportunities() || [];
+    else if (typeof db.getOpportunities === 'function') oppRows = db.getOpportunities({ role: 'SuperAdmin' }, { all: true }) || [];
+  }
+
+  if (pipeRows.length === 0 && isSqlReady()) {
     try {
       const pool = await getSqlPool();
       if (pool) {
-        const pRes = await pool.request().query(`SELECT id, oppId, lineId, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, updatedAt FROM PipelineDeals`);
-        const oRes = await pool.request().query(`SELECT id, fiscalQuarter, oppName, customer, am, team, revenue, profit, marginPct, stage, status, remarks, updatedAt FROM OpportunityDeals`);
+        const [pRes, oRes] = await Promise.all([
+          pool.request().query(`SELECT id, oppId, lineId, status, shipDate, am, ss, team, customer, oppName, stage, solutionFamily, quarter, revenue, cost, profit, marginPct, remarks, updatedAt FROM PipelineDeals`),
+          oppRows.length === 0
+            ? pool.request().query(`SELECT id, fiscalQuarter, oppName, customer, am, team, revenue, profit, marginPct, stage, status, remarks, updatedAt FROM OpportunityDeals`)
+            : Promise.resolve({ recordset: oppRows })
+        ]);
         pipeRows = pRes.recordset || [];
         oppRows = oRes.recordset || [];
       }
     } catch (e) {
       console.warn('[DealRoom] SQL Deals query fallback:', e.message);
     }
-  }
-
-  if (pipeRows.length === 0 && db) {
-    if (typeof db.getAllPipelineDeals === 'function') pipeRows = db.getAllPipelineDeals() || [];
-    else if (typeof db.getPipelineDeals === 'function') pipeRows = db.getPipelineDeals({ role: 'SuperAdmin' }, { all: true }) || [];
-  }
-  if (oppRows.length === 0 && db) {
-    if (typeof db.getAllOpportunities === 'function') oppRows = db.getAllOpportunities() || [];
-    else if (typeof db.getOpportunities === 'function') oppRows = db.getOpportunities({ role: 'SuperAdmin' }, { all: true }) || [];
   }
 
   const normalized = [];
