@@ -678,7 +678,7 @@ module.exports = {
   getAllPipelineDeals: () => pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); }),
   getPipelineDeals: (currentUser, options = {}) => {
     const list = pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); });
-    if (options.all || !currentUser) return list;
+    if (!currentUser) return list;
     if (currentUser.role === 'TeamLeader') {
       const team = (currentUser.assignedTeam || '').toLowerCase();
       return list.filter(d => (d.team || '').toLowerCase() === team);
@@ -687,6 +687,7 @@ module.exports = {
       const am = (currentUser.fullName || '').toLowerCase();
       return list.filter(d => (d.am || '').toLowerCase() === am);
     }
+    if (options.all) return list;
     return list;
   },
   updatePipelineDeal: (id, updates, currentUser) => {
@@ -872,7 +873,7 @@ module.exports = {
   // --- OPPORTUNITY DEALS ---
   getAllOpportunities: () => opportunityDeals,
   getOpportunities: (currentUser, options = {}) => {
-    if (options.all || !currentUser) return opportunityDeals;
+    if (!currentUser) return opportunityDeals;
     if (currentUser.role === 'TeamLeader') {
       const team = (currentUser.assignedTeam || '').toLowerCase();
       return opportunityDeals.filter(d => (d.team || '').toLowerCase() === team);
@@ -881,6 +882,7 @@ module.exports = {
       const am = (currentUser.fullName || '').toLowerCase();
       return opportunityDeals.filter(d => (d.am || '').toLowerCase() === am);
     }
+    if (options.all) return opportunityDeals;
     return opportunityDeals;
   },
   updateOpportunity: (id, updates, currentUser) => {

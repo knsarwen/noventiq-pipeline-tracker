@@ -72,13 +72,18 @@
 
   function computeMentionCandidates(users, room) {
     const roomTeam = String(room.salesTeam || '').toLowerCase().trim();
-    const amEmails = new Set((room.assignedAMEmails || []).map(e => String(e).toLowerCase()));
+    const amEmails = new Set((room.assignedAMEmails || []).map(e => String(e).toLowerCase().trim()).filter(Boolean));
+    const amNames = String(room.assignedAM || '').split(',').map(s => s.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(s => s.length >= 4);
     return (users || []).filter(u => {
-      const r = String(u.role || '').toLowerCase();
-      if (r.includes('superadmin') || r.includes('coadmin') || r.includes('gm') || r.includes('finance')) return true;
-      const uTeam = String(u.assignedTeam || '').toLowerCase();
+      if (!u || u.isActive === false || u.isActive === 0) return false;
+      const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return false;
+      if (r.includes('superadmin') || r.includes('coadmin') || r === 'management' || r === 'gm' || r.includes('countrygm')) return true;
+      const uTeam = String(u.assignedTeam || '').toLowerCase().trim();
       if ((r.includes('manager') || r.includes('leader')) && roomTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
-      return amEmails.has(String(u.email || '').toLowerCase());
+      const uEmail = String(u.email || '').toLowerCase().trim();
+      const uNameNorm = String(u.fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return amEmails.has(uEmail) || (uNameNorm.length >= 4 && amNames.some(an => an.includes(uNameNorm) || uNameNorm.includes(an)));
     });
   }
 
@@ -207,6 +212,25 @@
         let statusBadge = 'Saved';
         if (sent.length > 0) statusBadge = `📧 Sent to ${sent.map(r => r.email).join(', ')}`;
         else if (failed.length > 0) statusBadge = `⚠️ Email not sent (${failed.map(r => r.email).join(', ')})`;
+        else if (Array.isArray(res.remarkSyncedIds) && res.remarkSyncedIds.length > 0) {
+          statusBadge = 'Saved & synced to Remarks';
+          if (Array.isArray(global.pipelineData)) {
+            res.remarkSyncedIds.forEach(did => {
+              const pd = global.pipelineData.find(d => String(d.id) === String(did));
+              if (pd) {
+                pd.remarks = text;
+                if (!Array.isArray(pd.remarksHistory)) pd.remarksHistory = [];
+                pd.remarksHistory.push({
+                  timestamp: new Date().toISOString(),
+                  author: authorLabel,
+                  authorEmail: resolveUserEmail(options),
+                  text
+                });
+              }
+            });
+            if (typeof global.renderPipelineTable === 'function') global.renderPipelineTable();
+          }
+        }
         if (timeEl) timeEl.textContent = `${new Date().toLocaleTimeString()} • ${statusBadge}`;
       }
       if (typeof onDone === 'function') await onDone(res);

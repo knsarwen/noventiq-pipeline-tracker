@@ -5,6 +5,28 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-101] Enforce Server-Side `?view=all` RBAC Isolation, User-Management Deal Room `@Mention` Scoping, Note→Remark Sync, `FY27` Default & Scoped Column Popovers
+* **Date / Time:** 2026-12-07 19:42:00 +08:00
+* **Category:** Security / RBAC / Deal Room Collaboration / Filter UX
+* **Related Requirements:** BRD-ANA-001, TRD-FE-002, PLT-FR-001, PLT-FR-005
+* **Capabilities & Fixes Delivered:**
+  1. **Server-Side `?view=all` RBAC Isolation (`db.js`):**
+     - Updated `getPipelineDeals()` and `getOpportunities()` in `src/server/config/db.js` so `options.all` (`?view=all`) no longer bypasses `AccountManager` or `TeamLeader` row-level filtering.
+  2. **Upload Banner Flash Removal (`index.html`):**
+     - Defaulted `#pipeline-upload-zone` to `display:none` in HTML so non-admin roles (`AccountManager`, `TeamLeader`, `Management`, `Viewer`) never see a 1-frame flash before `syncRoleUI()` executes.
+  3. **Deal Room `@Mention` Dynamic User Management Scoping (`dealroom-widget.js`, `pipelineAdapter.js`, `dealRoomController.js`):**
+     - Restricted `@` mention candidates and backend notifications strictly to active User Management users with `SuperAdmin`, `CoAdmin`, or `Management` roles, plus the Opportunity's `TeamLeader` (Sales Leader) and assigned `AccountManager`(s)—with zero hardcoded emails/names.
+  4. **Deal Room Non-Tagged Note → `Add Follow-up / Remark` Sync (`dealRoomController.js`, `pipelineAdapter.js`, `dealroom-widget.js`):**
+     - Comments posted in a Deal Room without `@` automatically append to the matching Opportunity's `remarks` & `remarksHistory` (`db.addDealRemark`) and update the Pipeline Table in real time.
+  5. **Default `FY27` Fiscal Quarter Filter & Universal-Scoped Column Popovers (`index.html`):**
+     - Pre-checked **only `FY27`** (Q1–Q4 & months) in `#menu-quarter` on load and `resetFilters()`, leaving `FY26`/`FY25` unchecked by default.
+     - Updated `openExcelFilter()` to populate column filter checkboxes from `filteredPipeline` / `filteredOpportunity` when no column filter is yet active on that column, so column popovers respect active Universal Filters.
+* **Verification Evidence:**
+  - Added `tests/unit/rbacAndDealRoomPolish.test.js`.
+  - Automated unit test suite (`npm test`): **95/95 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-100] Commit Level Downgrade Flagging (`Committed`/`At Risk` → `Upside`/`Uncommitted` or `Lost`/`Cancelled`) with Deal Room Alert & Admin-Only Clear
 * **Date / Time:** 2026-12-07 16:08:00 +08:00
 * **Category:** Governance / Risk Alerting / RBAC / Persistence

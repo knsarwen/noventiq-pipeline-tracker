@@ -423,23 +423,38 @@ async function addDealRoomComment(req, res) {
 
     // Opportunity-scoped @Mention parsing & Outlook email dispatch
     const taggedNames = [];
-    if (!isAi && String(commentText).includes('@')) {
+    const hasAtMention = !isAi && String(commentText).includes('@');
+    let remarkSyncedIds = [];
+    if (!isAi && !hasAtMention && typeof adapter.syncDealRoomNoteToRemarks === 'function') {
+      remarkSyncedIds = adapter.syncDealRoomNoteToRemarks({
+        entityId: targetId,
+        text: String(commentText).trim(),
+        user
+      });
+    }
+    if (hasAtMention) {
       const [allUsers, allDeals] = await Promise.all([adapter.getAllUsers(), adapter.getAllDeals()]);
       const oppDeals = findMatchingDeals(allDeals, [targetId]);
       let roomTeamNorm = '';
       const roomAmEmails = new Set();
+      const roomAmNames = new Set();
       let oppTitle = accountName || targetId;
       oppDeals.forEach(s => {
-        if (s.amEmail) roomAmEmails.add(s.amEmail);
+        if (s.amEmail) roomAmEmails.add(String(s.amEmail).toLowerCase().trim());
+        if (s.amName) roomAmNames.add(String(s.amName).toLowerCase().replace(/[^a-z0-9]/g, ''));
         if (!roomTeamNorm && s.team) roomTeamNorm = adapter.normalizeTeamKey(s.team);
         if (s.oppName) oppTitle = `${targetId} — ${s.oppName}`;
       });
 
       const eligibleUsers = allUsers.filter(u => {
-        if (adapter.isGlobalLeadRole(u.role)) return true;
+        if (u.isActive === false || u.isActive === 0) return false;
+        if (typeof adapter.isMentionGlobalRole === 'function' ? adapter.isMentionGlobalRole(u.role) : adapter.isGlobalLeadRole(u.role)) return true;
+        const uRole = adapter.normalizeRole(u.role);
         const uTeamNorm = adapter.normalizeTeamKey(u.assignedTeam);
-        if (adapter.normalizeRole(u.role) === 'SalesManager' && roomTeamNorm && uTeamNorm === roomTeamNorm) return true;
-        return roomAmEmails.has(u.email);
+        if (uRole === 'SalesManager' && roomTeamNorm && uTeamNorm === roomTeamNorm) return true;
+        const uEmail = String(u.email || '').toLowerCase().trim();
+        const uNameNorm = String(u.fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return roomAmEmails.has(uEmail) || (uNameNorm.length >= 4 && roomAmNames.has(uNameNorm));
       });
 
       const lowerComment = String(commentText).toLowerCase();
@@ -485,10 +500,10 @@ async function addDealRoomComment(req, res) {
           message: (mailRes && mailRes.message) || ''
         });
       }
-      return res.json({ success: true, comment, taggedNames, emailResults });
+      return res.json({ success: true, comment, taggedNames, emailResults, remarkSyncedIds });
     }
 
-    res.json({ success: true, comment, taggedNames, emailResults: [] });
+    res.json({ success: true, comment, taggedNames, emailResults: [], remarkSyncedIds });
   } catch (err) {
     res.status(500).json({ error: 'Failed to add Deal Room comment.', details: err.message });
   }

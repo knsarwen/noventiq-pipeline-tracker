@@ -2745,7 +2745,7 @@
       <div id="pipeline-sub-table" class="view-section">
         <!-- AR Hub Style Ingestion Banner -->
         <div id="pipeline-upload-zone" class="upload-zone"
-          style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:18px 24px; margin-bottom:16px; display:flex !important; flex-direction:row !important; justify-content:space-between !important; align-items:center !important; flex-wrap:wrap !important; row-gap:16px; column-gap:24px; text-align:left; box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+          style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:18px 24px; margin-bottom:16px; display:none; flex-direction:row !important; justify-content:space-between !important; align-items:center !important; flex-wrap:wrap !important; row-gap:16px; column-gap:24px; text-align:left; box-shadow:0 1px 4px rgba(0,0,0,0.04);">
           <div style="display:flex; align-items:center; gap:16px; flex:1 1 340px; min-width:0; text-align:left;">
             <div
               style="width:42px; height:42px; min-width:42px; border-radius:8px; background:#0f2744; display:flex; align-items:center; justify-content:center; color:#38bdf8; flex-shrink:0;">
@@ -6207,10 +6207,12 @@
       const menuQEl = document.getElementById('menu-quarter');
       if (menuQEl) {
         const fysSorted = Array.from(fyQuarterMap.keys()).sort((a, b) => b.localeCompare(a));
+        const hasFY27 = fysSorted.includes('FY27');
+        const allCheckedByDefault = !hasFY27 || (fysSorted.length === 1 && !hasEmptyQ);
         let qHtml = `
           <div class="filter-menu-header">
             <label class="filter-option" style="font-weight:700; margin:0; padding:0;">
-              <input type="checkbox" class="filter-select-all" checked onchange="toggleDropdownSelectAll('menu-quarter', this.checked)">
+              <input type="checkbox" class="filter-select-all" ${allCheckedByDefault ? 'checked' : ''} onchange="toggleDropdownSelectAll('menu-quarter', this.checked)">
               <span>(Select All)</span>
             </label>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -6223,11 +6225,13 @@
         `;
         fysSorted.forEach(fy => {
           const fqList = Array.from(fyQuarterMap.get(fy)).sort();
+          const isDefaultChecked = hasFY27 ? (fy === 'FY27') : true;
+          const chkAttr = isDefaultChecked ? 'checked' : '';
           qHtml += `
             <div class="fq-year-group" style="margin-bottom:4px;">
               <div style="display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:5px; background:#f8fafc; font-weight:700; font-size:11.5px;">
                 <button type="button" onclick="event.stopPropagation(); const box=this.closest('.fq-year-group').querySelector('.fq-year-children'); const open=box.style.display!=='none'; box.style.display=open?'none':'block'; this.innerText=open?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:11px;padding:0 3px;color:#475569;">▸</button>
-                <input type="checkbox" class="fq-year-chk" data-fy="${fy}" checked onchange="const grp=this.closest('.fq-year-group'); grp.querySelectorAll('.fq-q-chk, .fq-m-chk').forEach(c=>{c.checked=this.checked; c.indeterminate=false;}); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
+                <input type="checkbox" class="fq-year-chk" data-fy="${fy}" ${chkAttr} onchange="const grp=this.closest('.fq-year-group'); grp.querySelectorAll('.fq-q-chk, .fq-m-chk').forEach(c=>{c.checked=this.checked; c.indeterminate=false;}); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
                 <span style="cursor:pointer;" onclick="this.previousElementSibling.click();">${fy}</span>
               </div>
               <div class="fq-year-children" style="display:none; padding-left:18px; margin-top:2px;">
@@ -6238,13 +6242,13 @@
                     <div class="fq-q-group" style="margin-bottom:2px;">
                       <div style="display:flex; align-items:center; gap:5px; padding:2px 4px; border-radius:4px; font-size:11.5px; font-weight:600;">
                         <button type="button" onclick="event.stopPropagation(); const box=this.closest('.fq-q-group').querySelector('.fq-q-children'); const open=box.style.display!=='none'; box.style.display=open?'none':'block'; this.innerText=open?'▸':'▾';" style="background:none;border:none;cursor:pointer;font-size:10.5px;padding:0 2px;color:#64748b;">▸</button>
-                        <input type="checkbox" class="fq-q-chk" value="${fq}" data-fy="${fy}" checked onchange="const qgrp=this.closest('.fq-q-group'); qgrp.querySelectorAll('.fq-m-chk').forEach(c=>c.checked=this.checked); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
+                        <input type="checkbox" class="fq-q-chk" value="${fq}" data-fy="${fy}" ${chkAttr} onchange="const qgrp=this.closest('.fq-q-group'); qgrp.querySelectorAll('.fq-m-chk').forEach(c=>c.checked=this.checked); onFilterItemChange('menu-quarter');" style="accent-color:var(--nv-blue-dark);cursor:pointer;">
                         <span style="cursor:pointer;" onclick="this.previousElementSibling.click();">${fq}</span>
                       </div>
                       <div class="fq-q-children" style="display:none; padding-left:20px; margin-top:1px;">
                         ${mDefs.map(m => `
                           <label class="filter-option" style="padding:2px 6px; font-size:11px;">
-                            <input type="checkbox" class="fq-m-chk" value="${fq}-${m.mm}" data-fy="${fy}" data-fq="${fq}" checked onchange="onFilterItemChange('menu-quarter')">
+                            <input type="checkbox" class="fq-m-chk" value="${fq}-${m.mm}" data-fy="${fy}" data-fq="${fq}" ${chkAttr} onchange="onFilterItemChange('menu-quarter')">
                             <span>${fq}-${m.mm} <span style="color:#64748b;">(${m.name})</span></span>
                           </label>
                         `).join('')}
@@ -6259,7 +6263,7 @@
         if (hasEmptyQ) {
           qHtml += `
             <label class="filter-option">
-              <input type="checkbox" class="fq-q-chk" value="(No Quarter)" checked onchange="onFilterItemChange('menu-quarter')">
+              <input type="checkbox" class="fq-q-chk" value="(No Quarter)" ${hasFY27 ? '' : 'checked'} onchange="onFilterItemChange('menu-quarter')">
               <span style="font-style:italic; color:#b45309;">(No Quarter)</span>
             </label>`;
         }
@@ -6552,6 +6556,15 @@
         c.checked = true;
         c.indeterminate = false;
       });
+      // Re-apply FY27-only default in Fiscal Quarter dropdown
+      const fy27Exists = Boolean(document.querySelector('#menu-quarter input.fq-year-chk[data-fy="FY27"]'));
+      if (fy27Exists) {
+        document.querySelectorAll('#menu-quarter input[type="checkbox"]').forEach(c => {
+          const isFY27 = c.dataset.fy === 'FY27';
+          c.checked = isFY27;
+          c.indeterminate = false;
+        });
+      }
       document.getElementById('filter-search').value = '';
       resetColumnFilters('pipeline');
       resetColumnFilters('opportunity');
@@ -11184,7 +11197,10 @@
       pop.style.top = Math.round(top) + 'px';
       pop.style.left = Math.round(left) + 'px';
 
-      const dataArr = tracker === 'pipeline' ? pipelineData : opportunityData;
+      const hasColFilterOnSelf = Boolean(colFilters[tracker] && colFilters[tracker][colKey]);
+      const dataArr = !hasColFilterOnSelf
+        ? (tracker === 'pipeline' ? filteredPipeline : filteredOpportunity)
+        : (tracker === 'pipeline' ? pipelineData : opportunityData);
       const valSet = new Set();
       let hasBlanks = false;
 

@@ -91,6 +91,11 @@ function isGlobalLeadRole(role) {
   return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM' || norm === 'Finance' || norm === 'Viewer';
 }
 
+function isMentionGlobalRole(role) {
+  const norm = normalizeRole(role);
+  return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM';
+}
+
 function isReadOnlyRole(role) {
   return normalizeRole(role) === 'Viewer';
 }
@@ -388,11 +393,31 @@ async function appendAuditLog({ entityType, entityId, action, oldValues, newValu
   }
 }
 
+function syncDealRoomNoteToRemarks({ entityId, text, user }) {
+  const db = getDb();
+  if (!db || typeof db.getAllPipelineDeals !== 'function' || typeof db.addDealRemark !== 'function') return [];
+  const cleanId = String(entityId || '').toLowerCase().trim();
+  const cleanText = String(text || '').trim();
+  if (!cleanId || !cleanText) return [];
+  const deals = (db.getAllPipelineDeals() || []).filter(d => {
+    const dId = String(d.id || '').toLowerCase().trim();
+    const dOppId = String(d.oppId || '').toLowerCase().trim();
+    return dId === cleanId || (dOppId && dOppId === cleanId);
+  });
+  const syncedIds = [];
+  deals.forEach(d => {
+    const res = db.addDealRemark('pipeline', d.id, cleanText, user);
+    if (res && !res.error) syncedIds.push(d.id);
+  });
+  return syncedIds;
+}
+
 module.exports = {
   initAdapter,
   ensureDealRoomSchema,
   normalizeRole,
   isGlobalLeadRole,
+  isMentionGlobalRole,
   isReadOnlyRole,
   normalizeTeamKey,
   getAllUsers,
@@ -402,5 +427,6 @@ module.exports = {
   createDealRoomComment,
   getAuditLogsForEntities,
   appendAuditLog,
+  syncDealRoomNoteToRemarks,
   _resetTestComments: () => { testCommentsMemory = []; }
 };
