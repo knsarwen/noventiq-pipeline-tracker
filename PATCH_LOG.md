@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-097] Instant Optimistic Deal Room Messaging & Email Delivery Status Confirmation
+* **Date / Time:** 2026-12-07 10:30:00 +08:00
+* **Category:** UI-UX Polish / Deal Room Collaboration
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-005
+* **Capabilities & Fixes Delivered:**
+  1. **Zero-Lag Optimistic Message Rendering:**
+     - Added `submitCommentOptimistic()` in `src/client/js/dealroom-widget.js` shared by both the Deal Room workspace and side-panel drawer so posted messages appear immediately with `Sending...` state instead of waiting for the full Outlook Graph dispatch round-trip + second `loadMessages()` call.
+  2. **Explicit Outlook `@Mention` Delivery Status:**
+     - Updated `postDealRoomComment()` in `src/server/dealroom-kit/controllers/dealRoomController.js` to return `emailResults` (`email`, `name`, `success`, `isGraphSent`, `message`) so the UI displays `📧 Sent to <email>` (or `⚠️ Email not sent`) directly on the message timestamp.
+* **Verification Evidence:**
+  - Verified live Exchange Online `SentItems` (`HTTP 200`) for `APAC-22034` delivery to `munir.rupiwin@noventiq.com`.
+  - Automated unit test suite (`npm test`): **93/93 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-096] Optimize Deal Room Loading Speed, Add Timeout/Retry Guard & Fix Ask Pipeline AI FAB Overlap
 * **Date / Time:** 2026-12-07 10:24:00 +08:00
 * **Category:** Performance / Bug Fix / UI-UX Polish

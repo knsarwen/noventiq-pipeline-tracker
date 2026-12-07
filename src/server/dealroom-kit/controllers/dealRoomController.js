@@ -457,6 +457,7 @@ async function addDealRoomComment(req, res) {
         if (hit) taggedUsers.push(u);
       }
 
+      const emailResults = [];
       for (const tagged of taggedUsers) {
         taggedNames.push(tagged.fullName || tagged.email);
         const emailSubject = `[${config.appName} Deal Room] ${oppTitle} [DEALROOM-REF:${targetId}]`;
@@ -475,11 +476,19 @@ async function addDealRoomComment(req, res) {
               <p style="font-size: 11px; color: #94A3B8; margin-top: 20px;">Thread Key: [DEALROOM-REF:${targetId}]</p>
             </div>
           </div>`;
-        await graphMailService.sendCustomEmail({ toEmail: tagged.email, subject: emailSubject, htmlBody, ccEmails: [] });
+        const mailRes = await graphMailService.sendCustomEmail({ toEmail: tagged.email, subject: emailSubject, htmlBody, ccEmails: [] });
+        emailResults.push({
+          email: tagged.email,
+          name: tagged.fullName || tagged.email,
+          success: Boolean(mailRes && mailRes.success),
+          isGraphSent: Boolean(mailRes && mailRes.isGraphSent),
+          message: (mailRes && mailRes.message) || ''
+        });
       }
+      return res.json({ success: true, comment, taggedNames, emailResults });
     }
 
-    res.json({ success: true, comment, taggedNames });
+    res.json({ success: true, comment, taggedNames, emailResults: [] });
   } catch (err) {
     res.status(500).json({ error: 'Failed to add Deal Room comment.', details: err.message });
   }

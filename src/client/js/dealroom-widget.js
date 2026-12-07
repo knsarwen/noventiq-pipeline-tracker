@@ -132,6 +132,53 @@
     }).join('');
   }
 
+  async function submitCommentOptimistic({ apiBase, oppId, accountName, text, msgBox, sendBtn, options, onDone }) {
+    const tempId = 'ndr-opt-' + Date.now();
+    const authorLabel = (global.currentUser && global.currentUser.fullName) ? global.currentUser.fullName : (resolveUserEmail(options) || 'You');
+    const emptyHint = msgBox ? msgBox.querySelector('.ndr-empty-hint') : null;
+    if (emptyHint) emptyHint.remove();
+    if (msgBox) {
+      const optNode = document.createElement('div');
+      optNode.id = tempId;
+      optNode.className = 'ndr-msg';
+      optNode.style.opacity = '0.78';
+      optNode.innerHTML = `<div class="ndr-msg-head"><span>${escHtml(authorLabel)}</span><span class="ndr-msg-time">Sending...</span></div><p class="ndr-msg-text">${escHtml(text)}</p>`;
+      msgBox.appendChild(optNode);
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+    const origBtnText = sendBtn ? sendBtn.textContent : 'Send';
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending...'; }
+    try {
+      const res = await apiPost(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, {
+        commentText: text,
+        accountName,
+        entityId: oppId
+      }, options);
+      const optNode = msgBox ? msgBox.querySelector('#' + tempId) : null;
+      if (optNode) {
+        optNode.style.opacity = '1';
+        const timeEl = optNode.querySelector('.ndr-msg-time');
+        const sent = (res.emailResults || []).filter(r => r.isGraphSent);
+        const failed = (res.emailResults || []).filter(r => !r.isGraphSent);
+        let statusBadge = 'Saved';
+        if (sent.length > 0) statusBadge = `📧 Sent to ${sent.map(r => r.email).join(', ')}`;
+        else if (failed.length > 0) statusBadge = `⚠️ Email not sent (${failed.map(r => r.email).join(', ')})`;
+        if (timeEl) timeEl.textContent = `${new Date().toLocaleTimeString()} • ${statusBadge}`;
+      }
+      if (typeof onDone === 'function') await onDone(res);
+    } catch (err) {
+      const optNode = msgBox ? msgBox.querySelector('#' + tempId) : null;
+      if (optNode) {
+        optNode.style.borderColor = '#ef4444';
+        const timeEl = optNode.querySelector('.ndr-msg-time');
+        if (timeEl) timeEl.textContent = 'Failed';
+      }
+      alert(err.message || 'Failed to post message.');
+    } finally {
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = origBtnText; }
+    }
+  }
+
   function mountWorkspace(target, options = {}) {
     const el = typeof target === 'string' ? document.querySelector(target) : target;
     if (!el) return;
@@ -267,12 +314,16 @@
       if (!room || !text) return;
       chatInput.value = '';
       mentionMenu.style.display = 'none';
-      await apiPost(`${apiBase}/dealroom/${encodeURIComponent(room.oppId)}/comments`, {
-        commentText: text,
+      const sendBtn = q('#ndr-form button[type="submit"]');
+      await submitCommentOptimistic({
+        apiBase,
+        oppId: room.oppId,
         accountName: room.accountName,
-        entityId: room.oppId
-      }, options);
-      await loadMessages();
+        text,
+        msgBox: q('#ndr-messages'),
+        sendBtn,
+        options
+      });
     };
 
     q('#ndr-sync-btn').onclick = async () => {
@@ -432,16 +483,16 @@
       if (!text) return;
       inp.value = '';
       if (drawerMention) drawerMention.style.display = 'none';
-      try {
-        await apiPost(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, {
-          commentText: text,
-          accountName,
-          entityId: oppId
-        }, options);
-        await loadComments();
-      } catch (err) {
-        alert(err.message);
-      }
+      const sendBtn = backdrop.querySelector('#ndr-drawer-form button[type="submit"]');
+      await submitCommentOptimistic({
+        apiBase,
+        oppId,
+        accountName,
+        text,
+        msgBox: backdrop.querySelector('#ndr-drawer-msgs'),
+        sendBtn,
+        options
+      });
     };
   }
 
