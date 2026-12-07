@@ -283,24 +283,31 @@ function loadData() {
         }
       });
       if (data.targets && typeof data.targets === 'object') {
+        const defaultTargetsCopy = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
         systemTargets = {
-          fiscalYear: data.targets.fiscalYear || DEFAULT_TARGETS.fiscalYear,
-          revTarget: data.targets.revTarget !== undefined && !isNaN(data.targets.revTarget) ? parseFloat(data.targets.revTarget) : DEFAULT_TARGETS.revTarget,
-          gpTarget: data.targets.gpTarget !== undefined && !isNaN(data.targets.gpTarget) ? parseFloat(data.targets.gpTarget) : DEFAULT_TARGETS.gpTarget,
+          ...defaultTargetsCopy,
+          ...data.targets,
+          fiscalYear: data.targets.fiscalYear || defaultTargetsCopy.fiscalYear,
+          revTarget: data.targets.revTarget !== undefined && !isNaN(data.targets.revTarget) ? parseFloat(data.targets.revTarget) : defaultTargetsCopy.revTarget,
+          gpTarget: data.targets.gpTarget !== undefined && !isNaN(data.targets.gpTarget) ? parseFloat(data.targets.gpTarget) : defaultTargetsCopy.gpTarget,
           qTargets: {
-            Q1: data.targets.qTargets?.Q1 !== undefined && !isNaN(data.targets.qTargets.Q1) ? parseFloat(data.targets.qTargets.Q1) : DEFAULT_TARGETS.qTargets.Q1,
-            Q2: data.targets.qTargets?.Q2 !== undefined && !isNaN(data.targets.qTargets.Q2) ? parseFloat(data.targets.qTargets.Q2) : DEFAULT_TARGETS.qTargets.Q2,
-            Q3: data.targets.qTargets?.Q3 !== undefined && !isNaN(data.targets.qTargets.Q3) ? parseFloat(data.targets.qTargets.Q3) : DEFAULT_TARGETS.qTargets.Q3,
-            Q4: data.targets.qTargets?.Q4 !== undefined && !isNaN(data.targets.qTargets.Q4) ? parseFloat(data.targets.qTargets.Q4) : DEFAULT_TARGETS.qTargets.Q4
+            Q1: data.targets.qTargets?.Q1 !== undefined && !isNaN(data.targets.qTargets.Q1) ? parseFloat(data.targets.qTargets.Q1) : defaultTargetsCopy.qTargets.Q1,
+            Q2: data.targets.qTargets?.Q2 !== undefined && !isNaN(data.targets.qTargets.Q2) ? parseFloat(data.targets.qTargets.Q2) : defaultTargetsCopy.qTargets.Q2,
+            Q3: data.targets.qTargets?.Q3 !== undefined && !isNaN(data.targets.qTargets.Q3) ? parseFloat(data.targets.qTargets.Q3) : defaultTargetsCopy.qTargets.Q3,
+            Q4: data.targets.qTargets?.Q4 !== undefined && !isNaN(data.targets.qTargets.Q4) ? parseFloat(data.targets.qTargets.Q4) : defaultTargetsCopy.qTargets.Q4
           },
-          monthlyGpTargets: data.targets.monthlyGpTargets || DEFAULT_TARGETS.monthlyGpTargets,
-          teamTargets: data.targets.teamTargets || DEFAULT_TARGETS.teamTargets,
-          amTargets: data.targets.amTargets || DEFAULT_TARGETS.amTargets,
-          amQuotaProfiles: data.targets.amQuotaProfiles || DEFAULT_TARGETS.amQuotaProfiles,
-          teamQuotaProfiles: data.targets.teamQuotaProfiles || DEFAULT_TARGETS.teamQuotaProfiles,
-          actualMarginMonthly: data.targets.actualMarginMonthly || DEFAULT_TARGETS.actualMarginMonthly,
-          actualMarginQuarterly: data.targets.actualMarginQuarterly || DEFAULT_TARGETS.actualMarginQuarterly,
-          fy26Q4Actuals: data.targets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals
+          monthlyGpTargets: data.targets.monthlyGpTargets || defaultTargetsCopy.monthlyGpTargets,
+          teamTargets: data.targets.teamTargets || defaultTargetsCopy.teamTargets,
+          amTargets: data.targets.amTargets || defaultTargetsCopy.amTargets,
+          amQuotaProfiles: data.targets.amQuotaProfiles || defaultTargetsCopy.amQuotaProfiles,
+          teamQuotaProfiles: data.targets.teamQuotaProfiles || defaultTargetsCopy.teamQuotaProfiles,
+          actualMarginMonthly: data.targets.actualMarginMonthly || defaultTargetsCopy.actualMarginMonthly,
+          actualMarginQuarterly: data.targets.actualMarginQuarterly || defaultTargetsCopy.actualMarginQuarterly,
+          actualMarginMonthlyByTeam: data.targets.actualMarginMonthlyByTeam || {},
+          actualMarginQuarterlyByTeam: data.targets.actualMarginQuarterlyByTeam || {},
+          actualMarginMonthlyByAM: data.targets.actualMarginMonthlyByAM || {},
+          actualMarginQuarterlyByAM: data.targets.actualMarginQuarterlyByAM || {},
+          fy26Q4Actuals: data.targets.fy26Q4Actuals || defaultTargetsCopy.fy26Q4Actuals
         };
       }
 
@@ -1997,7 +2004,17 @@ module.exports = {
   syncFromSqlData: (sqlData) => {
     if (!sqlData) return { pipelineCount: pipelineDeals.length, opportunityCount: opportunityDeals.length };
     if (sqlData.systemTargets && typeof sqlData.systemTargets === 'object') {
-      systemTargets = { ...systemTargets, ...sqlData.systemTargets };
+      const defaultTargetsCopy = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
+      systemTargets = {
+        ...defaultTargetsCopy,
+        ...systemTargets,
+        ...sqlData.systemTargets,
+        qTargets: {
+          ...defaultTargetsCopy.qTargets,
+          ...(systemTargets.qTargets || {}),
+          ...(sqlData.systemTargets.qTargets || {})
+        }
+      };
     }
     if (sqlData.refreshMeta && sqlData.refreshMeta.refreshedAt) {
       if (!lastRefreshMeta.refreshedAt || new Date(sqlData.refreshMeta.refreshedAt) > new Date(lastRefreshMeta.refreshedAt)) {

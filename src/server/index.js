@@ -458,13 +458,14 @@ app.post(['/api/admin/purge-opportunity-campaign', '/api/opportunities/purge-cam
   res.json({ success: true, message: `Opportunities under campaign '${campaignName}' successfully purged.`, result });
 });
 
-// 10. Forecast Targets API (Super Admin & Co-Admin Configurable)
-app.get('/api/system/targets', async (req, res) => {
+// 10. Forecast Targets & Actuals API (Super Admin & Co-Admin Configurable)
+async function handleGetTargets(req, res) {
   await ensureSqlSynced();
   res.json({ success: true, targets: db.getTargets() });
-});
+}
 
-app.post('/api/system/targets', async (req, res) => {
+async function handlePostTargets(req, res) {
+  await ensureSqlSynced();
   if (req.currentUser && req.currentUser.role === 'Viewer') {
     return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot modify forecast targets.' });
   }
@@ -473,12 +474,21 @@ app.post('/api/system/targets', async (req, res) => {
     return res.status(result.code || 400).json({ error: result.error });
   }
   if (azureSql.isAzureSqlConfigured() && typeof azureSql.saveSystemTargetsToSql === 'function') {
-    await azureSql.saveSystemTargetsToSql(result.targets);
+    const sqlSaved = await azureSql.saveSystemTargetsToSql(result.targets);
+    if (!sqlSaved) {
+      return res.status(500).json({ error: 'Targets updated in memory, but failed to persist to Azure SQL SystemSettings. Please retry.' });
+    }
   }
   res.json(result);
-});
+}
+
+app.get('/api/system/targets', handleGetTargets);
+app.get('/api/targets', handleGetTargets);
+app.post('/api/system/targets', handlePostTargets);
+app.post('/api/targets', handlePostTargets);
 
 app.post('/api/targets/upload-actuals', async (req, res) => {
+  await ensureSqlSynced();
   if (req.currentUser && req.currentUser.role === 'Viewer') {
     return res.status(403).json({ error: 'Access Denied: Read-Only Viewers cannot import actuals.' });
   }
@@ -487,7 +497,10 @@ app.post('/api/targets/upload-actuals', async (req, res) => {
     return res.status(result.code || 400).json({ error: result.error });
   }
   if (azureSql.isAzureSqlConfigured() && typeof azureSql.saveSystemTargetsToSql === 'function') {
-    await azureSql.saveSystemTargetsToSql(result.targets);
+    const sqlSaved = await azureSql.saveSystemTargetsToSql(result.targets);
+    if (!sqlSaved) {
+      return res.status(500).json({ error: 'Actuals imported in memory, but failed to persist to Azure SQL SystemSettings. Please retry.' });
+    }
   }
   res.json(result);
 });

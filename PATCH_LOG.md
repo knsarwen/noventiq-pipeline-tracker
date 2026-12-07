@@ -5,6 +5,25 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261207-095] Fix Targets & Actuals Hub Persistence (`/api/system/targets` Alignment, Azure SQL Fail-Fast & Restart Preservation)
+* **Date / Time:** 2026-12-07 10:00:00 +08:00
+* **Category:** Bug Fix / Data Persistence / API Alignment
+* **Related Requirements:** BRD-ANA-001, TRD-FE-003, PLT-FR-001
+* **Root Cause & Fixes Delivered:**
+  1. **Fix `Unexpected token '<', "<!DOCTYPE "... is not valid JSON` on Save & Apply Targets:**
+     - *Root Cause:* `handleSaveTargets()` in `src/client/index.html` called `fetch('/api/targets', ...)`, while `src/server/index.js` only exposed `/api/system/targets`, causing Express to fall through to HTML and fail JSON parsing.
+     - *Fix:* Updated `handleSaveTargets()` to call `/api/system/targets` with `x-user-email` header and safe non-JSON/HTML response guarding, and registered `/api/targets` (`GET` & `POST`) as a backend alias to `/api/system/targets`.
+  2. **Hardened Tab 3 (`Actuals & Workbook Upload`) Error Handling & Dashboard Refresh:**
+     - Updated `handleSaveActuals()` in `src/client/index.html` to validate `res.ok && data && !data.error` before closing the modal (preventing silent save failures), ensure `revTarget`/`gpTarget` defaults are included, and refresh `updatePipelineKPIs()`, `renderPipelineCharts()`, and `renderQuarterlyForecastMatrix()` on both manual save and `.xlsx` upload.
+  3. **Guaranteed Restart & Azure SQL `SystemSettings` Persistence:**
+     - Added `await ensureSqlSynced()` to `POST /api/system/targets`, `POST /api/targets`, and `POST /api/targets/upload-actuals`, and verified `azureSql.saveSystemTargetsToSql()` returns `true` (returning HTTP 500 on SQL write failure instead of silent 200).
+     - Fixed `db.js` `loadData()` and `syncFromSqlData()` to preserve all `systemTargets` fields across restarts, including `actualMarginMonthlyByTeam`, `actualMarginQuarterlyByTeam`, `actualMarginMonthlyByAM`, `actualMarginQuarterlyByAM`, and `fy26Q4Actuals`.
+* **Verification Evidence:**
+  - Added `tests/unit/targetsPersistence.test.js`.
+  - Automated unit test suite (`npm test`): **93/93 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261203-079] Implement 17 Dec-3 Feedback Enhancements/Fixes & 4-Part Pipeline Data Table UI/UX Upgrade
 * **Date / Time:** 2026-12-03 16:50:00 +08:00
 * **Category:** Feature Enhancement / Bug Fix / UI-UX Upgrade / Data Integrity

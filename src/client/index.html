@@ -3782,7 +3782,7 @@
 
             <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
               <button type="button" class="btn btn-outline" onclick="closeTargetsModal()" style="padding:6px 14px; font-size:12px; border-radius:6px;">Cancel</button>
-              <button type="submit" class="btn btn-primary" style="padding:6px 16px; font-size:12px; border-radius:6px; background:#0f2744; color:#fff; font-weight:700;">Save Actuals</button>
+              <button type="submit" id="btn-save-actuals" class="btn btn-primary" style="padding:6px 16px; font-size:12px; border-radius:6px; background:#0f2744; color:#fff; font-weight:700;">Save Actuals</button>
             </div>
           </form>
         </div>
@@ -5248,7 +5248,9 @@
         }
         populateActualsScopeDropdown(document.getElementById('actuals-scope-select')?.value || 'country');
         loadActualsScopeFields(document.getElementById('actuals-scope-select')?.value || 'country');
+        updatePipelineKPIs();
         renderPipelineCharts();
+        if (typeof renderQuarterlyForecastMatrix === 'function') renderQuarterlyForecastMatrix();
         showToast(`Actuals imported for <strong>${s.teamsProcessed || 0} Teams</strong> and <strong>${s.amsProcessed || 0} AMs</strong>.`);
       } catch (err) {
         alert('Error reading Actuals workbook: ' + err.message);
@@ -5260,52 +5262,74 @@
 
     async function handleSaveActuals(e) {
       if (e) e.preventDefault();
-      if (!systemTargets) systemTargets = {};
-      const scope = document.getElementById('actuals-scope-select')?.value || 'country';
-      const qTarget = {};
-      const mTarget = {};
-
-      ['q1', 'q2', 'q3', 'q4'].forEach(q => {
-        const el = document.getElementById('actual-input-' + q);
-        if (el && el.value !== '') qTarget[q.toUpperCase()] = parseFloat(el.value) || 0;
-      });
-      ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'].forEach(m => {
-        const el = document.getElementById('actual-input-' + m);
-        if (el && el.value !== '') mTarget[m] = parseFloat(el.value) || 0;
-      });
-
-      if (scope.startsWith('team:')) {
-        const t = scope.slice(5);
-        if (!systemTargets.actualMarginQuarterlyByTeam) systemTargets.actualMarginQuarterlyByTeam = {};
-        if (!systemTargets.actualMarginMonthlyByTeam) systemTargets.actualMarginMonthlyByTeam = {};
-        systemTargets.actualMarginQuarterlyByTeam[t] = { ...(systemTargets.actualMarginQuarterlyByTeam[t] || {}), ...qTarget };
-        systemTargets.actualMarginMonthlyByTeam[t] = { ...(systemTargets.actualMarginMonthlyByTeam[t] || {}), ...mTarget };
-      } else if (scope.startsWith('am:')) {
-        const am = scope.slice(3);
-        if (!systemTargets.actualMarginQuarterlyByAM) systemTargets.actualMarginQuarterlyByAM = {};
-        if (!systemTargets.actualMarginMonthlyByAM) systemTargets.actualMarginMonthlyByAM = {};
-        systemTargets.actualMarginQuarterlyByAM[am] = { ...(systemTargets.actualMarginQuarterlyByAM[am] || {}), ...qTarget };
-        systemTargets.actualMarginMonthlyByAM[am] = { ...(systemTargets.actualMarginMonthlyByAM[am] || {}), ...mTarget };
-      } else {
-        if (!systemTargets.actualMarginQuarterly) systemTargets.actualMarginQuarterly = {};
-        if (!systemTargets.actualMarginMonthly) systemTargets.actualMarginMonthly = {};
-        Object.assign(systemTargets.actualMarginQuarterly, qTarget);
-        Object.assign(systemTargets.actualMarginMonthly, mTarget);
-      }
+      const btn = document.getElementById('btn-save-actuals');
+      if (btn) btn.disabled = true;
 
       try {
+        if (!systemTargets) systemTargets = {};
+        const scope = document.getElementById('actuals-scope-select')?.value || 'country';
+        const qTarget = {};
+        const mTarget = {};
+
+        ['q1', 'q2', 'q3', 'q4'].forEach(q => {
+          const el = document.getElementById('actual-input-' + q);
+          if (el && el.value !== '') qTarget[q.toUpperCase()] = parseFloat(el.value) || 0;
+        });
+        ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02', '2027-03'].forEach(m => {
+          const el = document.getElementById('actual-input-' + m);
+          if (el && el.value !== '') mTarget[m] = parseFloat(el.value) || 0;
+        });
+
+        const payload = JSON.parse(JSON.stringify(systemTargets));
+        if (payload.revTarget === undefined || isNaN(parseFloat(payload.revTarget))) payload.revTarget = 72630000;
+        if (payload.gpTarget === undefined || isNaN(parseFloat(payload.gpTarget))) payload.gpTarget = 8000000;
+
+        if (scope.startsWith('team:')) {
+          const t = scope.slice(5);
+          if (!payload.actualMarginQuarterlyByTeam) payload.actualMarginQuarterlyByTeam = {};
+          if (!payload.actualMarginMonthlyByTeam) payload.actualMarginMonthlyByTeam = {};
+          payload.actualMarginQuarterlyByTeam[t] = { ...(payload.actualMarginQuarterlyByTeam[t] || {}), ...qTarget };
+          payload.actualMarginMonthlyByTeam[t] = { ...(payload.actualMarginMonthlyByTeam[t] || {}), ...mTarget };
+        } else if (scope.startsWith('am:')) {
+          const am = scope.slice(3);
+          if (!payload.actualMarginQuarterlyByAM) payload.actualMarginQuarterlyByAM = {};
+          if (!payload.actualMarginMonthlyByAM) payload.actualMarginMonthlyByAM = {};
+          payload.actualMarginQuarterlyByAM[am] = { ...(payload.actualMarginQuarterlyByAM[am] || {}), ...qTarget };
+          payload.actualMarginMonthlyByAM[am] = { ...(payload.actualMarginMonthlyByAM[am] || {}), ...mTarget };
+        } else {
+          if (!payload.actualMarginQuarterly) payload.actualMarginQuarterly = {};
+          if (!payload.actualMarginMonthly) payload.actualMarginMonthly = {};
+          Object.assign(payload.actualMarginQuarterly, qTarget);
+          Object.assign(payload.actualMarginMonthly, mTarget);
+        }
+
         const headers = { 'Content-Type': 'application/json' };
         if (currentUser && currentUser.email) headers['x-user-email'] = currentUser.email;
-        await fetch('/api/system/targets', {
+        const res = await fetch('/api/system/targets', {
           method: 'POST',
           headers,
-          body: JSON.stringify(systemTargets)
+          body: JSON.stringify(payload)
         });
+        const rawTxt = await res.text();
+        let data = null;
+        if (rawTxt && !rawTxt.trim().startsWith('<')) {
+          try { data = JSON.parse(rawTxt); } catch (_) {}
+        }
+        if (!res.ok || !data || data.error) {
+          alert('Failed to save actuals: ' + ((data && data.error) || `HTTP ${res.status} ${res.statusText}`));
+          return;
+        }
+        systemTargets = data.targets || payload;
+        updatePipelineKPIs();
+        renderPipelineCharts();
+        if (typeof renderQuarterlyForecastMatrix === 'function') renderQuarterlyForecastMatrix();
+        closeActualsModal();
+        showToast('✅ Actuals saved to database and applied across dashboard.');
       } catch (err) {
-        console.warn('Saved actuals to memory:', err.message);
+        alert('Error saving actuals: ' + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
       }
-      closeActualsModal();
-      renderPipelineCharts();
     }
     window.handleSaveActuals = handleSaveActuals;
     let chOppStatuses, chOppQuarters, chOppGaugeConv, chOppGaugeRem;
@@ -10465,19 +10489,26 @@
           amTargets
         };
 
-        const res = await fetch('/api/targets', {
+        const headers = { 'Content-Type': 'application/json' };
+        if (currentUser && currentUser.email) headers['x-user-email'] = currentUser.email;
+        const res = await fetch('/api/system/targets', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
-        if (!res.ok || data.error) {
-          alert('Failed to save targets: ' + (data.error || res.statusText));
+        const rawTxt = await res.text();
+        let data = null;
+        if (rawTxt && !rawTxt.trim().startsWith('<')) {
+          try { data = JSON.parse(rawTxt); } catch (_) {}
+        }
+        if (!res.ok || !data || data.error) {
+          alert('Failed to save targets: ' + ((data && data.error) || `HTTP ${res.status} ${res.statusText}`));
           return;
         }
         systemTargets = data.targets || payload;
         updatePipelineKPIs();
         renderPipelineCharts();
+        if (typeof renderQuarterlyForecastMatrix === 'function') renderQuarterlyForecastMatrix();
         closeTargetsModal();
         showToast('✅ Targets & Quotas saved to database and applied across dashboard.');
       } catch (err) {
