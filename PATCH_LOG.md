@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261208-103] Implement 3-Sub-Page Executive Sales Cockpit (`Overall Number` + `Specific KPI & Things To Check`)
+* **Date / Time:** 2026-12-08 10:30:00 +08:00
+* **Category:** Executive Analytics / Sales Cockpit / Pipeline Hygiene
+* **Related Requirements:** BRD-ANA-001, TRD-FE-002, `Call with Low, Yeewee.docx`, `Sales Dashboard.xlsx`
+* **Capabilities & Fixes Delivered:**
+  - Added 3 lazy-rendered sub-pages inside **Analytical Dashboard** (`#pipeline-sub-dashboard` in `src/client/index.html`) via `#dash-subnav-bar`: `📈 Executive Overview` (existing charts untouched), `🎯 Overall Number (Sales Cockpit)` (`#dash-page-overall`), and `🔍 Specific KPI & Things To Check` (`#dash-page-specific`).
+  - Created `src/client/js/executive-cockpit.js` with RBAC-aware Sales Scope selector (Country / Team / AM), `$k` formatting, dynamic `window.systemTargets` & `window.pipelineData` integration (zero hardcoding), and single-pass $O(N)$ aggregation.
+  - **Overall Number (`renderOverallCockpit`):** Latest-actual-month cutoff rule (future pipeline forecast only after the latest actual month), Table 1 YTD (`Apr` → latest actual month), Table 2 `Year : FY27` Cumulative Attainment Waterfall (`Committed` 100%, `Committed @ Risk` 80%, `Upside` 40%, `Uncommitted` 10%), and 8 stacked Top N (`10 / 15 / 20`) Customer × Month matrices (Committed Rev & GP with Descriptions + GP & Rev Breakdowns across Committed, Committed @ Risk, and Upside) with clickable customer deal drilldown + 1-click Deal Room / Remark actions.
+  - **Specific KPI & Things To Check (`renderSpecificKpiCockpit`):** Focus program tables (`New Customer`, `AWS`, `Managed Services`) using `Created Date` (`createdOn`) for `Added` and `$k` values, plus `Things To Check` hygiene tables for Non-Services Deals with `GP% > 80%` and Past-Months Non-Committed Deals (`Upside`/`Uncommitted` with `Est. Inv. Date` before current month).
+* **Verification Evidence:**
+  - Added `tests/unit/executiveCockpit.test.js`.
+  - Automated unit test suite (`npm test`): **97/97 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261208-102] Anchor Fiscal Quarter Mapping & `#menu-quarter` Filter on `Est. Inv. Date` (Keep `Created Date` for Lead Velocity)
 * **Date / Time:** 2026-12-08 10:09:00 +08:00
 * **Category:** Business Logic Alignment / Filtering

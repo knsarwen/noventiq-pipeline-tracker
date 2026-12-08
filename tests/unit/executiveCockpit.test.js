@@ -1,0 +1,38 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const INDEX_HTML_PATH = path.join(__dirname, '../../src/client/index.html');
+const COCKPIT_JS_PATH = path.join(__dirname, '../../src/client/js/executive-cockpit.js');
+
+test('Executive Sales Cockpit sub-pages and script are wired in index.html', () => {
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  assert.ok(html.includes('id="dash-subnav-bar"'), 'Dashboard sub-navigation bar must exist');
+  assert.ok(html.includes('id="dash-page-overview"'), 'Executive Overview sub-page container must exist');
+  assert.ok(html.includes('id="dash-page-overall"'), 'Overall Number sub-page container must exist');
+  assert.ok(html.includes('id="dash-page-specific"'), 'Specific KPI sub-page container must exist');
+  assert.ok(html.includes('switchDashboardSubPage(\'overall\')'), 'Overall Number tab handler must exist');
+  assert.ok(html.includes('switchDashboardSubPage(\'specific\')'), 'Specific KPI tab handler must exist');
+  assert.ok(html.includes('<script src="/js/executive-cockpit.js"></script>'), 'executive-cockpit.js must be loaded');
+  assert.ok(html.includes('refreshExecutiveCockpitIfActive'), 'Hook in switchToMainSection / applyGlobalFilters must exist');
+});
+
+test('executive-cockpit.js parses cleanly and enforces confirmed business rules', () => {
+  const code = fs.readFileSync(COCKPIT_JS_PATH, 'utf8');
+  assert.doesNotThrow(() => new vm.Script(code, { filename: 'executive-cockpit.js' }), 'executive-cockpit.js must be valid JS');
+
+  // Confirmed weightings: Committed 100%, At-Risk 80%, Upside 40%, Uncommitted 10%
+  assert.ok(code.includes('committed: 1.0'), 'Committed must be 100%');
+  assert.ok(code.includes('atRisk: 0.8'), 'Committed @ Risk must be 80%');
+  assert.ok(code.includes('upside: 0.4'), 'Upside must be 40%');
+  assert.ok(code.includes('uncommitted: 0.1'), 'Uncommitted must be 10%');
+
+  // Confirmed Things To Check rules and Specific KPI sections
+  assert.ok(code.includes('New Customer Pipeline'), 'New Customer section must exist');
+  assert.ok(code.includes('AWS Pipeline'), 'AWS section must exist');
+  assert.ok(code.includes('Managed Services Pipeline'), 'Managed Services section must exist');
+  assert.ok(code.includes('Non-Services Deals with GP% > 80%'), 'GP% > 80% hygiene check must exist');
+  assert.ok(code.includes('Past-Months Non-Committed Deals'), 'Past-months non-committed hygiene check must exist');
+});

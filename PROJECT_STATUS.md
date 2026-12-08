@@ -9,6 +9,7 @@
 * **Active Git Commit:** `PATCH-20261207-095` (fix(targets): align /api/system/targets, harden Tab 3 Actuals save & guarantee DB/restart persistence [PATCH-20261207-095])
 * **Active Git Commit:** `PATCH-20261207-100` (feat(governance): add Commit Level Downgrade flagging across Excel/Dashboard, Deal Room alerts & SuperAdmin/CoAdmin clear [PATCH-20261207-100])
 * **Active Git Commit:** `PATCH-20261207-101` (fix(rbac,dealroom,filters): enforce server ?view=all RBAC, dynamic @Mention scoping, note-to-remark sync, FY27 default & scoped column popovers [PATCH-20261207-101])
+* **Active Git Commit:** `PATCH-20261208-103` (feat(cockpit): add 3-sub-page Executive Sales Cockpit with YTD/FY27 waterfall, Top N customer matrices, Specific KPI & Things To Check [PATCH-20261208-103])
 * **Methodology:** Milestone-Based, Quality-Gated SDLC (Engineering Readiness over Calendar Deadlines)
 * **Runtime Standard:** Node.js 24 LTS (local v24.18.0)
 
@@ -18,7 +19,7 @@
 
 | Metric | Status | Details |
 | :--- | :---: | :--- |
-| **Overall Health** | 🟢 **GREEN** | All 17 Dec-3 feedback items (`BUgs reported 3.12.docx`) and the 4-part Pipeline Data Table UI/UX upgrade deployed: cross-filtering universal filters, combined expandable `Fiscal Quarter` tree, `Payment nature` & `Customer Type` filters, 3-level Excel Date Tree (`Year -> Month -> Day`), chronological date sorting, `Created Date` primary quarter anchoring & Lead Velocity Revenue+GP combined bar chart, `QUOTA + ACTUAL + FORECAST VIEW` banner with live `As of Today`, `Revenue ($)` / `GP ($)` summary table toggle, `Pending Creatio` preservation across `.xlsx` uploads, User Mgmt SQL `MERGE` persistence + `Sales Leader` + `Others` team, 50-row pagination with FAB clearance, sticky left/right columns, `⚙️ Columns` (`Core View`/`All Columns`) picker, and edit-on-hover cells. **95/95 automated tests passing (100%).** |
+| **Overall Health** | 🟢 **GREEN** | All 17 Dec-3 feedback items (`BUgs reported 3.12.docx`) and the 4-part Pipeline Data Table UI/UX upgrade deployed: cross-filtering universal filters, combined expandable `Fiscal Quarter` tree, `Payment nature` & `Customer Type` filters, 3-level Excel Date Tree (`Year -> Month -> Day`), chronological date sorting, `Created Date` primary quarter anchoring & Lead Velocity Revenue+GP combined bar chart, `QUOTA + ACTUAL + FORECAST VIEW` banner with live `As of Today`, `Revenue ($)` / `GP ($)` summary table toggle, `Pending Creatio` preservation across `.xlsx` uploads, User Mgmt SQL `MERGE` persistence + `Sales Leader` + `Others` team, 50-row pagination with FAB clearance, sticky left/right columns, `⚙️ Columns` (`Core View`/`All Columns`) picker, and edit-on-hover cells. **97/97 automated tests passing (100%).** |
 | **Active Gate** | **GATE 4 (IN PROGRESS)** | Staging Azure SQL Database online and actively synchronizing 1,979 deals; App Service staging live. |
 | **External Dependency** | 🟢 **RESOLVED (DB)** / 🟡 **PENDING (SSO)** | Azure SQL Database online and operational with IP allowed. Entra ID App Registration for corporate SSO awaiting IT ticket completion. |
 
