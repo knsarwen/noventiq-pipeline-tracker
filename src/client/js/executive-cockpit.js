@@ -70,6 +70,13 @@
       .cockpit-btn { padding:4px 9px; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff; color:#0f2744; font-size:11px; font-weight:700; cursor:pointer; transition:background 0.12s ease, border-color 0.12s ease; }
       .cockpit-btn:hover { background:#f1f5f9; border-color:#94a3b8; }
       .cockpit-select { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; color:#0f2744; background:#ffffff; min-height:32px; }
+      .cockpit-sec-group { border-radius:12px; padding:14px; margin-bottom:18px; border:1px solid #e2e8f0; }
+      .cockpit-sec-banner { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; border-radius:8px; margin-bottom:12px; color:#ffffff; }
+      .cockpit-jump-pill { padding:5px 11px; border-radius:999px; border:1px solid #cbd5e1; background:#ffffff; color:#0f2744; font-size:11.5px; font-weight:700; cursor:pointer; text-decoration:none; transition:background 0.12s ease; }
+      .cockpit-jump-pill:hover { background:#eff6ff; border-color:#93c5fd; }
+      .cockpit-kpi-strip { display:grid; grid-template-columns:repeat(4, minmax(160px, 1fr)); gap:12px; margin-bottom:14px; }
+      .cockpit-kpi-tile { background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; }
+      @media (max-width:900px) { .cockpit-kpi-strip { grid-template-columns:repeat(2, 1fr); } }
     `;
     document.head.appendChild(style);
   }
@@ -179,6 +186,32 @@
     return arr;
   }
 
+  function renderCommitBadge(rawLabel) {
+    const label = String(rawLabel || 'Uncommitted').trim() || 'Uncommitted';
+    const low = label.toLowerCase();
+    let bg = '#f1f5f9', fg = '#334155', bd = '#cbd5e1';
+    if (low.includes('risk')) {
+      bg = '#fef3c7'; fg = '#92400e'; bd = '#fde68a';
+    } else if (low === 'committed' || low.includes('commit')) {
+      bg = '#dcfce7'; fg = '#166534'; bd = '#bbf7d0';
+    } else if (low.includes('upside')) {
+      bg = '#ede9fe'; fg = '#5b21b6'; bd = '#ddd6fe';
+    }
+    return `<span style="display:inline-block; padding:3px 9px; border-radius:999px; background:${bg}; color:${fg}; border:1px solid ${bd}; font-size:11px; font-weight:700; white-space:nowrap;">${esc(label)}</span>`;
+  }
+
+  function buildMonthlyFromQuarterly(qObj) {
+    if (!qObj || typeof qObj !== 'object') return null;
+    const q1 = Number(qObj.Q1 || 0), q2 = Number(qObj.Q2 || 0), q3 = Number(qObj.Q3 || 0), q4 = Number(qObj.Q4 || 0);
+    if ((q1 + q2 + q3 + q4) <= 0) return null;
+    return [
+      q1 / 3, q1 / 3, q1 / 3,
+      q2 / 3, q2 / 3, q2 / 3,
+      q3 / 3, q3 / 3, q3 / 3,
+      q4 / 3, q4 / 3, q4 / 3
+    ];
+  }
+
   function resolveTargetsAndActuals() {
     const t = getSystemTargetsObj();
     const team = cockpitState.team;
@@ -188,18 +221,30 @@
     let monthlyActuals = new Array(12).fill(0);
 
     if (am && am !== 'ALL') {
-      const amProf = findCaseInsensitiveEntry(t.amQuotaProfiles, am);
-      const amTargetMap = amProf && (amProf.monthlyGp || amProf.monthlyGpTargets || amProf.monthlyTargets);
-      const amAnnual = (amProf && (amProf.gpTarget || amProf.gp)) || findCaseInsensitiveEntry(t.amTargets, am) || 0;
-      monthlyTargets = buildMonthlyArrayFromMap(amTargetMap, amAnnual);
+      const amProf = findCaseInsensitiveEntry(t.amQuotaProfiles, am)
+        || (typeof global.getAMQuotaProfile === 'function' ? global.getAMQuotaProfile(am) : null);
+      const amTargetMap = amProf && (amProf.monthly || amProf.monthlyGp || amProf.monthlyGpTargets || amProf.monthlyTargets);
+      const rawAmTarget = findCaseInsensitiveEntry(t.amTargets, am);
+      const amAnnual = (amProf && (amProf.totalGP || amProf.gpTarget || amProf.gp))
+        || (typeof rawAmTarget === 'object' && rawAmTarget ? (rawAmTarget.gpTarget || rawAmTarget.totalGP) : rawAmTarget)
+        || 0;
+      const amQArr = !amTargetMap && amProf && amProf.quarterly ? buildMonthlyFromQuarterly(amProf.quarterly) : null;
+      monthlyTargets = amQArr || buildMonthlyArrayFromMap(amTargetMap, amAnnual);
 
       const amActMap = findCaseInsensitiveEntry(t.actualMarginMonthlyByAM, am);
       monthlyActuals = buildMonthlyArrayFromMap(amActMap, 0);
     } else if (team && team !== 'ALL') {
-      const teamProf = findCaseInsensitiveEntry(t.teamQuotaProfiles, team);
-      const teamTargetMap = teamProf && (teamProf.monthlyGp || teamProf.monthlyGpTargets || teamProf.monthlyTargets);
-      const teamAnnual = (teamProf && (teamProf.gpTarget || teamProf.gp)) || findCaseInsensitiveEntry(t.teamTargets, team) || 0;
-      monthlyTargets = buildMonthlyArrayFromMap(teamTargetMap, teamAnnual);
+      const teamProf = findCaseInsensitiveEntry(t.teamQuotaProfiles, team)
+        || (typeof global.getTeamQuotaProfile === 'function' ? global.getTeamQuotaProfile(team) : null);
+      const teamTargetMap = teamProf && (teamProf.monthly || teamProf.monthlyGp || teamProf.monthlyGpTargets || teamProf.monthlyTargets);
+      const rawTeamTarget = findCaseInsensitiveEntry(t.teamTargets, team);
+      const teamAnnual = (teamProf && (teamProf.totalGP || teamProf.gpTarget || teamProf.gp))
+        || (typeof rawTeamTarget === 'object' && rawTeamTarget ? (rawTeamTarget.gpTarget || rawTeamTarget.totalGP) : rawTeamTarget)
+        || 0;
+      const teamQArr = !teamTargetMap
+        ? buildMonthlyFromQuarterly((teamProf && teamProf.quarterly) || (rawTeamTarget && rawTeamTarget.qTargets))
+        : null;
+      monthlyTargets = teamQArr || buildMonthlyArrayFromMap(teamTargetMap, teamAnnual);
 
       const teamActMap = findCaseInsensitiveEntry(t.actualMarginMonthlyByTeam, team);
       monthlyActuals = buildMonthlyArrayFromMap(teamActMap, 0);
@@ -478,44 +523,84 @@
     const cumUnc = cumUps + uncWeighted.reduce((s, v) => s + v, 0);
 
     const waterfallRows = [
-      { label: 'Actual', arr: actualArr, cumTotal: actTotal, color: '#047857', bg: '#ecfdf5' },
-      { label: '+ Committed (100%)', arr: commWeighted, cumTotal: cumComm, color: '#1d4ed8', bg: '#eff6ff' },
-      { label: '+ Committed @ Risk (80%)', arr: riskWeighted, cumTotal: cumRisk, color: '#b45309', bg: '#fffbeb' },
-      { label: '+ Upside (40%)', arr: upsWeighted, cumTotal: cumUps, color: '#7c3aed', bg: '#f5f3ff' },
-      { label: '+ Uncommitted (10%)', arr: uncWeighted, cumTotal: cumUnc, color: '#475569', bg: '#f8fafc' }
+      { label: 'Actual', arr: actualArr, cumTotal: actTotal, color: '#047857', bg: '#ecfdf5', bar: '#10b981' },
+      { label: '+ Committed (100%)', arr: commWeighted, cumTotal: cumComm, color: '#1d4ed8', bg: '#eff6ff', bar: '#3b82f6' },
+      { label: '+ Committed @ Risk (80%)', arr: riskWeighted, cumTotal: cumRisk, color: '#b45309', bg: '#fffbeb', bar: '#f59e0b' },
+      { label: '+ Upside (40%)', arr: upsWeighted, cumTotal: cumUps, color: '#6d28d9', bg: '#f5f3ff', bar: '#8b5cf6' },
+      { label: '+ Uncommitted (10%)', arr: uncWeighted, cumTotal: cumUnc, color: '#334155', bg: '#f8fafc', bar: '#64748b' }
     ];
 
+    const kpiStripHtml = `
+      <div class="cockpit-kpi-strip">
+        <div class="cockpit-kpi-tile" style="border-top:3px solid #047857;">
+          <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">YTD Attainment</div>
+          <div style="font-size:20px; font-weight:800; color:#047857; margin-top:3px;">${ytdCount > 0 ? fmtPct(ytdActualSum, ytdTargetSum) : '-'}</div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">Actual $${fmtK(ytdActualSum, false)}k / Target $${fmtK(ytdTargetSum, false)}k</div>
+        </div>
+        <div class="cockpit-kpi-tile" style="border-top:3px solid #0f2744;">
+          <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Full-Year GP Target</div>
+          <div style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">$${fmtK(fyTargetSum, false)}k</div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">${FY_LABEL} Selected Scope</div>
+        </div>
+        <div class="cockpit-kpi-tile" style="border-top:3px solid #1d4ed8;">
+          <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Actual + Committed</div>
+          <div style="font-size:20px; font-weight:800; color:#1d4ed8; margin-top:3px;">$${fmtK(cumComm, false)}k</div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">${fmtPct(cumComm, fyTargetSum)} of FY Target</div>
+        </div>
+        <div class="cockpit-kpi-tile" style="border-top:3px solid #6d28d9;">
+          <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Full Weighted Attainment</div>
+          <div style="font-size:20px; font-weight:800; color:#6d28d9; margin-top:3px;">$${fmtK(cumUnc, false)}k</div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">${fmtPct(cumUnc, fyTargetSum)} incl. Risk/Upside/Open</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <span style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Jump to:</span>
+        <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-ytd')?.scrollIntoView({behavior:'smooth'})">YTD &amp; Waterfall</button>
+        <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-committed')?.scrollIntoView({behavior:'smooth'})">Committed Top ${cockpitState.topN}</button>
+        <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-gp')?.scrollIntoView({behavior:'smooth'})" style="color:#047857; border-color:#a7f3d0;">Gross Profit Breakdown</button>
+        <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-rev')?.scrollIntoView({behavior:'smooth'})" style="color:#1d4ed8; border-color:#bfdbfe;">Revenue Breakdown</button>
+      </div>
+    `;
+
     const table2Html = `
-      <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:16px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+      <div id="cockpit-sec-ytd" class="cockpit-card" style="margin-bottom:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
           <span style="font-size:14.5px; font-weight:800; color:#0f2744;">Year : ${FY_LABEL} Cumulative Attainment Waterfall ($k)</span>
-          <span style="font-size:11.5px; color:#64748b;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline</span>
+          <span style="font-size:11.5px; color:#475569;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline</span>
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <table class="cockpit-table">
             <thead>
-              <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1; color:#334155;">
-                <th style="text-align:left; padding:7px 8px; min-width:190px;">Waterfall Stage</th>
-                ${FY_MONTHS.map((m, idx) => `<th style="text-align:right; padding:7px 6px; min-width:56px; ${idx <= latestActualIdx ? 'background:#f0fdf4;' : ''}">${m.label}</th>`).join('')}
-                <th style="text-align:right; padding:7px 8px; min-width:80px; background:#eff6ff; color:#0f2744;">Cumulative ($k)</th>
-                <th style="text-align:right; padding:7px 8px; min-width:64px; background:#eff6ff; color:#0f2744;">% Target</th>
+              <tr>
+                <th class="cockpit-sticky-col" style="text-align:left; min-width:190px;">Waterfall Stage</th>
+                ${FY_MONTHS.map((m, idx) => `<th style="text-align:right; min-width:56px; ${idx <= latestActualIdx ? 'background:#ecfdf5; color:#065f46;' : ''}">${m.label}</th>`).join('')}
+                <th style="text-align:right; min-width:90px; background:#eff6ff; color:#0f2744;">Cumulative ($k)</th>
+                <th style="text-align:right; min-width:92px; background:#eff6ff; color:#0f2744;">% Target</th>
               </tr>
             </thead>
             <tbody>
               <tr style="border-bottom:2px solid #e2e8f0; background:#f8fafc;">
-                <td style="padding:7px 8px; font-weight:800; color:#0f2744;">GP Target (k)</td>
-                ${monthlyTargets.map(v => `<td style="text-align:right; padding:7px 6px; font-weight:600; font-variant-numeric:tabular-nums;">${fmtK(v, false)}</td>`).join('')}
-                <td style="text-align:right; padding:7px 8px; font-weight:800; color:#0f2744; font-variant-numeric:tabular-nums;">${fmtK(fyTargetSum, false)}</td>
-                <td style="text-align:right; padding:7px 8px; font-weight:700;">100%</td>
+                <td class="cockpit-sticky-col" style="font-weight:800; color:#0f2744; background:#f8fafc;">GP Target (k)</td>
+                ${monthlyTargets.map(v => `<td style="text-align:right; font-weight:600;">${fmtK(v, false)}</td>`).join('')}
+                <td style="text-align:right; font-weight:800; color:#0f2744;">${fmtK(fyTargetSum, false)}</td>
+                <td style="text-align:right; font-weight:700;">100%</td>
               </tr>
-              ${waterfallRows.map(r => `
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:7px 8px; font-weight:700; color:${r.color};">${esc(r.label)}</td>
-                  ${r.arr.map(v => `<td style="text-align:right; padding:7px 6px; font-variant-numeric:tabular-nums;">${fmtK(v, true)}</td>`).join('')}
-                  <td style="text-align:right; padding:7px 8px; font-weight:800; color:${r.color}; background:${r.bg}; font-variant-numeric:tabular-nums;">${fmtK(r.cumTotal, false)}</td>
-                  <td style="text-align:right; padding:7px 8px; font-weight:800; color:#0f2744; background:${r.bg};">${fmtPct(r.cumTotal, fyTargetSum)}</td>
-                </tr>
-              `).join('')}
+              ${waterfallRows.map(r => {
+                const pctVal = fyTargetSum > 0 ? Math.min(100, Math.round((r.cumTotal / fyTargetSum) * 100)) : 0;
+                return `
+                  <tr>
+                    <td class="cockpit-sticky-col" style="font-weight:700; color:${r.color};">${esc(r.label)}</td>
+                    ${r.arr.map(v => `<td style="text-align:right;">${fmtK(v, true)}</td>`).join('')}
+                    <td style="text-align:right; font-weight:800; color:${r.color}; background:${r.bg};">${fmtK(r.cumTotal, false)}</td>
+                    <td style="text-align:right; font-weight:800; color:#0f2744; background:${r.bg};">
+                      <div>${fmtPct(r.cumTotal, fyTargetSum)}</div>
+                      <div style="height:4px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:3px;">
+                        <div style="height:100%; width:${pctVal}%; background:${r.bar};"></div>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -524,28 +609,46 @@
 
     const topN = cockpitState.topN;
     const matricesHtml = `
-      <div style="margin-bottom:8px; font-size:13px; font-weight:800; color:#0f2744; text-transform:uppercase; letter-spacing:0.4px;">
-        Committed Top ${topN} Customers (Future Months)
+      <div id="cockpit-sec-committed" class="cockpit-sec-group" style="background:#f8fafc; border-color:#cbd5e1;">
+        <div class="cockpit-sec-banner" style="background:#0f2744;">
+          <div>
+            <div style="font-size:14px; font-weight:800; letter-spacing:0.2px;">Committed Top ${topN} Customers (Future Months)</div>
+            <div style="font-size:11.5px; opacity:0.88;">Top Revenue &amp; Top Gross Profit customers with opportunity descriptions</div>
+          </div>
+          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.16); padding:3px 10px; border-radius:999px;">2 Matrices · Committed 100%</span>
+        </div>
+        ${renderMatrixTable(`Committed — Top ${topN} Revenue Customers ($k)`, 'Sorted by Total Revenue', Array.from(custMatrices.committed.rev.values()), 'committedDesc', topN, 'committed')}
+        ${renderMatrixTable(`Committed — Top ${topN} Gross Profit Customers ($k)`, 'Sorted by Total GP', Array.from(custMatrices.committed.gp.values()), 'committedDesc', topN, 'committed')}
       </div>
-      ${renderMatrixTable(`Committed — Top ${topN} Revenue Customers ($k)`, 'Sorted by Total Revenue', Array.from(custMatrices.committed.rev.values()), 'committedDesc', topN, 'committed')}
-      ${renderMatrixTable(`Committed — Top ${topN} Gross Profit Customers ($k)`, 'Sorted by Total GP', Array.from(custMatrices.committed.gp.values()), 'committedDesc', topN, 'committed')}
 
-      <div style="margin:18px 0 8px; font-size:13px; font-weight:800; color:#0f2744; text-transform:uppercase; letter-spacing:0.4px;">
-        Gross Profit ($k) Breakdown by Commitment Level (Top ${topN})
+      <div id="cockpit-sec-gp" class="cockpit-sec-group" style="background:#f0fdf4; border-color:#bbf7d0;">
+        <div class="cockpit-sec-banner" style="background:#047857;">
+          <div>
+            <div style="font-size:14px; font-weight:800; letter-spacing:0.2px;">Gross Profit ($k) Breakdown by Commitment Level (Top ${topN})</div>
+            <div style="font-size:11.5px; opacity:0.9;">Monthly GP matrix across Committed, Committed @ Risk, and Upside</div>
+          </div>
+          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.18); padding:3px 10px; border-radius:999px;">3 Matrices · GP ($k)</span>
+        </div>
+        ${renderMatrixTable(`Committed — Gross Profit ($k)`, 'GP Matrix', Array.from(custMatrices.committed.gp.values()), 'gp', topN, 'committed')}
+        ${renderMatrixTable(`Committed @ Risk — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.atRisk.gp.values()), 'gp', topN, 'atRisk')}
+        ${renderMatrixTable(`Upside — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.upside.gp.values()), 'gp', topN, 'upside')}
       </div>
-      ${renderMatrixTable(`Committed — Gross Profit ($k)`, '', Array.from(custMatrices.committed.gp.values()), 'gp', topN, 'committed')}
-      ${renderMatrixTable(`Committed @ Risk — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.atRisk.gp.values()), 'gp', topN, 'atRisk')}
-      ${renderMatrixTable(`Upside — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.upside.gp.values()), 'gp', topN, 'upside')}
 
-      <div style="margin:18px 0 8px; font-size:13px; font-weight:800; color:#0f2744; text-transform:uppercase; letter-spacing:0.4px;">
-        Revenue ($k) Breakdown by Commitment Level (Top ${topN})
+      <div id="cockpit-sec-rev" class="cockpit-sec-group" style="background:#eff6ff; border-color:#bfdbfe;">
+        <div class="cockpit-sec-banner" style="background:#1d4ed8;">
+          <div>
+            <div style="font-size:14px; font-weight:800; letter-spacing:0.2px;">Revenue ($k) Breakdown by Commitment Level (Top ${topN})</div>
+            <div style="font-size:11.5px; opacity:0.9;">Monthly Revenue matrix across Committed, Committed @ Risk, and Upside</div>
+          </div>
+          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.18); padding:3px 10px; border-radius:999px;">3 Matrices · Revenue ($k)</span>
+        </div>
+        ${renderMatrixTable(`Committed — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.committed.rev.values()), 'rev', topN, 'committed')}
+        ${renderMatrixTable(`Committed @ Risk — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.atRisk.rev.values()), 'rev', topN, 'atRisk')}
+        ${renderMatrixTable(`Upside — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.upside.rev.values()), 'rev', topN, 'upside')}
       </div>
-      ${renderMatrixTable(`Committed — Revenue ($k)`, '', Array.from(custMatrices.committed.rev.values()), 'rev', topN, 'committed')}
-      ${renderMatrixTable(`Committed @ Risk — Revenue ($k)`, '', Array.from(custMatrices.atRisk.rev.values()), 'rev', topN, 'atRisk')}
-      ${renderMatrixTable(`Upside — Revenue ($k)`, '', Array.from(custMatrices.upside.rev.values()), 'rev', topN, 'upside')}
     `;
 
-    container.innerHTML = renderScopeBarHtml('overall') + table1Html + table2Html + matricesHtml;
+    container.innerHTML = renderScopeBarHtml('overall') + kpiStripHtml + table1Html + table2Html + matricesHtml;
   }
 
   function isNewCustomerDeal(d) {
@@ -610,7 +713,7 @@
                       <td style="padding:7px 8px; font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
                       <td style="padding:7px 8px; color:#475569; font-variant-numeric:tabular-nums;">${esc(added || '-')}</td>
                       <td style="padding:7px 8px; color:#334155;">${esc(d.oppName || '-')}</td>
-                      <td style="padding:7px 8px;"><span style="padding:2px 7px; border-radius:4px; background:#f1f5f9; font-size:11px; font-weight:700; color:#334155;">${esc(d.commitmentLevel || d.stage || 'Uncommitted')}</span></td>
+                      <td style="padding:7px 8px;">${renderCommitBadge(d.commitmentLevel || d.stage || 'Uncommitted')}</td>
                       <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.revenue, false)}</td>
                       <td style="text-align:right; padding:7px 8px; font-weight:700; color:#047857; font-variant-numeric:tabular-nums;">${fmtK(d.profit, false)}</td>
                       <td style="text-align:center; padding:7px 8px;">
@@ -853,6 +956,7 @@
       ensureCockpitStyles();
       renderSpecificKpiCockpit();
     }
+    if (global.lucide && typeof global.lucide.createIcons === 'function') global.lucide.createIcons();
   }
 
   function refreshExecutiveCockpitIfActive() {

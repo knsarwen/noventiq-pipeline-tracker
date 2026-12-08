@@ -17,6 +17,8 @@ test('Executive Sales Cockpit sub-pages and script are wired in index.html', () 
   assert.ok(html.includes('switchDashboardSubPage(\'specific\')'), 'Specific KPI tab handler must exist');
   assert.ok(html.includes('<script src="/js/executive-cockpit.js"></script>'), 'executive-cockpit.js must be loaded');
   assert.ok(html.includes('refreshExecutiveCockpitIfActive'), 'Hook in switchToMainSection / applyGlobalFilters must exist');
+  assert.ok(html.includes('id="quota-monthly-scope-type"'), 'Tab 2 Monthly/Quarterly Team & AM quota editor must exist');
+  assert.ok(html.includes('data-lucide="bar-chart-2"'), 'Sub-nav must use professional Lucide icons');
 });
 
 test('executive-cockpit.js parses cleanly and enforces confirmed business rules', () => {
@@ -45,4 +47,7 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes("typeof pipelineData !== 'undefined'"), 'Must read lexical global pipelineData');
   assert.ok(code.includes("typeof systemTargets !== 'undefined'"), 'Must read lexical global systemTargets');
   assert.ok(code.includes("typeof currentUser !== 'undefined'"), 'Must read lexical global currentUser');
+  assert.ok(code.includes('renderCommitBadge('), 'Color-coded commitment badges must be used');
+  assert.ok(code.includes('cockpit-sec-gp') && code.includes('cockpit-sec-rev'), 'Distinct GP and Revenue section wrappers must exist');
+  assert.ok(code.includes('amProf.monthly') && code.includes('teamProf.monthly'), 'Must read .monthly quota maps');
 });

@@ -2042,16 +2042,16 @@
         <div id="dash-subnav-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 14px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
           <div role="tablist" aria-label="Dashboard Sub-Pages" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <button type="button" id="dash-tab-overview" role="tab" aria-selected="true" onclick="switchDashboardSubPage('overview')"
-              style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#0f2744; color:#ffffff; transition:all 0.15s;">
-              📈 Executive Overview
+              style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#0f2744; color:#ffffff; transition:all 0.15s; display:inline-flex; align-items:center; gap:7px;">
+              <i data-lucide="bar-chart-2" style="width:15px; height:15px;"></i><span>Executive Overview</span>
             </button>
             <button type="button" id="dash-tab-overall" role="tab" aria-selected="false" onclick="switchDashboardSubPage('overall')"
-              style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#f1f5f9; color:#334155; transition:all 0.15s;">
-              🎯 Overall Number (Sales Cockpit)
+              style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#f1f5f9; color:#334155; transition:all 0.15s; display:inline-flex; align-items:center; gap:7px;">
+              <i data-lucide="target" style="width:15px; height:15px;"></i><span>Overall Number (Sales Cockpit)</span>
             </button>
             <button type="button" id="dash-tab-specific" role="tab" aria-selected="false" onclick="switchDashboardSubPage('specific')"
-              style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#f1f5f9; color:#334155; transition:all 0.15s;">
-              🔍 Specific KPI &amp; Things To Check
+              style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#f1f5f9; color:#334155; transition:all 0.15s; display:inline-flex; align-items:center; gap:7px;">
+              <i data-lucide="shield-check" style="width:15px; height:15px;"></i><span>Specific KPI &amp; Things To Check</span>
             </button>
           </div>
           <span id="dash-subnav-hint" style="font-size:11px; color:#64748b; font-weight:500;">All Executive Cockpit figures in $k (USD thousands) · FY27</span>
@@ -3748,6 +3748,35 @@
               <div id="kpi-panel-eddie" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:8px;"></div>
               <div id="kpi-panel-others" class="kpi-team-panel" style="display:none; grid-template-columns: repeat(2, 1fr); gap:10px; margin-top:8px;"></div>
             </div>
+
+            <!-- Monthly & Quarterly Quota Breakdown Editor (Per Team / Per AM) -->
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:14px; margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0;">Monthly &amp; Quarterly Quota Breakdown (Team &amp; AM) ($)</h4>
+                  <p style="font-size:10.5px; color:var(--text-muted); margin:2px 0 0 0;">Configure exact monthly GP targets per Sales Team or Account Manager. Drives the Executive Sales Cockpit.</p>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline" onclick="distributeScopedQuotaEqually()" style="font-size:11px; padding:4px 9px; font-weight:600;">Split Annual ÷ 12</button>
+                  <button type="button" class="btn btn-outline" onclick="syncScopedQuotaMonthsToSummary()" style="font-size:11px; padding:4px 9px; font-weight:700; color:#0369a1; border-color:#bae6fd; background:#f0f9ff;">Sync Months → Q1–Q4 &amp; Annual</button>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 180px 1fr; gap:10px; margin-bottom:10px;">
+                <div>
+                  <label style="font-size:10.5px; font-weight:700; color:#334155; display:block; margin-bottom:3px;">Quota Scope</label>
+                  <select id="quota-monthly-scope-type" class="select-input" onchange="populateScopedQuotaOwnerDropdown()" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;">
+                    <option value="team">Sales Team</option>
+                    <option value="am">Account Manager</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10.5px; font-weight:700; color:#334155; display:block; margin-bottom:3px;">Select Team / Account Manager</label>
+                  <select id="quota-monthly-owner" class="select-input" onchange="loadScopedQuotaMonthlyFields()" style="width:100%; font-size:12px; padding:5px 8px; font-weight:600;"></select>
+                </div>
+              </div>
+              <div id="quota-monthly-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px;"></div>
+              <div id="quota-monthly-summary" style="margin-top:10px; padding:8px 10px; background:#ffffff; border:1px solid #e2e8f0; border-radius:6px; font-size:11px; color:#0f2744; font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;"></div>
+            </div>
           </div>
 
           <div id="targets-form-footer" style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
@@ -5282,6 +5311,7 @@
         updatePipelineKPIs();
         renderPipelineCharts();
         if (typeof renderQuarterlyForecastMatrix === 'function') renderQuarterlyForecastMatrix();
+        if (typeof window.refreshExecutiveCockpitIfActive === 'function') window.refreshExecutiveCockpitIfActive();
         showToast(`Actuals imported for <strong>${s.teamsProcessed || 0} Teams</strong> and <strong>${s.amsProcessed || 0} AMs</strong>.`);
       } catch (err) {
         alert('Error reading Actuals workbook: ' + err.message);
@@ -10534,6 +10564,147 @@
       });
     }
 
+    const QUOTA_FY_MONTHS = [
+      { ym: '2026-04', label: 'Apr 2026' }, { ym: '2026-05', label: 'May 2026' }, { ym: '2026-06', label: 'Jun 2026' },
+      { ym: '2026-07', label: 'Jul 2026' }, { ym: '2026-08', label: 'Aug 2026' }, { ym: '2026-09', label: 'Sep 2026' },
+      { ym: '2026-10', label: 'Oct 2026' }, { ym: '2026-11', label: 'Nov 2026' }, { ym: '2026-12', label: 'Dec 2026' },
+      { ym: '2027-01', label: 'Jan 2027' }, { ym: '2027-02', label: 'Feb 2027' }, { ym: '2027-03', label: 'Mar 2027' }
+    ];
+    let draftTeamQuotaProfiles = {};
+    let draftAMQuotaProfiles = {};
+    let activeQuotaDraftKey = null;
+
+    function initScopedQuotaDrafts() {
+      draftTeamQuotaProfiles = JSON.parse(JSON.stringify((systemTargets && systemTargets.teamQuotaProfiles) || DEFAULT_TEAM_QUOTA_PROFILES));
+      draftAMQuotaProfiles = JSON.parse(JSON.stringify((systemTargets && systemTargets.amQuotaProfiles) || DEFAULT_AM_QUOTA_PROFILES));
+      activeQuotaDraftKey = null;
+    }
+
+    function computeQuarterlyFromMonthlyMap(mMap) {
+      const q1 = ['2026-04', '2026-05', '2026-06'].reduce((s, k) => s + (Number(mMap[k]) || 0), 0);
+      const q2 = ['2026-07', '2026-08', '2026-09'].reduce((s, k) => s + (Number(mMap[k]) || 0), 0);
+      const q3 = ['2026-10', '2026-11', '2026-12'].reduce((s, k) => s + (Number(mMap[k]) || 0), 0);
+      const q4 = ['2027-01', '2027-02', '2027-03'].reduce((s, k) => s + (Number(mMap[k]) || 0), 0);
+      return { Q1: q1, Q2: q2, Q3: q3, Q4: q4, totalGP: q1 + q2 + q3 + q4 };
+    }
+
+    function saveCurrentScopedQuotaDraft() {
+      if (!activeQuotaDraftKey) return;
+      const [scopeType, owner] = activeQuotaDraftKey.split('::');
+      if (!owner) return;
+      const monthly = {};
+      QUOTA_FY_MONTHS.forEach(m => {
+        const el = document.getElementById('quota-monthly-m-' + m.ym);
+        monthly[m.ym] = el ? (parseFloat(el.value) || 0) : 0;
+      });
+      const q = computeQuarterlyFromMonthlyMap(monthly);
+      const targetMap = scopeType === 'team' ? draftTeamQuotaProfiles : draftAMQuotaProfiles;
+      targetMap[owner] = { ...(targetMap[owner] || {}), totalGP: q.totalGP, monthly, quarterly: { Q1: q.Q1, Q2: q.Q2, Q3: q.Q3, Q4: q.Q4 } };
+    }
+
+    function updateScopedQuotaSummary() {
+      const monthly = {};
+      QUOTA_FY_MONTHS.forEach(m => {
+        const el = document.getElementById('quota-monthly-m-' + m.ym);
+        monthly[m.ym] = el ? (parseFloat(el.value) || 0) : 0;
+      });
+      const q = computeQuarterlyFromMonthlyMap(monthly);
+      const sumEl = document.getElementById('quota-monthly-summary');
+      if (sumEl) {
+        sumEl.innerHTML = `<span>Q1: ${Math.round(q.Q1).toLocaleString()}</span><span>Q2: ${Math.round(q.Q2).toLocaleString()}</span><span>Q3: ${Math.round(q.Q3).toLocaleString()}</span><span>Q4: ${Math.round(q.Q4).toLocaleString()}</span><span style="color:#047857; font-weight:800;">Annual Total: ${Math.round(q.totalGP).toLocaleString()}</span>`;
+      }
+      saveCurrentScopedQuotaDraft();
+    }
+
+    function populateScopedQuotaOwnerDropdown() {
+      saveCurrentScopedQuotaDraft();
+      const scopeType = document.getElementById('quota-monthly-scope-type')?.value || 'team';
+      const sel = document.getElementById('quota-monthly-owner');
+      if (!sel) return;
+      let owners = [];
+      if (scopeType === 'team') {
+        const set = new Set(['Eddie', 'Lily', 'Edwin', ...Object.keys(draftTeamQuotaProfiles)]);
+        (Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : []).forEach(u => { if (u && u.assignedTeam) set.add(u.assignedTeam.trim()); });
+        owners = Array.from(set).filter(Boolean).sort();
+      } else {
+        const set = new Set(Object.keys(draftAMQuotaProfiles));
+        (Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : []).forEach(u => { if (u && u.isActive !== 0 && u.role === 'AccountManager' && u.fullName) set.add(u.fullName.trim()); });
+        owners = Array.from(set).filter(Boolean).sort();
+      }
+      sel.innerHTML = owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+      activeQuotaDraftKey = null;
+      loadScopedQuotaMonthlyFields();
+    }
+    window.populateScopedQuotaOwnerDropdown = populateScopedQuotaOwnerDropdown;
+
+    function loadScopedQuotaMonthlyFields() {
+      saveCurrentScopedQuotaDraft();
+      const scopeType = document.getElementById('quota-monthly-scope-type')?.value || 'team';
+      const owner = document.getElementById('quota-monthly-owner')?.value || '';
+      const grid = document.getElementById('quota-monthly-grid');
+      if (!grid || !owner) return;
+      const prof = scopeType === 'team' ? draftTeamQuotaProfiles[owner] : draftAMQuotaProfiles[owner];
+      const monthly = (prof && prof.monthly) ? prof.monthly : {};
+      grid.innerHTML = QUOTA_FY_MONTHS.map(m => `
+        <div>
+          <label style="font-size:10px; font-weight:600; color:#475569; display:block; margin-bottom:2px;">${m.label}</label>
+          <input type="number" id="quota-monthly-m-${m.ym}" step="any" min="0" value="${Number(monthly[m.ym] || 0)}"
+            oninput="updateScopedQuotaSummary()" class="select-input" style="width:100%; font-size:11.5px; padding:4px 6px; font-weight:600;">
+        </div>
+      `).join('');
+      activeQuotaDraftKey = scopeType + '::' + owner;
+      updateScopedQuotaSummary();
+    }
+    window.loadScopedQuotaMonthlyFields = loadScopedQuotaMonthlyFields;
+    window.updateScopedQuotaSummary = updateScopedQuotaSummary;
+
+    function distributeScopedQuotaEqually() {
+      const scopeType = document.getElementById('quota-monthly-scope-type')?.value || 'team';
+      const owner = document.getElementById('quota-monthly-owner')?.value || '';
+      if (!owner) return;
+      let annual = 0;
+      if (scopeType === 'team') {
+        const el = document.getElementById('target-input-' + owner.toLowerCase() + '-gp');
+        annual = el ? (parseFloat(el.value) || 0) : ((draftTeamQuotaProfiles[owner]?.totalGP) || 0);
+      } else {
+        document.querySelectorAll('.dynamic-am-target-input').forEach(inp => {
+          if (inp.getAttribute('data-am-name') === owner) annual = parseFloat(inp.value) || 0;
+        });
+        if (!annual) annual = (systemTargets?.amTargets?.[owner]) || (draftAMQuotaProfiles[owner]?.totalGP) || 0;
+      }
+      const each = Math.round((annual / 12) * 100) / 100;
+      QUOTA_FY_MONTHS.forEach(m => {
+        const el = document.getElementById('quota-monthly-m-' + m.ym);
+        if (el) el.value = each;
+      });
+      updateScopedQuotaSummary();
+      showToast(`✅ Split ${Math.round(annual).toLocaleString()} equally across 12 months for ${owner}.`);
+    }
+    window.distributeScopedQuotaEqually = distributeScopedQuotaEqually;
+
+    function syncScopedQuotaMonthsToSummary() {
+      saveCurrentScopedQuotaDraft();
+      const scopeType = document.getElementById('quota-monthly-scope-type')?.value || 'team';
+      const owner = document.getElementById('quota-monthly-owner')?.value || '';
+      if (!owner) return;
+      const prof = scopeType === 'team' ? draftTeamQuotaProfiles[owner] : draftAMQuotaProfiles[owner];
+      if (!prof) return;
+      if (scopeType === 'team') {
+        const gpEl = document.getElementById('target-input-' + owner.toLowerCase() + '-gp');
+        if (gpEl) gpEl.value = Math.round(prof.totalGP || 0);
+        ['Q1', 'Q2', 'Q3', 'Q4'].forEach(q => {
+          const qEl = document.getElementById(`target-input-team-${owner}-${q}`);
+          if (qEl && prof.quarterly) qEl.value = Math.round(prof.quarterly[q] || 0);
+        });
+      } else {
+        document.querySelectorAll('.dynamic-am-target-input').forEach(inp => {
+          if (inp.getAttribute('data-am-name') === owner) inp.value = Math.round(prof.totalGP || 0);
+        });
+      }
+      showToast(`✅ Synced ${owner} monthly targets into Q1–Q4 & Annual summary.`);
+    }
+    window.syncScopedQuotaMonthsToSummary = syncScopedQuotaMonthsToSummary;
+
     function openTargetsModal(defaultTab) {
       if (!canUserManageUsers(currentUser) && !(typeof canUserIngestAndPromote === 'function' && canUserIngestAndPromote(currentUser))) {
         alert('Access Denied: Only Super Admin & Co-Admin can configure forecast targets and actuals.');
@@ -10590,6 +10761,8 @@
 
       // Render Dynamic AMs strictly from User Management
       renderDynamicAMTargetInputs();
+      initScopedQuotaDrafts();
+      populateScopedQuotaOwnerDropdown();
 
       // Populate Actuals tab controls too
       populateActualsScopeDropdown('country');
@@ -10656,6 +10829,7 @@
           }
         });
 
+        saveCurrentScopedQuotaDraft();
         const payload = {
           ...(systemTargets || {}),
           fiscalYear,
@@ -10669,7 +10843,9 @@
           },
           monthlyGpTargets,
           teamTargets,
-          amTargets
+          amTargets,
+          teamQuotaProfiles: draftTeamQuotaProfiles,
+          amQuotaProfiles: draftAMQuotaProfiles
         };
 
         const headers = { 'Content-Type': 'application/json' };
