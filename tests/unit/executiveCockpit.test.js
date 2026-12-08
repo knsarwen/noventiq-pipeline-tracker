@@ -19,6 +19,7 @@ test('Executive Sales Cockpit sub-pages and script are wired in index.html', () 
   assert.ok(html.includes('refreshExecutiveCockpitIfActive'), 'Hook in switchToMainSection / applyGlobalFilters must exist');
   assert.ok(html.includes('id="quota-monthly-scope-type"'), 'Tab 2 Monthly/Quarterly Team & AM quota editor must exist');
   assert.ok(html.includes('data-lucide="bar-chart-2"'), 'Sub-nav must use professional Lucide icons');
+  assert.ok(html.includes('<span>Chat Room</span>'), 'Nav tab must be renamed to Chat Room');
 });
 
 test('executive-cockpit.js parses cleanly and enforces confirmed business rules', () => {
@@ -50,4 +51,6 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes('renderCommitBadge('), 'Color-coded commitment badges must be used');
   assert.ok(code.includes('cockpit-sec-gp') && code.includes('cockpit-sec-rev'), 'Distinct GP and Revenue section wrappers must exist');
   assert.ok(code.includes('amProf.monthly') && code.includes('teamProf.monthly'), 'Must read .monthly quota maps');
+  assert.ok(code.includes('Quarter-Month (Created)'), 'Quarter-Month (Created) column must exist on Specific KPI tables');
+  assert.ok(code.includes('onSpecificTableFilter') && code.includes('onSpecificTableSort'), 'Filter and sort handlers must exist on Specific KPI tables');
 });

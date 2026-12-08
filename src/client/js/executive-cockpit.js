@@ -43,6 +43,29 @@
     initializedScope: false
   };
 
+  const specificTableState = {};
+  const CHAT_BUBBLE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+
+  function getTableState(tblKey) {
+    if (!specificTableState[tblKey]) {
+      specificTableState[tblKey] = { search: '', commit: 'ALL', qm: 'ALL', sortCol: 'gp', sortDir: 'desc' };
+    }
+    return specificTableState[tblKey];
+  }
+
+  function formatCreatedQuarterMonth(deal) {
+    const raw = deal && (deal.createdOn || (deal.details && deal.details.createdOn));
+    const ym = extractYM(raw);
+    if (!ym) return '-';
+    const [yStr, mStr] = ym.split('-');
+    const y = parseInt(yStr, 10);
+    const m = parseInt(mStr, 10);
+    if (!y || !m) return '-';
+    const fy = m >= 4 ? (y + 1) : y;
+    const q = m >= 4 && m <= 6 ? 'Q1' : (m >= 7 && m <= 9 ? 'Q2' : (m >= 10 && m <= 12 ? 'Q3' : 'Q4'));
+    return `FY${String(fy).slice(-2)}-${q} (${ym})`;
+  }
+
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -670,55 +693,142 @@
     return /(services|consulting|managed)/i.test(hay);
   }
 
-  function renderProgramTable(title, badgeColor, deals, limit) {
-    const sorted = deals.slice().sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0));
-    const shown = sorted.slice(0, limit);
-    const totRev = sorted.reduce((s, d) => s + (Number(d.revenue) || 0), 0);
-    const totGp = sorted.reduce((s, d) => s + (Number(d.profit) || 0), 0);
+  function applySpecificFilterAndSort(deals, tblKey) {
+    const st = getTableState(tblKey);
+    const q = String(st.search || '').trim().toLowerCase();
+    let list = deals.filter(d => {
+      if (q) {
+        const hay = [d.customer, d.oppName, d.am, d.oppId].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (st.commit && st.commit !== 'ALL') {
+        const cLabel = String(d.commitmentLevel || d.stage || 'Uncommitted').trim();
+        if (cLabel.toLowerCase() !== st.commit.toLowerCase()) return false;
+      }
+      if (st.qm && st.qm !== 'ALL') {
+        if (formatCreatedQuarterMonth(d) !== st.qm) return false;
+      }
+      return true;
+    });
+
+    const dir = st.sortDir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      let va, vb;
+      switch (st.sortCol) {
+        case 'customer': va = String(a.customer || '').toLowerCase(); vb = String(b.customer || '').toLowerCase(); break;
+        case 'added': va = extractYM(a.createdOn || (a.details && a.details.createdOn)) || ''; vb = extractYM(b.createdOn || (b.details && b.details.createdOn)) || ''; break;
+        case 'qm': va = formatCreatedQuarterMonth(a); vb = formatCreatedQuarterMonth(b); break;
+        case 'desc': va = String(a.oppName || '').toLowerCase(); vb = String(b.oppName || '').toLowerCase(); break;
+        case 'commit': va = String(a.commitmentLevel || a.stage || 'Uncommitted').toLowerCase(); vb = String(b.commitmentLevel || b.stage || 'Uncommitted').toLowerCase(); break;
+        case 'am': va = String(a.am || '').toLowerCase(); vb = String(b.am || '').toLowerCase(); break;
+        case 'estInv': va = extractYM(a.estInvDate || a.shipDate) || ''; vb = extractYM(b.estInvDate || b.shipDate) || ''; break;
+        case 'rev': return ((Number(a.revenue) || 0) - (Number(b.revenue) || 0)) * dir;
+        case 'flag': {
+          const ra = Number(a.revenue) || 0, rb = Number(b.revenue) || 0;
+          const fa = ra > 0 ? (Number(a.profit) || 0) / ra : 0;
+          const fb = rb > 0 ? (Number(b.profit) || 0) / rb : 0;
+          return (fa - fb) * dir;
+        }
+        case 'gp':
+        default:
+          return ((Number(a.profit) || 0) - (Number(b.profit) || 0)) * dir;
+      }
+      if (va < vb) return -1 * dir;
+      if (va > vb) return 1 * dir;
+      return 0;
+    });
+    return list;
+  }
+
+  function renderSpecificFilterStrip(tblKey, allDeals) {
+    const st = getTableState(tblKey);
+    const commits = Array.from(new Set(allDeals.map(d => String(d.commitmentLevel || d.stage || 'Uncommitted').trim()))).sort();
+    const qms = Array.from(new Set(allDeals.map(d => formatCreatedQuarterMonth(d)).filter(v => v && v !== '-'))).sort();
+    const hasFilter = Boolean(st.search || st.commit !== 'ALL' || st.qm !== 'ALL');
 
     return `
-      <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+        <input type="text" placeholder="Filter customer, description, AM..." value="${esc(st.search)}"
+          data-tbl="${esc(tblKey)}" data-field="search"
+          oninput="window.handleSpecificFilterInput(this)"
+          style="flex:1 1 200px; min-width:170px; padding:5px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; color:#0f2744; background:#fff;" />
+        <select class="cockpit-select" style="min-height:28px; padding:4px 8px; font-size:11.5px;"
+          data-tbl="${esc(tblKey)}" data-field="commit"
+          onchange="window.handleSpecificFilterInput(this)">
+          <option value="ALL"${st.commit === 'ALL' ? ' selected' : ''}>All Commitments</option>
+          ${commits.map(c => `<option value="${esc(c)}"${st.commit === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}
+        </select>
+        <select class="cockpit-select" style="min-height:28px; padding:4px 8px; font-size:11.5px;"
+          data-tbl="${esc(tblKey)}" data-field="qm"
+          onchange="window.handleSpecificFilterInput(this)">
+          <option value="ALL"${st.qm === 'ALL' ? ' selected' : ''}>All Quarter-Months (Created)</option>
+          ${qms.map(qm => `<option value="${esc(qm)}"${st.qm === qm ? ' selected' : ''}>${esc(qm)}</option>`).join('')}
+        </select>
+        ${hasFilter ? `<button type="button" class="cockpit-btn" data-tbl="${esc(tblKey)}" onclick="window.handleSpecificResetClick(this)" style="color:#b91c1c; border-color:#fecaca;">Clear</button>` : ''}
+      </div>
+    `;
+  }
+
+  function sortHeaderHtml(tblKey, colKey, label, align) {
+    const st = getTableState(tblKey);
+    const active = st.sortCol === colKey;
+    const arrow = active ? (st.sortDir === 'asc' ? ' ▲' : ' ▼') : ' ↕';
+    return `<th style="text-align:${align || 'left'}; cursor:pointer; user-select:none;" data-tbl="${esc(tblKey)}" data-col="${esc(colKey)}" onclick="window.handleSpecificSortClick(this)" title="Click to sort by ${esc(label)}">${esc(label)}<span style="font-size:10px; opacity:${active ? '1' : '0.45'};">${arrow}</span></th>`;
+  }
+
+  function renderProgramTable(tblKey, title, badgeColor, deals, limit) {
+    const filtered = applySpecificFilterAndSort(deals, tblKey);
+    const shown = filtered.slice(0, limit);
+    const totRev = filtered.reduce((s, d) => s + (Number(d.revenue) || 0), 0);
+    const totGp = filtered.reduce((s, d) => s + (Number(d.profit) || 0), 0);
+
+    return `
+      <div class="cockpit-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="font-size:14px; font-weight:800; color:#0f2744;">${esc(title)}</span>
-            <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:${badgeColor}; color:#0f2744;">${sorted.length} deals</span>
+            <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:${badgeColor}; color:#0f2744;">${filtered.length}${filtered.length !== deals.length ? ' / ' + deals.length : ''} deals</span>
           </div>
           <div style="font-size:12px; color:#475569; font-weight:700;">
             Total Revenue: <span style="color:#0f2744;">$${fmtK(totRev, false)}k</span> &nbsp;|&nbsp;
             Total GP: <span style="color:#047857;">$${fmtK(totGp, false)}k</span>
           </div>
         </div>
+        ${renderSpecificFilterStrip(tblKey, deals)}
         <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <table class="cockpit-table">
             <thead>
-              <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1; color:#334155;">
-                <th style="text-align:left; padding:7px 8px; width:34px;">#</th>
-                <th style="text-align:left; padding:7px 8px; min-width:160px;">Customer</th>
-                <th style="text-align:left; padding:7px 8px; min-width:100px;">Added (Created Date)</th>
-                <th style="text-align:left; padding:7px 8px; min-width:220px;">Project Description</th>
-                <th style="text-align:left; padding:7px 8px; min-width:120px;">Commitment Level</th>
-                <th style="text-align:right; padding:7px 8px; min-width:90px;">Revenue ($k)</th>
-                <th style="text-align:right; padding:7px 8px; min-width:85px;">GP ($k)</th>
-                <th style="text-align:center; padding:7px 8px; width:90px;">Action</th>
+              <tr>
+                <th style="text-align:left; width:34px;">#</th>
+                ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
+                ${sortHeaderHtml(tblKey, 'added', 'Added (Created Date)', 'left')}
+                ${sortHeaderHtml(tblKey, 'qm', 'Quarter-Month (Created)', 'left')}
+                ${sortHeaderHtml(tblKey, 'desc', 'Project Description', 'left')}
+                ${sortHeaderHtml(tblKey, 'commit', 'Commitment Level', 'left')}
+                ${sortHeaderHtml(tblKey, 'rev', 'Revenue ($k)', 'right')}
+                ${sortHeaderHtml(tblKey, 'gp', 'GP ($k)', 'right')}
+                <th style="text-align:center; width:86px;">Action</th>
               </tr>
             </thead>
             <tbody>
               ${shown.length === 0
-                ? '<tr><td colspan="8" style="padding:14px; text-align:center; color:#94a3b8;">No matching deals in selected scope.</td></tr>'
+                ? '<tr><td colspan="9" style="padding:14px; text-align:center; color:#475569;">No matching deals in selected scope/filter.</td></tr>'
                 : shown.map((d, idx) => {
                   const added = extractYM(d.createdOn || (d.details && d.details.createdOn)) || String(d.createdOn || '-').slice(0, 10);
+                  const qm = formatCreatedQuarterMonth(d);
                   return `
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                      <td style="padding:7px 8px; color:#64748b; font-weight:600;">${idx + 1}</td>
-                      <td style="padding:7px 8px; font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
-                      <td style="padding:7px 8px; color:#475569; font-variant-numeric:tabular-nums;">${esc(added || '-')}</td>
-                      <td style="padding:7px 8px; color:#334155;">${esc(d.oppName || '-')}</td>
-                      <td style="padding:7px 8px;">${renderCommitBadge(d.commitmentLevel || d.stage || 'Uncommitted')}</td>
-                      <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.revenue, false)}</td>
-                      <td style="text-align:right; padding:7px 8px; font-weight:700; color:#047857; font-variant-numeric:tabular-nums;">${fmtK(d.profit, false)}</td>
-                      <td style="text-align:center; padding:7px 8px;">
+                    <tr>
+                      <td style="color:#475569; font-weight:600;">${idx + 1}</td>
+                      <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
+                      <td style="color:#475569;">${esc(added || '-')}</td>
+                      <td><span style="padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#334155; font-size:11px; font-weight:600; white-space:nowrap;">${esc(qm)}</span></td>
+                      <td style="color:#334155;">${esc(d.oppName || '-')}</td>
+                      <td>${renderCommitBadge(d.commitmentLevel || d.stage || 'Uncommitted')}</td>
+                      <td style="text-align:right;">${fmtK(d.revenue, false)}</td>
+                      <td style="text-align:right; font-weight:700; color:#047857;">${fmtK(d.profit, false)}</td>
+                      <td style="text-align:center;">
                         <button type="button" class="cockpit-btn" data-action="dealroom" data-deal-id="${esc(d.id)}"
-                          onclick="window.handleCockpitDealAction(this)">Deal Room</button>
+                          onclick="window.handleCockpitDealAction(this)" style="display:inline-flex; align-items:center; gap:5px;" title="Open Chat Room &amp; Activity Timeline">${CHAT_BUBBLE_SVG}<span>Chat</span></button>
                       </td>
                     </tr>
                   `;
@@ -730,47 +840,49 @@
     `;
   }
 
-  function renderThingsToCheckTable(title, subtitle, deals, badgeBg, extraColFn) {
+  function renderThingsToCheckTable(tblKey, title, subtitle, deals, badgeBg, extraColFn) {
+    const filtered = applySpecificFilterAndSort(deals, tblKey);
     return `
-      <div style="background:#ffffff; border:1px solid #fecaca; border-radius:10px; padding:14px 16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+      <div class="cockpit-card" style="border-color:#fecaca;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
           <div>
             <span style="font-size:14px; font-weight:800; color:#991b1b;">${esc(title)}</span>
-            <span style="font-size:11.5px; color:#64748b; margin-left:8px;">${esc(subtitle)}</span>
+            <span style="font-size:11.5px; color:#475569; margin-left:8px;">${esc(subtitle)}</span>
           </div>
-          <span style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:${badgeBg}; color:#991b1b;">${deals.length} flagged</span>
+          <span style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:${badgeBg}; color:#991b1b;">${filtered.length} flagged</span>
         </div>
+        ${renderSpecificFilterStrip(tblKey, deals)}
         <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <table class="cockpit-table">
             <thead>
-              <tr style="background:#fef2f2; border-bottom:2px solid #fecaca; color:#7f1d1d;">
-                <th style="text-align:left; padding:7px 8px; min-width:150px;">Customer</th>
-                <th style="text-align:left; padding:7px 8px; min-width:200px;">Opportunity</th>
-                <th style="text-align:left; padding:7px 8px; min-width:100px;">AM</th>
-                <th style="text-align:left; padding:7px 8px; min-width:95px;">Est. Inv. Date</th>
-                <th style="text-align:right; padding:7px 8px; min-width:85px;">Revenue ($k)</th>
-                <th style="text-align:right; padding:7px 8px; min-width:75px;">GP ($k)</th>
-                <th style="text-align:right; padding:7px 8px; min-width:85px;">Flag</th>
-                <th style="text-align:center; padding:7px 8px; width:145px;">Actions</th>
+              <tr style="background:#fef2f2; color:#7f1d1d;">
+                ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
+                ${sortHeaderHtml(tblKey, 'desc', 'Opportunity', 'left')}
+                ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
+                ${sortHeaderHtml(tblKey, 'qm', 'Quarter-Month (Created)', 'left')}
+                ${sortHeaderHtml(tblKey, 'estInv', 'Est. Inv. Date', 'left')}
+                ${sortHeaderHtml(tblKey, 'rev', 'Revenue ($k)', 'right')}
+                ${sortHeaderHtml(tblKey, 'gp', 'GP ($k)', 'right')}
+                ${sortHeaderHtml(tblKey, 'flag', 'Flag', 'right')}
+                <th style="text-align:center; width:86px;">Action</th>
               </tr>
             </thead>
             <tbody>
-              ${deals.length === 0
-                ? '<tr><td colspan="8" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
-                : deals.slice(0, 50).map(d => `
+              ${filtered.length === 0
+                ? '<tr><td colspan="9" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
+                : filtered.slice(0, 50).map(d => `
                   <tr style="border-bottom:1px solid #fee2e2;">
-                    <td style="padding:7px 8px; font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
-                    <td style="padding:7px 8px; color:#334155;">${esc(d.oppName || '-')}</td>
-                    <td style="padding:7px 8px; color:#475569;">${esc(d.am || '-')}</td>
-                    <td style="padding:7px 8px; color:#475569; font-variant-numeric:tabular-nums;">${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
-                    <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.revenue, false)}</td>
-                    <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.profit, false)}</td>
-                    <td style="text-align:right; padding:7px 8px; font-weight:800; color:#b91c1c;">${esc(extraColFn(d))}</td>
-                    <td style="text-align:center; padding:7px 8px; white-space:nowrap;">
+                    <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
+                    <td style="color:#334155;">${esc(d.oppName || '-')}</td>
+                    <td style="color:#475569;">${esc(d.am || '-')}</td>
+                    <td><span style="padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#334155; font-size:11px; font-weight:600; white-space:nowrap;">${esc(formatCreatedQuarterMonth(d))}</span></td>
+                    <td style="color:#475569;">${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
+                    <td style="text-align:right;">${fmtK(d.revenue, false)}</td>
+                    <td style="text-align:right;">${fmtK(d.profit, false)}</td>
+                    <td style="text-align:right; font-weight:800; color:#b91c1c;">${esc(extraColFn(d))}</td>
+                    <td style="text-align:center;">
                       <button type="button" class="cockpit-btn" data-action="dealroom" data-deal-id="${esc(d.id)}"
-                        onclick="window.handleCockpitDealAction(this)" style="margin-right:4px;">Deal Room</button>
-                      <button type="button" class="cockpit-btn" data-action="remark" data-deal-id="${esc(d.id)}"
-                        onclick="window.handleCockpitDealAction(this)" style="color:#334155;">Remark</button>
+                        onclick="window.handleCockpitDealAction(this)" style="display:inline-flex; align-items:center; gap:5px;" title="Open Chat Room &amp; Activity Timeline">${CHAT_BUBBLE_SVG}<span>Chat</span></button>
                     </td>
                   </tr>
                 `).join('')}
@@ -825,13 +937,14 @@
     const lim = cockpitState.specificLimit;
     container.innerHTML = `
       ${renderScopeBarHtml('specific')}
-      ${renderProgramTable('New Customer Pipeline', '#dbeafe', newCustDeals, lim)}
-      ${renderProgramTable('AWS Pipeline', '#fef3c7', awsDeals, lim)}
-      ${renderProgramTable('Managed Services Pipeline', '#dcfce7', mspDeals, lim)}
+      ${renderProgramTable('newcust', 'New Customer Pipeline', '#dbeafe', newCustDeals, lim)}
+      ${renderProgramTable('aws', 'AWS Pipeline', '#fef3c7', awsDeals, lim)}
+      ${renderProgramTable('msp', 'Managed Services Pipeline', '#dcfce7', mspDeals, lim)}
       <div style="margin:18px 0 8px; font-size:13px; font-weight:800; color:#991b1b; text-transform:uppercase; letter-spacing:0.4px;">
         Things To Check (Pipeline Hygiene)
       </div>
       ${renderThingsToCheckTable(
+        'highmargin',
         'Non-Services Deals with GP% > 80%',
         'Verify cost/margin accuracy on hardware/software/resale deals above 80% GP',
         highMarginNonServices,
@@ -843,6 +956,7 @@
         }
       )}
       ${renderThingsToCheckTable(
+        'pastnoncommit',
         'Past-Months Non-Committed Deals (Upside / Uncommitted)',
         `Est. Inv. Date before ${currentYM} — update Est. Inv. Date or close out`,
         pastNonCommitted,
@@ -912,9 +1026,7 @@
                   <td style="text-align:right; font-weight:700; color:#047857;">${fmtK(d.profit, false)}</td>
                   <td style="text-align:center; white-space:nowrap;">
                     <button type="button" class="cockpit-btn" data-action="dealroom" data-deal-id="${esc(d.id)}" data-close-modal="1"
-                      onclick="window.handleCockpitDealAction(this)" style="margin-right:4px;">Deal Room</button>
-                    <button type="button" class="cockpit-btn" data-action="remark" data-deal-id="${esc(d.id)}" data-close-modal="1"
-                      onclick="window.handleCockpitDealAction(this)" style="color:#334155;">Remark</button>
+                      onclick="window.handleCockpitDealAction(this)" style="display:inline-flex; align-items:center; gap:5px;" title="Open Chat Room &amp; Activity Timeline">${CHAT_BUBBLE_SVG}<span>Chat</span></button>
                   </td>
                 </tr>
               `).join('')}
@@ -1004,6 +1116,46 @@
     } else if (action === 'remark' && typeof global.openRemarksHistoryModal === 'function') {
       global.openRemarksHistoryModal('pipeline', dealId);
     }
+  };
+
+  global.handleSpecificFilterInput = function (el) {
+    if (!el) return;
+    global.onSpecificTableFilter(el.getAttribute('data-tbl'), el.getAttribute('data-field'), el.value);
+  };
+
+  global.handleSpecificResetClick = function (el) {
+    if (!el) return;
+    global.resetSpecificTableFilter(el.getAttribute('data-tbl'));
+  };
+
+  global.handleSpecificSortClick = function (el) {
+    if (!el) return;
+    global.onSpecificTableSort(el.getAttribute('data-tbl'), el.getAttribute('data-col'));
+  };
+
+  global.onSpecificTableFilter = function (tblKey, field, val) {
+    const st = getTableState(tblKey);
+    st[field] = val;
+    renderSpecificKpiCockpit();
+  };
+
+  global.resetSpecificTableFilter = function (tblKey) {
+    const st = getTableState(tblKey);
+    st.search = '';
+    st.commit = 'ALL';
+    st.qm = 'ALL';
+    renderSpecificKpiCockpit();
+  };
+
+  global.onSpecificTableSort = function (tblKey, colKey) {
+    const st = getTableState(tblKey);
+    if (st.sortCol === colKey) {
+      st.sortDir = st.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      st.sortCol = colKey;
+      st.sortDir = (colKey === 'rev' || colKey === 'gp' || colKey === 'flag') ? 'desc' : 'asc';
+    }
+    renderSpecificKpiCockpit();
   };
 
   global.switchDashboardSubPage = switchDashboardSubPage;

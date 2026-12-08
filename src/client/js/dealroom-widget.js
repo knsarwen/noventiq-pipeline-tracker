@@ -259,19 +259,19 @@
       <div class="ndr-wrap">
         <div class="ndr-sidebar">
           <div class="ndr-sidebar-head">
-            <div style="font-size:14px;font-weight:800;">Opportunity Deal Rooms</div>
-            <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">1-to-1 War Rooms tied to each Opportunity ID</div>
+            <div style="font-size:14px;font-weight:800;">Chat Rooms</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">1-to-1 Opportunity Chat &amp; Activity Threads</div>
           </div>
           <div class="ndr-filters">
             <select class="ndr-select" id="ndr-team-filter"><option value="All">All Teams</option></select>
             <input class="ndr-input" id="ndr-search" placeholder="Search Opp ID, Opp Name, Customer, or AM..." />
           </div>
-          <div class="ndr-room-list" id="ndr-room-list">Loading Opportunity Deal Rooms...</div>
+          <div class="ndr-room-list" id="ndr-room-list">Loading Chat Rooms...</div>
         </div>
         <div class="ndr-main">
           <div class="ndr-main-head">
             <div style="min-width:0;">
-              <div id="ndr-active-title" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select an Opportunity Deal Room</div>
+              <div id="ndr-active-title" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Select a Chat Room</div>
               <div id="ndr-active-sub" style="font-size:11.5px;color:#64748b;"></div>
             </div>
             <div style="display:flex;gap:8px;flex-shrink:0;">
@@ -451,6 +451,30 @@
     };
     let pollTimer = null;
 
+    const remList = Array.isArray(deal.remarksHistory) ? deal.remarksHistory : [];
+    const renderTimelineHtml = () => {
+      const items = remList.slice().reverse();
+      const dealNote = String(deal.remarks || '').trim();
+      const body = items.length > 0
+        ? items.map(r => `
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;margin-bottom:4px;">
+                <strong style="color:#0f2744;">${escHtml(r.author || r.user || 'System')}</strong>
+                <span>${escHtml((r.timestamp || r.date || '').toString().replace('T', ' ').slice(0, 19))}</span>
+              </div>
+              <div style="font-size:12.5px;color:#1e293b;white-space:pre-wrap;line-height:1.45;">${escHtml(r.text || r.note || '')}</div>
+            </div>`).join('')
+        : (dealNote && dealNote !== '-'
+          ? `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#1e293b;">${escHtml(dealNote)}</div>`
+          : '<div style="text-align:center;color:#64748b;padding:32px;font-size:12px;">No remarks or activity logged yet. Any message posted in Chat automatically syncs here.</div>');
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:11.5px;font-weight:700;color:#475569;">Synced Remarks &amp; Activity Log (${items.length})</span>
+          ${typeof window.openRemarksHistoryModal === 'function' ? `<button type="button" id="ndr-open-full-details" class="ndr-btn" style="padding:3px 9px;font-size:11px;">Full Deal Details</button>` : ''}
+        </div>
+        ${body}`;
+    };
+
     const backdrop = document.createElement('div');
     backdrop.className = 'ndr-drawer-backdrop';
     backdrop.setAttribute('data-ndr-dealroom', '1');
@@ -458,7 +482,7 @@
       <div class="ndr-drawer">
         <div style="background:#0f172a;color:#fff;padding:14px 18px;border-bottom:3px solid #e30613;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
           <div style="min-width:0;">
-            <div style="font-size:14.5px;font-weight:800;">💬 ${escHtml(oppId)} — ${escHtml(accountName)}</div>
+            <div style="font-size:14.5px;font-weight:800;">Chat Room · ${escHtml(oppId)} — ${escHtml(accountName)}</div>
             <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(oppName)}</div>
             <div style="font-size:11px;color:#94a3b8;margin-top:4px;">Stage: <strong style="color:#fff;">${escHtml(deal.commitmentLevel || deal.stage || deal.status || 'Open')}</strong> • Rev: <strong style="color:#38bdf8;">$${rev.toLocaleString()}</strong> • GP: <strong style="color:#4ade80;">$${profit.toLocaleString()} (${marginPct}%)</strong></div>
           </div>
@@ -468,7 +492,12 @@
             <button type="button" id="ndr-drawer-close" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;padding:0 4px;">✕</button>
           </div>
         </div>
-        <div class="ndr-messages" id="ndr-drawer-msgs" style="background:#f8fafc;">Loading Opportunity Deal Room...</div>
+        <div style="display:flex;gap:6px;padding:8px 14px;background:#ffffff;border-bottom:1px solid #e2e8f0;">
+          <button type="button" id="ndr-tab-chat" style="padding:5px 12px;border-radius:6px;border:none;background:#0f2744;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Chat</button>
+          <button type="button" id="ndr-tab-timeline" style="padding:5px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">Activity Timeline &amp; Remarks (${remList.length})</button>
+        </div>
+        <div class="ndr-messages" id="ndr-drawer-msgs" style="background:#f8fafc;">Loading Chat Room...</div>
+        <div class="ndr-messages" id="ndr-drawer-timeline" style="display:none;background:#f8fafc;"></div>
         <div class="ndr-mention-menu" id="ndr-drawer-mention-menu" style="display:none;"></div>
         <form class="ndr-composer" id="ndr-drawer-form">
           <input class="ndr-input" id="ndr-drawer-input" placeholder="Post update or @Name to send Outlook alert..." />
@@ -476,6 +505,39 @@
         </form>
       </div>`;
     document.body.appendChild(backdrop);
+
+    const tabChat = backdrop.querySelector('#ndr-tab-chat');
+    const tabTl = backdrop.querySelector('#ndr-tab-timeline');
+    const msgsPane = backdrop.querySelector('#ndr-drawer-msgs');
+    const tlPane = backdrop.querySelector('#ndr-drawer-timeline');
+    const composerForm = backdrop.querySelector('#ndr-drawer-form');
+    const switchDrawerTab = (which) => {
+      const isChat = which === 'chat';
+      if (msgsPane) msgsPane.style.display = isChat ? 'flex' : 'none';
+      if (tlPane) {
+        tlPane.style.display = isChat ? 'none' : 'block';
+        if (!isChat) {
+          tlPane.innerHTML = renderTimelineHtml();
+          const fullBtn = tlPane.querySelector('#ndr-open-full-details');
+          if (fullBtn && typeof window.openRemarksHistoryModal === 'function') {
+            fullBtn.onclick = () => { closeDrawer(); window.openRemarksHistoryModal('pipeline', deal.id); };
+          }
+        }
+      }
+      if (composerForm) composerForm.style.display = isChat ? 'flex' : 'none';
+      if (tabChat) {
+        tabChat.style.background = isChat ? '#0f2744' : '#f8fafc';
+        tabChat.style.color = isChat ? '#fff' : '#334155';
+        tabChat.style.border = isChat ? 'none' : '1px solid #cbd5e1';
+      }
+      if (tabTl) {
+        tabTl.style.background = !isChat ? '#0f2744' : '#f8fafc';
+        tabTl.style.color = !isChat ? '#fff' : '#334155';
+        tabTl.style.border = !isChat ? 'none' : '1px solid #cbd5e1';
+      }
+    };
+    if (tabChat) tabChat.onclick = () => switchDrawerTab('chat');
+    if (tabTl) tabTl.onclick = () => switchDrawerTab('timeline');
 
     const closeDrawer = () => {
       if (pollTimer) clearInterval(pollTimer);
@@ -559,7 +621,14 @@
         text,
         msgBox: backdrop.querySelector('#ndr-drawer-msgs'),
         sendBtn,
-        options
+        options,
+        onDone: () => {
+          const sender = (typeof options.getUserEmail === 'function' ? options.getUserEmail() : '') || 'User';
+          remList.push({ author: sender, timestamp: new Date().toISOString(), text: '[Chat Room] ' + text });
+          deal.remarksHistory = remList;
+          deal.remarks = text;
+          if (tabTl) tabTl.textContent = `Activity Timeline & Remarks (${remList.length})`;
+        }
       });
     };
   }

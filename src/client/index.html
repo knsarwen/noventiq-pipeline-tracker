@@ -1854,8 +1854,8 @@
       </div>
       <div class="nav-tab-item" id="main-nav-dealroom" onclick="switchToMainSection('dealroom')"
         style="padding:7px 16px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; background:transparent; color:#475569; transition:all 0.15s ease;">
-        <i data-lucide="message-square" style="width:14px; height:14px;"></i>
-        <span>Deal Rooms</span>
+        <i data-lucide="message-circle" style="width:14px; height:14px;"></i>
+        <span>Chat Room</span>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -7526,11 +7526,9 @@
             : `<span style="color:#cbd5e1; font-size:12px; padding-left:2px;">&mdash;</span>`}
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:auto;">
-                <button class="btn btn-outline" style="width:94px; justify-content:center; padding:3px 8px; font-size:11px; font-weight:700; color:#e30613; border:1px solid #fecaca; background:#fff1f2; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openDealRoomForRow('${item.id}')" title="Open Opportunity Deal Room side-panel chat">
-                  💬 Deal Room
-                </button>
-                <button class="btn btn-outline" style="width:90px; justify-content:center; padding:3px 8px; font-size:11px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:5px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer;" onclick="openRemarksHistoryModal('pipeline', '${item.id}')" title="View details & remarks history">
-                  📋 Details${remarksHistoryCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 5px; border-radius:10px; font-size:10px; font-weight:800;">${remarksHistoryCount}</span>` : ''}
+                <button class="btn btn-outline" style="min-width:82px; justify-content:center; padding:3px 10px; font-size:11px; font-weight:700; color:#0f2744; border:1px solid #cbd5e1; background:#ffffff; border-radius:5px; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; cursor:pointer;" onclick="openDealRoomForRow('${item.id}')" title="Open Chat Room &amp; Activity Timeline">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                  <span>Chat</span>${remarksHistoryCount > 0 ? ` <span style="background:#0f2744; color:#ffffff; padding:0 5px; border-radius:10px; font-size:10px; font-weight:800;">${remarksHistoryCount}</span>` : ''}
                 </button>
                 ${needsSync ? `<button class="btn" style="padding:3px 7px; font-size:10px; font-weight:800; background:#d97706; color:#ffffff; border:none; border-radius:5px; cursor:pointer; white-space:nowrap;" onclick="confirmCreatioSync('${item.id}')" title="Click to confirm this change was updated in Creatio CRM">⚡ Sync</button>` : ''}
               </div>
@@ -12277,9 +12275,9 @@
                       </td>
                       <td style="text-align:center;">
                         <div style="display:inline-flex; align-items:center; gap:4px;">
-                          <button type="button" class="btn btn-outline" style="padding:2px 6px; font-size:10.5px; font-weight:700; color:#e30613; border:1px solid #fecaca; background:#fff1f2; border-radius:4px; cursor:pointer;" onclick="event.stopPropagation(); openDealRoomForRow('${i.id}')" title="Open Opportunity Deal Room">💬</button>
-                          <button type="button" class="btn btn-outline" style="padding:2px 7px; font-size:10.5px; font-weight:700; color:#0284c7; border:1px solid #cbd5e1; background:#ffffff; border-radius:4px; display:inline-flex; align-items:center; gap:3px; cursor:pointer;" onclick="event.stopPropagation(); openRemarksHistoryModal('pipeline', '${i.id}')" title="View & edit remarks history">
-                            📝 Notes${noteCount > 0 ? ` <span style="background:#0284c7; color:#ffffff; padding:0 4px; border-radius:8px; font-size:9.5px;">${noteCount}</span>` : ''}
+                          <button type="button" class="btn btn-outline" style="padding:2px 8px; font-size:10.5px; font-weight:700; color:#0f2744; border:1px solid #cbd5e1; background:#ffffff; border-radius:4px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;" onclick="event.stopPropagation(); openDealRoomForRow('${i.id}')" title="Open Chat Room &amp; Activity Timeline">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            <span>Chat</span>${noteCount > 0 ? ` <span style="background:#0f2744; color:#ffffff; padding:0 4px; border-radius:8px; font-size:9.5px;">${noteCount}</span>` : ''}
                           </button>
                         </div>
                       </td>
