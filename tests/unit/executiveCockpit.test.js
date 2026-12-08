@@ -54,4 +54,24 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes('Quarter-Month (Created)'), 'Quarter-Month (Created) column must exist on Specific KPI tables');
   assert.ok(code.includes('Solution Family'), 'Solution Family column must exist on Things To Check tables');
   assert.ok(code.includes('onSpecificTableFilter') && code.includes('onSpecificTableSort'), 'Filter and sort handlers must exist on Specific KPI tables');
+  assert.ok(code.includes("typeof filteredPipeline !== 'undefined'"), 'Cockpit must read top-bar filteredPipeline');
+  assert.ok(!code.includes('cockpit-scope-team-'), 'Duplicate Sales Scope Team dropdown must be removed');
+});
+
+test('normalizeCommitBucket classifies Committed vs Uncommitted vs At Risk vs Upside accurately', () => {
+  const code = fs.readFileSync(COCKPIT_JS_PATH, 'utf8');
+  const sandbox = { window: {} };
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox);
+  const classify = sandbox.__cockpitNormalizeCommitBucket;
+  assert.equal(typeof classify, 'function');
+
+  assert.equal(classify({ commitmentLevel: 'Committed' }), 'committed');
+  assert.equal(classify({ commitmentLevel: 'Uncommitted' }), 'uncommitted');
+  assert.equal(classify({ stage: 'Uncommitted' }), 'uncommitted');
+  assert.equal(classify({ commitmentLevel: 'Open' }), 'uncommitted');
+  assert.equal(classify({ commitmentLevel: '' }), 'uncommitted');
+  assert.equal(classify({ commitmentLevel: 'Committed @ Risk' }), 'atRisk');
+  assert.equal(classify({ commitmentLevel: 'At Risk' }), 'atRisk');
+  assert.equal(classify({ commitmentLevel: 'Upside' }), 'upside');
 });

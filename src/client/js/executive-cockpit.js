@@ -120,7 +120,9 @@
   }
 
   function getPipelineDeals() {
-    const arr = (typeof pipelineData !== 'undefined' && Array.isArray(pipelineData)) ? pipelineData : global.pipelineData;
+    const arr = (typeof filteredPipeline !== 'undefined' && Array.isArray(filteredPipeline))
+      ? filteredPipeline
+      : ((typeof pipelineData !== 'undefined' && Array.isArray(pipelineData)) ? pipelineData : global.pipelineData);
     return Array.isArray(arr) ? arr : [];
   }
 
@@ -157,10 +159,54 @@
     return policy;
   }
 
+  function getActiveTopFilterScope() {
+    const policy = getUserScopePolicy();
+    if (policy.role === 'AccountManager') {
+      return { team: policy.fixedTeam || 'ALL', am: policy.fixedAM || 'ALL', label: `AM: ${policy.fixedAM || 'My Deals'}` };
+    }
+
+    let selectedTeams = [];
+    let selectedAMs = [];
+    let totalTeams = 0;
+    let totalAMs = 0;
+
+    if (typeof document !== 'undefined') {
+      const teamInputs = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)');
+      totalTeams = teamInputs.length;
+      teamInputs.forEach(cb => { if (cb.checked) selectedTeams.push(String(cb.value || '').trim()); });
+
+      const amInputs = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)');
+      totalAMs = amInputs.length;
+      amInputs.forEach(cb => { if (cb.checked) selectedAMs.push(String(cb.value || '').trim()); });
+    }
+
+    const isAllTeams = totalTeams === 0 || selectedTeams.length === totalTeams;
+    const isAllAMs = totalAMs === 0 || selectedAMs.length === totalAMs;
+
+    let team = 'ALL';
+    if (policy.role === 'TeamLeader' && policy.fixedTeam && policy.fixedTeam !== 'ALL') {
+      team = policy.fixedTeam;
+    } else if (!isAllTeams && selectedTeams.length === 1) {
+      team = selectedTeams[0];
+    }
+
+    const am = (!isAllAMs && selectedAMs.length === 1) ? selectedAMs[0] : 'ALL';
+
+    const parts = [];
+    if (am !== 'ALL') parts.push(`AM: ${am}`);
+    else if (!isAllAMs && selectedAMs.length > 1) parts.push(`${selectedAMs.length} AMs`);
+    if (team !== 'ALL') parts.push(`Team: ${team}`);
+    else if (!isAllTeams && selectedTeams.length > 1) parts.push(`${selectedTeams.length} Teams`);
+    const label = parts.length > 0 ? parts.join(' · ') : 'Country Total (All Teams)';
+
+    return { team, am, label };
+  }
+
   function normalizeCommitBucket(deal) {
-    const raw = String(deal.commitmentLevel || deal.stage || '').toLowerCase().trim();
+    const raw = String((deal && (deal.commitmentLevel || deal.stage)) || '').toLowerCase().trim();
     if (raw.includes('risk')) return 'atRisk';
-    if (raw === 'committed' || raw.includes('commit')) return 'committed';
+    if (raw.includes('uncommitted') || raw === 'open' || raw === '') return 'uncommitted';
+    if (raw === 'committed' || /\bcommitted\b/.test(raw)) return 'committed';
     if (raw.includes('upside')) return 'upside';
     return 'uncommitted';
   }
@@ -237,8 +283,7 @@
 
   function resolveTargetsAndActuals() {
     const t = getSystemTargetsObj();
-    const team = cockpitState.team;
-    const am = cockpitState.am;
+    const { team, am } = getActiveTopFilterScope();
 
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
@@ -316,46 +361,23 @@
     return { teams, ams };
   }
 
-  function dealMatchesScope(deal) {
-    if (cockpitState.team !== 'ALL') {
-      if (String(deal.team || '').trim().toLowerCase() !== cockpitState.team.toLowerCase()) return false;
-    }
-    if (cockpitState.am !== 'ALL') {
-      if (String(deal.am || '').trim().toLowerCase() !== cockpitState.am.toLowerCase()) return false;
-    }
+  function dealMatchesScope() {
+    // filteredPipeline is already scoped by the top Universal Filter Bar and RBAC.
     return true;
   }
 
   function renderScopeBarHtml(pageKey) {
-    const policy = ensureCockpitScopeInitialized();
-    const { teams, ams } = getScopeOptions();
+    const { label } = getActiveTopFilterScope();
     const isOverall = pageKey === 'overall';
-
-    const teamSelectHtml = policy.canSelectTeam
-      ? `<select id="cockpit-scope-team-${pageKey}" onchange="window.onCockpitScopeChange('team', this.value)"
-           style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; color:#0f2744; background:#fff;">
-           <option value="ALL"${cockpitState.team === 'ALL' ? ' selected' : ''}>Country Total (All Teams)</option>
-           ${teams.map(tm => `<option value="${esc(tm)}"${cockpitState.team === tm ? ' selected' : ''}>${esc(tm)}</option>`).join('')}
-         </select>`
-      : `<span style="padding:6px 10px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:700; color:#0f2744;">Team: ${esc(cockpitState.team)}</span>`;
-
-    const amSelectHtml = policy.canSelectAM
-      ? `<select id="cockpit-scope-am-${pageKey}" onchange="window.onCockpitScopeChange('am', this.value)"
-           style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; color:#0f2744; background:#fff;">
-           <option value="ALL"${cockpitState.am === 'ALL' ? ' selected' : ''}>All Account Managers</option>
-           ${ams.map(a => `<option value="${esc(a)}"${cockpitState.am === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}
-         </select>`
-      : `<span style="padding:6px 10px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:700; color:#0f2744;">AM: ${esc(cockpitState.am)}</span>`;
-
     const limitVal = isOverall ? cockpitState.topN : cockpitState.specificLimit;
     const limitOptions = isOverall ? [10, 15, 20] : [10, 15, 20, 9999];
 
     return `
       <div class="cockpit-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 16px;">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <span style="font-size:12px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.4px;">Sales Scope:</span>
-          ${teamSelectHtml}
-          ${amSelectHtml}
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11.5px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.4px;">Active Filter Scope:</span>
+          <span style="padding:4px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; font-size:12px; font-weight:700; color:#0f2744;">${esc(label)}</span>
+          <span style="font-size:11px; color:#64748b;">Controlled by the top filter bar</span>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <label for="cockpit-limit-${pageKey}" style="font-size:12px; font-weight:600; color:#475569;">Show Rows:</label>
@@ -1164,4 +1186,5 @@
   global.switchDashboardSubPage = switchDashboardSubPage;
   global.refreshExecutiveCockpitIfActive = refreshExecutiveCockpitIfActive;
   global.openCockpitCustomerDrilldown = openCockpitCustomerDrilldown;
+  global.__cockpitNormalizeCommitBucket = normalizeCommitBucket;
 })(window);
