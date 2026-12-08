@@ -52,9 +52,31 @@
       .replace(/'/g, '&#39;');
   }
 
+  function ensureCockpitStyles() {
+    if (document.getElementById('executive-cockpit-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'executive-cockpit-styles';
+    style.textContent = `
+      .cockpit-card { background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+      .cockpit-table { width:100%; border-collapse:collapse; font-size:12px; }
+      .cockpit-table th { background:#f8fafc; border-bottom:2px solid #cbd5e1; color:#1e293b; font-weight:700; padding:8px; white-space:nowrap; }
+      .cockpit-table td { padding:7px 8px; border-bottom:1px solid #f1f5f9; font-variant-numeric:tabular-nums; }
+      .cockpit-sticky-col { position:sticky; left:0; background:#ffffff; z-index:1; border-right:1px solid #f1f5f9; }
+      thead .cockpit-sticky-col { background:#f8fafc; z-index:2; }
+      tfoot .cockpit-sticky-col { background:#f1f5f9; z-index:2; }
+      .cockpit-row-clickable { cursor:pointer; transition:background 0.12s ease; }
+      .cockpit-row-clickable:hover, .cockpit-row-clickable:hover .cockpit-sticky-col { background:#f8fafc; }
+      .cockpit-row-clickable:focus-visible, .cockpit-btn:focus-visible, .cockpit-select:focus-visible { outline:2px solid #1d4ed8; outline-offset:2px; }
+      .cockpit-btn { padding:4px 9px; border:1px solid #cbd5e1; border-radius:6px; background:#ffffff; color:#0f2744; font-size:11px; font-weight:700; cursor:pointer; transition:background 0.12s ease, border-color 0.12s ease; }
+      .cockpit-btn:hover { background:#f1f5f9; border-color:#94a3b8; }
+      .cockpit-select { padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; color:#0f2744; background:#ffffff; min-height:32px; }
+    `;
+    document.head.appendChild(style);
+  }
+
   function fmtK(usdValue, showZeroDash) {
     const k = (Number(usdValue) || 0) / 1000;
-    if (showZeroDash && Math.abs(k) < 0.05) return '<span style="color:#cbd5e1;">-</span>';
+    if (showZeroDash && Math.abs(k) < 0.05) return '<span style="color:#64748b;" aria-label="0">-</span>';
     return k.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
 
@@ -247,16 +269,15 @@
     const limitOptions = isOverall ? [10, 15, 20] : [10, 15, 20, 9999];
 
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+      <div class="cockpit-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 16px;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <span style="font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.4px;">Sales Scope:</span>
+          <span style="font-size:12px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.4px;">Sales Scope:</span>
           ${teamSelectHtml}
           ${amSelectHtml}
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:12px; font-weight:600; color:#64748b;">Show Rows:</span>
-          <select onchange="window.onCockpitLimitChange('${pageKey}', this.value)"
-            style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; font-weight:600; color:#0f2744; background:#fff;">
+          <label for="cockpit-limit-${pageKey}" style="font-size:12px; font-weight:600; color:#475569;">Show Rows:</label>
+          <select id="cockpit-limit-${pageKey}" class="cockpit-select" onchange="window.onCockpitLimitChange('${pageKey}', this.value)">
             ${limitOptions.map(n => `<option value="${n}"${limitVal === n ? ' selected' : ''}>${n === 9999 ? 'All' : 'Top ' + n}</option>`).join('')}
           </select>
         </div>
@@ -278,44 +299,45 @@
     });
 
     return `
-      <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
+      <div class="cockpit-card">
         <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
           <div>
             <span style="font-size:14px; font-weight:800; color:#0f2744;">${esc(title)}</span>
-            ${subtitle ? `<span style="font-size:11.5px; color:#64748b; margin-left:8px;">${esc(subtitle)}</span>` : ''}
+            ${subtitle ? `<span style="font-size:11.5px; color:#475569; margin-left:8px;">${esc(subtitle)}</span>` : ''}
           </div>
-          <span style="font-size:11px; color:#64748b;">Click any customer row to inspect deals &amp; open Deal Room</span>
+          <span style="font-size:11px; color:#475569;">Click or press Enter on any customer row to inspect deals</span>
         </div>
         <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <table class="cockpit-table">
             <thead>
-              <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1; color:#334155;">
-                <th style="text-align:left; padding:7px 8px; min-width:170px;">Customer</th>
-                ${valueKey === 'committedDesc' ? '<th style="text-align:left; padding:7px 8px; min-width:180px;">Description</th>' : ''}
-                ${FY_MONTHS.map(m => `<th style="text-align:right; padding:7px 6px; min-width:56px;">${m.label}</th>`).join('')}
-                <th style="text-align:right; padding:7px 8px; min-width:74px; background:#eff6ff; color:#0f2744;">Total ($k)</th>
+              <tr>
+                <th class="cockpit-sticky-col" style="text-align:left; min-width:170px;">Customer</th>
+                ${valueKey === 'committedDesc' ? '<th style="text-align:left; min-width:180px;">Description</th>' : ''}
+                ${FY_MONTHS.map(m => `<th style="text-align:right; min-width:56px;">${m.label}</th>`).join('')}
+                <th style="text-align:right; min-width:74px; background:#eff6ff; color:#0f2744;">Total ($k)</th>
               </tr>
             </thead>
             <tbody>
               ${sorted.length === 0
-                ? `<tr><td colspan="${valueKey === 'committedDesc' ? 15 : 14}" style="padding:14px; text-align:center; color:#94a3b8;">No qualifying pipeline deals in remaining FY27 months.</td></tr>`
+                ? `<tr><td colspan="${valueKey === 'committedDesc' ? 15 : 14}" style="padding:14px; text-align:center; color:#475569;">No qualifying pipeline deals in remaining FY27 months.</td></tr>`
                 : sorted.map(r => `
-                  <tr onclick="window.openCockpitCustomerDrilldown('${esc(r.customer)}', '${esc(bucketKey)}')"
-                    style="border-bottom:1px solid #f1f5f9; cursor:pointer; transition:background 0.12s;"
-                    onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
-                    <td style="padding:7px 8px; font-weight:700; color:#0f2744;">${esc(r.customer)}</td>
-                    ${valueKey === 'committedDesc' ? `<td style="padding:7px 8px; color:#475569; max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.desc)}">${esc(r.desc || '-')}</td>` : ''}
-                    ${r.months.map(v => `<td style="text-align:right; padding:7px 6px; font-variant-numeric:tabular-nums;">${fmtK(v, true)}</td>`).join('')}
-                    <td style="text-align:right; padding:7px 8px; font-weight:800; color:#0f2744; background:#f8fafc; font-variant-numeric:tabular-nums;">${fmtK(r.total, false)}</td>
+                  <tr class="cockpit-row-clickable" tabindex="0" role="button"
+                    data-customer="${esc(r.customer)}" data-bucket="${esc(bucketKey)}"
+                    onclick="window.handleCockpitRowClick(this)"
+                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.handleCockpitRowClick(this);}">
+                    <td class="cockpit-sticky-col" style="font-weight:700; color:#0f2744;">${esc(r.customer)}</td>
+                    ${valueKey === 'committedDesc' ? `<td style="color:#334155; max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(r.desc)}">${esc(r.desc || '-')}</td>` : ''}
+                    ${r.months.map(v => `<td style="text-align:right;">${fmtK(v, true)}</td>`).join('')}
+                    <td style="text-align:right; font-weight:800; color:#0f2744; background:#f8fafc;">${fmtK(r.total, false)}</td>
                   </tr>
                 `).join('')}
             </tbody>
             ${sorted.length > 0 ? `
               <tfoot>
                 <tr style="background:#f1f5f9; border-top:2px solid #cbd5e1; font-weight:800; color:#0f2744;">
-                  <td style="padding:7px 8px;" colspan="${valueKey === 'committedDesc' ? 2 : 1}">Top ${sorted.length} Total ($k)</td>
-                  ${monthTotals.map(v => `<td style="text-align:right; padding:7px 6px; font-variant-numeric:tabular-nums;">${fmtK(v, true)}</td>`).join('')}
-                  <td style="text-align:right; padding:7px 8px; background:#dbeafe; font-variant-numeric:tabular-nums;">${fmtK(grandTotal, false)}</td>
+                  <td class="cockpit-sticky-col" colspan="${valueKey === 'committedDesc' ? 2 : 1}">Top ${sorted.length} Total ($k)</td>
+                  ${monthTotals.map(v => `<td style="text-align:right;">${fmtK(v, true)}</td>`).join('')}
+                  <td style="text-align:right; background:#dbeafe;">${fmtK(grandTotal, false)}</td>
                 </tr>
               </tfoot>
             ` : ''}
@@ -578,8 +600,8 @@
                       <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.revenue, false)}</td>
                       <td style="text-align:right; padding:7px 8px; font-weight:700; color:#047857; font-variant-numeric:tabular-nums;">${fmtK(d.profit, false)}</td>
                       <td style="text-align:center; padding:7px 8px;">
-                        <button type="button" onclick="openDealRoomForRow('${esc(d.id)}')"
-                          style="padding:3px 8px; border:1px solid #cbd5e1; border-radius:5px; background:#fff; color:#0f2744; font-size:11px; font-weight:700; cursor:pointer;">Deal Room</button>
+                        <button type="button" class="cockpit-btn" data-action="dealroom" data-deal-id="${esc(d.id)}"
+                          onclick="window.handleCockpitDealAction(this)">Deal Room</button>
                       </td>
                     </tr>
                   `;
@@ -628,10 +650,10 @@
                     <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.profit, false)}</td>
                     <td style="text-align:right; padding:7px 8px; font-weight:800; color:#b91c1c;">${esc(extraColFn(d))}</td>
                     <td style="text-align:center; padding:7px 8px; white-space:nowrap;">
-                      <button type="button" onclick="openDealRoomForRow('${esc(d.id)}')"
-                        style="padding:3px 7px; border:1px solid #cbd5e1; border-radius:5px; background:#fff; color:#0f2744; font-size:11px; font-weight:700; cursor:pointer; margin-right:4px;">Deal Room</button>
-                      <button type="button" onclick="openRemarksHistoryModal('pipeline', '${esc(d.id)}')"
-                        style="padding:3px 7px; border:1px solid #cbd5e1; border-radius:5px; background:#fff; color:#334155; font-size:11px; font-weight:700; cursor:pointer;">Remark</button>
+                      <button type="button" class="cockpit-btn" data-action="dealroom" data-deal-id="${esc(d.id)}"
+                        onclick="window.handleCockpitDealAction(this)" style="margin-right:4px;">Deal Room</button>
+                      <button type="button" class="cockpit-btn" data-action="remark" data-deal-id="${esc(d.id)}"
+                        onclick="window.handleCockpitDealAction(this)" style="color:#334155;">Remark</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -728,7 +750,16 @@
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'cockpit-drilldown-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', 'Customer Deal Drilldown');
       modal.style.cssText = 'position:fixed; inset:0; background:rgba(15,39,68,0.55); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+      modal.addEventListener('click', function (ev) {
+        if (ev.target === modal) modal.style.display = 'none';
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && modal.style.display === 'flex') modal.style.display = 'none';
+      });
       document.body.appendChild(modal);
     }
     modal.style.display = 'flex';
@@ -737,36 +768,36 @@
         <div style="padding:14px 18px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
           <div>
             <div style="font-size:15px; font-weight:800; color:#0f2744;">${esc(customer)}</div>
-            <div style="font-size:11.5px; color:#64748b;">${deals.length} future FY27 deal(s) · sorted by Gross Profit ($k)</div>
+            <div style="font-size:11.5px; color:#475569;">${deals.length} future FY27 deal(s) · sorted by Gross Profit ($k)</div>
           </div>
-          <button type="button" onclick="document.getElementById('cockpit-drilldown-modal').style.display='none'"
-            style="border:none; background:#f1f5f9; border-radius:6px; padding:6px 10px; font-weight:700; cursor:pointer; color:#334155;">Close</button>
+          <button type="button" class="cockpit-btn" onclick="document.getElementById('cockpit-drilldown-modal').style.display='none'"
+            style="background:#f1f5f9; padding:6px 12px; color:#1e293b;">Close</button>
         </div>
         <div style="padding:14px 18px; overflow-y:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <table class="cockpit-table">
             <thead>
-              <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
-                <th style="text-align:left; padding:7px 8px;">Opportunity</th>
-                <th style="text-align:left; padding:7px 8px;">AM</th>
-                <th style="text-align:left; padding:7px 8px;">Est. Inv.</th>
-                <th style="text-align:right; padding:7px 8px;">Rev ($k)</th>
-                <th style="text-align:right; padding:7px 8px;">GP ($k)</th>
-                <th style="text-align:center; padding:7px 8px;">Actions</th>
+              <tr>
+                <th style="text-align:left;">Opportunity</th>
+                <th style="text-align:left;">AM</th>
+                <th style="text-align:left;">Est. Inv.</th>
+                <th style="text-align:right;">Rev ($k)</th>
+                <th style="text-align:right;">GP ($k)</th>
+                <th style="text-align:center;">Actions</th>
               </tr>
             </thead>
             <tbody>
               ${deals.map(d => `
-                <tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:7px 8px; font-weight:600; color:#0f2744;">${esc(d.oppName || d.oppId || '-')}</td>
-                  <td style="padding:7px 8px; color:#475569;">${esc(d.am || '-')}</td>
-                  <td style="padding:7px 8px; font-variant-numeric:tabular-nums;">${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
-                  <td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(d.revenue, false)}</td>
-                  <td style="text-align:right; padding:7px 8px; font-weight:700; color:#047857; font-variant-numeric:tabular-nums;">${fmtK(d.profit, false)}</td>
-                  <td style="text-align:center; padding:7px 8px; white-space:nowrap;">
-                    <button type="button" onclick="document.getElementById('cockpit-drilldown-modal').style.display='none'; openDealRoomForRow('${esc(d.id)}')"
-                      style="padding:3px 7px; border:1px solid #cbd5e1; border-radius:5px; background:#fff; color:#0f2744; font-size:11px; font-weight:700; cursor:pointer; margin-right:4px;">Deal Room</button>
-                    <button type="button" onclick="document.getElementById('cockpit-drilldown-modal').style.display='none'; openRemarksHistoryModal('pipeline', '${esc(d.id)}')"
-                      style="padding:3px 7px; border:1px solid #cbd5e1; border-radius:5px; background:#fff; color:#334155; font-size:11px; font-weight:700; cursor:pointer;">Remark</button>
+                <tr>
+                  <td style="font-weight:600; color:#0f2744;">${esc(d.oppName || d.oppId || '-')}</td>
+                  <td style="color:#475569;">${esc(d.am || '-')}</td>
+                  <td>${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
+                  <td style="text-align:right;">${fmtK(d.revenue, false)}</td>
+                  <td style="text-align:right; font-weight:700; color:#047857;">${fmtK(d.profit, false)}</td>
+                  <td style="text-align:center; white-space:nowrap;">
+                    <button type="button" class="cockpit-btn" data-action="dealroom" data-deal-id="${esc(d.id)}" data-close-modal="1"
+                      onclick="window.handleCockpitDealAction(this)" style="margin-right:4px;">Deal Room</button>
+                    <button type="button" class="cockpit-btn" data-action="remark" data-deal-id="${esc(d.id)}" data-close-modal="1"
+                      onclick="window.handleCockpitDealAction(this)" style="color:#334155;">Remark</button>
                   </td>
                 </tr>
               `).join('')}
@@ -795,14 +826,17 @@
     Object.keys(pages).forEach(k => {
       if (pages[k]) pages[k].style.display = (k === valid) ? 'block' : 'none';
       if (tabs[k]) {
+        tabs[k].setAttribute('aria-selected', k === valid ? 'true' : 'false');
         tabs[k].style.background = (k === valid) ? '#0f2744' : '#f1f5f9';
         tabs[k].style.color = (k === valid) ? '#ffffff' : '#334155';
       }
     });
 
     if (valid === 'overall') {
+      ensureCockpitStyles();
       renderOverallCockpit();
     } else if (valid === 'specific') {
+      ensureCockpitStyles();
       renderSpecificKpiCockpit();
     }
   }
@@ -829,6 +863,29 @@
     if (pageKey === 'overall') cockpitState.topN = n;
     else cockpitState.specificLimit = n;
     refreshExecutiveCockpitIfActive();
+  };
+
+  global.handleCockpitRowClick = function (rowEl) {
+    if (!rowEl) return;
+    const customer = rowEl.getAttribute('data-customer') || '';
+    const bucket = rowEl.getAttribute('data-bucket') || '';
+    if (customer) openCockpitCustomerDrilldown(customer, bucket);
+  };
+
+  global.handleCockpitDealAction = function (btnEl) {
+    if (!btnEl) return;
+    const action = btnEl.getAttribute('data-action');
+    const dealId = btnEl.getAttribute('data-deal-id');
+    if (!dealId) return;
+    if (btnEl.getAttribute('data-close-modal') === '1') {
+      const modal = document.getElementById('cockpit-drilldown-modal');
+      if (modal) modal.style.display = 'none';
+    }
+    if (action === 'dealroom' && typeof global.openDealRoomForRow === 'function') {
+      global.openDealRoomForRow(dealId);
+    } else if (action === 'remark' && typeof global.openRemarksHistoryModal === 'function') {
+      global.openRemarksHistoryModal('pipeline', dealId);
+    }
   };
 
   global.switchDashboardSubPage = switchDashboardSubPage;

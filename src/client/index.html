@@ -2040,16 +2040,16 @@
 
         <!-- Dashboard Sub-Navigation Bar (3 Sub-Pages) -->
         <div id="dash-subnav-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 14px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,0.03);">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <button type="button" id="dash-tab-overview" onclick="switchDashboardSubPage('overview')"
+          <div role="tablist" aria-label="Dashboard Sub-Pages" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="dash-tab-overview" role="tab" aria-selected="true" onclick="switchDashboardSubPage('overview')"
               style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#0f2744; color:#ffffff; transition:all 0.15s;">
               📈 Executive Overview
             </button>
-            <button type="button" id="dash-tab-overall" onclick="switchDashboardSubPage('overall')"
+            <button type="button" id="dash-tab-overall" role="tab" aria-selected="false" onclick="switchDashboardSubPage('overall')"
               style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#f1f5f9; color:#334155; transition:all 0.15s;">
               🎯 Overall Number (Sales Cockpit)
             </button>
-            <button type="button" id="dash-tab-specific" onclick="switchDashboardSubPage('specific')"
+            <button type="button" id="dash-tab-specific" role="tab" aria-selected="false" onclick="switchDashboardSubPage('specific')"
               style="padding:7px 14px; border-radius:7px; border:none; font-size:12.5px; font-weight:700; cursor:pointer; background:#f1f5f9; color:#334155; transition:all 0.15s;">
               🔍 Specific KPI &amp; Things To Check
             </button>

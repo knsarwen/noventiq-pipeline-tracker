@@ -35,4 +35,11 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes('Managed Services Pipeline'), 'Managed Services section must exist');
   assert.ok(code.includes('Non-Services Deals with GP% > 80%'), 'GP% > 80% hygiene check must exist');
   assert.ok(code.includes('Past-Months Non-Committed Deals'), 'Past-months non-committed hygiene check must exist');
+
+  // Open Code Review & Impeccable accessibility/security guards
+  assert.ok(!/onclick="[^"]*'\$\{esc\(/.test(code), 'Must not interpolate escaped strings inside JS single-quoted onclick attributes');
+  assert.ok(code.includes('data-customer='), 'Customer rows must use data-customer attribute');
+  assert.ok(code.includes('data-deal-id='), 'Deal action buttons must use data-deal-id attribute');
+  assert.ok(code.includes('cockpit-sticky-col'), 'Sticky customer column class must be present');
+  assert.ok(code.includes('aria-modal'), 'Drilldown modal must expose aria-modal');
 });
