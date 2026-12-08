@@ -42,4 +42,7 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes('data-deal-id='), 'Deal action buttons must use data-deal-id attribute');
   assert.ok(code.includes('cockpit-sticky-col'), 'Sticky customer column class must be present');
   assert.ok(code.includes('aria-modal'), 'Drilldown modal must expose aria-modal');
+  assert.ok(code.includes("typeof pipelineData !== 'undefined'"), 'Must read lexical global pipelineData');
+  assert.ok(code.includes("typeof systemTargets !== 'undefined'"), 'Must read lexical global systemTargets');
+  assert.ok(code.includes("typeof currentUser !== 'undefined'"), 'Must read lexical global currentUser');
 });

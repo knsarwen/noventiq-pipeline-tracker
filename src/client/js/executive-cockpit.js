@@ -85,8 +85,21 @@
     return Math.round((num / denom) * 100) + '%';
   }
 
+  function getCurrentUserObj() {
+    return (typeof currentUser !== 'undefined' && currentUser) ? currentUser : (global.currentUser || {});
+  }
+
+  function getPipelineDeals() {
+    const arr = (typeof pipelineData !== 'undefined' && Array.isArray(pipelineData)) ? pipelineData : global.pipelineData;
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function getSystemTargetsObj() {
+    return (typeof systemTargets !== 'undefined' && systemTargets) ? systemTargets : (global.systemTargets || {});
+  }
+
   function getUserScopePolicy() {
-    const u = global.currentUser || {};
+    const u = getCurrentUserObj();
     const role = String(u.role || 'AccountManager').trim();
     const fullName = String(u.fullName || '').trim();
     const assignedTeam = String(u.assignedTeam || '').trim();
@@ -102,10 +115,11 @@
 
   function ensureCockpitScopeInitialized() {
     const policy = getUserScopePolicy();
-    if (!cockpitState.initializedScope) {
+    if (!cockpitState.initializedScope || cockpitState.lastRole !== policy.role) {
       cockpitState.team = policy.fixedTeam || 'ALL';
       cockpitState.am = policy.fixedAM || 'ALL';
       cockpitState.initializedScope = true;
+      cockpitState.lastRole = policy.role;
     } else {
       if (policy.fixedTeam) cockpitState.team = policy.fixedTeam;
       if (policy.fixedAM) cockpitState.am = policy.fixedAM;
@@ -166,7 +180,7 @@
   }
 
   function resolveTargetsAndActuals() {
-    const t = global.systemTargets || {};
+    const t = getSystemTargetsObj();
     const team = cockpitState.team;
     const am = cockpitState.am;
 
@@ -206,7 +220,7 @@
   }
 
   function getScopeOptions() {
-    const deals = Array.isArray(global.pipelineData) ? global.pipelineData : [];
+    const deals = getPipelineDeals();
     const users = Array.isArray(global.activeDirectoryUsers) ? global.activeDirectoryUsers : [];
     const teamSet = new Set();
     const amTeamMap = new Map();
@@ -352,7 +366,7 @@
     if (!container) return;
 
     const { monthlyTargets, monthlyActuals, latestActualIdx } = resolveTargetsAndActuals();
-    const deals = Array.isArray(global.pipelineData) ? global.pipelineData : [];
+    const deals = getPipelineDeals();
 
     // Single-pass O(N) aggregation for Table 2 Waterfall & all 6 Customer x Month matrices
     const buckets = {
@@ -668,7 +682,7 @@
     const container = document.getElementById('dash-page-specific');
     if (!container) return;
 
-    const deals = Array.isArray(global.pipelineData) ? global.pipelineData : [];
+    const deals = getPipelineDeals();
     const now = new Date();
     const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
@@ -737,7 +751,7 @@
 
   function openCockpitCustomerDrilldown(customer, bucketKey) {
     const { latestActualIdx } = resolveTargetsAndActuals();
-    const deals = (Array.isArray(global.pipelineData) ? global.pipelineData : []).filter(d => {
+    const deals = getPipelineDeals().filter(d => {
       if (!dealMatchesScope(d) || isExcludedStatus(d)) return false;
       if (String(d.customer || 'Unknown Customer').trim() !== customer) return false;
       if (bucketKey && normalizeCommitBucket(d) !== bucketKey) return false;
