@@ -80,7 +80,7 @@
       if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return false;
       if (r.includes('superadmin') || r.includes('coadmin') || r === 'management' || r === 'gm' || r.includes('countrygm')) return true;
       const uTeam = String(u.assignedTeam || '').toLowerCase().trim();
-      if ((r.includes('manager') || r.includes('leader')) && roomTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
+      if (!r.includes('account') && (r.includes('leader') || r.includes('salesmanager')) && roomTeam && uTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
       const uEmail = String(u.email || '').toLowerCase().trim();
       const uNameNorm = String(u.fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       return amEmails.has(uEmail) || (uNameNorm.length >= 4 && amNames.some(an => an.includes(uNameNorm) || uNameNorm.includes(an)));
