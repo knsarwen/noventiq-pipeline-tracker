@@ -322,7 +322,7 @@ test('Analytical Dashboard 5-Tier System & Architecture Verification', async (t)
     let deal = db.getPipelineDeals(admin, { all: true }).find(d => d.oppId === 'APAC-T10-001');
     assert.ok(deal, 'Tier 10 deal ingested');
     assert.equal(deal.createdOn, '2026-10-15', 'createdOn extracted from Created on column');
-    assert.equal(deal.quarter, 'Q3', 'Quarter derived from Created Date (Oct -> Q3), not Est. Inv. Date (Feb -> Q4)');
+    assert.equal(deal.quarter, 'Q4', 'Quarter derived from Est. Inv. Date (Feb -> Q4), not Created Date (Oct -> Q3)');
 
     // Mark Pending Creatio via in-app edit, then re-upload .xlsx -> Pending Creatio must be preserved!
     db.updatePipelineDeal(deal.id, { status: 'Won' }, admin);

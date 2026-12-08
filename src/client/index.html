@@ -6191,9 +6191,9 @@
       const fyQuarterMap = new Map();
       let hasEmptyQ = false;
       activeData.forEach(i => {
-        const cDate = i.createdOn || (i.details && i.details.createdOn) || i.estInvDate || i.shipDate || '';
+        const cDate = i.estInvDate || i.shipDate || i.createdOn || (i.details && i.details.createdOn) || '';
         const fy = calculateNoventiqFiscalYear(cDate);
-        const q = (i.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+        const q = (calculateNoventiqQuarter(cDate) || i.quarter || '').trim();
         if (fy && q) {
           if (!fyQuarterMap.has(fy)) fyQuarterMap.set(fy, new Set());
           fyQuarterMap.get(fy).add(`${fy}-${q}`);
@@ -6393,9 +6393,9 @@
         if (excludeKey !== 'status' && !ctx.isAllStatuses && ctx.statuses.length > 0 && item.status && !ctx.statuses.includes(item.status)) return false;
         if (excludeKey !== 'family' && !ctx.isAllFamilies && ctx.families.length > 0 && !ctx.families.includes(item.solutionFamily || '')) return false;
         if (excludeKey !== 'quarter' && !ctx.isAllFQs && ctx.fmChecked && ctx.fmChecked.length > 0) {
-          const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
+          const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
           const fy = calculateNoventiqFiscalYear(cDate);
-          const q = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+          const q = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim();
           const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
           const mm = mMatch ? mMatch[1] : '';
           const fq = (fy && q) ? `${fy}-${q}` : '';
@@ -6479,9 +6479,9 @@
           if (pn) sets.paymentNature.add(pn); else blanks.paymentNature = true;
         }
         if (matchesExcluding(item, 'quarter')) {
-          const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
+          const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
           const fy = calculateNoventiqFiscalYear(cDate);
-          const q = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+          const q = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim();
           if (fy && q) {
             sets.fq.add(`${fy}-${q}`);
             const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
@@ -6760,12 +6760,12 @@
             if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
             if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
 
-            // Combined Fiscal Year + Quarter + Month matching anchored on Created Date
+            // Combined Fiscal Year + Quarter + Month matching anchored on Est. Inv. Date
             if (!isAllFQs) {
               if (fmChecked.length === 0 && !noQChecked) return false;
-              const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate || '';
+              const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
               const itemFY = calculateNoventiqFiscalYear(cDate);
-              const rawQ = String(item.quarter || calculateNoventiqQuarter(cDate) || '').trim();
+              const rawQ = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim();
               const itemFQ = (itemFY && rawQ) ? `${itemFY}-${rawQ}` : '';
               const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
               const itemMM = mMatch ? mMatch[1] : '';
@@ -6863,8 +6863,8 @@
             if (!allowedSet || allowedSet.size === 0) continue;
             let rawVal = item[col];
             if (col === 'quarter') {
-              const cDate = item.createdOn || (item.details && item.details.createdOn) || item.estInvDate || item.shipDate;
-              rawVal = item.quarter || calculateNoventiqQuarter(cDate);
+              const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn);
+              rawVal = calculateNoventiqQuarter(cDate) || item.quarter;
             } else if (col === 'createdOn') {
               rawVal = String(item.createdOn || (item.details && item.details.createdOn) || (item.rawAttributes && item.rawAttributes['Created on']) || '').trim().split('T')[0];
             } else if (col === 'shipDate' || col === 'estInvDate') {
@@ -7323,7 +7323,7 @@
 
         const latestNote = safeGetLatestRemarkText(item) || '-';
         const createdOnVal = (item.createdOn || (item.details && item.details.createdOn) || '').substring(0, 10);
-        const derivedQuarter = calculateNoventiqQuarter(createdOnVal || item.estInvDate || item.shipDate) || item.quarter || '-';
+        const derivedQuarter = calculateNoventiqQuarter(item.estInvDate || item.shipDate || createdOnVal) || item.quarter || '-';
 
         tr.innerHTML = `
           <!-- 1. Opportunity ID (Sticky Left) -->
@@ -8523,7 +8523,7 @@
         chartLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
         const qForecastSums = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
         chartDeals.forEach(d => {
-          const q = calculateNoventiqQuarter(d.createdOn || d.estInvDate || d.shipDate) || d.quarter;
+          const q = calculateNoventiqQuarter(d.estInvDate || d.shipDate || d.createdOn) || d.quarter;
           if (qForecastSums[q] !== undefined) qForecastSums[q] += (d.profit || 0);
         });
         chartForecast = [Math.round(qForecastSums.Q1), Math.round(qForecastSums.Q2), Math.round(qForecastSums.Q3), Math.round(qForecastSums.Q4)];
@@ -9943,10 +9943,12 @@
         if (!item.details) item.details = {};
         item.details.createdOn = val;
         payload.createdOn = val;
-        const computedQ = calculateNoventiqQuarter(val || item.estInvDate || item.shipDate);
-        item.quarter = computedQ;
-        payload.quarter = computedQ;
-        showToast(`Created Date updated to <strong>${val}</strong> (Quarter: <strong>${computedQ || '-'}</strong>).`);
+        if (!item.estInvDate && !item.shipDate) {
+          const computedQ = calculateNoventiqQuarter(val);
+          item.quarter = computedQ;
+          payload.quarter = computedQ;
+        }
+        showToast(`Created Date updated to <strong>${val}</strong>.`);
         renderPipelineTable();
         renderPipelineCharts();
       } else if (field === 'estInvDate' || field === 'shipDate') {
@@ -9955,7 +9957,7 @@
         item.shipDate = val;
         payload.estInvDate = val;
         payload.shipDate = val;
-        const computedQ = calculateNoventiqQuarter(item.createdOn || val);
+        const computedQ = calculateNoventiqQuarter(val || item.createdOn);
         item.quarter = computedQ;
         payload.quarter = computedQ;
         showToast(`Date updated to <strong>${val}</strong> (Quarter: <strong>${computedQ || '-'}</strong>).`);
@@ -11207,8 +11209,8 @@
       dataArr.forEach(i => {
         let v = i[colKey];
         if (colKey === 'quarter') {
-          const cDate = i.createdOn || (i.details && i.details.createdOn) || i.estInvDate || i.shipDate;
-          v = i.quarter || calculateNoventiqQuarter(cDate);
+          const cDate = i.estInvDate || i.shipDate || i.createdOn || (i.details && i.details.createdOn);
+          v = calculateNoventiqQuarter(cDate) || i.quarter;
         } else if (colKey === 'createdOn') {
           v = String(i.createdOn || (i.details && i.details.createdOn) || (i.rawAttributes && i.rawAttributes['Created on']) || '').trim().split('T')[0];
         } else if (colKey === 'shipDate' || colKey === 'estInvDate') {
@@ -11567,8 +11569,8 @@
         let rawA = a[col];
         let rawB = b[col];
         if (col === 'quarter') {
-          rawA = a.quarter || calculateNoventiqQuarter(a.createdOn || (a.details && a.details.createdOn) || a.estInvDate || a.shipDate);
-          rawB = b.quarter || calculateNoventiqQuarter(b.createdOn || (b.details && b.details.createdOn) || b.estInvDate || b.shipDate);
+          rawA = calculateNoventiqQuarter(a.estInvDate || a.shipDate || a.createdOn || (a.details && a.details.createdOn)) || a.quarter;
+          rawB = calculateNoventiqQuarter(b.estInvDate || b.shipDate || b.createdOn || (b.details && b.details.createdOn)) || b.quarter;
         } else if (col === 'paymentNature') {
           rawA = a.paymentNature || (a.rawAttributes && (a.rawAttributes['Payment nature'] || a.rawAttributes['Payment Nature'])) || '';
           rawB = b.paymentNature || (b.rawAttributes && (b.rawAttributes['Payment nature'] || b.rawAttributes['Payment Nature'])) || '';

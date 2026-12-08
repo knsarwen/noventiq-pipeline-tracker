@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261208-102] Anchor Fiscal Quarter Mapping & `#menu-quarter` Filter on `Est. Inv. Date` (Keep `Created Date` for Lead Velocity)
+* **Date / Time:** 2026-12-08 10:09:00 +08:00
+* **Category:** Business Logic Alignment / Filtering
+* **Related Requirements:** BRD-ANA-001, TRD-FE-002, PLT-FR-001
+* **Capabilities & Fixes Delivered:**
+  - Switched `deal.quarter` derivation in `src/server/config/db.js` (`loadData`, `ingestPipelineRecords`, `updatePipelineDeal`) and `src/client/index.html` (`#menu-quarter` tree builder, `cascadeUniversalFilterOptions`, `filterDataset`, `renderPipelineTable`, `comboGranularity === 'quarterly'`, `updateCell`, `openExcelFilter`, `sortDataset`) to anchor on **`Est. Inv. Date`** (`estInvDate || shipDate`) with `createdOn` fallback.
+  - Preserved `Created Date` (`createdOn`) anchoring for New Entry Trackers (**Lead Velocity** chart and `Created Date` display/sort columns).
+  - Resolves `APAC-19551` (`Created on: 2025-08-18`, `Est. Inv. Date: 2026-11`) visibility under the default `FY27` filter.
+* **Verification Evidence:**
+  - Updated `Tier 10` assertion in `tests/unit/analyticalDashboardEnhancements.test.js`.
+  - Automated unit test suite (`npm test`): **95/95 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261207-101] Enforce Server-Side `?view=all` RBAC Isolation, User-Management Deal Room `@Mention` Scoping, Note→Remark Sync, `FY27` Default & Scoped Column Popovers
 * **Date / Time:** 2026-12-07 19:42:00 +08:00
 * **Category:** Security / RBAC / Deal Room Collaboration / Filter UX
