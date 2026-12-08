@@ -52,5 +52,6 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes('cockpit-sec-gp') && code.includes('cockpit-sec-rev'), 'Distinct GP and Revenue section wrappers must exist');
   assert.ok(code.includes('amProf.monthly') && code.includes('teamProf.monthly'), 'Must read .monthly quota maps');
   assert.ok(code.includes('Quarter-Month (Created)'), 'Quarter-Month (Created) column must exist on Specific KPI tables');
+  assert.ok(code.includes('Solution Family'), 'Solution Family column must exist on Things To Check tables');
   assert.ok(code.includes('onSpecificTableFilter') && code.includes('onSpecificTableSort'), 'Filter and sort handlers must exist on Specific KPI tables');
 });

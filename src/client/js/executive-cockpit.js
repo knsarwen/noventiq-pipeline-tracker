@@ -698,7 +698,7 @@
     const q = String(st.search || '').trim().toLowerCase();
     let list = deals.filter(d => {
       if (q) {
-        const hay = [d.customer, d.oppName, d.am, d.oppId].filter(Boolean).join(' ').toLowerCase();
+        const hay = [d.customer, d.oppName, d.am, d.oppId, d.solutionFamily].filter(Boolean).join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (st.commit && st.commit !== 'ALL') {
@@ -721,6 +721,7 @@
         case 'desc': va = String(a.oppName || '').toLowerCase(); vb = String(b.oppName || '').toLowerCase(); break;
         case 'commit': va = String(a.commitmentLevel || a.stage || 'Uncommitted').toLowerCase(); vb = String(b.commitmentLevel || b.stage || 'Uncommitted').toLowerCase(); break;
         case 'am': va = String(a.am || '').toLowerCase(); vb = String(b.am || '').toLowerCase(); break;
+        case 'solutionFamily': va = String(a.solutionFamily || '').toLowerCase(); vb = String(b.solutionFamily || '').toLowerCase(); break;
         case 'estInv': va = extractYM(a.estInvDate || a.shipDate) || ''; vb = extractYM(b.estInvDate || b.shipDate) || ''; break;
         case 'rev': return ((Number(a.revenue) || 0) - (Number(b.revenue) || 0)) * dir;
         case 'flag': {
@@ -858,6 +859,7 @@
               <tr style="background:#fef2f2; color:#7f1d1d;">
                 ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
                 ${sortHeaderHtml(tblKey, 'desc', 'Opportunity', 'left')}
+                ${sortHeaderHtml(tblKey, 'solutionFamily', 'Solution Family', 'left')}
                 ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
                 ${sortHeaderHtml(tblKey, 'qm', 'Quarter-Month (Created)', 'left')}
                 ${sortHeaderHtml(tblKey, 'estInv', 'Est. Inv. Date', 'left')}
@@ -869,11 +871,12 @@
             </thead>
             <tbody>
               ${filtered.length === 0
-                ? '<tr><td colspan="9" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
+                ? '<tr><td colspan="10" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
                 : filtered.slice(0, 50).map(d => `
                   <tr style="border-bottom:1px solid #fee2e2;">
                     <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
                     <td style="color:#334155;">${esc(d.oppName || '-')}</td>
+                    <td style="color:#334155;">${esc(d.solutionFamily || '-')}</td>
                     <td style="color:#475569;">${esc(d.am || '-')}</td>
                     <td><span style="padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#334155; font-size:11px; font-weight:600; white-space:nowrap;">${esc(formatCreatedQuarterMonth(d))}</span></td>
                     <td style="color:#475569;">${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
