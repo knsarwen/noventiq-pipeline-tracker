@@ -69,7 +69,12 @@ const DEFAULT_TARGETS = {
 let systemTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
 
 const DEFAULT_USERS = [
-  { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 }
+  { id: 'usr-000', email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-331926', email: 'dya.sahrom@noventiq.com', fullName: 'Dya Sahrom', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-753311', email: 'munir.rupiwin@noventiq.com', fullName: 'Munir Rupiwin', role: 'SuperAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-774120', email: 'adlin.kamaruzaman@noventiq.com', fullName: 'Adlin Kamaruzaman', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-795785', email: 'william.lee@noventiq.com', fullName: 'William Lee', role: 'CoAdmin', assignedTeam: null, isActive: 1 },
+  { id: 'usr-812700', email: 'yeewee.low@noventiq.com', fullName: 'Yeewee Low', role: 'Management', assignedTeam: null, isActive: 1 }
 ];
 
 function addOneYearToDate(dateStr) {
