@@ -317,7 +317,7 @@ async function bulkSavePipelineDealsToSql(deals) {
   if (!deals || deals.length === 0) return { ok: true, count: 0 };
 
   try {
-    const CHUNK_SIZE = 50;
+    const CHUNK_SIZE = 15;
     for (let i = 0; i < deals.length; i += CHUNK_SIZE) {
       const chunk = deals.slice(i, i + CHUNK_SIZE);
       await Promise.all(chunk.map(d => {
@@ -392,7 +392,7 @@ async function bulkSaveOpportunityDealsToSql(opps) {
   if (!p || !opps || opps.length === 0) return;
 
   try {
-    const CHUNK_SIZE = 50;
+    const CHUNK_SIZE = 15;
     for (let i = 0; i < opps.length; i += CHUNK_SIZE) {
       const chunk = opps.slice(i, i + CHUNK_SIZE);
       await Promise.all(chunk.map(o => {
@@ -469,7 +469,7 @@ async function deletePipelineDealsByIdsFromSql(ids) {
   if (!p || !Array.isArray(ids) || ids.length === 0) return 0;
   let deleted = 0;
   try {
-    const batchSize = 50;
+    const batchSize = 15;
     for (let i = 0; i < ids.length; i += batchSize) {
       const batch = ids.slice(i, i + batchSize);
       await Promise.all(batch.map(idVal =>
