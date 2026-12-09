@@ -13,23 +13,12 @@ function getDbFilePath() {
       try { fs.mkdirSync(persistentDir, { recursive: true }); } catch (e) { }
     }
     const persistentFile = path.join(persistentDir, 'pipeline_store.json');
-    const templateFile = path.join(__dirname, '../../../database/pipeline_store.json');
-    if (!fs.existsSync(persistentFile) && fs.existsSync(templateFile)) {
-      try { fs.copyFileSync(templateFile, persistentFile); } catch (e) { }
-    }
     return persistentFile;
   }
   return path.join(__dirname, '../../../database/pipeline_store.json');
 }
 
 const DB_FILE = getDbFilePath();
-const SEED_FILE = path.join(__dirname, '../../../database/seeds/data_bundle.js');
-let quotaProfiles = { ams: {}, teams: {} };
-try {
-  quotaProfiles = require('./quotaProfiles.json');
-} catch (e) {
-  // Fallback if file not yet present
-}
 
 let pipelineDeals = [];
 let opportunityDeals = [];
@@ -40,41 +29,25 @@ let lastRefreshMeta = { refreshedAt: null, refreshedBy: null, source: null };
 
 const DEFAULT_TARGETS = {
   fiscalYear: 'FY27',
-  revTarget: 72630000,
-  gpTarget: 8000000,
+  revTarget: 0,
+  gpTarget: 0,
   qTargets: {
-    Q1: 1867603,
-    Q2: 2059679,
-    Q3: 2218704,
-    Q4: 1854014
+    Q1: 0,
+    Q2: 0,
+    Q3: 0,
+    Q4: 0
   },
   monthlyGpTargets: {
-    '2026-04': 222200,
-    '2026-05': 754787,
-    '2026-06': 890615,
-    '2026-07': 571240,
-    '2026-08': 611497,
-    '2026-09': 876942,
-    '2026-10': 460701,
-    '2026-11': 603543,
-    '2026-12': 1154460,
-    '2027-01': 572577,
-    '2027-02': 713332,
-    '2027-03': 568105
+    '2026-04': 0, '2026-05': 0, '2026-06': 0,
+    '2026-07': 0, '2026-08': 0, '2026-09': 0,
+    '2026-10': 0, '2026-11': 0, '2026-12': 0,
+    '2027-01': 0, '2027-02': 0, '2027-03': 0
   },
   actualMarginMonthly: {
-    '2026-04': 0,
-    '2026-05': 0,
-    '2026-06': 0,
-    '2026-07': 0,
-    '2026-08': 0,
-    '2026-09': 0,
-    '2026-10': 0,
-    '2026-11': 0,
-    '2026-12': 0,
-    '2027-01': 0,
-    '2027-02': 0,
-    '2027-03': 0
+    '2026-04': 0, '2026-05': 0, '2026-06': 0,
+    '2026-07': 0, '2026-08': 0, '2026-09': 0,
+    '2026-10': 0, '2026-11': 0, '2026-12': 0,
+    '2027-01': 0, '2027-02': 0, '2027-03': 0
   },
   actualMarginQuarterly: {
     Q1: 0,
@@ -86,44 +59,11 @@ const DEFAULT_TARGETS = {
   actualMarginQuarterlyByTeam: {},
   actualMarginMonthlyByAM: {},
   actualMarginQuarterlyByAM: {},
-  teamTargets: {
-    Lily: { revTarget: 25000000, gpTarget: 2800000, qTargets: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 } },
-    Eddie: { revTarget: 28000000, gpTarget: 3100000, qTargets: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 } },
-    Edwin: { revTarget: 22000000, gpTarget: 2400000, qTargets: { Q1: 547260, Q2: 590134, Q3: 676930, Q4: 585676 } },
-    Others: { revTarget: 0, gpTarget: 0, qTargets: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 } }
-  },
-  amTargets: {
-    // Team Edwin
-    'Zulia Zulkifli': 670000,
-    'Sy Jiunn Wong': 520000,
-    'Ryugi Yap': 370000,
-    'Isabel Loo': 370000,
-    'Lee Will': 680000,
-    'Wai Lun Choong': 630000,
-    'Sharon Ng': 161300,
-    // Team Lily
-    'Muhammad Syafiq Mahadzir': 512000,
-    'Sharul Sofian Sharom': 1550000,
-    'Lee Yvonne': 370000,
-    'Waijian Shum': 350000,
-    'Raja Aqilah': 336000,
-    'Kukuh Pratama': 269760,
-    'Eng Eng': 152800,
-    // Team Eddie
-    'Amirul Yaman': 1050000,
-    'Shukri Ali': 600000,
-    'Effa Syedyusof': 550000,
-    'Ameer Firdaus': 500000,
-    'Norazmila Ismail': 303108
-  },
-  amQuotaProfiles: quotaProfiles.ams || {},
-  teamQuotaProfiles: quotaProfiles.teams || {},
-  fy26Q4Actuals: {
-    Eddie: { revenue: 7306177, profit: 649768 },
-    Lily: { revenue: 10454607, profit: 1319707 },
-    Edwin: { revenue: 2530440, profit: 421579 },
-    Others: { revenue: 0, profit: 0 }
-  }
+  teamTargets: {},
+  amTargets: {},
+  amQuotaProfiles: {},
+  teamQuotaProfiles: {},
+  fy26Q4Actuals: {}
 };
 
 let systemTargets = JSON.parse(JSON.stringify(DEFAULT_TARGETS));
@@ -232,30 +172,6 @@ function loadData() {
           deal.quarter = calculateNoventiqQuarter(deal.estInvDate || deal.shipDate);
         }
       });
-      // Resilient fallback: If persistent store has 0 pipeline deals, seed from template store
-      if (pipelineDeals.length === 0) {
-        const templateFile = path.join(__dirname, '../../../database/pipeline_store.json');
-        if (fs.existsSync(templateFile) && DB_FILE !== templateFile) {
-          try {
-            const templateData = JSON.parse(fs.readFileSync(templateFile, 'utf8'));
-            if (templateData.pipeline && templateData.pipeline.length > 0) {
-              pipelineDeals = templateData.pipeline.filter(deal => {
-                const oid = String(deal.oppId || deal.id || '').trim();
-                return oid.toUpperCase().startsWith('APAC');
-              });
-              pipelineDeals.forEach(deal => {
-                if (!deal.quarter && (deal.estInvDate || deal.shipDate)) {
-                  deal.quarter = calculateNoventiqQuarter(deal.estInvDate || deal.shipDate);
-                }
-              });
-              saveData();
-              console.log(`[DB] Fallback-seeded ${pipelineDeals.length} pipeline deals from template store.`);
-            }
-          } catch (e) {
-            console.warn('[DB] Fallback-seed notice:', e.message);
-          }
-        }
-      }
       opportunityDeals = data.opportunities || [];
       auditLogs = data.auditLogs || [];
       users = data.users && data.users.length > 0 ? data.users : [...DEFAULT_USERS];

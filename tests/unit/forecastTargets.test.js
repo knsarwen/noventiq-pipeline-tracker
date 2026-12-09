@@ -28,15 +28,12 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   const coAdmin = { id: 'usr-002', email: 'coadmin@noventiq.com', role: 'CoAdmin' };
   const viewer = { id: 'usr-008', email: 'viewer@noventiq.com', role: 'Viewer' };
 
-  // 1. Initial targets
+  // 1. Initial targets (zero-state until configured, no hardcoded mock figures)
   const initial = db.getTargets();
   assert.ok(initial.revTarget !== undefined);
   assert.ok(initial.gpTarget !== undefined);
   assert.ok(initial.qTargets !== undefined);
-  assert.ok(initial.amTargets !== undefined, 'amTargets dictionary should exist in initial targets');
-  assert.equal(initial.amTargets['Zulia Zulkifli'], 670000, 'Zulia Zulkifli GP target should match FY27 KPI baseline ($670K)');
-  assert.equal(initial.amTargets['Sharul Sofian Sharom'], 1550000, 'Sharul Sofian Sharom GP target should match baseline ($1.55M)');
-  assert.equal(initial.amTargets['Amirul Yaman'], 1050000, 'Amirul Yaman GP target should match baseline ($1.05M)');
+  assert.ok(initial.amTargets && typeof initial.amTargets === 'object', 'amTargets dictionary should exist in initial targets');
 
   // 2. Viewer cannot update targets directly in DB
   const viewerRes = db.updateTargets({ revTarget: 80000000, gpTarget: 6000000 }, viewer);
@@ -144,11 +141,23 @@ test('Forecast Targets - Configuration & RBAC Enforcement', async () => {
   assert.ok(indexHtml.includes('btn-kpi-tab-lily'), 'HTML should have Lily tab');
   assert.ok(indexHtml.includes('btn-kpi-tab-eddie'), 'HTML should have Eddie tab');
 
-  // 9. Verification of Amirul Yaman December Quota ($151,069) and Q3 Quota ($292,810)
+  // 9. Verification of dynamic amQuotaProfiles persistence (no hardcoded defaults)
+  const profRes = db.updateTargets({
+    revTarget: 0,
+    gpTarget: 0,
+    amQuotaProfiles: {
+      'Amirul Yaman': {
+        totalGP: 1050000,
+        monthly: { '2026-12': 151069 },
+        quarterly: { Q3: 292810 }
+      }
+    }
+  }, superAdmin);
+  assert.equal(profRes.success, true);
   const amProfiles = db.getTargets().amQuotaProfiles;
-  assert.ok(amProfiles && amProfiles['Amirul Yaman'], 'Amirul Yaman quota profile must exist');
-  assert.equal(amProfiles['Amirul Yaman'].monthly['2026-12'], 151069, 'Amirul Yaman Dec 2026 monthly GP quota must equal $151,069');
-  assert.equal(amProfiles['Amirul Yaman'].quarterly['Q3'], 292810, 'Amirul Yaman Q3 GP quota must equal $292,810');
+  assert.ok(amProfiles && amProfiles['Amirul Yaman'], 'Saved AM quota profile must persist');
+  assert.equal(amProfiles['Amirul Yaman'].monthly['2026-12'], 151069, 'Saved Dec 2026 monthly GP quota must persist');
+  assert.equal(amProfiles['Amirul Yaman'].quarterly['Q3'], 292810, 'Saved Q3 GP quota must persist');
 
   // 10. Verification of Commitment Level Sequence in Weighted Pipeline (Committed, At Risk, Upside, Uncommitted)
   const upsideIdx = indexHtml.indexOf("{ name: 'Upside'");

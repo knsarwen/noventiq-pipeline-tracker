@@ -9,12 +9,11 @@ let server;
 let baseUrl;
 
 test.before(async () => {
-  // Populate in-memory deals for testing
-  db.getAllPipelineDeals().length = 0;
-  db.getAllPipelineDeals().push(
-    { id: 'APAC-TEST-1', status: 'Committed', shipDate: '2026-11-15', am: 'Muhammad Syafiq Mahadzir', ss: 'Nurul Huda', team: 'Eddie', customer: 'Petronas Digital', oppName: 'M365 E5 Security Suite', stage: 'Committed', solutionFamily: 'Cybersecurity', quarter: 'Q3', revenue: 120000, cost: 95000, profit: 25000, marginPct: 20.8, remarks: 'Confirmed deal with customer lead.' },
-    { id: 'APAC-TEST-2', status: 'Committed', shipDate: '2026-12-01', am: 'Farah Amira', ss: 'Ahmad Faiz', team: 'Lily', customer: 'Maybank Berhad', oppName: 'Azure Cloud Infrastructure Modernization', stage: 'Committed', solutionFamily: 'Azure Cloud', quarter: 'Q3', revenue: 250000, cost: 200000, profit: 50000, marginPct: 20.0, remarks: 'Contract awaiting final sign-off.' }
-  );
+  // Populate in-memory deals via official ingestion for testing (no reliance on seed files)
+  db.ingestPipelineRecords([
+    { 'Opportunity ID': 'APAC-TEST-1', 'Status': 'Committed', 'Est. Inv. Date': '2026-11-15', 'AM': 'Muhammad Syafiq Mahadzir', 'Owner': 'Muhammad Syafiq Mahadzir', 'Solution Sales': 'Nurul Huda', 'Team': 'Eddie', 'Customer': 'Petronas Digital', 'Opportunity Name': 'M365 E5 Security Suite', 'Commitment Level': 'Committed', 'Solution Family': 'Cybersecurity', 'Invoice Amount': 120000, 'GP': 25000 },
+    { 'Opportunity ID': 'APAC-TEST-2', 'Status': 'Committed', 'Est. Inv. Date': '2026-12-01', 'AM': 'Farah Amira', 'Owner': 'Farah Amira', 'Solution Sales': 'Ahmad Faiz', 'Team': 'Lily', 'Customer': 'Maybank Berhad', 'Opportunity Name': 'Azure Cloud Infrastructure Modernization', 'Commitment Level': 'Committed', 'Solution Family': 'Azure Cloud', 'Invoice Amount': 250000, 'GP': 50000 }
+  ], { email: 'admin@noventiq.com', role: 'SuperAdmin' });
 
   await new Promise((resolve) => {
     server = http.createServer(app);

@@ -13,21 +13,14 @@ const syafiqAM = db.getUserByEmail('syafiq@noventiq.com');
 const viewer = db.getUserByEmail('viewer@noventiq.com');
 
 // Test Deals
-const eddieSyafiqDeal = { id: 'D-EDDIE-1', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', revenue: 50000, profit: 10000, remarks: '' };
-const lilyDeals = { id: 'D-LILY-1', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000, remarks: '' };
+const eddieSyafiqDeal = { id: 'APAC-EDDIE-1', oppId: 'APAC-EDDIE-1', am: 'Muhammad Syafiq Mahadzir', team: 'Eddie', revenue: 50000, profit: 10000, remarks: '' };
+const lilyDeals = { id: 'APAC-LILY-1', oppId: 'APAC-LILY-1', am: 'Farah Amira', team: 'Lily', revenue: 80000, profit: 15000, remarks: '' };
 
-// Seed in-memory test deals for scoped assertions
-const initialBackup = [...db.getAllPipelineDeals()];
-db.getAllPipelineDeals().length = 0;
-db.getAllPipelineDeals().push(eddieSyafiqDeal, lilyDeals);
-
-test.after(() => {
-  if (initialBackup.length > 0) {
-    db.getAllPipelineDeals().length = 0;
-    db.getAllPipelineDeals().push(...initialBackup);
-    db.saveData();
-  }
-});
+// Seed in-memory test deals via official ingestion (no reliance on global seed file)
+db.ingestPipelineRecords([
+  { 'Opportunity ID': 'APAC-EDDIE-1', 'AM': 'Muhammad Syafiq Mahadzir', 'Owner': 'Muhammad Syafiq Mahadzir', 'Team': 'Eddie', 'Customer': 'Petronas', 'Opportunity Name': 'Test Eddie Deal', 'Invoice Amount': 50000, 'GP': 10000 },
+  { 'Opportunity ID': 'APAC-LILY-1', 'AM': 'Farah Amira', 'Owner': 'Farah Amira', 'Team': 'Lily', 'Customer': 'Maybank', 'Opportunity Name': 'Test Lily Deal', 'Invoice Amount': 80000, 'GP': 15000 }
+], superAdmin);
 
 test('RBAC - Super Admin has Full Control across all deals and remarks', () => {
   assert.ok(superAdmin);
