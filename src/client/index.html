@@ -10961,6 +10961,7 @@
     /* UPLOAD ENGINES (TAB-SEPARATED WITH CAMPAIGN ATTRIBUTION) */
     function handlePipelineFileUpload(evt) {
       const file = evt.target.files[0];
+      evt.target.value = '';
       if (!file) return;
 
       const reader = new FileReader();

@@ -452,27 +452,131 @@
     let pollTimer = null;
 
     const remList = Array.isArray(deal.remarksHistory) ? deal.remarksHistory : [];
-    const renderTimelineHtml = () => {
-      const items = remList.slice().reverse();
-      const dealNote = String(deal.remarks || '').trim();
-      const body = items.length > 0
-        ? items.map(r => `
-            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;margin-bottom:4px;">
-                <strong style="color:#0f2744;">${escHtml(r.author || r.user || 'System')}</strong>
-                <span>${escHtml((r.timestamp || r.date || '').toString().replace('T', ' ').slice(0, 19))}</span>
+    const renderUnifiedFeedHtml = (comments) => {
+      const feed = [];
+      const commentTexts = new Set((comments || []).map(c => String(c.commentText || '').trim()));
+
+      // Include historical/Excel remarks not already mirrored in DealRoomComments
+      if (remList.length > 0) {
+        remList.forEach(r => {
+          const txt = String(r.text || r.note || '').trim();
+          if (!txt) return;
+          const cleanTxt = txt.replace(/^\[Chat Room\]\s*/i, '').trim();
+          if (commentTexts.has(cleanTxt) || commentTexts.has(txt)) return;
+          feed.push({
+            kind: 'remark',
+            author: r.author || r.user || 'Remark',
+            createdAt: r.timestamp || r.date || '',
+            text: cleanTxt
+          });
+        });
+      } else {
+        const dealNote = String(deal.remarks || '').trim();
+        if (dealNote && dealNote !== '-' && !commentTexts.has(dealNote)) {
+          feed.push({
+            kind: 'remark',
+            author: deal.am || 'Excel Remark',
+            createdAt: deal.updatedAt || '',
+            text: dealNote
+          });
+        }
+      }
+
+      (comments || []).forEach(c => {
+        feed.push({ kind: 'comment', comment: c, createdAt: c.createdAt || '' });
+      });
+
+      feed.sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return (isNaN(ta) ? 0 : ta) - (isNaN(tb) ? 0 : tb);
+      });
+
+      if (feed.length === 0) {
+        return '<div class="ndr-empty-hint" style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No remarks or messages yet. Type a remark below, or @Name to notify via Outlook.</div>';
+      }
+
+      return feed.map(item => {
+        if (item.kind === 'remark') {
+          const tStr = item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Logged Remark';
+          return `
+            <div class="ndr-msg" style="background:#fffbeb;border-color:#fde68a;">
+              <div class="ndr-msg-head">
+                <span>${escHtml(item.author)} <span style="display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:#92400e;background:#fef3c7;padding:1px 6px;border-radius:999px;">📝 Remark</span></span>
+                <span class="ndr-msg-time">${escHtml(tStr)}</span>
               </div>
-              <div style="font-size:12.5px;color:#1e293b;white-space:pre-wrap;line-height:1.45;">${escHtml(r.text || r.note || '')}</div>
-            </div>`).join('')
-        : (dealNote && dealNote !== '-'
-          ? `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#1e293b;">${escHtml(dealNote)}</div>`
-          : '<div style="text-align:center;color:#64748b;padding:32px;font-size:12px;">No remarks or activity logged yet. Any message posted in Chat automatically syncs here.</div>');
+              <p class="ndr-msg-text">${escHtml(item.text)}</p>
+            </div>`;
+        }
+        const c = item.comment;
+        const cls = classifyMsg(c);
+        const time = c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now';
+        return `
+          <div class="ndr-msg ${cls}">
+            <div class="ndr-msg-head">
+              <span>${escHtml(c.userName || c.userEmail)}</span>
+              <span class="ndr-msg-time">${escHtml(time)}</span>
+            </div>
+            ${formatMessageBodyHtml(c, cls)}
+          </div>`;
+      }).join('');
+    };
+
+    const renderDetailsTabHtml = () => {
+      const det = deal.details || {};
+      const raw = deal.rawAttributes || {};
+      const coreFields = [
+        ['Opportunity ID', deal.displayId || deal.oppId || deal.id || '-'],
+        ['Customer (Account)', accountName || '-'],
+        ['Opportunity Name', oppName || '-'],
+        ['Status', deal.status || 'Open'],
+        ['Commitment Level', deal.commitmentLevel || deal.stage || '-'],
+        ['Invoice Amount ($)', `$${rev.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],
+        ['Gross Profit ($)', `$${profit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`],
+        ['GP %', `${marginPct}%`],
+        ['Created Date', deal.createdOn || det.createdOn || raw['Created on'] || '-'],
+        ['Est. Inv. Date', deal.shipDate || raw['Est. Inv. Date'] || '-'],
+        ['Quarter', deal.quarter || '-'],
+        ['Account Manager', deal.am || '-'],
+        ['Sales Team', deal.team || '-'],
+        ['Solution Sales', deal.ss || raw['Solution Sales'] || raw['SS Owner'] || '-'],
+        ['Solution Family', deal.solutionFamily || det.solutionGroup || raw['Solution Family'] || '-'],
+        ['Campaign', deal.campaign || '-'],
+        ['Customer Type', deal.isNewCustomer || deal.customerType || 'Existing'],
+        ['Payment Nature', deal.paymentNature || raw['Payment nature'] || raw['Payment Nature'] || '-'],
+        ['Main Line Item', deal.mainLineItem || det.mainLineItem || '-'],
+        ['Manufacturer', deal.manufacturer || raw['Manufacturer'] || '-'],
+        ['LOB', deal.lob || raw['LOB'] || '-'],
+        ['Account ID', det.accountId || raw['Account ID'] || '-'],
+        ['Row GUID', deal.rowGuid || '-'],
+        ['Line ID', deal.lineId || '-']
+      ];
+      const coreGrid = coreFields.map(([k, v]) => `
+        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;">
+          <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.03em;">${escHtml(k)}</div>
+          <div style="font-size:12px;font-weight:600;color:#0f172a;margin-top:2px;word-break:break-word;">${escHtml(String(v || '-'))}</div>
+        </div>`).join('');
+
+      const rawEntries = Object.entries(raw).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
+      const rawRows = rawEntries.length > 0
+        ? rawEntries.map(([k, v]) => `
+            <tr style="border-bottom:1px solid #f1f5f9;">
+              <td style="padding:5px 8px;font-size:11px;font-weight:600;color:#475569;width:42%;vertical-align:top;">${escHtml(k)}</td>
+              <td style="padding:5px 8px;font-size:11px;color:#0f172a;word-break:break-word;">${escHtml(String(v))}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="2" style="padding:10px;font-size:11px;color:#94a3b8;text-align:center;">No additional raw Excel columns stored.</td></tr>';
+
       return `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <span style="font-size:11.5px;font-weight:700;color:#475569;">Synced Remarks &amp; Activity Log (${items.length})</span>
-          ${typeof window.openRemarksHistoryModal === 'function' ? `<button type="button" id="ndr-open-full-details" class="ndr-btn" style="padding:3px 9px;font-size:11px;">Full Deal Details</button>` : ''}
-        </div>
-        ${body}`;
+        <div style="padding:4px 2px 16px;">
+          <div style="font-size:11.5px;font-weight:800;color:#0f2744;margin-bottom:8px;">Core Deal Attributes</div>
+          <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;margin-bottom:14px;">
+            ${coreGrid}
+          </div>
+          <div style="font-size:11.5px;font-weight:800;color:#0f2744;margin-bottom:6px;">All Hidden / Excel Columns (${rawEntries.length})</div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+            <table style="width:100%;border-collapse:collapse;">${rawRows}</table>
+          </div>
+        </div>`;
     };
 
     const backdrop = document.createElement('div');
@@ -493,35 +597,31 @@
           </div>
         </div>
         <div style="display:flex;gap:6px;padding:8px 14px;background:#ffffff;border-bottom:1px solid #e2e8f0;">
-          <button type="button" id="ndr-tab-chat" style="padding:5px 12px;border-radius:6px;border:none;background:#0f2744;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Chat</button>
-          <button type="button" id="ndr-tab-timeline" style="padding:5px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">Activity Timeline &amp; Remarks (${remList.length})</button>
+          <button type="button" id="ndr-tab-chat" style="padding:5px 12px;border-radius:6px;border:none;background:#0f2744;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Chat &amp; Remarks</button>
+          <button type="button" id="ndr-tab-details" style="padding:5px 12px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">Deal Details</button>
         </div>
-        <div class="ndr-messages" id="ndr-drawer-msgs" style="background:#f8fafc;">Loading Chat Room...</div>
-        <div class="ndr-messages" id="ndr-drawer-timeline" style="display:none;background:#f8fafc;"></div>
+        <div class="ndr-messages" id="ndr-drawer-msgs" style="background:#f8fafc;">Loading Chat &amp; Remarks...</div>
+        <div class="ndr-messages" id="ndr-drawer-details" style="display:none;background:#f8fafc;"></div>
         <div class="ndr-mention-menu" id="ndr-drawer-mention-menu" style="display:none;"></div>
         <form class="ndr-composer" id="ndr-drawer-form">
-          <input class="ndr-input" id="ndr-drawer-input" placeholder="Post update or @Name to send Outlook alert..." />
+          <input class="ndr-input" id="ndr-drawer-input" placeholder="Type a remark, or @Name to chat &amp; send Outlook email..." />
           <button type="submit" class="ndr-btn ndr-btn-primary">Send</button>
         </form>
       </div>`;
     document.body.appendChild(backdrop);
 
     const tabChat = backdrop.querySelector('#ndr-tab-chat');
-    const tabTl = backdrop.querySelector('#ndr-tab-timeline');
+    const tabDetails = backdrop.querySelector('#ndr-tab-details');
     const msgsPane = backdrop.querySelector('#ndr-drawer-msgs');
-    const tlPane = backdrop.querySelector('#ndr-drawer-timeline');
+    const detailsPane = backdrop.querySelector('#ndr-drawer-details');
     const composerForm = backdrop.querySelector('#ndr-drawer-form');
     const switchDrawerTab = (which) => {
       const isChat = which === 'chat';
       if (msgsPane) msgsPane.style.display = isChat ? 'flex' : 'none';
-      if (tlPane) {
-        tlPane.style.display = isChat ? 'none' : 'block';
+      if (detailsPane) {
+        detailsPane.style.display = isChat ? 'none' : 'block';
         if (!isChat) {
-          tlPane.innerHTML = renderTimelineHtml();
-          const fullBtn = tlPane.querySelector('#ndr-open-full-details');
-          if (fullBtn && typeof window.openRemarksHistoryModal === 'function') {
-            fullBtn.onclick = () => { closeDrawer(); window.openRemarksHistoryModal('pipeline', deal.id); };
-          }
+          detailsPane.innerHTML = renderDetailsTabHtml();
         }
       }
       if (composerForm) composerForm.style.display = isChat ? 'flex' : 'none';
@@ -530,14 +630,14 @@
         tabChat.style.color = isChat ? '#fff' : '#334155';
         tabChat.style.border = isChat ? 'none' : '1px solid #cbd5e1';
       }
-      if (tabTl) {
-        tabTl.style.background = !isChat ? '#0f2744' : '#f8fafc';
-        tabTl.style.color = !isChat ? '#fff' : '#334155';
-        tabTl.style.border = !isChat ? 'none' : '1px solid #cbd5e1';
+      if (tabDetails) {
+        tabDetails.style.background = !isChat ? '#0f2744' : '#f8fafc';
+        tabDetails.style.color = !isChat ? '#fff' : '#334155';
+        tabDetails.style.border = !isChat ? 'none' : '1px solid #cbd5e1';
       }
     };
     if (tabChat) tabChat.onclick = () => switchDrawerTab('chat');
-    if (tabTl) tabTl.onclick = () => switchDrawerTab('timeline');
+    if (tabDetails) tabDetails.onclick = () => switchDrawerTab('details');
 
     const closeDrawer = () => {
       if (pollTimer) clearInterval(pollTimer);
@@ -548,7 +648,7 @@
       const res = await apiGet(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, options);
       const box = backdrop.querySelector('#ndr-drawer-msgs');
       if (!box) return;
-      box.innerHTML = renderMessagesHtml(res.comments || []);
+      box.innerHTML = renderUnifiedFeedHtml(res.comments || []);
       box.scrollTop = box.scrollHeight;
       if (res.readOnly) {
         const form = backdrop.querySelector('#ndr-drawer-form');
@@ -627,7 +727,6 @@
           remList.push({ author: sender, timestamp: new Date().toISOString(), text: '[Chat Room] ' + text });
           deal.remarksHistory = remList;
           deal.remarks = text;
-          if (tabTl) tabTl.textContent = `Activity Timeline & Remarks (${remList.length})`;
         }
       });
     };
