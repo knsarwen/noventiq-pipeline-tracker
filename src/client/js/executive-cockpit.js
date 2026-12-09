@@ -184,22 +184,28 @@
     const isAllAMs = totalAMs === 0 || selectedAMs.length === totalAMs;
 
     let team = 'ALL';
+    let teams = [];
     if (policy.role === 'TeamLeader' && policy.fixedTeam && policy.fixedTeam !== 'ALL') {
       team = policy.fixedTeam;
+      teams = [policy.fixedTeam];
     } else if (!isAllTeams && selectedTeams.length === 1) {
       team = selectedTeams[0];
+      teams = [selectedTeams[0]];
+    } else if (!isAllTeams && selectedTeams.length > 1) {
+      teams = selectedTeams;
     }
 
     const am = (!isAllAMs && selectedAMs.length === 1) ? selectedAMs[0] : 'ALL';
+    const ams = (!isAllAMs && selectedAMs.length >= 1) ? selectedAMs : [];
 
     const parts = [];
     if (am !== 'ALL') parts.push(`AM: ${am}`);
-    else if (!isAllAMs && selectedAMs.length > 1) parts.push(`${selectedAMs.length} AMs`);
+    else if (ams.length > 1) parts.push(`${ams.length} AMs`);
     if (team !== 'ALL') parts.push(`Team: ${team}`);
-    else if (!isAllTeams && selectedTeams.length > 1) parts.push(`${selectedTeams.length} Teams`);
+    else if (teams.length > 1) parts.push(teams.join(' + '));
     const label = parts.length > 0 ? parts.join(' · ') : 'Country Total (All Teams)';
 
-    return { team, am, label };
+    return { team, teams, am, ams, label };
   }
 
   function normalizeCommitBucket(deal) {
@@ -281,41 +287,67 @@
     ];
   }
 
+  function resolveSingleAMTargetsAndActuals(t, amName) {
+    const amProf = findCaseInsensitiveEntry(t.amQuotaProfiles, amName)
+      || (typeof global.getAMQuotaProfile === 'function' ? global.getAMQuotaProfile(amName) : null);
+    const amTargetMap = amProf && (amProf.monthly || amProf.monthlyGp || amProf.monthlyGpTargets || amProf.monthlyTargets);
+    const rawAmTarget = findCaseInsensitiveEntry(t.amTargets, amName);
+    const amAnnual = (amProf && (amProf.totalGP || amProf.gpTarget || amProf.gp))
+      || (typeof rawAmTarget === 'object' && rawAmTarget ? (rawAmTarget.gpTarget || rawAmTarget.totalGP) : rawAmTarget)
+      || 0;
+    const amQArr = !amTargetMap && amProf && amProf.quarterly ? buildMonthlyFromQuarterly(amProf.quarterly) : null;
+    const targets = amQArr || buildMonthlyArrayFromMap(amTargetMap, amAnnual);
+    const actuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.actualMarginMonthlyByAM, amName), 0);
+    return { targets, actuals };
+  }
+
+  function resolveSingleTeamTargetsAndActuals(t, teamName) {
+    const teamProf = findCaseInsensitiveEntry(t.teamQuotaProfiles, teamName)
+      || (typeof global.getTeamQuotaProfile === 'function' ? global.getTeamQuotaProfile(teamName) : null);
+    const teamTargetMap = teamProf && (teamProf.monthly || teamProf.monthlyGp || teamProf.monthlyGpTargets || teamProf.monthlyTargets);
+    const rawTeamTarget = findCaseInsensitiveEntry(t.teamTargets, teamName);
+    const teamAnnual = (teamProf && (teamProf.totalGP || teamProf.gpTarget || teamProf.gp))
+      || (typeof rawTeamTarget === 'object' && rawTeamTarget ? (rawTeamTarget.gpTarget || rawTeamTarget.totalGP) : rawTeamTarget)
+      || 0;
+    const teamQArr = !teamTargetMap
+      ? buildMonthlyFromQuarterly((teamProf && teamProf.quarterly) || (rawTeamTarget && rawTeamTarget.qTargets))
+      : null;
+    const targets = teamQArr || buildMonthlyArrayFromMap(teamTargetMap, teamAnnual);
+    const actuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.actualMarginMonthlyByTeam, teamName), 0);
+    return { targets, actuals };
+  }
+
   function resolveTargetsAndActuals() {
     const t = getSystemTargetsObj();
-    const { team, am } = getActiveTopFilterScope();
+    const { team, teams, am, ams } = getActiveTopFilterScope();
 
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
 
-    if (am && am !== 'ALL') {
-      const amProf = findCaseInsensitiveEntry(t.amQuotaProfiles, am)
-        || (typeof global.getAMQuotaProfile === 'function' ? global.getAMQuotaProfile(am) : null);
-      const amTargetMap = amProf && (amProf.monthly || amProf.monthlyGp || amProf.monthlyGpTargets || amProf.monthlyTargets);
-      const rawAmTarget = findCaseInsensitiveEntry(t.amTargets, am);
-      const amAnnual = (amProf && (amProf.totalGP || amProf.gpTarget || amProf.gp))
-        || (typeof rawAmTarget === 'object' && rawAmTarget ? (rawAmTarget.gpTarget || rawAmTarget.totalGP) : rawAmTarget)
-        || 0;
-      const amQArr = !amTargetMap && amProf && amProf.quarterly ? buildMonthlyFromQuarterly(amProf.quarterly) : null;
-      monthlyTargets = amQArr || buildMonthlyArrayFromMap(amTargetMap, amAnnual);
-
-      const amActMap = findCaseInsensitiveEntry(t.actualMarginMonthlyByAM, am);
-      monthlyActuals = buildMonthlyArrayFromMap(amActMap, 0);
+    if (ams && ams.length > 0) {
+      ams.forEach(name => {
+        const res = resolveSingleAMTargetsAndActuals(t, name);
+        for (let i = 0; i < 12; i++) {
+          monthlyTargets[i] += res.targets[i];
+          monthlyActuals[i] += res.actuals[i];
+        }
+      });
+    } else if (am && am !== 'ALL') {
+      const res = resolveSingleAMTargetsAndActuals(t, am);
+      monthlyTargets = res.targets;
+      monthlyActuals = res.actuals;
+    } else if (teams && teams.length > 0) {
+      teams.forEach(tm => {
+        const res = resolveSingleTeamTargetsAndActuals(t, tm);
+        for (let i = 0; i < 12; i++) {
+          monthlyTargets[i] += res.targets[i];
+          monthlyActuals[i] += res.actuals[i];
+        }
+      });
     } else if (team && team !== 'ALL') {
-      const teamProf = findCaseInsensitiveEntry(t.teamQuotaProfiles, team)
-        || (typeof global.getTeamQuotaProfile === 'function' ? global.getTeamQuotaProfile(team) : null);
-      const teamTargetMap = teamProf && (teamProf.monthly || teamProf.monthlyGp || teamProf.monthlyGpTargets || teamProf.monthlyTargets);
-      const rawTeamTarget = findCaseInsensitiveEntry(t.teamTargets, team);
-      const teamAnnual = (teamProf && (teamProf.totalGP || teamProf.gpTarget || teamProf.gp))
-        || (typeof rawTeamTarget === 'object' && rawTeamTarget ? (rawTeamTarget.gpTarget || rawTeamTarget.totalGP) : rawTeamTarget)
-        || 0;
-      const teamQArr = !teamTargetMap
-        ? buildMonthlyFromQuarterly((teamProf && teamProf.quarterly) || (rawTeamTarget && rawTeamTarget.qTargets))
-        : null;
-      monthlyTargets = teamQArr || buildMonthlyArrayFromMap(teamTargetMap, teamAnnual);
-
-      const teamActMap = findCaseInsensitiveEntry(t.actualMarginMonthlyByTeam, team);
-      monthlyActuals = buildMonthlyArrayFromMap(teamActMap, 0);
+      const res = resolveSingleTeamTargetsAndActuals(t, team);
+      monthlyTargets = res.targets;
+      monthlyActuals = res.actuals;
     } else {
       monthlyTargets = buildMonthlyArrayFromMap(t.monthlyGpTargets, t.gpTarget || 0);
       monthlyActuals = buildMonthlyArrayFromMap(t.actualMarginMonthly, 0);

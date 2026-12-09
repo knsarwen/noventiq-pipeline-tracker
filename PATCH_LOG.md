@@ -5,6 +5,27 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261209-104] Zero-Fallback/Zero-Mock Data Enforcement & Full Analytics Sanity Audit Fixes (#1–#8)
+* **Date / Time:** 2026-12-09 10:20:00 +08:00
+* **Category:** Data Integrity / Analytics Accuracy / Calculation Audit
+* **Related Requirements:** `docs/ANALYTICS_SANITY_AUDIT_REPORT.md`, `AGENTS.md`
+* **Capabilities & Fixes Delivered:**
+  - **Zero-Fallback & Zero-Mock Enforcement:** Removed the `1,078`-deal template seed copy/fallback from `src/server/config/db.js`, reset `database/pipeline_store.json` to clean zero-state (`0` deals, `0` targets), and stripped all hardcoded `DEFAULT_TARGETS`, `DEFAULT_AM_TARGETS`, `DEFAULT_AM_QUOTA_PROFILES`, `DEFAULT_TEAM_QUOTA_PROFILES`, `defTeamQ`, `defMonths`, and inline quota fallbacks across `db.js` and `src/client/index.html`.
+  - **All 8 Sanity Audit Fixes:**
+    1. Replaced synthetic `0.72`/`0.38`/`0.08`/`0.05` multipliers in `renderWaterfallChart()` with real deal-derived tiers.
+    2. Removed hardcoded `defaultQTargets` & `defaultFy26Q4` in `renderQuarterlyForecastMatrix()`.
+    3. Fixed `updatePipelineKPIs()` `combinedGP` to sum `actualGP` + open future pipeline strictly after the latest posted Actual month (preventing double-counting) and excluded `Lost`/`Cancelled`.
+    4. Removed the synthetic `amTargetGP * 9.078` AM Revenue Target multiplier.
+    5. Standardized `Executive Overview` tables (`Quarterly Matrix`, `Team/AM Summary`, `Weighted Commitment`) to use `commitmentLevel || stage` and exclude `Won`/`Lost`/`Cancelled`.
+    6. Added multi-Team & multi-AM target/actual summing in `executive-cockpit.js` (`getActiveTopFilterScope` & `resolveTargetsAndActuals`).
+    7. Removed the hardcoded `Amirul (Dec Quota: $151,069)` Combo Chart hint.
+    8. Excluded `Lost`/`Cancelled` deals from `Executive Overview` category donuts.
+* **Verification Evidence:**
+  - Added regression assertions in `tests/unit/executiveCockpit.test.js` and isolated in-memory test fixtures across 4 unit test files.
+  - Automated unit test suite (`npm test`): **98/98 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261208-103] Implement 3-Sub-Page Executive Sales Cockpit (`Overall Number` + `Specific KPI & Things To Check`)
 * **Date / Time:** 2026-12-08 10:30:00 +08:00
 * **Category:** Executive Analytics / Sales Cockpit / Pipeline Hygiene

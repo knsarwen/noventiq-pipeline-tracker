@@ -20,6 +20,9 @@ test('Executive Sales Cockpit sub-pages and script are wired in index.html', () 
   assert.ok(html.includes('id="quota-monthly-scope-type"'), 'Tab 2 Monthly/Quarterly Team & AM quota editor must exist');
   assert.ok(html.includes('data-lucide="bar-chart-2"'), 'Sub-nav must use professional Lucide icons');
   assert.ok(html.includes('<span>Chat Room</span>'), 'Nav tab must be renamed to Chat Room');
+  assert.ok(!html.includes('totGP * 0.72'), 'Waterfall chart must not use synthetic 0.72 multiplier');
+  assert.ok(!html.includes('amTargetGP * 9.078'), 'AM revenue target must not use synthetic 9.078 multiplier');
+  assert.ok(!html.includes('Dec Quota: $151,069'), 'Must not contain hardcoded Amirul quota hint');
 });
 
 test('executive-cockpit.js parses cleanly and enforces confirmed business rules', () => {

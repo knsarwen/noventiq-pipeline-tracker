@@ -5419,18 +5419,8 @@
         { key: 'uncommitted', label: 'Uncommitted', weight: 0.1, pctLabel: '10%' }
       ];
 
-      const defaultQTargets = {
-        Eddie: { Q1: 919324, Q2: 787725, Q3: 758084, Q4: 634867 },
-        Lily: { Q1: 671139, Q2: 546380, Q3: 632661, Q4: 949820 },
-        Edwin: { Q1: 547260, Q2: 590134, Q3: 676930, Q4: 585676 },
-        Others: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }
-      };
-      const defaultFy26Q4 = {
-        Eddie: { revenue: 7306177, profit: 649768 },
-        Lily: { revenue: 10454607, profit: 1319707 },
-        Edwin: { revenue: 2530440, profit: 421579 },
-        Others: { revenue: 0, profit: 0 }
-      };
+      const defaultQTargets = { Eddie: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }, Lily: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }, Edwin: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 }, Others: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 } };
+      const defaultFy26Q4 = { Eddie: { revenue: 0, profit: 0 }, Lily: { revenue: 0, profit: 0 }, Edwin: { revenue: 0, profit: 0 }, Others: { revenue: 0, profit: 0 } };
 
       const resolveTeam = (d) => {
         const rawT = (d.team && d.team !== '0' && d.team !== 0) ? String(d.team).trim() : (getTeamForAM(d.am) || 'Others');
@@ -5442,7 +5432,7 @@
       };
 
       const resolveTier = (d) => {
-        const s = (d.stage || '').toLowerCase();
+        const s = String(d.commitmentLevel || d.stage || '').toLowerCase().trim();
         if (s.includes('risk')) return 'risk';
         if (s === 'committed') return 'committed';
         if (s.includes('upside')) return 'upside';
@@ -5470,6 +5460,8 @@
       initTeam('Others');
 
       (filteredPipeline || []).forEach(d => {
+        const st = String(d.status || '').toLowerCase().trim();
+        if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
         const t = resolveTeam(d);
         const q = resolveQuarter(d);
         if (!quarters.includes(q)) return;
@@ -7012,9 +7004,11 @@
       }
 
       // Scoped dataset for KPIs (if user specifically clicked an individual AM in the micro-breakdown)
-      const kpiDeals = selectedScopedAM
+      const rawKpiDeals = selectedScopedAM
         ? filteredPipeline.filter(i => (i.am || 'Unassigned').toLowerCase() === selectedScopedAM.toLowerCase())
         : filteredPipeline;
+      const kpiDeals = rawKpiDeals.filter(i => { const s = String(i.status || '').toLowerCase().trim(); return s !== 'lost' && s !== 'cancelled' && s !== 'canceled'; });
+      const openForecastDeals = kpiDeals.filter(i => String(i.status || '').toLowerCase().trim() !== 'won');
 
       const totalRev = kpiDeals.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const totalGP = kpiDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
@@ -7048,7 +7042,7 @@
         const amTargetGP = getAMTargetGP(activeAM);
         if (amTargetGP > 0) {
           targetGP = amTargetGP;
-          targetRev = Math.round(amTargetGP * 9.078);
+          targetRev = Number(systemTargets?.amRevTargets?.[activeAM] || systemTargets?.amQuotaProfiles?.[activeAM]?.revTarget || 0);
           quotaScopeText = `${activeAM}'s FY27 Quota (${formatM(targetGP)})`;
           quotaRevSubText = `${activeAM}'s Individual Budget`;
         } else {
@@ -7177,7 +7171,15 @@
         ? (sumQuarterMap(scopedQuarterActuals) || fyMonthOrder.reduce((s, mk) => s + (Number(scopedMonthlyActuals?.[mk]) || 0), 0))
         : selectedActualMonthKeys.reduce((s, mk) => s + (Number(scopedMonthlyActuals?.[mk]) || 0), 0);
 
-      const combinedGP = actualGP + totalGP;
+      const fyMonthsAsc = ['2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03'];
+      let latestActualYm = '';
+      for (let idx = fyMonthsAsc.length - 1; idx >= 0; idx--) {
+        if ((Number(scopedMonthlyActuals?.[fyMonthsAsc[idx]]) || 0) > 0) { latestActualYm = fyMonthsAsc[idx]; break; }
+      }
+      const futureOpenGP = latestActualYm
+        ? openForecastDeals.filter(d => { const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7); return !ym || ym > latestActualYm; }).reduce((s, i) => s + (parseFloat(i.profit) || 0), 0)
+        : openForecastDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
+      const combinedGP = actualGP + futureOpenGP;
       const attainRevPct = targetRev > 0 ? (totalRev / targetRev) * 100 : 0;
       const attainGPPct = targetGP > 0 ? (combinedGP / targetGP) * 100 : 0;
       const gapRev = totalRev - targetRev;
@@ -8138,17 +8140,26 @@
         deals = deals.filter(d => (d.quarter || calculateNoventiqQuarter(d.estInvDate || d.shipDate)) === selQ);
       }
 
-      // Compute Waterfall bridge components
-      let totGP = deals.reduce((s, d) => s + (parseFloat(d.profit) || 0), 0);
-      let newCustGP = deals.filter(d => d.isNewCustomer === true || d.customerType === 'New').reduce((s, d) => s + (parseFloat(d.profit) || 0), 0);
-      let existCustGP = totGP - newCustGP;
-
-      // Model waterfall progression for the quarter
-      const openingGP = Math.round(totGP * 0.72);
-      const incGP = Math.round(totGP * 0.38);
-      const defGP = Math.round(totGP * 0.08);
-      const dropGP = Math.round(totGP * 0.05);
-      const otherGP = totGP - (openingGP + incGP - defGP - dropGP);
+      // Real deal-derived Waterfall bridge components (zero synthetic multipliers)
+      const activeWfDeals = deals.filter(d => { const st = String(d.status || '').toLowerCase().trim(); return st !== 'lost' && st !== 'cancelled' && st !== 'canceled'; });
+      const lostWfDeals = deals.filter(d => { const st = String(d.status || '').toLowerCase().trim(); return st === 'lost' || st === 'cancelled' || st === 'canceled'; });
+      const isNewCust = (d) => d.isNewCustomer === 'New Logo' || d.customerType === 'New Logo' || d.customerType === 'New' || d.isNewCustomer === true;
+      const tierBucket = (d) => {
+        const s = String(d.commitmentLevel || d.stage || '').toLowerCase().trim();
+        if (s.includes('risk')) return 'risk';
+        if (s === 'committed') return 'committed';
+        if (s.includes('upside')) return 'upside';
+        return 'uncommitted';
+      };
+      const sumGP = (arr) => arr.reduce((s, d) => s + (parseFloat(d.profit) || 0), 0);
+      const totGP = sumGP(activeWfDeals);
+      const newCustGP = sumGP(activeWfDeals.filter(isNewCust));
+      const existCustGP = totGP - newCustGP;
+      const openingGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'committed')));
+      const incGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'risk')));
+      const defGP = Math.round(sumGP(lostWfDeals));
+      const dropGP = 0;
+      const otherGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'upside' || tierBucket(d) === 'uncommitted')));
       const currentGP = Math.round(totGP);
 
       const openingNew = Math.round(openingGP * (newCustGP / (totGP || 1)));
@@ -8254,8 +8265,9 @@
       renderVelocityStoryteller();
 
       // 2. Tier 4 Donut 1: % Margin by Product Type with Drilldown
+      const activeChartDeals = (filteredPipeline || []).filter(i => { const st = String(i.status || '').toLowerCase().trim(); return st !== 'lost' && st !== 'cancelled' && st !== 'canceled'; });
       const prodTypes = { 'Cloud': 0, 'Software': 0, 'Services': 0 };
-      filteredPipeline.forEach(i => {
+      activeChartDeals.forEach(i => {
         const raw = i.rawAttributes || {};
         let pt = raw['Product Type'] || '';
         if (!pt) {
@@ -8341,7 +8353,7 @@
 
       // 3. Tier 4 Donut 2: % Margin by Product Brand with Drilldown
       const brandAgg = { 'Microsoft': 0, 'AWS': 0, 'Adobe': 0, 'Others': 0 };
-      filteredPipeline.forEach(i => {
+      activeChartDeals.forEach(i => {
         const raw = i.rawAttributes || {};
         const v = (raw['Associated Manufacturer'] || raw['Dynamics Vendor'] || raw['Vendor'] || i.manufacturer || '').toLowerCase();
         const str = (i.oppName + ' ' + (i.solutionFamily || '') + ' ' + (raw['Main Line Item'] || '')).toLowerCase();
@@ -8400,7 +8412,7 @@
 
       // 4. Tier 4 Donut 3: % Margin by Services COEs with Drilldown
       const coeAgg = { 'Cloud': 0, 'Security': 0, 'Biz Solutions': 0, 'Other Services': 0 };
-      filteredPipeline.forEach(i => {
+      activeChartDeals.forEach(i => {
         const raw = i.rawAttributes || {};
         const str = (raw['Delivery Team'] || raw['Services COE'] || i.oppName + ' ' + (i.solutionFamily || '') + ' ' + (raw['Main Line Item'] || '')).toLowerCase();
         let c = 'Other Services';
@@ -8526,9 +8538,7 @@
       if (elSublabel) {
         const timeFrameLabel = comboGranularity === 'quarterly' ? 'Fiscal Quarters (Q1 – Q4)' : "Fiscal Months (April '26 – March '27)";
         if (activeAM) {
-          const isAmirul = activeAM.toLowerCase().includes('amirul');
-          const quotaHint = isAmirul ? ' (Dec Quota: $151,069)' : '';
-          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official FY27 Quota Curve Line${quotaHint} (${timeFrameLabel}).`;
+          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official ${fy || 'FY27'} Quota Curve Line (${timeFrameLabel}).`;
         } else if (isSingleTeam || distinctFilteredTeams.length === 1) {
           const tName = isSingleTeam ? teams[0] : distinctFilteredTeams[0];
           elSublabel.innerHTML = `<strong>Team ${escapeHtml(tName)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official Quota Curve Line (${timeFrameLabel}).`;
@@ -8801,6 +8811,8 @@
             Others: { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0 }
           };
           filteredPipeline.forEach(i => {
+            const st = String(i.status || '').toLowerCase().trim();
+            if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
             let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
             if (!matrix[t]) {
               const lower = String(t).toLowerCase();
@@ -8810,7 +8822,7 @@
               else t = 'Others';
             }
             const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
-            const s = (i.stage || '').toLowerCase();
+            const s = String(i.commitmentLevel || i.stage || '').toLowerCase().trim();
             if (s.includes('risk')) matrix[t].AtRisk += val;
             else if (s === 'committed') matrix[t].Committed += val;
             else if (s.includes('upside')) matrix[t].Upside += val;
@@ -8871,13 +8883,15 @@
 
           const amMatrix = {};
           filteredPipeline.forEach(i => {
+            const st = String(i.status || '').toLowerCase().trim();
+            if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
             let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
             if (t.toLowerCase() === chosenTeam.toLowerCase()) {
               const amName = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
               if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, TotalGP: 0, count: 0 };
               const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
               const gpVal = parseFloat(i.profit) || 0;
-              const s = (i.stage || '').toLowerCase();
+              const s = String(i.commitmentLevel || i.stage || '').toLowerCase().trim();
               if (s.includes('risk')) amMatrix[amName].AtRisk += val;
               else if (s === 'committed') amMatrix[amName].Committed += val;
               else if (s.includes('upside')) amMatrix[amName].Upside += val;
@@ -9042,9 +9056,11 @@
         let revUp = 0, gpUp = 0;
 
         weightedDeals.forEach(i => {
+          const st = String(i.status || '').toLowerCase().trim();
+          if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
           const r = parseFloat(i.revenue) || 0;
           const p = parseFloat(i.profit) || (r * ((parseFloat(i.marginPct) || 0) / 100)) || 0;
-          const s = (i.stage || '').toLowerCase();
+          const s = String(i.commitmentLevel || i.stage || '').toLowerCase().trim();
           if (s.includes('risk')) {
             revRisk += r; gpRisk += p;
           } else if (s === 'committed') {
