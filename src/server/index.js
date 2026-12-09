@@ -189,10 +189,9 @@ app.post('/api/users/import-csv', async (req, res) => {
     return res.status(result.code || 400).json({ error: result.error });
   }
   if (azureSql.isAzureSqlConfigured() && Array.isArray(result.users) && result.users.length > 0) {
-    try {
-      await azureSql.syncUsersToSql(result.users);
-    } catch (sqlErr) {
-      console.warn('[Azure SQL] Bulk user import sync note:', sqlErr.message);
+    const sqlRes = await azureSql.syncUsersToSql(result.users);
+    if (sqlRes && sqlRes.ok === false) {
+      return res.status(500).json({ error: 'Users imported in memory, but failed to persist to Azure SQL: ' + sqlRes.error });
     }
   }
   res.json({ success: true, added: result.added, updated: result.updated, users: result.allUsers });
@@ -205,7 +204,10 @@ app.post('/api/users', async (req, res) => {
   try {
     const newUser = db.createUser(req.body, req.currentUser.email);
     if (azureSql.isAzureSqlConfigured()) {
-      await azureSql.syncUsersToSql([newUser]);
+      const sqlRes = await azureSql.syncUsersToSql([newUser]);
+      if (sqlRes && sqlRes.ok === false) {
+        return res.status(500).json({ error: 'User created in memory, but failed to persist to Azure SQL: ' + sqlRes.error });
+      }
     }
     res.status(201).json({ success: true, user: newUser });
   } catch (err) {
@@ -220,7 +222,10 @@ app.put('/api/users/:id', async (req, res) => {
   const updated = db.updateUser(req.params.id, req.body, req.currentUser.email);
   if (!updated) return res.status(404).json({ error: 'User not found.' });
   if (azureSql.isAzureSqlConfigured()) {
-    await azureSql.syncUsersToSql([updated]);
+    const sqlRes = await azureSql.syncUsersToSql([updated]);
+    if (sqlRes && sqlRes.ok === false) {
+      return res.status(500).json({ error: 'User updated in memory, but failed to persist to Azure SQL: ' + sqlRes.error });
+    }
   }
   res.json({ success: true, user: updated });
 });
@@ -235,16 +240,18 @@ async function ensureSqlSynced() {
         const sqlData = await azureSql.loadDataFromSql();
         if (sqlData) {
           db.syncFromSqlData(sqlData);
+          initialSqlSyncDone = true;
           console.log('[Azure SQL] Startup synchronization successfully completed.');
+        } else {
+          initialSqlSyncPromise = null;
         }
       } catch (err) {
         console.warn('[Azure SQL] Startup synchronization notice:', err.message);
-      } finally {
-        initialSqlSyncDone = true;
+        initialSqlSyncPromise = null;
       }
     })();
   }
-  await initialSqlSyncPromise;
+  if (initialSqlSyncPromise) await initialSqlSyncPromise;
 }
 
 // 4. Pipeline Deals API with Scoped RBAC Visibility
@@ -418,7 +425,10 @@ app.post('/api/ingest/pipeline', async (req, res) => {
   try {
     const result = db.ingestPipelineRecords(records, req.currentUser, { pruneMissing: Boolean(pruneMissing) });
     if (result && result.syncPromise) {
-      await result.syncPromise;
+      const sqlRes = await result.syncPromise;
+      if (sqlRes && sqlRes.ok === false) {
+        return res.status(500).json({ error: 'Pipeline imported in memory, but failed to persist to Azure SQL: ' + sqlRes.error });
+      }
     }
     if (Array.isArray(result.downgradedEvents) && result.downgradedEvents.length > 0) {
       result.downgradedEvents.forEach(({ deal, event }) => {

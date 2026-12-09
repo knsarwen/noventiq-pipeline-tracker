@@ -1591,7 +1591,7 @@ module.exports = {
         if (removedIds.length > 0 && typeof azureSql.deletePipelineDealsByIdsFromSql === 'function') {
           await azureSql.deletePipelineDealsByIdsFromSql(removedIds).catch(e => console.warn('[Azure SQL] Prune stale note:', e.message));
         }
-        await azureSql.bulkSavePipelineDealsToSql(pipelineDeals).catch(e => console.warn('[Azure SQL] Pipeline ingestion sync note:', e.message));
+        return await azureSql.bulkSavePipelineDealsToSql(pipelineDeals);
       })();
       if (typeof azureSql.logAuditToSql === 'function') {
         azureSql.logAuditToSql('PIPELINE_DATASTORE', 'INGEST', 'INGEST_PIPELINE', null, lastRefreshMeta, uploader)
@@ -2245,10 +2245,10 @@ if (azureSql.isAzureSqlConfigured()) {
             await azureSql.syncUsersToSql(users);
           }
 
-          // 2. Sync deals from Azure SQL with smart merge
-          if (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0) {
+          // 2. Sync deals, targets, and refreshMeta from Azure SQL (always restore targets even if 0 deals)
+          if (sqlData.pipelineDeals.length > 0 || sqlData.opportunityDeals.length > 0 || sqlData.systemTargets) {
             module.exports.syncFromSqlData(sqlData);
-            console.log(`[DB] Smart merged ${sqlData.pipelineDeals.length} pipeline deals and ${sqlData.opportunityDeals.length} opportunities from Azure SQL.`);
+            console.log(`[DB] Smart merged ${sqlData.pipelineDeals.length} pipeline deals, ${sqlData.opportunityDeals.length} opportunities, and targets from Azure SQL.`);
           } else if (pipelineDeals.length > 0 || opportunityDeals.length > 0) {
             // Azure SQL is currently empty; sync existing deals up to Azure SQL
             if (pipelineDeals.length > 0) await azureSql.bulkSavePipelineDealsToSql(pipelineDeals);

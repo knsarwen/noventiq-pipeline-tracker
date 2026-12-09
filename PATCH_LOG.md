@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261209-106] Enforce Awaited Azure SQL Persistence, Startup Retry & Zero-Deal Target Restore
+* **Date / Time:** 2026-12-09 10:43:00 +08:00
+* **Category:** Database Persistence / Azure SQL Reliability
+* **Related Requirements:** `AGENTS.md`, Azure SQL Authoritative Storage
+* **Capabilities & Fixes Delivered:**
+  - **`src/server/config/azureSql.js`:** Prioritized App Service env connection strings (`AZURE_SQL_CONNECTIONSTRING` / `SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING`) before fallback staging string, closed stale pools before retry, and returned `{ ok, error }` status objects from `bulkSavePipelineDealsToSql` & `syncUsersToSql` instead of swallowing failures.
+  - **`src/server/config/db.js`:** Returned SQL sync results from `ingestPipelineRecords().syncPromise` and ensured startup `syncFromSqlData` runs whenever `sqlData.systemTargets` exists (even if `pipelineDeals.length === 0`).
+  - **`src/server/index.js`:** Fixed `ensureSqlSynced()` so failed/cold-start SQL loads retry on the next request instead of locking `initialSqlSyncDone = true`, and updated `POST /api/ingest/pipeline`, `POST /api/users`, `PUT /api/users/:id`, and `POST /api/users/import-csv` to await SQL writes and return HTTP `500` if Azure SQL fails.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **99/99 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261209-105] Add FY27 All-in-One Excel Template Download & Bulk Ingest for All 3 Targets Hub Tabs
 * **Date / Time:** 2026-12-09 10:33:00 +08:00
 * **Category:** Targets & Quotas Administration / Excel Bulk Ingestion

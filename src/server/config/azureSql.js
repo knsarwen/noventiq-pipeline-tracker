@@ -27,13 +27,14 @@ async function getPool() {
   if (pool && isConnected) return pool;
 
   const candidates = [
-    { name: 'DEFAULT_STAGING_CONN_STR', val: DEFAULT_STAGING_CONN_STR },
     { name: 'AZURE_SQL_CONNECTIONSTRING', val: process.env.AZURE_SQL_CONNECTIONSTRING },
-    { name: 'SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING', val: process.env.SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING }
+    { name: 'SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING', val: process.env.SQLAZURECONNSTR_AZURE_SQL_CONNECTIONSTRING },
+    { name: 'DEFAULT_STAGING_CONN_STR', val: DEFAULT_STAGING_CONN_STR }
   ].filter(c => !!c.val);
 
   for (const cand of candidates) {
     try {
+      await sql.close().catch(() => {});
       pool = await sql.connect(cand.val);
       isConnected = true;
       console.log(`[Azure SQL] Successfully connected to Azure SQL Database via ${cand.name}.`);
@@ -312,7 +313,8 @@ async function loadDataFromSql() {
 
 async function bulkSavePipelineDealsToSql(deals) {
   const p = await getPool();
-  if (!p || !deals || deals.length === 0) return;
+  if (!p) return { ok: false, error: 'Azure SQL pool unavailable' };
+  if (!deals || deals.length === 0) return { ok: true, count: 0 };
 
   try {
     const CHUNK_SIZE = 50;
@@ -378,8 +380,10 @@ async function bulkSavePipelineDealsToSql(deals) {
       }));
     }
     console.log(`[Azure SQL] Successfully synchronized ${deals.length} pipeline deals.`);
+    return { ok: true, count: deals.length };
   } catch (err) {
     console.error('[Azure SQL] Error bulk saving pipeline deals:', err.message);
+    return { ok: false, error: err.message };
   }
 }
 
@@ -573,7 +577,8 @@ async function resetUsersInSql(userList) {
 
 async function syncUsersToSql(userList) {
   const p = await getPool();
-  if (!p || !userList || userList.length === 0) return;
+  if (!p) return { ok: false, error: 'Azure SQL pool unavailable' };
+  if (!userList || userList.length === 0) return { ok: true, count: 0 };
   try {
     for (const u of userList) {
       await p.request()
@@ -594,8 +599,10 @@ async function syncUsersToSql(userList) {
             VALUES (src.id, src.email, src.fullName, src.role, src.assignedTeam, src.isActive, SYSUTCDATETIME());
         `);
     }
+    return { ok: true, count: userList.length };
   } catch (err) {
     console.error('[Azure SQL] Error syncing users:', err.message);
+    return { ok: false, error: err.message };
   }
 }
 
