@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261209-105] Add FY27 All-in-One Excel Template Download & Bulk Ingest for All 3 Targets Hub Tabs
+* **Date / Time:** 2026-12-09 10:33:00 +08:00
+* **Category:** Targets & Quotas Administration / Excel Bulk Ingestion
+* **Related Requirements:** `Targets, Quotas & Actuals Hub` (Tabs 1–3)
+* **Capabilities & Fixes Delivered:**
+  - Created `src/client/js/targets-excel.js` (`downloadFullTargetsExcelTemplate`, `handleFullTargetsExcelUpload`, `__parseFullTargetsWorkbook`) and wired **`Download FY27 Template`** + **`Upload Filled Excel`** buttons inside `#targets-modal` in `src/client/index.html`.
+  - Generates a pre-structured 5-sheet workbook (`Country_Targets`, `Team_Quotas`, `AM_Quotas`, `Monthly_Actuals`, `FY26_Q4_Actuals`) dynamically populated with active Teams and AMs from User Management & current `systemTargets` (zero hardcoded numbers).
+  - Uploading the filled `.xlsx` parses all 5 sheets, auto-computes Q1–Q4 and Annual totals from monthly columns when left `0`, persists to Azure SQL & `pipeline_store.json` via `POST /api/system/targets`, and refreshes all KPIs, charts, and the Executive Sales Cockpit.
+* **Verification Evidence:**
+  - Added real `XLSX` workbook parse test in `tests/unit/executiveCockpit.test.js`.
+  - Automated unit test suite (`npm test`): **99/99 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261209-104] Zero-Fallback/Zero-Mock Data Enforcement & Full Analytics Sanity Audit Fixes (#1–#8)
 * **Date / Time:** 2026-12-09 10:20:00 +08:00
 * **Category:** Data Integrity / Analytics Accuracy / Calculation Audit

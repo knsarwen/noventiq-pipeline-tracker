@@ -78,3 +78,45 @@ test('normalizeCommitBucket classifies Committed vs Uncommitted vs At Risk vs Up
   assert.equal(classify({ commitmentLevel: 'At Risk' }), 'atRisk');
   assert.equal(classify({ commitmentLevel: 'Upside' }), 'upside');
 });
+
+test('FY27 All-in-One Excel Template parser ingests Country, Team, AM, and Actuals sheets cleanly', () => {
+  const XLSX = require('xlsx');
+  const code = fs.readFileSync(path.join(__dirname, '../../src/client/js/targets-excel.js'), 'utf8');
+  const sandbox = { window: {}, XLSX };
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox);
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Field', 'Value'],
+    ['Fiscal Year', 'FY27'],
+    ['Full Year Revenue Target ($)', 70000000],
+    ['Full Year GP Target ($)', 0],
+    ['2026-04 (Apr 2026) GP Target ($)', 200000],
+    ['2026-05 (May 2026) GP Target ($)', 300000]
+  ]), 'Country_Targets');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Team', 'Annual Revenue Target ($)', 'Annual GP Target ($)', 'Q1 GP ($)', 'Q2 GP ($)', 'Q3 GP ($)', 'Q4 GP ($)', '2026-04 (Apr 2026)'],
+    ['Lily', 25000000, 0, 0, 0, 0, 0, 115000]
+  ]), 'Team_Quotas');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Account Manager', 'Team', 'Annual Revenue Target ($)', 'Annual GP Target ($)', 'Q1 GP ($)', 'Q2 GP ($)', 'Q3 GP ($)', 'Q4 GP ($)', '2026-04 (Apr 2026)'],
+    ['Syafiq', 'Lily', 5000000, 500000, 125000, 125000, 125000, 125000, 40000]
+  ]), 'AM_Quotas');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ['Scope Type', 'Scope Name', 'Q1 GP ($)', 'Q2 GP ($)', 'Q3 GP ($)', 'Q4 GP ($)', '2026-04 (Apr 2026)'],
+    ['Country', 'Country Total', 0, 0, 0, 0, 180000],
+    ['Team', 'Lily', 0, 0, 0, 0, 95000]
+  ]), 'Monthly_Actuals');
+
+  const { payload, stats } = sandbox.__parseFullTargetsWorkbook(wb);
+  assert.equal(stats.teamCount, 1);
+  assert.equal(stats.amCount, 1);
+  assert.equal(stats.actualCount, 2);
+  assert.equal(payload.revTarget, 70000000);
+  assert.equal(payload.gpTarget, 500000);
+  assert.equal(payload.teamTargets.Lily.gpTarget, 115000);
+  assert.equal(payload.amTargets.Syafiq, 500000);
+  assert.equal(payload.actualMarginMonthly['2026-04'], 180000);
+  assert.equal(payload.actualMarginMonthlyByTeam.Lily['2026-04'], 95000);
+});

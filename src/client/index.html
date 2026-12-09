@@ -3567,6 +3567,25 @@
             style="padding:4px 9px; font-size:16px;">&times;</button>
         </div>
 
+        <!-- Master FY27 All-in-One Excel Template Bar -->
+        <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="font-size:12px; font-weight:800; color:#0f2744;">FY27 All-in-One Excel Template (Covers All 3 Tabs)</div>
+            <div style="font-size:10.5px; color:#0369a1;">Download pre-structured 5-sheet workbook (Country, Teams, AMs, Monthly Actuals, FY26 Q4), fill numbers, and upload to ingest everything at once.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn btn-outline" id="btn-download-fy27-template" onclick="downloadFullTargetsExcelTemplate()"
+              style="font-size:11.5px; padding:5px 11px; font-weight:700; color:#0f2744; border-color:#7dd3fc; background:#ffffff; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+              <i data-lucide="download" style="width:13px; height:13px;"></i><span>Download FY27 Template</span>
+            </button>
+            <input type="file" id="file-upload-fy27-targets-excel" accept=".xlsx,.xls" style="display:none;" onchange="handleFullTargetsExcelUpload(event)">
+            <button type="button" class="btn btn-primary" id="btn-upload-fy27-template" onclick="document.getElementById('file-upload-fy27-targets-excel').click()"
+              style="font-size:11.5px; padding:5px 11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+              <i data-lucide="upload" style="width:13px; height:13px;"></i><span>Upload Filled Excel</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Unified Modal Navigation Tabs -->
         <div style="display:flex; gap:6px; background:#f1f5f9; padding:4px; border-radius:8px; margin-bottom:16px; flex-wrap:wrap;">
           <button type="button" id="btn-targets-tab-quotas" onclick="switchTargetsModalTab('quotas')"
@@ -13012,6 +13031,7 @@
     });
   </script>
   <script src="/js/executive-cockpit.js"></script>
+  <script src="/js/targets-excel.js"></script>
 </body>
 
 </html>
