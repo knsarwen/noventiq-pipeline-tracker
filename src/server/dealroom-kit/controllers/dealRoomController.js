@@ -393,8 +393,9 @@ async function addDealRoomComment(req, res) {
       return res.status(400).json({ error: 'Comment text is required.' });
     }
 
+    const scopeByRow = Boolean(req.body && req.body.scopeByRow);
     const rawTarget = (req.body.entityId && req.body.entityId !== entityId) ? req.body.entityId : entityId;
-    const targetId = rawTarget.includes('__') ? rawTarget.split('__')[0] : rawTarget;
+    const targetId = scopeByRow ? String(rawTarget).trim() : (rawTarget.includes('__') ? rawTarget.split('__')[0] : rawTarget);
 
     const access = await verifyDealRoomAccess(user, [targetId]);
     if (!access.authorized) return res.status(403).json({ error: access.reason });

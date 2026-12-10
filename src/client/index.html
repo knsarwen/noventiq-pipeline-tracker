@@ -6007,6 +6007,7 @@
       if (window.NoventiqDealRoom) {
         window.NoventiqDealRoom.openDrawer(deal, {
           apiBase: '/api',
+          scopeByRow: true,
           getUserEmail: () => (typeof currentUser !== 'undefined' && currentUser ? currentUser.email : '')
         });
       }
@@ -7469,7 +7470,7 @@
 
           <!-- 13. Est. Inv. Date -->
           <td data-col="estInvDate">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" style="width:95px; font-family:monospace; font-size:11px;">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" onkeydown="if(event.key==='Enter'){this.blur();}" style="width:95px; font-family:monospace; font-size:11px;">
           </td>
 
           <!-- 14. Payment nature -->
@@ -10011,7 +10012,6 @@
           payload.quarter = computedQ;
         }
         showToast(`Created Date updated to <strong>${val}</strong>.`);
-        renderPipelineTable();
         renderPipelineCharts();
       } else if (field === 'estInvDate' || field === 'shipDate') {
         const val = newVal.trim ? newVal.trim() : newVal;
@@ -10023,7 +10023,6 @@
         item.quarter = computedQ;
         payload.quarter = computedQ;
         showToast(`Date updated to <strong>${val}</strong> (Quarter: <strong>${computedQ || '-'}</strong>).`);
-        renderPipelineTable();
         renderPipelineCharts();
       } else {
         item[field] = newVal.trim ? newVal.trim() : newVal;

@@ -201,7 +201,8 @@
       const res = await apiPost(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, {
         commentText: text,
         accountName,
-        entityId: oppId
+        entityId: oppId,
+        scopeByRow: Boolean(options && options.scopeByRow)
       }, options);
       const optNode = msgBox ? msgBox.querySelector('#' + tempId) : null;
       if (optNode) {
@@ -434,8 +435,10 @@
     if (existing) existing.remove();
 
     const apiBase = options.apiBase || '/api';
-    const rawOppId = String(deal.oppId || deal.id || deal.entityId || '').trim();
-    const oppId = rawOppId.includes('__') ? rawOppId.split('__')[0] : rawOppId;
+    const scopeByRow = Boolean(options && options.scopeByRow);
+    const rawOppId = String((scopeByRow ? (deal.id || deal.oppId) : (deal.oppId || deal.id)) || deal.entityId || '').trim();
+    const oppId = scopeByRow ? rawOppId : (rawOppId.includes('__') ? rawOppId.split('__')[0] : rawOppId);
+    const drawerOptions = { ...options, scopeByRow };
     const accountName = deal.customer || deal.accountName || oppId;
     const oppName = deal.oppName || oppId;
     const rev = Number(deal.invoiceAmount !== undefined ? deal.invoiceAmount : (deal.revenue || 0));
@@ -645,7 +648,7 @@
     };
 
     const loadComments = async () => {
-      const res = await apiGet(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, options);
+      const res = await apiGet(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, drawerOptions);
       const box = backdrop.querySelector('#ndr-drawer-msgs');
       if (!box) return;
       box.innerHTML = renderUnifiedFeedHtml(res.comments || []);
@@ -658,10 +661,11 @@
       }
     };
 
-    apiGet(`${apiBase}/dealroom/rooms`, options)
+    apiGet(`${apiBase}/dealroom/rooms`, drawerOptions)
       .then(data => {
         drawerUsers = data.users || [];
-        const found = (data.rooms || []).find(r => r.oppId && r.oppId.toLowerCase() === oppId.toLowerCase());
+        const baseOpp = String(deal.oppId || oppId).split('__')[0].toLowerCase();
+        const found = (data.rooms || []).find(r => r.oppId && (r.oppId.toLowerCase() === oppId.toLowerCase() || r.oppId.toLowerCase() === baseOpp));
         if (found) drawerRoom = found;
       })
       .catch(() => {});
@@ -681,21 +685,22 @@
     backdrop.onclick = e => { if (e.target === backdrop) closeDrawer(); };
 
     backdrop.querySelector('#ndr-drawer-sync').onclick = async () => {
-      await apiGet(`${apiBase}/dealroom/sync-mailbox`, options);
+      await apiGet(`${apiBase}/dealroom/sync-mailbox`, drawerOptions);
       await loadComments();
     };
 
     backdrop.querySelector('#ndr-drawer-recap').onclick = async () => {
       try {
-        const res = await apiGet(`${apiBase}/dealroom/daily-recap?roomName=${encodeURIComponent(oppName)}&entityId=${encodeURIComponent(oppId)}&force=true`, options);
+        const res = await apiGet(`${apiBase}/dealroom/daily-recap?roomName=${encodeURIComponent(oppName)}&entityId=${encodeURIComponent(oppId)}&force=true`, drawerOptions);
         if (res.recap && res.recap.executiveSummary) {
           const text = `🤖 [Executive AI Summary & Action Plan]\n\n📋 QUICK SUMMARY:\n${res.recap.executiveSummary}\n\n🎯 NEXT ACTION:\n• ${res.recap.nextAction || 'Follow up with AM'}`;
           await apiPost(`${apiBase}/dealroom/${encodeURIComponent(oppId)}/comments`, {
             commentText: text,
             accountName,
             entityId: oppId,
+            scopeByRow,
             isAiSummary: true
-          }, options);
+          }, drawerOptions);
           await loadComments();
         } else if (res.recap && res.recap.skipReason) {
           alert(res.recap.skipReason);
@@ -721,7 +726,7 @@
         text,
         msgBox: backdrop.querySelector('#ndr-drawer-msgs'),
         sendBtn,
-        options,
+        options: drawerOptions,
         onDone: () => {
           const sender = (typeof options.getUserEmail === 'function' ? options.getUserEmail() : '') || 'User';
           remList.push({ author: sender, timestamp: new Date().toISOString(), text: '[Chat Room] ' + text });
