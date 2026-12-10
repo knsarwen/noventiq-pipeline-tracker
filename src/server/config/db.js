@@ -169,8 +169,8 @@ function loadData() {
     try {
       const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
       pipelineDeals = (data.pipeline || []).filter(deal => {
-        const oid = String(deal.oppId || deal.id || '').trim();
-        return oid.toUpperCase().startsWith('APAC');
+        const oid = String(deal.oppId || deal.id || deal.customer || '').trim();
+        return Boolean(oid);
       });
       pipelineDeals.forEach(deal => {
         if (!deal.quarter && (deal.estInvDate || deal.shipDate)) {
@@ -596,9 +596,9 @@ module.exports = {
     });
     saveData();
   },
-  getAllPipelineDeals: () => pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); }),
+  getAllPipelineDeals: () => pipelineDeals.filter(d => Boolean(String(d.id || d.displayId || d.oppId || '').trim())),
   getPipelineDeals: (currentUser, options = {}) => {
-    const list = pipelineDeals.filter(d => { const id = String(d.id || d.displayId || d.oppId || '').trim().toUpperCase(); return id.startsWith('APAC') || id.startsWith('PIPE-') || id.startsWith('TEST-'); });
+    const list = pipelineDeals.filter(d => Boolean(String(d.id || d.displayId || d.oppId || '').trim()));
     if (!currentUser) return list;
     if (currentUser.role === 'TeamLeader') {
       const team = (currentUser.assignedTeam || '').toLowerCase();
@@ -1333,9 +1333,6 @@ module.exports = {
       const customer = String(rec['Customer (Account)'] || rec.customer || rec.Customer || rec['Customer Name'] || '').trim();
       if (!oppId && !customer && !rowGuid) return;
 
-      // Strict APAC filter rule: only ingest records whose Opportunity ID starts with APAC
-      const cleanOppId = oppId.toUpperCase(); if (!cleanOppId.startsWith('APAC') && !cleanOppId.startsWith('PIPE-') && !cleanOppId.startsWith('TEST-')) return;
-
       // Check existing deal by unique rowGuid, then lineId (only if no conflicting rowGuid), then oppId (only if no conflicting rowGuid/lineId)
       let existing = null;
       if (rowGuid && guidMap.has(rowGuid.toLowerCase())) {
@@ -2066,7 +2063,7 @@ module.exports = {
     if (Array.isArray(sqlData.pipelineDeals) && sqlData.pipelineDeals.length > 0) {
       if (pipelineDeals.length === 0) {
         pipelineDeals = sqlData.pipelineDeals
-          .filter(d => String(d.oppId || d.id || d.displayId || '').trim().toUpperCase().startsWith('APAC'))
+          .filter(d => Boolean(String(d.oppId || d.id || d.displayId || '').trim()))
           .map(d => ({
             ...d,
             remarksHistory: safeRemarksArray(d.remarksHistory, 'User')
@@ -2076,8 +2073,8 @@ module.exports = {
         pipelineDeals.forEach(d => pipeMap.set(String(d.id || d.displayId).trim(), d));
         sqlData.pipelineDeals.forEach(sqlD => {
           const id = String(sqlD.id || sqlD.displayId).trim();
-          const apacCheck = String(sqlD.oppId || sqlD.id || sqlD.displayId || '').trim().toUpperCase();
-          if (!apacCheck.startsWith('APAC')) return;
+          const oppCheck = String(sqlD.oppId || sqlD.id || sqlD.displayId || '').trim();
+          if (!oppCheck) return;
           const normHist = safeRemarksArray(sqlD.remarksHistory, 'User');
           const existing = pipeMap.get(id);
           if (existing) {
@@ -2106,7 +2103,7 @@ module.exports = {
             pipeMap.set(id, { ...sqlD, remarksHistory: normHist });
           }
         });
-        pipelineDeals = Array.from(pipeMap.values()).filter(d => String(d.oppId || d.id || d.displayId || '').trim().toUpperCase().startsWith('APAC'));
+        pipelineDeals = Array.from(pipeMap.values()).filter(d => Boolean(String(d.oppId || d.id || d.displayId || '').trim()));
       }
     }
 
