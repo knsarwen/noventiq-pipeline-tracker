@@ -2851,7 +2851,7 @@
                 <button type="button" id="btn-pipeline-cols" onclick="toggleColumnPicker(event)"
                   style="background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:3px 9px; font-size:10.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;"
                   title="Customize visible columns or switch between Core View and All Columns">
-                  ⚙️ Columns <span id="col-picker-badge" style="background:#0284c7; color:#fff; padding:0 5px; border-radius:8px; font-size:9.5px;">All</span>
+                  ⚙️ Columns <span id="col-picker-badge" style="background:#0284c7; color:#fff; padding:0 5px; border-radius:8px; font-size:9.5px;">Core</span>
                 </button>
                 <div id="pipeline-col-picker-menu"
                   style="display:none; position:absolute; right:0; top:calc(100% + 6px); width:260px; background:#ffffff; color:#0f2744; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 10px 25px rgba(15,39,68,0.18); z-index:90; padding:10px;">
@@ -2873,39 +2873,78 @@
             <table class="grid-table" id="pipeline-data-table">
               <thead>
                 <tr>
-                  <th data-col="id" class="col-sticky-id">
-                    <div class="th-flex"><span>Opportunity ID</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="customer" class="col-sticky-customer">
-                    <div class="th-flex"><span>Customer (Account)</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="oppName" style="min-width:250px;">
-                    <div class="th-flex"><span>Opportunity Name</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
                   <th data-col="status" style="min-width:90px;">
                     <div class="th-flex"><span>Status</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'status')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th data-col="commitmentLevel" style="min-width:115px;">
-                    <div class="th-flex"><span>Commitment Level</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down"
+                  <th data-col="team" style="min-width:90px; background:#f0f7ff;">
+                    <div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i
+                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="am" style="min-width:140px;">
+                    <div class="th-flex"><span>AM</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="id" style="min-width:120px;">
+                    <div class="th-flex"><span>Opportunity ID</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'id')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="customer" style="min-width:190px;">
+                    <div class="th-flex"><span>Customer</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'customer')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="oppName" style="min-width:250px;">
+                    <div class="th-flex"><span>Opportunity name</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'oppName')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="estInvDate" style="min-width:115px;">
+                    <div class="th-flex"><span>Inv. Date</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="quarter" style="min-width:75px; text-align:center;">
+                    <div class="th-flex" style="justify-content:center;"><span>Quarter</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
                   <th data-col="invoiceAmount" style="text-align:right; min-width:115px;">
-                    <div class="th-flex" style="justify-content:flex-end;"><span>Invoice amount, $</span><button
+                    <div class="th-flex" style="justify-content:flex-end;"><span>Revenue</span><button
                         class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'invoiceAmount')"><i
                           data-lucide="chevron-down" style="width:12px;"></i></button></div>
                   </th>
                   <th data-col="profit" style="text-align:right; min-width:105px;">
-                    <div class="th-flex" style="justify-content:flex-end;"><span>Profit, $</span><button class="th-btn"
+                    <div class="th-flex" style="justify-content:flex-end;"><span>Profit</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'profit')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="commitmentLevel" style="min-width:115px;">
+                    <div class="th-flex"><span>Stages</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'commitmentLevel')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="solutionFamily" style="min-width:130px;">
+                    <div class="th-flex"><span>Solution Family</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="paymentNature" style="min-width:125px;">
+                    <div class="th-flex"><span>Payment nature</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'paymentNature')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="solutionSales" style="min-width:120px;">
+                    <div class="th-flex"><span>Solution Sales</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'solutionSales')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="isNewCustomer" style="min-width:110px;">
+                    <div class="th-flex"><span>New / Existing</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'isNewCustomer')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
                   <th data-col="marginPct" style="text-align:right; min-width:80px;">
@@ -2918,50 +2957,10 @@
                         onclick="openExcelFilter(event, 'pipeline', 'createdOn')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
-                  <th data-col="quarter" style="min-width:85px; text-align:center;">
-                    <div class="th-flex" style="justify-content:center;"><span>Quarter</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'quarter')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="am" style="min-width:140px;">
-                    <div class="th-flex"><span>Account Manager</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'am')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="team" style="min-width:90px; background:#f0f7ff;">
-                    <div class="th-flex"><span style="color:var(--nv-blue-dark); font-weight:800;">Sales
-                        Team</span><button class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'team')"><i
-                          data-lucide="chevron-down" style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="estInvDate" style="min-width:115px;">
-                    <div class="th-flex"><span>Est. Inv. Date</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'estInvDate')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="paymentNature" style="min-width:125px;">
-                    <div class="th-flex"><span>Payment nature</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'paymentNature')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="solutionFamily" style="min-width:130px;">
-                    <div class="th-flex"><span>Solution Family</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'solutionFamily')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="solutionSales" style="min-width:120px;">
-                    <div class="th-flex"><span>Solution Sales</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'solutionSales')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
-                  </th>
                   <th data-col="campaign" style="min-width:130px; background:#eff6ff;">
                     <div class="th-flex"><span style="color:#1d4ed8; font-weight:700;">Campaign</span><button
                         class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i
                           data-lucide="chevron-down" style="width:12px;"></i></button></div>
-                  </th>
-                  <th data-col="isNewCustomer" style="min-width:110px;">
-                    <div class="th-flex"><span>New / Existing</span><button class="th-btn"
-                        onclick="openExcelFilter(event, 'pipeline', 'isNewCustomer')"><i data-lucide="chevron-down"
-                          style="width:12px;"></i></button></div>
                   </th>
                   <th data-col="remarks" class="col-sticky-actions" style="min-width:260px;">
                     <div class="th-flex"><span>Remarks & Action</span><button class="th-btn"
@@ -4910,36 +4909,36 @@
     }
 
     const PIPELINE_COLUMNS = [
-      { key: 'id', label: 'Opportunity ID', core: true, locked: true },
-      { key: 'customer', label: 'Customer (Account)', core: true, locked: true },
-      { key: 'oppName', label: 'Opportunity Name', core: true },
       { key: 'status', label: 'Status', core: true },
-      { key: 'commitmentLevel', label: 'Commitment Level', core: true },
-      { key: 'invoiceAmount', label: 'Invoice amount, $', core: true },
-      { key: 'profit', label: 'Profit, $', core: true },
-      { key: 'marginPct', label: 'GP %', core: true },
-      { key: 'createdOn', label: 'Created Date', core: true },
-      { key: 'quarter', label: 'Quarter', core: true },
-      { key: 'am', label: 'Account Manager', core: true },
-      { key: 'team', label: 'Sales Team', core: true },
-      { key: 'estInvDate', label: 'Est. Inv. Date', core: false },
-      { key: 'paymentNature', label: 'Payment nature', core: false },
-      { key: 'solutionFamily', label: 'Solution Family', core: false },
-      { key: 'solutionSales', label: 'Solution Sales', core: false },
+      { key: 'team', label: 'Team', core: true },
+      { key: 'am', label: 'AM', core: true },
+      { key: 'id', label: 'Opportunity ID', core: true, locked: true },
+      { key: 'customer', label: 'Customer', core: true, locked: true },
+      { key: 'oppName', label: 'Opportunity name', core: true },
+      { key: 'estInvDate', label: 'Inv. Date', core: true },
+      { key: 'quarter', label: 'Q', core: true },
+      { key: 'invoiceAmount', label: 'Revenue', core: true },
+      { key: 'profit', label: 'Profit', core: true },
+      { key: 'commitmentLevel', label: 'Stages', core: true },
+      { key: 'solutionFamily', label: 'Solution Family', core: true },
+      { key: 'paymentNature', label: 'Payment Nature', core: true },
+      { key: 'solutionSales', label: 'Solution Sales', core: true },
+      { key: 'isNewCustomer', label: 'New / Existing', core: true },
+      { key: 'marginPct', label: 'GP %', core: false },
+      { key: 'createdOn', label: 'Created Date', core: false },
       { key: 'campaign', label: 'Campaign', core: false },
-      { key: 'isNewCustomer', label: 'New / Existing', core: false },
       { key: 'remarks', label: 'Remarks & Action', core: true, locked: true }
     ];
 
     let visiblePipelineCols = (() => {
       try {
-        const saved = localStorage.getItem('nv_pipeline_visible_cols');
+        const saved = localStorage.getItem('nv_pipeline_visible_cols_v2');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) return new Set(parsed);
         }
       } catch (e) {}
-      return new Set(PIPELINE_COLUMNS.map(c => c.key));
+      return new Set(PIPELINE_COLUMNS.filter(c => c.core).map(c => c.key));
     })();
 
     function applyPipelineColumnVisibility() {
@@ -4981,7 +4980,7 @@
     function togglePipelineCol(key, checked) {
       if (checked) visiblePipelineCols.add(key);
       else visiblePipelineCols.delete(key);
-      try { localStorage.setItem('nv_pipeline_visible_cols', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      try { localStorage.setItem('nv_pipeline_visible_cols_v2', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
       applyPipelineColumnVisibility();
     }
 
@@ -4991,7 +4990,7 @@
       } else {
         visiblePipelineCols = new Set(PIPELINE_COLUMNS.map(c => c.key));
       }
-      try { localStorage.setItem('nv_pipeline_visible_cols', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      try { localStorage.setItem('nv_pipeline_visible_cols_v2', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
       applyPipelineColumnVisibility();
     }
 
@@ -7377,27 +7376,7 @@
         const derivedQuarter = calculateNoventiqQuarter(item.estInvDate || item.shipDate || createdOnVal) || item.quarter || '-';
 
         tr.innerHTML = `
-          <!-- 1. Opportunity ID (Sticky Left) -->
-          <td data-col="id" class="col-sticky-id">
-            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-              ${commitDowngraded ? `<button type="button" onclick="event.stopPropagation(); openCommitDowngradeModal('${item.id}')" class="badge" style="background:#e11d48; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Commitment downgraded from Committed/At Risk — click to inspect or clear">🚨 Downgraded ▸</button>` : ''}
-              ${needsSync ? `<span onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" title="Click to inspect full Creatio field change log" style="color:#d97706; cursor:pointer; font-size:12px;">⚠️</span>` : ''}
-              <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.displayId || item.id || '-')}</strong>
-              ${needsSync ? `<button type="button" onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" class="badge" style="background:#d97706; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Click to view all field changes (${Array.isArray(item.creatioDiff) ? item.creatioDiff.length : 1} change(s))">Pending (${Array.isArray(item.creatioDiff) && item.creatioDiff.length > 0 ? item.creatioDiff.length : '1'}) ▸</button>` : ''}
-            </div>
-          </td>
-
-          <!-- 2. Customer (Account) (Sticky Left) -->
-          <td data-col="customer" class="col-sticky-customer">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:100%; font-weight:700; color:var(--nv-navy); overflow:hidden; text-overflow:ellipsis;" title="${safeVal(item.customer)}">
-          </td>
-
-          <!-- 3. Opportunity Name -->
-          <td data-col="oppName">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:230px; width:260px;" title="${safeVal(item.oppName)}">
-          </td>
-
-          <!-- 4. Status -->
+          <!-- 1. Status -->
           <td data-col="status">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'status', this.value)" style="font-size:11px; width:85px; font-weight:700;">
               <option value="" ${!item.status ? 'selected' : ''}>-</option>
@@ -7411,7 +7390,68 @@
             </select>
           </td>
 
-          <!-- 5. Commitment Level -->
+          <!-- 2. Team -->
+          <td data-col="team" style="background:#f0f7ff;">
+            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd; width:85px;">
+              <option value="Eddie" ${teamVal === 'Eddie' ? 'selected' : ''}>Eddie</option>
+              <option value="Lily" ${teamVal === 'Lily' ? 'selected' : ''}>Lily</option>
+              <option value="Edwin" ${teamVal === 'Edwin' ? 'selected' : ''}>Edwin</option>
+              <option value="Others" ${teamVal === 'Others' || !teamVal || teamVal === '0' ? 'selected' : ''}>Others</option>
+            </select>
+          </td>
+
+          <!-- 3. AM -->
+          <td data-col="am">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:130px; font-weight:600;">
+          </td>
+
+          <!-- 4. Opportunity ID -->
+          <td data-col="id">
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+              ${commitDowngraded ? `<button type="button" onclick="event.stopPropagation(); openCommitDowngradeModal('${item.id}')" class="badge" style="background:#e11d48; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Commitment downgraded from Committed/At Risk — click to inspect or clear">🚨 Downgraded ▸</button>` : ''}
+              ${needsSync ? `<span onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" title="Click to inspect full Creatio field change log" style="color:#d97706; cursor:pointer; font-size:12px;">⚠️</span>` : ''}
+              <strong style="color:var(--nv-navy); font-family:monospace; font-size:11px;">${safeVal(item.oppId || item.displayId || item.id || '-')}</strong>
+              ${needsSync ? `<button type="button" onclick="event.stopPropagation(); openCreatioChangeLogModal('${item.id}')" class="badge" style="background:#d97706; color:#ffffff; border:none; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:3px; cursor:pointer;" title="Click to view all field changes (${Array.isArray(item.creatioDiff) ? item.creatioDiff.length : 1} change(s))">Pending (${Array.isArray(item.creatioDiff) && item.creatioDiff.length > 0 ? item.creatioDiff.length : '1'}) ▸</button>` : ''}
+            </div>
+          </td>
+
+          <!-- 5. Customer -->
+          <td data-col="customer">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.customer)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'customer', this.value)" style="width:100%; font-weight:700; color:var(--nv-navy); overflow:hidden; text-overflow:ellipsis;" title="${safeVal(item.customer)}">
+          </td>
+
+          <!-- 6. Opportunity name -->
+          <td data-col="oppName">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.oppName)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'oppName', this.value)" style="min-width:230px; width:260px;" title="${safeVal(item.oppName)}">
+          </td>
+
+          <!-- 7. Inv. Date -->
+          <td data-col="estInvDate">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" onkeydown="if(event.key==='Enter'){this.blur();}" style="width:95px; font-family:monospace; font-size:11px;">
+          </td>
+
+          <!-- 8. Q (Quarter) -->
+          <td data-col="quarter" style="text-align:center;">
+            <span class="badge" style="font-weight:700; font-size:11px; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 7px; border-radius:4px;" title="Noventiq Fiscal Quarter (from Created Date)">${safeVal(derivedQuarter)}</span>
+          </td>
+
+          <!-- 9. Revenue -->
+          <td data-col="invoiceAmount" style="text-align:right;">
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
+              <span style="color:#64748b; font-size:11px;">$</span>
+              <input type="text" class="inline-edit-input" ${dis} value="${Number(rev).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${rev}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value.replace(/,/g,''))" style="width:90px; text-align:right; font-weight:700; font-family:monospace; font-size:11px;">
+            </div>
+          </td>
+
+          <!-- 10. Profit -->
+          <td data-col="profit" style="text-align:right;">
+            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
+              <span style="color:#64748b; font-size:11px;">$</span>
+              <input type="text" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${Number(profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${profit}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value.replace(/,/g,''))" style="width:85px; text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace; font-size:11px;">
+            </div>
+          </td>
+
+          <!-- 11. Stages (Commitment Level) -->
           <td data-col="commitmentLevel">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'commitmentLevel', this.value)" style="font-weight:700; width:110px; font-size:11px;">
               <option value="" ${!item.commitmentLevel ? 'selected' : ''}>-</option>
@@ -7422,58 +7462,12 @@
             </select>
           </td>
 
-          <!-- 6. Invoice amount, $ -->
-          <td data-col="invoiceAmount" style="text-align:right;">
-            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
-              <span style="color:#64748b; font-size:11px;">$</span>
-              <input type="text" class="inline-edit-input" ${dis} value="${Number(rev).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${rev}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'invoiceAmount', this.value.replace(/,/g,''))" style="width:90px; text-align:right; font-weight:700; font-family:monospace; font-size:11px;">
-            </div>
+          <!-- 12. Solution Family -->
+          <td data-col="solutionFamily">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionFamily || item.lob || 'Software & Cloud')}" placeholder="Software & Cloud" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="width:125px; font-size:11px;">
           </td>
 
-          <!-- 7. Profit, $ -->
-          <td data-col="profit" style="text-align:right;">
-            <div style="display:flex; align-items:center; justify-content:flex-end; gap:2px;">
-              <span style="color:#64748b; font-size:11px;">$</span>
-              <input type="text" class="inline-edit-input" ${dis} id="profit-pipe-${item.id}" value="${Number(profit).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}" onfocus="this.value='${profit}'" onblur="this.value=Number(this.value.replace(/,/g,'')||0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})" onchange="updateCell('pipeline', '${item.id}', 'profit', this.value.replace(/,/g,''))" style="width:85px; text-align:right; font-weight:700; color:var(--nv-blue-dark); font-family:monospace; font-size:11px;">
-            </div>
-          </td>
-
-          <!-- 8. GP % -->
-          <td data-col="marginPct" style="text-align:right; font-family:monospace; font-weight:700; color:#059669; font-size:11px;">
-            <span id="margin-pipe-${item.id}">${marginPct}%</span>
-          </td>
-
-          <!-- 9. Created Date -->
-          <td data-col="createdOn">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(createdOnVal)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'createdOn', this.value)" style="width:95px; font-family:monospace; font-size:11px; color:#334155;">
-          </td>
-
-          <!-- 10. Quarter (Anchored on Created Date) -->
-          <td data-col="quarter" style="text-align:center;">
-            <span class="badge" style="font-weight:700; font-size:11px; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:2px 7px; border-radius:4px;" title="Noventiq Fiscal Quarter (from Created Date)">${safeVal(derivedQuarter)}</span>
-          </td>
-
-          <!-- 11. Account Manager -->
-          <td data-col="am">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.am)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'am', this.value)" style="width:130px; font-weight:600;">
-          </td>
-
-          <!-- 12. Sales Team -->
-          <td data-col="team" style="background:#f0f7ff;">
-            <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'team', this.value)" style="font-weight:700; color:var(--nv-blue-dark); border-color:#93c5fd; width:85px;">
-              <option value="Eddie" ${teamVal === 'Eddie' ? 'selected' : ''}>Eddie</option>
-              <option value="Lily" ${teamVal === 'Lily' ? 'selected' : ''}>Lily</option>
-              <option value="Edwin" ${teamVal === 'Edwin' ? 'selected' : ''}>Edwin</option>
-              <option value="Others" ${teamVal === 'Others' || !teamVal || teamVal === '0' ? 'selected' : ''}>Others</option>
-            </select>
-          </td>
-
-          <!-- 13. Est. Inv. Date -->
-          <td data-col="estInvDate">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.estInvDate || item.shipDate)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'estInvDate', this.value)" onkeydown="if(event.key==='Enter'){this.blur();}" style="width:95px; font-family:monospace; font-size:11px;">
-          </td>
-
-          <!-- 14. Payment nature -->
+          <!-- 13. Payment Nature -->
           <td data-col="paymentNature" style="text-align:center;">
             ${(() => {
               const pn = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
@@ -7486,30 +7480,35 @@
             })()}
           </td>
 
-          <!-- 15. Solution Family -->
-          <td data-col="solutionFamily">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionFamily || item.lob || 'Software & Cloud')}" placeholder="Software & Cloud" onchange="updateCell('pipeline', '${item.id}', 'solutionFamily', this.value)" style="width:125px; font-size:11px;">
-          </td>
-
-          <!-- 16. Solution Sales -->
+          <!-- 14. Solution Sales -->
           <td data-col="solutionSales">
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionSales || item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'solutionSales', this.value)" style="width:110px; font-size:11px;">
           </td>
 
-          <!-- 17. Campaign -->
-          <td data-col="campaign" style="text-align:center;">
-            ${(item.campaign && item.campaign.trim())
-            ? `<span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(item.campaign)}">${safeVal(item.campaign)}</span>`
-            : `<span style="color:#94a3b8; font-size:12px;">-</span>`}
-          </td>
-
-          <!-- 18. New / Existing -->
+          <!-- 15. New / Existing -->
           <td data-col="isNewCustomer">
             <select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'customerType', this.value)" style="font-size:11px; font-weight:700; width:100px; color:${(item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true) ? '#059669' : '#0284c7'};">
               <option value="Existing" ${(item.isNewCustomer === 'Existing' || item.customerType === 'Existing' || (!item.isNewCustomer && !item.customerType)) ? 'selected' : ''}>Existing</option>
               <option value="New Logo" ${(item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true) ? 'selected' : ''}>New Logo</option>
               <option value="To Be Assigned" ${(item.isNewCustomer === 'To Be Assigned' || item.customerType === 'To Be Assigned') ? 'selected' : ''}>To Be Assigned</option>
             </select>
+          </td>
+
+          <!-- 16. GP % (Optional in Columns) -->
+          <td data-col="marginPct" style="text-align:right; font-family:monospace; font-weight:700; color:#059669; font-size:11px;">
+            <span id="margin-pipe-${item.id}">${marginPct}%</span>
+          </td>
+
+          <!-- 17. Created Date (Optional in Columns) -->
+          <td data-col="createdOn">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(createdOnVal)}" placeholder="YYYY-MM-DD" onchange="updateCell('pipeline', '${item.id}', 'createdOn', this.value)" style="width:95px; font-family:monospace; font-size:11px; color:#334155;">
+          </td>
+
+          <!-- 18. Campaign (Optional in Columns) -->
+          <td data-col="campaign" style="text-align:center;">
+            ${(item.campaign && item.campaign.trim())
+            ? `<span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(item.campaign)}">${safeVal(item.campaign)}</span>`
+            : `<span style="color:#94a3b8; font-size:12px;">-</span>`}
           </td>
 
           <!-- 19. Remarks & Action (Sticky Right) -->
