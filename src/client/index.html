@@ -12635,7 +12635,7 @@
               <thead>
                 <tr>
                   <th style="padding:7px 8px;">Timestamp</th>
-                  <th style="padding:7px 8px;">Changed By</th>
+                  <th style="padding:7px 8px;">Changed / Uploaded By</th>
                   <th style="padding:7px 8px;">Field</th>
                   <th style="padding:7px 8px;">Previous Value</th>
                   <th style="padding:7px 8px;">New Value</th>
@@ -12667,10 +12667,14 @@
       const rowsHtml = logs.length > 0
         ? logs.slice().reverse().map(ev => {
             const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' }) : '-';
+            const isExcel = String(ev.source || '').toLowerCase().includes('excel');
+            const actorLabel = isExcel
+              ? `<span style="color:#64748b; font-weight:600;">Uploaded By:</span> ${escapeHtml(ev.changedBy || 'Admin')}`
+              : escapeHtml(ev.changedBy || 'User');
             return `
               <tr>
                 <td style="padding:7px 8px; font-size:11px; color:#475569; white-space:nowrap;">${escapeHtml(ts)}</td>
-                <td style="padding:7px 8px; font-size:11px; font-weight:700; color:#0f2744;">${escapeHtml(ev.changedBy || 'User')}</td>
+                <td style="padding:7px 8px; font-size:11px; font-weight:700; color:#0f2744;">${actorLabel}</td>
                 <td style="padding:7px 8px; font-size:11px;"><span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-weight:600;">${escapeHtml(ev.source || 'Update')}</span></td>
                 <td style="padding:7px 8px; font-size:11px; color:#15803d; font-weight:700;">${escapeHtml(ev.from || '-')}</td>
                 <td style="padding:7px 8px; font-size:11px; color:#be123c; font-weight:700;">${escapeHtml(ev.to || '-')}</td>
@@ -12696,7 +12700,7 @@
               <thead>
                 <tr>
                   <th style="padding:7px 8px;">Timestamp</th>
-                  <th style="padding:7px 8px;">Changed By</th>
+                  <th style="padding:7px 8px;">Changed / Uploaded By</th>
                   <th style="padding:7px 8px;">Source</th>
                   <th style="padding:7px 8px;">Previous Promise</th>
                   <th style="padding:7px 8px;">Downgraded To</th>
