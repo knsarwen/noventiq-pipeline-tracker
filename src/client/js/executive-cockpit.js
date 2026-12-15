@@ -40,6 +40,7 @@
     am: 'ALL',
     topN: 10,
     specificLimit: 10,
+    overallMetric: 'gp',
     initializedScope: false
   };
 
@@ -287,9 +288,39 @@
     ];
   }
 
-  function resolveSingleAMTargetsAndActuals(t, amName) {
+  function getGlobalLatestActualIdx(t) {
+    let maxIdx = -1;
+    const scanMap = (m) => {
+      if (!m || typeof m !== 'object') return;
+      for (let i = 11; i > maxIdx; i--) {
+        if ((Number(m[FY_MONTHS[i].ym]) || 0) > 0) {
+          maxIdx = i;
+          break;
+        }
+      }
+    };
+    scanMap(t.actualMarginMonthly);
+    Object.values(t.actualMarginMonthlyByTeam || {}).forEach(scanMap);
+    Object.values(t.actualMarginMonthlyByAM || {}).forEach(scanMap);
+    scanMap(t.actualRevenueMonthly);
+    Object.values(t.actualRevenueMonthlyByTeam || {}).forEach(scanMap);
+    Object.values(t.actualRevenueMonthlyByAM || {}).forEach(scanMap);
+    return maxIdx;
+  }
+
+  function resolveSingleAMTargetsAndActuals(t, amName, metricMode = 'gp') {
     const amProf = findCaseInsensitiveEntry(t.amQuotaProfiles, amName)
       || (typeof global.getAMQuotaProfile === 'function' ? global.getAMQuotaProfile(amName) : null);
+    if (metricMode === 'rev') {
+      const amRevMap = amProf && (amProf.monthlyRev || amProf.monthlyRevenueTargets);
+      const rawRev = findCaseInsensitiveEntry(t.amRevTargets, amName);
+      const amRevAnnual = (amProf && (amProf.annualRevTarget || amProf.totalRev || amProf.revTarget))
+        || (typeof rawRev === 'object' && rawRev ? (rawRev.revTarget || rawRev.annualRevTarget) : rawRev)
+        || 0;
+      const targets = buildMonthlyArrayFromMap(amRevMap, amRevAnnual);
+      const actuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.actualRevenueMonthlyByAM, amName), 0);
+      return { targets, actuals };
+    }
     const amTargetMap = amProf && (amProf.monthly || amProf.monthlyGp || amProf.monthlyGpTargets || amProf.monthlyTargets);
     const rawAmTarget = findCaseInsensitiveEntry(t.amTargets, amName);
     const amAnnual = (amProf && (amProf.totalGP || amProf.gpTarget || amProf.gp))
@@ -301,11 +332,20 @@
     return { targets, actuals };
   }
 
-  function resolveSingleTeamTargetsAndActuals(t, teamName) {
+  function resolveSingleTeamTargetsAndActuals(t, teamName, metricMode = 'gp') {
     const teamProf = findCaseInsensitiveEntry(t.teamQuotaProfiles, teamName)
       || (typeof global.getTeamQuotaProfile === 'function' ? global.getTeamQuotaProfile(teamName) : null);
-    const teamTargetMap = teamProf && (teamProf.monthly || teamProf.monthlyGp || teamProf.monthlyGpTargets || teamProf.monthlyTargets);
     const rawTeamTarget = findCaseInsensitiveEntry(t.teamTargets, teamName);
+    if (metricMode === 'rev') {
+      const teamRevMap = teamProf && (teamProf.monthlyRev || teamProf.monthlyRevenueTargets);
+      const teamRevAnnual = (teamProf && (teamProf.annualRevTarget || teamProf.totalRev || teamProf.revTarget))
+        || (typeof rawTeamTarget === 'object' && rawTeamTarget ? (rawTeamTarget.revTarget || rawTeamTarget.annualRevTarget) : 0)
+        || 0;
+      const targets = buildMonthlyArrayFromMap(teamRevMap, teamRevAnnual);
+      const actuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.actualRevenueMonthlyByTeam, teamName), 0);
+      return { targets, actuals };
+    }
+    const teamTargetMap = teamProf && (teamProf.monthly || teamProf.monthlyGp || teamProf.monthlyGpTargets || teamProf.monthlyTargets);
     const teamAnnual = (teamProf && (teamProf.totalGP || teamProf.gpTarget || teamProf.gp))
       || (typeof rawTeamTarget === 'object' && rawTeamTarget ? (rawTeamTarget.gpTarget || rawTeamTarget.totalGP) : rawTeamTarget)
       || 0;
@@ -317,7 +357,7 @@
     return { targets, actuals };
   }
 
-  function resolveTargetsAndActuals() {
+  function resolveTargetsAndActuals(metricMode = 'gp') {
     const t = getSystemTargetsObj();
     const { team, teams, am, ams } = getActiveTopFilterScope();
 
@@ -326,35 +366,38 @@
 
     if (ams && ams.length > 0) {
       ams.forEach(name => {
-        const res = resolveSingleAMTargetsAndActuals(t, name);
+        const res = resolveSingleAMTargetsAndActuals(t, name, metricMode);
         for (let i = 0; i < 12; i++) {
           monthlyTargets[i] += res.targets[i];
           monthlyActuals[i] += res.actuals[i];
         }
       });
     } else if (am && am !== 'ALL') {
-      const res = resolveSingleAMTargetsAndActuals(t, am);
+      const res = resolveSingleAMTargetsAndActuals(t, am, metricMode);
       monthlyTargets = res.targets;
       monthlyActuals = res.actuals;
     } else if (teams && teams.length > 0) {
       teams.forEach(tm => {
-        const res = resolveSingleTeamTargetsAndActuals(t, tm);
+        const res = resolveSingleTeamTargetsAndActuals(t, tm, metricMode);
         for (let i = 0; i < 12; i++) {
           monthlyTargets[i] += res.targets[i];
           monthlyActuals[i] += res.actuals[i];
         }
       });
     } else if (team && team !== 'ALL') {
-      const res = resolveSingleTeamTargetsAndActuals(t, team);
+      const res = resolveSingleTeamTargetsAndActuals(t, team, metricMode);
       monthlyTargets = res.targets;
       monthlyActuals = res.actuals;
+    } else if (metricMode === 'rev') {
+      monthlyTargets = buildMonthlyArrayFromMap(t.monthlyRevTargets, t.revTarget || 0);
+      monthlyActuals = buildMonthlyArrayFromMap(t.actualRevenueMonthly, 0);
     } else {
       monthlyTargets = buildMonthlyArrayFromMap(t.monthlyGpTargets, t.gpTarget || 0);
       monthlyActuals = buildMonthlyArrayFromMap(t.actualMarginMonthly, 0);
     }
 
-    let latestActualIdx = -1;
-    for (let i = 11; i >= 0; i--) {
+    let latestActualIdx = getGlobalLatestActualIdx(t);
+    for (let i = 11; i > latestActualIdx; i--) {
       if (monthlyActuals[i] > 0) {
         latestActualIdx = i;
         break;
@@ -411,7 +454,13 @@
           <span style="padding:4px 10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; font-size:12px; font-weight:700; color:#0f2744;">${esc(label)}</span>
           <span style="font-size:11px; color:#64748b;">Controlled by the top filter bar</span>
         </div>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          ${isOverall ? `
+            <div style="display:inline-flex; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:7px; padding:2px;" role="group" aria-label="Overall Metric Mode">
+              <button type="button" onclick="window.onCockpitMetricChange('gp')" style="border:none; border-radius:5px; padding:4px 11px; font-size:11.5px; font-weight:700; cursor:pointer; background:${cockpitState.overallMetric !== 'rev' ? '#0f2744' : 'transparent'}; color:${cockpitState.overallMetric !== 'rev' ? '#ffffff' : '#475569'};">GP ($)</button>
+              <button type="button" onclick="window.onCockpitMetricChange('rev')" style="border:none; border-radius:5px; padding:4px 11px; font-size:11.5px; font-weight:700; cursor:pointer; background:${cockpitState.overallMetric === 'rev' ? '#0f2744' : 'transparent'}; color:${cockpitState.overallMetric === 'rev' ? '#ffffff' : '#475569'};">Revenue ($)</button>
+            </div>
+          ` : ''}
           <label for="cockpit-limit-${pageKey}" style="font-size:12px; font-weight:600; color:#475569;">Show Rows:</label>
           <select id="cockpit-limit-${pageKey}" class="cockpit-select" onchange="window.onCockpitLimitChange('${pageKey}', this.value)">
             ${limitOptions.map(n => `<option value="${n}"${limitVal === n ? ' selected' : ''}>${n === 9999 ? 'All' : 'Top ' + n}</option>`).join('')}
@@ -487,7 +536,10 @@
     const container = document.getElementById('dash-page-overall');
     if (!container) return;
 
-    const { monthlyTargets, monthlyActuals, latestActualIdx } = resolveTargetsAndActuals();
+    const metricMode = cockpitState.overallMetric === 'rev' ? 'rev' : 'gp';
+    const isRevMode = metricMode === 'rev';
+    const metricShort = isRevMode ? 'Rev' : 'GP';
+    const { monthlyTargets, monthlyActuals, latestActualIdx } = resolveTargetsAndActuals(metricMode);
     const deals = getPipelineDeals();
 
     // Single-pass O(N) aggregation for Table 2 Waterfall & all 6 Customer x Month matrices
@@ -530,7 +582,7 @@
       const b = normalizeCommitBucket(d);
       const gp = Number(d.profit) || 0;
       const rev = Number(d.revenue) || 0;
-      buckets[b][mIdx] += gp;
+      buckets[b][mIdx] += (isRevMode ? rev : gp);
 
       if (b === 'committed' || b === 'atRisk' || b === 'upside') {
         const cust = String(d.customer || 'Unknown Customer').trim() || 'Unknown Customer';
@@ -566,7 +618,7 @@
                 </thead>
                 <tbody>
                   <tr style="border-bottom:1px solid #f1f5f9;">
-                    <td style="padding:7px 8px; font-weight:700; color:#334155;">GP Target (k)</td>
+                    <td style="padding:7px 8px; font-weight:700; color:#334155;">${metricShort} Target (k)</td>
                     ${monthlyTargets.slice(0, ytdCount).map(v => `<td style="text-align:right; padding:7px 8px; font-variant-numeric:tabular-nums;">${fmtK(v, false)}</td>`).join('')}
                     <td style="text-align:right; padding:7px 8px; font-weight:800; background:#f8fafc; font-variant-numeric:tabular-nums;">${fmtK(ytdTargetSum, false)}</td>
                     <td style="text-align:right; padding:7px 8px; background:#f8fafc;">-</td>
@@ -615,7 +667,7 @@
           <div style="font-size:11px; color:#64748b; margin-top:2px;">Actual $${fmtK(ytdActualSum, false)}k / Target $${fmtK(ytdTargetSum, false)}k</div>
         </div>
         <div class="cockpit-kpi-tile" style="border-top:3px solid #0f2744;">
-          <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Full-Year GP Target</div>
+          <div style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Full-Year ${metricShort} Target</div>
           <div style="font-size:20px; font-weight:800; color:#0f2744; margin-top:3px;">$${fmtK(fyTargetSum, false)}k</div>
           <div style="font-size:11px; color:#64748b; margin-top:2px;">${FY_LABEL} Selected Scope</div>
         </div>
@@ -642,7 +694,7 @@
     const table2Html = `
       <div id="cockpit-sec-ytd" class="cockpit-card" style="margin-bottom:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
-          <span style="font-size:14.5px; font-weight:800; color:#0f2744;">Year : ${FY_LABEL} Cumulative Attainment Waterfall ($k)</span>
+          <span style="font-size:14.5px; font-weight:800; color:#0f2744;">Year : ${FY_LABEL} Cumulative ${isRevMode ? 'Revenue' : 'GP'} Attainment Waterfall ($k)</span>
           <span style="font-size:11.5px; color:#475569;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline</span>
         </div>
         <div style="overflow-x:auto;">
@@ -657,7 +709,7 @@
             </thead>
             <tbody>
               <tr style="border-bottom:2px solid #e2e8f0; background:#f8fafc;">
-                <td class="cockpit-sticky-col" style="font-weight:800; color:#0f2744; background:#f8fafc;">GP Target (k)</td>
+                <td class="cockpit-sticky-col" style="font-weight:800; color:#0f2744; background:#f8fafc;">${metricShort} Target (k)</td>
                 ${monthlyTargets.map(v => `<td style="text-align:right; font-weight:600;">${fmtK(v, false)}</td>`).join('')}
                 <td style="text-align:right; font-weight:800; color:#0f2744;">${fmtK(fyTargetSum, false)}</td>
                 <td style="text-align:right; font-weight:700;">100%</td>
@@ -798,8 +850,7 @@
   function renderSpecificFilterStrip(tblKey, allDeals) {
     const st = getTableState(tblKey);
     const commits = Array.from(new Set(allDeals.map(d => String(d.commitmentLevel || d.stage || 'Uncommitted').trim()))).sort();
-    const qms = Array.from(new Set(allDeals.map(d => formatCreatedQuarterMonth(d)).filter(v => v && v !== '-'))).sort();
-    const hasFilter = Boolean(st.search || st.commit !== 'ALL' || st.qm !== 'ALL');
+    const hasFilter = Boolean(st.search || st.commit !== 'ALL');
 
     return `
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
@@ -812,12 +863,6 @@
           onchange="window.handleSpecificFilterInput(this)">
           <option value="ALL"${st.commit === 'ALL' ? ' selected' : ''}>All Commitments</option>
           ${commits.map(c => `<option value="${esc(c)}"${st.commit === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}
-        </select>
-        <select class="cockpit-select" style="min-height:28px; padding:4px 8px; font-size:11.5px;"
-          data-tbl="${esc(tblKey)}" data-field="qm"
-          onchange="window.handleSpecificFilterInput(this)">
-          <option value="ALL"${st.qm === 'ALL' ? ' selected' : ''}>All Quarter-Months (Created)</option>
-          ${qms.map(qm => `<option value="${esc(qm)}"${st.qm === qm ? ' selected' : ''}>${esc(qm)}</option>`).join('')}
         </select>
         ${hasFilter ? `<button type="button" class="cockpit-btn" data-tbl="${esc(tblKey)}" onclick="window.handleSpecificResetClick(this)" style="color:#b91c1c; border-color:#fecaca;">Clear</button>` : ''}
       </div>
@@ -855,9 +900,10 @@
             <thead>
               <tr>
                 <th style="text-align:left; width:34px;">#</th>
+                ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
                 ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
                 ${sortHeaderHtml(tblKey, 'added', 'Added (Created Date)', 'left')}
-                ${sortHeaderHtml(tblKey, 'qm', 'Quarter-Month (Created)', 'left')}
+                ${sortHeaderHtml(tblKey, 'estInv', 'Est. Inv. Date', 'left')}
                 ${sortHeaderHtml(tblKey, 'desc', 'Project Description', 'left')}
                 ${sortHeaderHtml(tblKey, 'commit', 'Commitment Level', 'left')}
                 ${sortHeaderHtml(tblKey, 'rev', 'Revenue ($k)', 'right')}
@@ -867,16 +913,17 @@
             </thead>
             <tbody>
               ${shown.length === 0
-                ? '<tr><td colspan="9" style="padding:14px; text-align:center; color:#475569;">No matching deals in selected scope/filter.</td></tr>'
+                ? '<tr><td colspan="10" style="padding:14px; text-align:center; color:#475569;">No matching deals in selected scope/filter.</td></tr>'
                 : shown.map((d, idx) => {
                   const added = extractYM(d.createdOn || (d.details && d.details.createdOn)) || String(d.createdOn || '-').slice(0, 10);
-                  const qm = formatCreatedQuarterMonth(d);
+                  const estInv = extractYM(d.estInvDate || d.shipDate) || String(d.estInvDate || d.shipDate || '-').slice(0, 10);
                   return `
                     <tr>
                       <td style="color:#475569; font-weight:600;">${idx + 1}</td>
+                      <td style="color:#334155; font-weight:600; white-space:nowrap;">${esc(d.am || '-')}</td>
                       <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
-                      <td style="color:#475569;">${esc(added || '-')}</td>
-                      <td><span style="padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#334155; font-size:11px; font-weight:600; white-space:nowrap;">${esc(qm)}</span></td>
+                      <td style="color:#475569; white-space:nowrap;">${esc(added || '-')}</td>
+                      <td style="color:#475569; white-space:nowrap;">${esc(estInv || '-')}</td>
                       <td style="color:#334155;">${esc(d.oppName || '-')}</td>
                       <td>${renderCommitBadge(d.commitmentLevel || d.stage || 'Uncommitted')}</td>
                       <td style="text-align:right;">${fmtK(d.revenue, false)}</td>
@@ -911,12 +958,12 @@
           <table class="cockpit-table">
             <thead>
               <tr style="background:#fef2f2; color:#7f1d1d;">
+                ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
                 ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
+                ${sortHeaderHtml(tblKey, 'added', 'Added (Created Date)', 'left')}
+                ${sortHeaderHtml(tblKey, 'estInv', 'Est. Inv. Date', 'left')}
                 ${sortHeaderHtml(tblKey, 'desc', 'Opportunity', 'left')}
                 ${sortHeaderHtml(tblKey, 'solutionFamily', 'Solution Family', 'left')}
-                ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
-                ${sortHeaderHtml(tblKey, 'qm', 'Quarter-Month (Created)', 'left')}
-                ${sortHeaderHtml(tblKey, 'estInv', 'Est. Inv. Date', 'left')}
                 ${sortHeaderHtml(tblKey, 'rev', 'Revenue ($k)', 'right')}
                 ${sortHeaderHtml(tblKey, 'gp', 'GP ($k)', 'right')}
                 ${sortHeaderHtml(tblKey, 'flag', 'Flag', 'right')}
@@ -928,12 +975,12 @@
                 ? '<tr><td colspan="10" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
                 : filtered.slice(0, 50).map(d => `
                   <tr style="border-bottom:1px solid #fee2e2;">
+                    <td style="color:#475569; font-weight:600;">${esc(d.am || '-')}</td>
                     <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
+                    <td style="color:#475569;">${esc(extractYM(d.createdOn || (d.details && d.details.createdOn)) || '-')}</td>
+                    <td style="color:#475569;">${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
                     <td style="color:#334155;">${esc(d.oppName || '-')}</td>
                     <td style="color:#334155;">${esc(d.solutionFamily || '-')}</td>
-                    <td style="color:#475569;">${esc(d.am || '-')}</td>
-                    <td><span style="padding:2px 7px; border-radius:5px; background:#f1f5f9; color:#334155; font-size:11px; font-weight:600; white-space:nowrap;">${esc(formatCreatedQuarterMonth(d))}</span></td>
-                    <td style="color:#475569;">${esc(extractYM(d.estInvDate || d.shipDate) || '-')}</td>
                     <td style="text-align:right;">${fmtK(d.revenue, false)}</td>
                     <td style="text-align:right;">${fmtK(d.profit, false)}</td>
                     <td style="text-align:right; font-weight:800; color:#b91c1c;">${esc(extraColFn(d))}</td>
@@ -1213,6 +1260,11 @@
       st.sortDir = (colKey === 'rev' || colKey === 'gp' || colKey === 'flag') ? 'desc' : 'asc';
     }
     renderSpecificKpiCockpit();
+  };
+
+  global.onCockpitMetricChange = function (metric) {
+    cockpitState.overallMetric = metric === 'rev' ? 'rev' : 'gp';
+    renderOverallCockpit();
   };
 
   global.switchDashboardSubPage = switchDashboardSubPage;

@@ -438,14 +438,26 @@ async function addDealRoomComment(req, res) {
       const oppDeals = findMatchingDeals(allDeals, [targetId]);
       let roomTeamNorm = '';
       const roomAmEmails = new Set();
-      const roomAmNames = new Set();
+      const roomAmRawNames = new Set();
       let oppTitle = accountName || targetId;
       oppDeals.forEach(s => {
         if (s.amEmail) roomAmEmails.add(String(s.amEmail).toLowerCase().trim());
-        if (s.amName) roomAmNames.add(String(s.amName).toLowerCase().replace(/[^a-z0-9]/g, ''));
+        if (s.amName) roomAmRawNames.add(String(s.amName).trim());
         if (!roomTeamNorm && s.team) roomTeamNorm = adapter.normalizeTeamKey(s.team);
         if (s.oppName) oppTitle = `${targetId} — ${s.oppName}`;
       });
+
+      const namesMatchTokens = (a, b) => {
+        const na = String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const nb = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (na.length < 4 || nb.length < 4) return false;
+        if (na.includes(nb) || nb.includes(na)) return true;
+        const ta = String(a || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+        const tb = String(b || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+        if (ta.length === 0 || tb.length === 0) return false;
+        const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+        return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+      };
 
       const eligibleUsers = allUsers.filter(u => {
         if (u.isActive === false || u.isActive === 0) return false;
@@ -454,8 +466,7 @@ async function addDealRoomComment(req, res) {
         const uTeamNorm = adapter.normalizeTeamKey(u.assignedTeam);
         if (uRole === 'SalesManager' && roomTeamNorm && uTeamNorm === roomTeamNorm) return true;
         const uEmail = String(u.email || '').toLowerCase().trim();
-        const uNameNorm = String(u.fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        return roomAmEmails.has(uEmail) || (uNameNorm.length >= 4 && roomAmNames.has(uNameNorm));
+        return roomAmEmails.has(uEmail) || Array.from(roomAmRawNames).some(an => namesMatchTokens(u.fullName, an));
       });
 
       const lowerComment = String(commentText).toLowerCase();

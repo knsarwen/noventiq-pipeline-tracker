@@ -7196,9 +7196,17 @@
 
       const fyMonthsAsc = ['2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03'];
       let latestActualYm = '';
-      for (let idx = fyMonthsAsc.length - 1; idx >= 0; idx--) {
-        if ((Number(scopedMonthlyActuals?.[fyMonthsAsc[idx]]) || 0) > 0) { latestActualYm = fyMonthsAsc[idx]; break; }
-      }
+      const scanActualMapYm = (m) => {
+        if (!m || typeof m !== 'object') return;
+        for (let idx = fyMonthsAsc.length - 1; idx >= 0; idx--) {
+          const ym = fyMonthsAsc[idx];
+          if ((Number(m[ym]) || 0) > 0 && (!latestActualYm || ym > latestActualYm)) { latestActualYm = ym; break; }
+        }
+      };
+      scanActualMapYm(scopedMonthlyActuals);
+      scanActualMapYm(systemTargets?.actualMarginMonthly);
+      Object.values(systemTargets?.actualMarginMonthlyByTeam || {}).forEach(scanActualMapYm);
+      Object.values(systemTargets?.actualMarginMonthlyByAM || {}).forEach(scanActualMapYm);
       const futureOpenGP = latestActualYm
         ? openForecastDeals.filter(d => { const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7); return !ym || ym > latestActualYm; }).reduce((s, i) => s + (parseFloat(i.profit) || 0), 0)
         : openForecastDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
@@ -7629,6 +7637,7 @@
     let drilldownSortCol = null;
     let drilldownSortDir = 'desc';
     let drilldownCreatioFilter = 'all'; // 'all' or 'pending'
+    let drilldownCommitFilter = 'all'; // 'all' | 'Committed' | 'At Risk' | 'Upside' | 'Uncommitted'
 
     function setComboQuotaScope(val) {
       comboScopedScope = val;
@@ -7671,6 +7680,12 @@
       renderDrilldownTable();
     }
     window.setDrilldownCreatioFilter = setDrilldownCreatioFilter;
+
+    function setDrilldownCommitFilter(val) {
+      drilldownCommitFilter = val || 'all';
+      renderDrilldownTable();
+    }
+    window.setDrilldownCommitFilter = setDrilldownCommitFilter;
 
     async function updateDrilldownCell(dealId, field, value) {
       const deal = pipelineData.find(d => String(d.id) === String(dealId) || (d.oppId && String(d.oppId) === String(dealId)));
@@ -12047,7 +12062,19 @@
         });
       }
 
-      // 2. Pending Creatio Filter
+      // 2. Commitment Level Filter
+      if (drilldownCommitFilter && drilldownCommitFilter !== 'all') {
+        list = list.filter(i => {
+          const raw = String(i.commitmentLevel || i.stage || 'Uncommitted').trim().toLowerCase();
+          if (drilldownCommitFilter === 'At Risk') return raw.includes('risk');
+          if (drilldownCommitFilter === 'Committed') return raw === 'committed';
+          if (drilldownCommitFilter === 'Upside') return raw === 'upside';
+          if (drilldownCommitFilter === 'Uncommitted') return raw === 'uncommitted' || (!raw.includes('risk') && raw !== 'committed' && raw !== 'upside');
+          return raw === drilldownCommitFilter.toLowerCase();
+        });
+      }
+
+      // 3. Pending Creatio Filter
       const pendingCount = list.filter(i => !!i.needsCreatioSync).length;
       if (drilldownCreatioFilter === 'pending') {
         list = list.filter(i => !!i.needsCreatioSync);
@@ -12147,6 +12174,13 @@
               <button type="button" onclick="setDrilldownCreatioFilter('all')" style="font-size:10.5px; padding:3px 10px; border:none; border-radius:4px; cursor:pointer; font-weight:${drilldownCreatioFilter === 'all' ? '700' : '600'}; background:${drilldownCreatioFilter === 'all' ? '#0f2744' : 'transparent'}; color:${drilldownCreatioFilter === 'all' ? '#fff' : '#475569'};">All Deals (${(currentDrilldownItems || []).length})</button>
               <button type="button" onclick="setDrilldownCreatioFilter('pending')" style="font-size:10.5px; padding:3px 10px; border:none; border-radius:4px; cursor:pointer; font-weight:${drilldownCreatioFilter === 'pending' ? '700' : '600'}; background:${drilldownCreatioFilter === 'pending' ? '#b45309' : 'transparent'}; color:${drilldownCreatioFilter === 'pending' ? '#fff' : '#b45309'};">⚠️ Pending Creatio Only (${pendingCount})</button>
             </div>
+            <select id="drilldown-commit-filter" onchange="setDrilldownCommitFilter(this.value)" class="select-input" style="font-size:11px; padding:3px 8px; min-height:26px; font-weight:700; color:#0f2744; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
+              <option value="all"${drilldownCommitFilter === 'all' ? ' selected' : ''}>Commitment: All</option>
+              <option value="Committed"${drilldownCommitFilter === 'Committed' ? ' selected' : ''}>Committed</option>
+              <option value="At Risk"${drilldownCommitFilter === 'At Risk' ? ' selected' : ''}>At Risk</option>
+              <option value="Upside"${drilldownCommitFilter === 'Upside' ? ' selected' : ''}>Upside</option>
+              <option value="Uncommitted"${drilldownCommitFilter === 'Uncommitted' ? ' selected' : ''}>Uncommitted</option>
+            </select>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-size:10.5px; color:#64748b;">Click column headers to sort &bull; Click status buttons to toggle Creatio sync</span>

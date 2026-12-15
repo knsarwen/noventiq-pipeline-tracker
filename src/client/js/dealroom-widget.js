@@ -70,10 +70,30 @@
     return '';
   }
 
+  function normalizeNameTokens(name) {
+    return String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length >= 2);
+  }
+
+  function namesMatchTokenOrder(a, b) {
+    const na = String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const nb = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (na.length < 4 || nb.length < 4) return false;
+    if (na.includes(nb) || nb.includes(na)) return true;
+    const ta = normalizeNameTokens(a);
+    const tb = normalizeNameTokens(b);
+    if (ta.length === 0 || tb.length === 0) return false;
+    const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+    return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+  }
+
   function computeMentionCandidates(users, room) {
     const roomTeam = String(room.salesTeam || '').toLowerCase().trim();
     const amEmails = new Set((room.assignedAMEmails || []).map(e => String(e).toLowerCase().trim()).filter(Boolean));
-    const amNames = String(room.assignedAM || '').split(',').map(s => s.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(s => s.length >= 4);
+    const amList = String(room.assignedAM || '').split(',').map(s => s.trim()).filter(Boolean);
     return (users || []).filter(u => {
       if (!u || u.isActive === false || u.isActive === 0) return false;
       const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -82,8 +102,7 @@
       const uTeam = String(u.assignedTeam || '').toLowerCase().trim();
       if (!r.includes('account') && (r.includes('leader') || r.includes('salesmanager')) && roomTeam && uTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
       const uEmail = String(u.email || '').toLowerCase().trim();
-      const uNameNorm = String(u.fullName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      return amEmails.has(uEmail) || (uNameNorm.length >= 4 && amNames.some(an => an.includes(uNameNorm) || uNameNorm.includes(an)));
+      return amEmails.has(uEmail) || amList.some(an => namesMatchTokenOrder(u.fullName, an));
     });
   }
 
@@ -450,6 +469,7 @@
       id: oppId,
       oppId,
       salesTeam: deal.team || '',
+      assignedAM: deal.am || '',
       assignedAMEmails: deal.amEmail ? [deal.amEmail] : []
     };
     let pollTimer = null;
