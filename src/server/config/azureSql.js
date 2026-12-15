@@ -35,7 +35,10 @@ async function getPool() {
   for (const cand of candidates) {
     try {
       await sql.close().catch(() => {});
-      pool = await sql.connect(cand.val);
+      const connStr = /request\s*timeout/i.test(cand.val)
+        ? cand.val
+        : `${cand.val.replace(/;+$/, '')};Request Timeout=60000;`;
+      pool = await sql.connect(connStr);
       isConnected = true;
       console.log(`[Azure SQL] Successfully connected to Azure SQL Database via ${cand.name}.`);
       await initSchema(pool);
@@ -307,7 +310,7 @@ async function loadDataFromSql() {
     };
   } catch (err) {
     console.error('[Azure SQL] Failed to query tables:', err.message);
-    return { pipeline: [], pipelineDeals: [], opportunities: [], opportunityDeals: [], users: [] };
+    return null;
   }
 }
 
