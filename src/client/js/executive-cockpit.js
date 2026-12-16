@@ -360,11 +360,37 @@
   function resolveTargetsAndActuals(metricMode = 'gp') {
     const t = getSystemTargetsObj();
     const { team, teams, am, ams } = getActiveTopFilterScope();
+    const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : global.currentUser;
+    const uRole = u && u.role ? String(u.role) : '';
 
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
 
-    if (ams && ams.length > 0) {
+    if (uRole === 'SolutionSales') {
+      // SS / Presales do not carry Country/Team/AM targets
+    } else if (uRole === 'AccountManager') {
+      const res = resolveSingleAMTargetsAndActuals(t, u.fullName || '', metricMode);
+      monthlyTargets = res.targets;
+      monthlyActuals = res.actuals;
+    } else if (uRole === 'TeamLeader') {
+      if (ams && ams.length > 0) {
+        ams.forEach(name => {
+          const res = resolveSingleAMTargetsAndActuals(t, name, metricMode);
+          for (let i = 0; i < 12; i++) {
+            monthlyTargets[i] += res.targets[i];
+            monthlyActuals[i] += res.actuals[i];
+          }
+        });
+      } else if (am && am !== 'ALL') {
+        const res = resolveSingleAMTargetsAndActuals(t, am, metricMode);
+        monthlyTargets = res.targets;
+        monthlyActuals = res.actuals;
+      } else {
+        const res = resolveSingleTeamTargetsAndActuals(t, u.assignedTeam || '', metricMode);
+        monthlyTargets = res.targets;
+        monthlyActuals = res.actuals;
+      }
+    } else if (ams && ams.length > 0) {
       ams.forEach(name => {
         const res = resolveSingleAMTargetsAndActuals(t, name, metricMode);
         for (let i = 0; i < 12; i++) {

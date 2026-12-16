@@ -83,6 +83,7 @@ function normalizeRole(role) {
   if (r === 'gm' || r.includes('countrygm') || r.includes('cfo') || r.includes('management')) return 'GM';
   if (r.includes('finance')) return 'Finance';
   if (r.includes('teamleader') || r.includes('salesmanager') || r === 'manager' || r === 'leader') return 'SalesManager';
+  if (r.includes('solutionsales') || r.includes('presales') || r === 'ss') return 'SolutionSales';
   return 'AccountManager';
 }
 
@@ -151,9 +152,15 @@ async function getAllDeals() {
     const byName = nameToUser.get(raw.toLowerCase());
     if (byName) return byName.email;
     const norm = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const tokA = raw.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
     for (const u of users) {
       const uNorm = u.fullName.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (uNorm && (uNorm.includes(norm) || norm.includes(uNorm))) return u.email;
+      if (uNorm && norm.length >= 4 && (uNorm.includes(norm) || norm.includes(uNorm))) return u.email;
+      const tokB = u.fullName.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+      if (tokA.length > 0 && tokB.length > 0) {
+        const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
+        if (shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)))) return u.email;
+      }
     }
     return '';
   };
@@ -189,6 +196,7 @@ async function getAllDeals() {
   const normalized = [];
   for (const d of pipeRows) {
     const amName = d.am || 'Unassigned';
+    const ssName = d.ss || d.solutionSales || '';
     const rawOppId = String(d.oppId || d.id || d.displayId || '').trim();
     const oppId = rawOppId.includes('__') ? rawOppId.split('__')[0] : rawOppId;
     normalized.push({
@@ -200,6 +208,8 @@ async function getAllDeals() {
       oppName: d.oppName || oppId,
       amName,
       amEmail: resolveAmEmail(amName),
+      ssName,
+      ssEmail: resolveAmEmail(ssName),
       team: d.team || '',
       stage: d.stage || d.commitmentLevel || d.status || 'Open',
       status: d.status || d.stage || 'Open',
@@ -215,6 +225,7 @@ async function getAllDeals() {
   }
   for (const o of oppRows) {
     const amName = o.am || 'Unassigned';
+    const ssName = o.ss || o.solutionSales || '';
     const oppId = String(o.oppId || o.id).trim();
     normalized.push({
       id: String(o.id),
@@ -225,6 +236,8 @@ async function getAllDeals() {
       oppName: o.oppName || oppId,
       amName,
       amEmail: resolveAmEmail(amName),
+      ssName,
+      ssEmail: resolveAmEmail(ssName),
       team: o.team || '',
       stage: o.stage || o.status || 'Open',
       status: o.status || o.stage || 'Open',

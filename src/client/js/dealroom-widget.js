@@ -94,15 +94,19 @@
     const roomTeam = String(room.salesTeam || '').toLowerCase().trim();
     const amEmails = new Set((room.assignedAMEmails || []).map(e => String(e).toLowerCase().trim()).filter(Boolean));
     const amList = String(room.assignedAM || '').split(',').map(s => s.trim()).filter(Boolean);
+    const ssEmails = new Set((room.assignedSSEmails || []).map(e => String(e).toLowerCase().trim()).filter(Boolean));
+    const ssList = String(room.assignedSS || '').split(',').map(s => s.trim()).filter(Boolean);
     return (users || []).filter(u => {
       if (!u || u.isActive === false || u.isActive === 0) return false;
       const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
       if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return false;
       if (r.includes('superadmin') || r.includes('coadmin') || r === 'management' || r === 'gm' || r.includes('countrygm')) return true;
       const uTeam = String(u.assignedTeam || '').toLowerCase().trim();
-      if (!r.includes('account') && (r.includes('leader') || r.includes('salesmanager')) && roomTeam && uTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
+      if (!r.includes('account') && !r.includes('solution') && !r.includes('presales') && (r.includes('leader') || r.includes('salesmanager')) && roomTeam && uTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
       const uEmail = String(u.email || '').toLowerCase().trim();
-      return amEmails.has(uEmail) || amList.some(an => namesMatchTokenOrder(u.fullName, an));
+      const isAM = amEmails.has(uEmail) || amList.some(an => namesMatchTokenOrder(u.fullName, an));
+      const isSS = ssEmails.has(uEmail) || ssList.some(sn => namesMatchTokenOrder(u.fullName, sn));
+      return isAM || isSS;
     });
   }
 
@@ -470,7 +474,9 @@
       oppId,
       salesTeam: deal.team || '',
       assignedAM: deal.am || '',
-      assignedAMEmails: deal.amEmail ? [deal.amEmail] : []
+      assignedAMEmails: deal.amEmail ? [deal.amEmail] : [],
+      assignedSS: deal.ss || deal.solutionSales || '',
+      assignedSSEmails: deal.ssEmail ? [deal.ssEmail] : []
     };
     let pollTimer = null;
 

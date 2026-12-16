@@ -510,7 +510,10 @@ app.post(['/api/admin/purge-opportunity-campaign', '/api/opportunities/purge-cam
 // 10. Forecast Targets & Actuals API (Super Admin & Co-Admin Configurable)
 async function handleGetTargets(req, res) {
   await ensureSqlSynced();
-  res.json({ success: true, targets: db.getTargets() });
+  const targets = typeof db.getScopedTargets === 'function'
+    ? db.getScopedTargets(req.currentUser)
+    : db.getTargets();
+  res.json({ success: true, targets });
 }
 
 async function handlePostTargets(req, res) {

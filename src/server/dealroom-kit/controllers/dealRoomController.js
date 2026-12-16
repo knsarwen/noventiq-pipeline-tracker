@@ -99,6 +99,18 @@ function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function namesMatchTokens(a, b) {
+  const na = String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nb = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (na.length < 4 || nb.length < 4) return false;
+  if (na.includes(nb) || nb.includes(na)) return true;
+  const ta = String(a || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+  const tb = String(b || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+  if (ta.length === 0 || tb.length === 0) return false;
+  const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+  return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+}
+
 function getOpportunityKey(deal) {
   const raw = String(deal?.oppId || deal?.id || '').trim();
   return raw.includes('__') ? raw.split('__')[0] : raw;
@@ -136,13 +148,23 @@ async function verifyDealRoomAccess(user, targetIds) {
   if (matchingDeals.length === 0) return { authorized: false, reason: 'Access Denied: Opportunity Deal Room not found.' };
 
   if (role === 'AccountManager') {
-    const isAssigned = matchingDeals.some(d => {
-      const dAmNorm = (d.amName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      return d.amEmail === userEmail || (fullNameNorm.length >= 4 && dAmNorm.includes(fullNameNorm));
-    });
+    const ownerName = dbUser?.fullName || user.fullName || '';
+    const isAssigned = matchingDeals.some(d =>
+      d.amEmail === userEmail || namesMatchTokens(d.amName, ownerName)
+    );
     return isAssigned
       ? { authorized: true, readOnly: false }
       : { authorized: false, reason: 'Access Denied: You can only access Deal Rooms for your assigned opportunities.' };
+  }
+
+  if (role === 'SolutionSales') {
+    const ownerName = dbUser?.fullName || user.fullName || '';
+    const isAttachedSS = matchingDeals.some(d =>
+      (d.ssEmail && d.ssEmail === userEmail) || namesMatchTokens(d.ssName, ownerName)
+    );
+    return isAttachedSS
+      ? { authorized: true, readOnly: false }
+      : { authorized: false, reason: 'Access Denied: You can only access Deal Rooms for deals attached to you as Solution Sales.' };
   }
 
   if (role === 'SalesManager') {
@@ -193,6 +215,8 @@ async function getDealRoomRooms(req, res) {
       const uniqueTeams = [...new Set(deals.map(d => d.team).filter(Boolean))];
       const uniqueAMs = [...new Set(deals.map(d => d.amName).filter(Boolean))];
       const uniqueAmEmails = [...new Set(deals.map(d => d.amEmail).filter(Boolean))];
+      const uniqueSS = [...new Set(deals.map(d => d.ssName).filter(Boolean))];
+      const uniqueSSEmails = [...new Set(deals.map(d => d.ssEmail).filter(Boolean))];
       const totalRev = deals.reduce((s, d) => s + Number(d.revenue || 0), 0);
       const totalProfit = deals.reduce((s, d) => s + Number(d.profit || 0), 0);
 
@@ -206,6 +230,8 @@ async function getDealRoomRooms(req, res) {
         salesTeam: uniqueTeams[0] || 'Others',
         assignedAM: uniqueAMs.join(', ') || 'Unassigned',
         assignedAMEmails: uniqueAmEmails,
+        assignedSS: uniqueSS.join(', ') || '',
+        assignedSSEmails: uniqueSSEmails,
         stage: first.stage || first.status || 'Open',
         totalRevenue: totalRev,
         totalProfit,
@@ -229,7 +255,12 @@ async function getDealRoomRooms(req, res) {
       if (role === 'AccountManager') {
         visibleRooms = oppRooms.filter(r =>
           r.assignedAMEmails.includes(userEmail) ||
-          (fullNameNorm.length >= 4 && r.assignedAM.toLowerCase().replace(/[^a-z0-9]/g, '').includes(fullNameNorm))
+          r.assignedAM.split(',').some(an => namesMatchTokens(an, user.fullName))
+        );
+      } else if (role === 'SolutionSales') {
+        visibleRooms = oppRooms.filter(r =>
+          (r.assignedSSEmails && r.assignedSSEmails.includes(userEmail)) ||
+          (r.assignedSS && r.assignedSS.split(',').some(sn => namesMatchTokens(sn, user.fullName)))
         );
       } else if (role === 'SalesManager') {
         visibleRooms = oppRooms.filter(r => adapter.normalizeTeamKey(r.salesTeam) === userTeamNorm);
@@ -439,25 +470,17 @@ async function addDealRoomComment(req, res) {
       let roomTeamNorm = '';
       const roomAmEmails = new Set();
       const roomAmRawNames = new Set();
+      const roomSSEmails = new Set();
+      const roomSSRawNames = new Set();
       let oppTitle = accountName || targetId;
       oppDeals.forEach(s => {
         if (s.amEmail) roomAmEmails.add(String(s.amEmail).toLowerCase().trim());
         if (s.amName) roomAmRawNames.add(String(s.amName).trim());
+        if (s.ssEmail) roomSSEmails.add(String(s.ssEmail).toLowerCase().trim());
+        if (s.ssName) roomSSRawNames.add(String(s.ssName).trim());
         if (!roomTeamNorm && s.team) roomTeamNorm = adapter.normalizeTeamKey(s.team);
         if (s.oppName) oppTitle = `${targetId} — ${s.oppName}`;
       });
-
-      const namesMatchTokens = (a, b) => {
-        const na = String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const nb = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (na.length < 4 || nb.length < 4) return false;
-        if (na.includes(nb) || nb.includes(na)) return true;
-        const ta = String(a || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
-        const tb = String(b || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
-        if (ta.length === 0 || tb.length === 0) return false;
-        const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
-        return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
-      };
 
       const eligibleUsers = allUsers.filter(u => {
         if (u.isActive === false || u.isActive === 0) return false;
@@ -466,7 +489,9 @@ async function addDealRoomComment(req, res) {
         const uTeamNorm = adapter.normalizeTeamKey(u.assignedTeam);
         if (uRole === 'SalesManager' && roomTeamNorm && uTeamNorm === roomTeamNorm) return true;
         const uEmail = String(u.email || '').toLowerCase().trim();
-        return roomAmEmails.has(uEmail) || Array.from(roomAmRawNames).some(an => namesMatchTokens(u.fullName, an));
+        const isAssignedAM = roomAmEmails.has(uEmail) || Array.from(roomAmRawNames).some(an => namesMatchTokens(u.fullName, an));
+        const isAttachedSS = roomSSEmails.has(uEmail) || Array.from(roomSSRawNames).some(sn => namesMatchTokens(u.fullName, sn));
+        return isAssignedAM || isAttachedSS;
       });
 
       const lowerComment = String(commentText).toLowerCase();

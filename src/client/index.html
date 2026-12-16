@@ -55,6 +55,21 @@
         return true;
       }
 
+      function namesMatchTokenOrderClient(a, b) {
+        const sA = String(a || '').trim().toLowerCase();
+        const sB = String(b || '').trim().toLowerCase();
+        if (!sA || !sB) return false;
+        if (sA === sB) return true;
+        const nA = sA.replace(/[^a-z0-9]/g, '');
+        const nB = sB.replace(/[^a-z0-9]/g, '');
+        if (nA.length >= 4 && nB.length >= 4 && nA === nB) return true;
+        const tokA = sA.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+        const tokB = sB.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+        if (tokA.length === 0 || tokB.length === 0) return false;
+        const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
+        return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+      }
+
       // Team Leaders: Can ONLY see, edit, and add remarks for their own team deals
       if (currentUser.role === 'TeamLeader') {
         return (item.team || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
@@ -62,7 +77,12 @@
 
       // Account Managers: Can ONLY see, edit, and add remarks for deals assigned to them
       if (currentUser.role === 'AccountManager') {
-        return (item.am || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
+        return namesMatchTokenOrderClient(item.am, currentUser.fullName);
+      }
+
+      // SS / Presales: Can ONLY see, edit, and add remarks for deals attached to them as Solution Sales
+      if (currentUser.role === 'SolutionSales') {
+        return namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName);
       }
 
       return false;
@@ -114,6 +134,7 @@
           Management: '👔 Management (All Teams)',
           TeamLeader: `👥 Sales Leader${teamSuffix}`,
           AccountManager: `💼 Account Manager${teamSuffix}`,
+          SolutionSales: '🔬 SS / Presales',
           Viewer: '👁️ Executive Viewer (Read-Only)'
         };
         roleEl.innerText = roleLabels[currentUser.role] || `${currentUser.role}${teamSuffix}`;
@@ -207,11 +228,19 @@
           if (lblTeam) lblTeam.innerText = currentUser.assignedTeam;
         } else if (currentUser.role === 'AccountManager') {
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => {
-            cb.checked = (cb.value || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
+            cb.checked = namesMatchTokenOrderClient(cb.value, currentUser.fullName);
           });
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
           const lblAm = document.getElementById('lbl-am');
           if (lblAm) lblAm.innerText = currentUser.fullName;
+        } else if (currentUser.role === 'SolutionSales') {
+          document.querySelectorAll('#menu-ss input[type="checkbox"]').forEach(cb => {
+            cb.checked = namesMatchTokenOrderClient(cb.value, currentUser.fullName);
+          });
+          document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
+          document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+          const lblSs = document.getElementById('lbl-ss');
+          if (lblSs) lblSs.innerText = currentUser.fullName;
         } else {
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
@@ -329,6 +358,7 @@
               <option value="Management" ${u.role === 'Management' ? 'selected' : ''}>GM / Management</option>
               <option value="TeamLeader" ${u.role === 'TeamLeader' ? 'selected' : ''}>Sales Leader</option>
               <option value="AccountManager" ${u.role === 'AccountManager' ? 'selected' : ''}>Account Manager</option>
+              <option value="SolutionSales" ${u.role === 'SolutionSales' ? 'selected' : ''}>SS / Presales</option>
               <option value="Viewer" ${u.role === 'Viewer' ? 'selected' : ''}>Executive Viewer</option>
             </select>
           </td>
@@ -3928,6 +3958,7 @@
                 <option value="Management">GM / Management</option>
                 <option value="TeamLeader">Sales Leader</option>
                 <option value="AccountManager" selected>Account Manager</option>
+                <option value="SolutionSales">SS / Presales</option>
                 <option value="Viewer">Executive Viewer</option>
               </select>
             </div>
@@ -6778,8 +6809,15 @@
               const uTeam = (currentUser.assignedTeam || '').toLowerCase();
               if ((item.team || '').toLowerCase() !== uTeam) return false;
             } else if (currentUser.role === 'AccountManager') {
-              const uAM = (currentUser.fullName || '').toLowerCase();
-              if ((item.am || '').toLowerCase() !== uAM) return false;
+              const okAM = typeof namesMatchTokenOrderClient === 'function'
+                ? namesMatchTokenOrderClient(item.am, currentUser.fullName)
+                : (item.am || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
+              if (!okAM) return false;
+            } else if (currentUser.role === 'SolutionSales') {
+              const okSS = typeof namesMatchTokenOrderClient === 'function'
+                ? namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName)
+                : (item.ss || item.solutionSales || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
+              if (!okSS) return false;
             }
           }
           if (!isAllAM && !ams.includes(item.am || '')) return false;
@@ -7061,19 +7099,31 @@
         quotaScopeText = 'Country Quota (' + formatM(targetGP) + ')';
       }
 
-      if (activeAM) {
-        const amTargetGP = getAMTargetGP(activeAM);
-        if (amTargetGP > 0) {
-          targetGP = amTargetGP;
-          targetRev = Number(systemTargets?.amRevTargets?.[activeAM] || systemTargets?.amQuotaProfiles?.[activeAM]?.revTarget || 0);
-          quotaScopeText = `${activeAM}'s FY27 Quota (${formatM(targetGP)})`;
-          quotaRevSubText = `${activeAM}'s Individual Budget`;
-        } else {
-          quotaScopeText = `${activeAM}'s Quota`;
-          quotaRevSubText = `${activeAM}'s Budget`;
-        }
-      } else if (!isAllTeams && teams.length === 1) {
-        const t = teams[0].toLowerCase();
+      const isRestrictedAM = Boolean(currentUser && currentUser.role === 'AccountManager');
+      const isRestrictedTL = Boolean(currentUser && currentUser.role === 'TeamLeader');
+      const isRestrictedSS = Boolean(currentUser && currentUser.role === 'SolutionSales');
+      const effectiveActiveAM = isRestrictedAM ? (currentUser.fullName || '') : activeAM;
+      const effectiveScopeTeam = isRestrictedTL ? (currentUser.assignedTeam || '') : activeScopeTeam;
+
+      if (isRestrictedSS) {
+        targetRev = 0;
+        targetGP = 0;
+        quotaScopeText = `${currentUser.fullName || 'SS / Presales'} (Individual Deals)`;
+        quotaRevSubText = 'SS / Presales Scope';
+      } else if (effectiveActiveAM) {
+        const amTargetGP = getAMTargetGP(effectiveActiveAM);
+        targetGP = amTargetGP > 0 ? amTargetGP : 0;
+        const amRevEntry = systemTargets?.amRevTargets?.[effectiveActiveAM]
+          || (Object.entries(systemTargets?.amRevTargets || {}).find(([k]) => k.toLowerCase() === effectiveActiveAM.toLowerCase()) || [])[1]
+          || systemTargets?.amQuotaProfiles?.[effectiveActiveAM]?.revTarget
+          || systemTargets?.amQuotaProfiles?.[effectiveActiveAM]?.annualRevTarget
+          || 0;
+        targetRev = Number(amRevEntry) || 0;
+        quotaScopeText = amTargetGP > 0 ? `${effectiveActiveAM}'s FY27 Quota (${formatM(targetGP)})` : `${effectiveActiveAM}'s Quota ($0.00M)`;
+        quotaRevSubText = `${effectiveActiveAM}'s Individual Budget`;
+      } else if (effectiveScopeTeam || (!isAllTeams && teams.length === 1)) {
+        const teamLabel = effectiveScopeTeam || teams[0];
+        const t = teamLabel.toLowerCase();
         if (t.includes('lily')) {
           const lTarget = systemTargets?.teamTargets?.Lily;
           targetGP = (lTarget && typeof lTarget === 'object' && lTarget.gpTarget !== undefined) ? Number(lTarget.gpTarget) : (typeof lTarget === 'number' ? lTarget : 0);
@@ -7093,8 +7143,10 @@
           quotaScopeText = "Edwin's Team Quota (" + formatM(targetGP) + ")";
           quotaRevSubText = "Edwin's Team Quota";
         } else {
-          quotaScopeText = teams[0] + ' Team Quota';
-          quotaRevSubText = teams[0] + ' Team Quota';
+          targetGP = isRestrictedTL ? 0 : targetGP;
+          targetRev = isRestrictedTL ? 0 : targetRev;
+          quotaScopeText = teamLabel + ' Team Quota';
+          quotaRevSubText = teamLabel + ' Team Quota';
         }
       } else if (!isAllTeams && teams.length > 1) {
         quotaScopeText = teams.join(', ') + ' Quota';
@@ -7145,19 +7197,22 @@
       // Resolve scoped monthly & quarterly actuals
       let scopedMonthlyActuals = {};
       let scopedQuarterActuals = {};
-      if (activeAM) {
+      if (isRestrictedSS) {
+        scopedMonthlyActuals = {};
+        scopedQuarterActuals = {};
+      } else if (effectiveActiveAM) {
         const byAMm = systemTargets?.actualMarginMonthlyByAM || {};
-        const amKeyM = Object.keys(byAMm).find(k => k.toLowerCase() === activeAM.toLowerCase());
+        const amKeyM = Object.keys(byAMm).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
         scopedMonthlyActuals = amKeyM ? byAMm[amKeyM] : {};
         const byAMq = systemTargets?.actualMarginQuarterlyByAM || {};
-        const amKeyQ = Object.keys(byAMq).find(k => k.toLowerCase() === activeAM.toLowerCase());
+        const amKeyQ = Object.keys(byAMq).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
         scopedQuarterActuals = amKeyQ ? byAMq[amKeyQ] : {};
-      } else if (activeScopeTeam) {
+      } else if (effectiveScopeTeam) {
         const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};
-        const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === activeScopeTeam.toLowerCase());
+        const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());
         scopedMonthlyActuals = tKeyM ? byTmM[tKeyM] : {};
         const byTmQ = systemTargets?.actualMarginQuarterlyByTeam || {};
-        const tKeyQ = Object.keys(byTmQ).find(k => k.toLowerCase() === activeScopeTeam.toLowerCase());
+        const tKeyQ = Object.keys(byTmQ).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());
         scopedQuarterActuals = tKeyQ ? byTmQ[tKeyQ] : {};
       } else if (!isAllTeams && teams.length > 1) {
         const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};

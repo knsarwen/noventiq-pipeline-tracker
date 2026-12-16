@@ -330,6 +330,21 @@ function canUserIngestAndPromote(user) {
  * - AccountManager: Can edit deals assigned to them. Can add remarks for ANY deal.
  * - Viewer: Strictly Read-Only (all inputs locked 🔒).
  */
+function namesMatchTokenOrder(a, b) {
+  const sA = String(a || '').trim().toLowerCase();
+  const sB = String(b || '').trim().toLowerCase();
+  if (!sA || !sB) return false;
+  if (sA === sB) return true;
+  const nA = sA.replace(/[^a-z0-9]/g, '');
+  const nB = sB.replace(/[^a-z0-9]/g, '');
+  if (nA.length >= 4 && nB.length >= 4 && nA === nB) return true;
+  const tokA = sA.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+  const tokB = sB.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+  if (tokA.length === 0 || tokB.length === 0) return false;
+  const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
+  return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+}
+
 function canUserEditDeal(user, deal, field) {
   if (!user || user.isActive === 0) return false;
   if (user.role === 'Viewer') return false; // Executive Viewer is strictly Read-Only
@@ -346,7 +361,12 @@ function canUserEditDeal(user, deal, field) {
 
   // Account Manager: Can ONLY edit and add remarks for deals assigned to them
   if (user.role === 'AccountManager') {
-    return (deal.am || '').toLowerCase() === (user.fullName || '').toLowerCase();
+    return namesMatchTokenOrder(deal.am, user.fullName);
+  }
+
+  // SS / Presales: Can ONLY edit and add remarks for deals attached to them as Solution Sales
+  if (user.role === 'SolutionSales') {
+    return namesMatchTokenOrder(deal.ss || deal.solutionSales, user.fullName);
   }
 
   return false;
@@ -605,8 +625,10 @@ module.exports = {
       return list.filter(d => (d.team || '').toLowerCase() === team);
     }
     if (currentUser.role === 'AccountManager') {
-      const am = (currentUser.fullName || '').toLowerCase();
-      return list.filter(d => (d.am || '').toLowerCase() === am);
+      return list.filter(d => namesMatchTokenOrder(d.am, currentUser.fullName));
+    }
+    if (currentUser.role === 'SolutionSales') {
+      return list.filter(d => namesMatchTokenOrder(d.ss || d.solutionSales, currentUser.fullName));
     }
     if (options.all) return list;
     return list;
@@ -800,8 +822,10 @@ module.exports = {
       return opportunityDeals.filter(d => (d.team || '').toLowerCase() === team);
     }
     if (currentUser.role === 'AccountManager') {
-      const am = (currentUser.fullName || '').toLowerCase();
-      return opportunityDeals.filter(d => (d.am || '').toLowerCase() === am);
+      return opportunityDeals.filter(d => namesMatchTokenOrder(d.am, currentUser.fullName));
+    }
+    if (currentUser.role === 'SolutionSales') {
+      return opportunityDeals.filter(d => namesMatchTokenOrder(d.ss || d.solutionSales, currentUser.fullName));
     }
     if (options.all) return opportunityDeals;
     return opportunityDeals;
@@ -1802,8 +1826,88 @@ module.exports = {
       actualMarginQuarterlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByTeam || {})),
       actualMarginMonthlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginMonthlyByAM || {})),
       actualMarginQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByAM || {})),
+      amRevTargets: JSON.parse(JSON.stringify(systemTargets.amRevTargets || {})),
       fy26Q4Actuals: JSON.parse(JSON.stringify(systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals))
     };
+  },
+  getScopedTargets: (currentUser) => {
+    const full = module.exports.getTargets();
+    if (!currentUser || !currentUser.role) return full;
+    const role = currentUser.role;
+    if (role === 'SuperAdmin' || role === 'Admin' || role === 'CoAdmin' || role === 'Management' || role === 'Viewer') {
+      return full;
+    }
+    const emptyBase = {
+      fiscalYear: full.fiscalYear,
+      revTarget: 0,
+      gpTarget: 0,
+      qTargets: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
+      monthlyGpTargets: {},
+      teamTargets: {},
+      amTargets: {},
+      amRevTargets: {},
+      amQuotaProfiles: {},
+      teamQuotaProfiles: {},
+      actualMarginMonthly: {},
+      actualMarginQuarterly: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
+      actualMarginMonthlyByTeam: {},
+      actualMarginQuarterlyByTeam: {},
+      actualMarginMonthlyByAM: {},
+      actualMarginQuarterlyByAM: {},
+      fy26Q4Actuals: {}
+    };
+    const pickMatchingKey = (obj, targetName) => {
+      if (!obj || typeof obj !== 'object' || !targetName) return {};
+      const out = {};
+      Object.keys(obj).forEach(k => {
+        if (namesMatchTokenOrder(k, targetName)) out[k] = obj[k];
+      });
+      return out;
+    };
+    if (role === 'AccountManager') {
+      return {
+        ...emptyBase,
+        amTargets: pickMatchingKey(full.amTargets, currentUser.fullName),
+        amRevTargets: pickMatchingKey(full.amRevTargets, currentUser.fullName),
+        amQuotaProfiles: pickMatchingKey(full.amQuotaProfiles, currentUser.fullName),
+        actualMarginMonthlyByAM: pickMatchingKey(full.actualMarginMonthlyByAM, currentUser.fullName),
+        actualMarginQuarterlyByAM: pickMatchingKey(full.actualMarginQuarterlyByAM, currentUser.fullName)
+      };
+    }
+    if (role === 'TeamLeader') {
+      const teamName = String(currentUser.assignedTeam || '').trim();
+      const teamAMNames = new Set(
+        users
+          .filter(u => u && String(u.assignedTeam || '').toLowerCase() === teamName.toLowerCase())
+          .map(u => u.fullName)
+      );
+      pipelineDeals.forEach(d => {
+        if (String(d.team || '').toLowerCase() === teamName.toLowerCase() && d.am) teamAMNames.add(d.am);
+      });
+      const pickTeamAMs = (obj) => {
+        if (!obj || typeof obj !== 'object') return {};
+        const out = {};
+        Object.keys(obj).forEach(k => {
+          if (Array.from(teamAMNames).some(amN => namesMatchTokenOrder(k, amN))) out[k] = obj[k];
+        });
+        return out;
+      };
+      return {
+        ...emptyBase,
+        teamTargets: pickMatchingKey(full.teamTargets, teamName),
+        teamQuotaProfiles: pickMatchingKey(full.teamQuotaProfiles, teamName),
+        actualMarginMonthlyByTeam: pickMatchingKey(full.actualMarginMonthlyByTeam, teamName),
+        actualMarginQuarterlyByTeam: pickMatchingKey(full.actualMarginQuarterlyByTeam, teamName),
+        fy26Q4Actuals: pickMatchingKey(full.fy26Q4Actuals, teamName),
+        amTargets: pickTeamAMs(full.amTargets),
+        amRevTargets: pickTeamAMs(full.amRevTargets),
+        amQuotaProfiles: pickTeamAMs(full.amQuotaProfiles),
+        actualMarginMonthlyByAM: pickTeamAMs(full.actualMarginMonthlyByAM),
+        actualMarginQuarterlyByAM: pickTeamAMs(full.actualMarginQuarterlyByAM)
+      };
+    }
+    // SolutionSales: no Country/Team/AM targets leaked
+    return emptyBase;
   },
   updateTargets: (newTargets, actor) => {
     if (actor && actor.role && !canUserManageUsers(actor) && actor.role !== 'CoAdmin') {
