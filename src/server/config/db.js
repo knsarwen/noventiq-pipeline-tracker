@@ -391,6 +391,11 @@ function canUserEditDeal(user, deal, field) {
     return namesMatchTokenOrder(deal.ss || deal.solutionSales, user.fullName);
   }
 
+  // Project Manager: Can ONLY edit and add remarks for deals attached to them as Project Manager
+  if (user.role === 'ProjectManager') {
+    return namesMatchTokenOrder(deal.projectManager || deal.pm || (deal.details && deal.details.projectManager), user.fullName);
+  }
+
   return false;
 }
 
@@ -652,6 +657,9 @@ module.exports = {
     if (currentUser.role === 'SolutionSales') {
       return list.filter(d => namesMatchTokenOrder(d.ss || d.solutionSales, currentUser.fullName));
     }
+    if (currentUser.role === 'ProjectManager') {
+      return list.filter(d => namesMatchTokenOrder(d.projectManager || d.pm || (d.details && d.details.projectManager), currentUser.fullName));
+    }
     if (options.all) return list;
     return list;
   },
@@ -666,6 +674,12 @@ module.exports = {
     // Synchronize field aliases
     if (updates.solutionSales !== undefined && updates.ss === undefined) updates.ss = updates.solutionSales;
     if (updates.ss !== undefined && updates.solutionSales === undefined) updates.solutionSales = updates.ss;
+    if (updates.projectManager !== undefined && updates.pm === undefined) updates.pm = updates.projectManager;
+    if (updates.pm !== undefined && updates.projectManager === undefined) updates.projectManager = updates.pm;
+    if (updates.projectManager !== undefined) {
+      if (!deal.details) deal.details = {};
+      deal.details.projectManager = String(updates.projectManager || '').trim();
+    }
     if (updates.customerType !== undefined && updates.isNewCustomer === undefined) updates.isNewCustomer = updates.customerType;
     if (updates.isNewCustomer !== undefined && updates.customerType === undefined) updates.customerType = updates.isNewCustomer;
     if (updates.customerType !== undefined) {
@@ -848,6 +862,9 @@ module.exports = {
     }
     if (currentUser.role === 'SolutionSales') {
       return opportunityDeals.filter(d => namesMatchTokenOrder(d.ss || d.solutionSales, currentUser.fullName));
+    }
+    if (currentUser.role === 'ProjectManager') {
+      return opportunityDeals.filter(d => namesMatchTokenOrder(d.projectManager || d.pm || (d.details && d.details.projectManager), currentUser.fullName));
     }
     if (options.all) return opportunityDeals;
     return opportunityDeals;
@@ -1454,6 +1471,7 @@ module.exports = {
       const commitmentLevel = String(rec['Commitment Level'] || rec.commitmentLevel || rec.stage || rec.Stage || rec.Stages || 'Uncommitted').trim();
       const solutionFamily = String(rec['Solution Family'] || rec.solutionFamily || rec.lob || rec.LOB || 'Software & Cloud').trim();
       const solutionSales = String(rec['Solution Sales'] || rec.solutionSales || rec.ss || rec.SS || '').trim();
+      const projectManager = String(rec['Project Manager'] || rec.projectManager || rec.pm || rec.PM || '').trim();
       const paymentNature = String(
         rec['Payment nature'] || rec['Payment Nature'] || rec.paymentNature ||
         (rec.rawAttributes && (rec.rawAttributes['Payment nature'] || rec.rawAttributes['Payment Nature'])) || ''
@@ -1516,6 +1534,12 @@ module.exports = {
         existing.team = team || existing.team;
         existing.solutionSales = solutionSales || existing.solutionSales;
         existing.ss = existing.solutionSales;
+        // Strictly preserve existing.projectManager across Excel re-uploads (assigned once, never overwritten as blank)
+        const preservedPm = projectManager || existing.projectManager || existing.pm || (existing.details && existing.details.projectManager) || '';
+        existing.projectManager = preservedPm;
+        existing.pm = preservedPm;
+        if (!existing.details) existing.details = {};
+        if (preservedPm) existing.details.projectManager = preservedPm;
         existing.customer = customer || existing.customer;
         existing.oppName = oppName || existing.oppName;
         existing.commitmentLevel = commitmentLevel || existing.commitmentLevel;
@@ -1560,6 +1584,8 @@ module.exports = {
           team,
           solutionSales,
           ss: solutionSales,
+          projectManager,
+          pm: projectManager,
           customer,
           oppName,
           commitmentLevel,
@@ -2235,6 +2261,11 @@ module.exports = {
             if (sqlD.lineId) existing.lineId = sqlD.lineId;
             if (sqlD.paymentNature) existing.paymentNature = sqlD.paymentNature;
             if (sqlD.createdOn) existing.createdOn = sqlD.createdOn;
+            const sqlPm = sqlD.projectManager || sqlD.pm || (sqlD.details && sqlD.details.projectManager) || '';
+            if (sqlPm && !existing.projectManager) {
+              existing.projectManager = sqlPm;
+              existing.pm = sqlPm;
+            }
             if (sqlD.needsCreatioSync !== undefined) existing.needsCreatioSync = Boolean(sqlD.needsCreatioSync);
             if (Array.isArray(sqlD.creatioDiff) && sqlD.creatioDiff.length > 0) existing.creatioDiff = sqlD.creatioDiff;
             if (sqlD.commitDowngradeFlag !== undefined) existing.commitDowngradeFlag = Boolean(sqlD.commitDowngradeFlag);

@@ -366,8 +366,8 @@
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
 
-    if (uRole === 'SolutionSales') {
-      // SS / Presales do not carry Country/Team/AM targets
+    if (uRole === 'SolutionSales' || uRole === 'ProjectManager') {
+      // SS / Presales and Project Managers do not carry Country/Team/AM targets
     } else if (uRole === 'AccountManager') {
       const res = resolveSingleAMTargetsAndActuals(t, u.fullName || '', metricMode);
       monthlyTargets = res.targets;

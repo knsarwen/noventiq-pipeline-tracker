@@ -104,4 +104,49 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
       await new Promise(resolve => server.close(resolve));
     }
   });
+
+  await t.test('5. ProjectManager (PM) scoping, Excel re-upload preservation, and Deal Room @mention tagging', async () => {
+    const pmUser = { email: 'pm.one@noventiq.com', fullName: 'Aiman Project', role: 'ProjectManager', assignedTeam: '' };
+    const otherPM = { email: 'pm.two@noventiq.com', fullName: 'Other PM', role: 'ProjectManager', assignedTeam: '' };
+    db.createUser(pmUser, admin);
+    db.createUser(otherPM, admin);
+
+    // Assign PM once via dashboard update
+    const upRes = db.updatePipelineDeal('APAC-90001', { projectManager: 'Aiman Project' }, admin);
+    assert.ok(!upRes.error);
+    assert.equal(upRes.deal.projectManager, 'Aiman Project');
+
+    // Simulate daily Excel Management Report re-upload (no Project Manager column in Excel)
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-90001', 'Customer (Account)': 'MAG Corp', 'Opportunity Name': 'MAG M365', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Sales': 'Zhancheng Hong', 'Invoice amount, $': 110000, 'Profit, $': 22000, 'Est. Inv. Date': '2026-11-15' }
+    ], admin);
+
+    const pmDeals = db.getPipelineDeals(pmUser);
+    assert.deepEqual(pmDeals.map(d => d.id), ['APAC-90001'], 'ProjectManager sees only attached PM deals and value survives Excel re-upload');
+
+    const pmTargets = db.getScopedTargets(pmUser);
+    assert.equal(pmTargets.gpTarget, 0);
+    assert.equal(Object.keys(pmTargets.teamTargets).length, 0);
+
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    try {
+      const pmRooms = await fetch(`${baseUrl}/api/dealroom/rooms`, { headers: { 'x-user-email': pmUser.email } }).then(r => r.json());
+      assert.deepEqual(pmRooms.rooms.map(r => r.oppId), ['APAC-90001']);
+
+      const denyRes = await fetch(`${baseUrl}/api/dealroom/APAC-90001/comments`, { headers: { 'x-user-email': otherPM.email } });
+      assert.equal(denyRes.status, 403);
+
+      const tagRes = await fetch(`${baseUrl}/api/dealroom/APAC-90001/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-email': yvonne.email },
+        body: JSON.stringify({ commentText: 'Hi @Aiman Project please share timeline', accountName: 'MAG Corp' })
+      }).then(r => r.json());
+      assert.equal(tagRes.success, true);
+      assert.ok(tagRes.emailResults.some(e => e.email === 'pm.one@noventiq.com'), 'Attached ProjectManager must be resolved for Outlook @mention');
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+  });
 });

@@ -167,6 +167,16 @@ async function verifyDealRoomAccess(user, targetIds) {
       : { authorized: false, reason: 'Access Denied: You can only access Deal Rooms for deals attached to you as Solution Sales.' };
   }
 
+  if (role === 'ProjectManager') {
+    const ownerName = dbUser?.fullName || user.fullName || '';
+    const isAttachedPM = matchingDeals.some(d =>
+      (d.pmEmail && d.pmEmail === userEmail) || namesMatchTokens(d.pmName, ownerName)
+    );
+    return isAttachedPM
+      ? { authorized: true, readOnly: false }
+      : { authorized: false, reason: 'Access Denied: You can only access Deal Rooms for deals attached to you as Project Manager.' };
+  }
+
   if (role === 'SalesManager') {
     const teamUsers = users.filter(u => adapter.normalizeTeamKey(u.assignedTeam) === userNormTeam);
     const teamEmails = new Set(teamUsers.map(u => u.email));
@@ -221,6 +231,8 @@ async function getDealRoomRooms(req, res) {
       const uniqueAmEmails = [...new Set(deals.map(d => d.amEmail).filter(Boolean))];
       const uniqueSS = [...new Set(deals.map(d => d.ssName).filter(Boolean))];
       const uniqueSSEmails = [...new Set(deals.map(d => d.ssEmail).filter(Boolean))];
+      const uniquePM = [...new Set(deals.map(d => d.pmName).filter(Boolean))];
+      const uniquePMEmails = [...new Set(deals.map(d => d.pmEmail).filter(Boolean))];
       const totalRev = deals.reduce((s, d) => s + Number(d.revenue || 0), 0);
       const totalProfit = deals.reduce((s, d) => s + Number(d.profit || 0), 0);
 
@@ -237,6 +249,8 @@ async function getDealRoomRooms(req, res) {
         assignedAMEmails: uniqueAmEmails,
         assignedSS: uniqueSS.join(', ') || '',
         assignedSSEmails: uniqueSSEmails,
+        assignedPM: uniquePM.join(', ') || '',
+        assignedPMEmails: uniquePMEmails,
         stage: first.stage || first.status || 'Open',
         totalRevenue: totalRev,
         totalProfit,
@@ -273,6 +287,11 @@ async function getDealRoomRooms(req, res) {
         visibleRooms = oppRooms.filter(r =>
           (r.assignedSSEmails && r.assignedSSEmails.includes(userEmail)) ||
           (r.assignedSS && r.assignedSS.split(',').some(sn => namesMatchTokens(sn, user.fullName)))
+        );
+      } else if (role === 'ProjectManager') {
+        visibleRooms = oppRooms.filter(r =>
+          (r.assignedPMEmails && r.assignedPMEmails.includes(userEmail)) ||
+          (r.assignedPM && r.assignedPM.split(',').some(pn => namesMatchTokens(pn, user.fullName)))
         );
       } else if (role === 'SalesManager') {
         visibleRooms = oppRooms.filter(r => adapter.normalizeTeamKey(r.salesTeam) === userTeamNorm);
@@ -518,12 +537,16 @@ async function addDealRoomComment(req, res) {
       const roomAmRawNames = new Set();
       const roomSSEmails = new Set();
       const roomSSRawNames = new Set();
+      const roomPMEmails = new Set();
+      const roomPMRawNames = new Set();
       let oppTitle = accountName || targetId;
       oppDeals.forEach(s => {
         if (s.amEmail) roomAmEmails.add(String(s.amEmail).toLowerCase().trim());
         if (s.amName) roomAmRawNames.add(String(s.amName).trim());
         if (s.ssEmail) roomSSEmails.add(String(s.ssEmail).toLowerCase().trim());
         if (s.ssName) roomSSRawNames.add(String(s.ssName).trim());
+        if (s.pmEmail) roomPMEmails.add(String(s.pmEmail).toLowerCase().trim());
+        if (s.pmName) roomPMRawNames.add(String(s.pmName).trim());
         if (!roomTeamNorm && s.team) roomTeamNorm = adapter.normalizeTeamKey(s.team);
         if (s.oppName) oppTitle = `${targetId} — ${s.oppName}`;
       });
@@ -537,7 +560,8 @@ async function addDealRoomComment(req, res) {
         const uEmail = String(u.email || '').toLowerCase().trim();
         const isAssignedAM = roomAmEmails.has(uEmail) || Array.from(roomAmRawNames).some(an => namesMatchTokens(u.fullName, an));
         const isAttachedSS = roomSSEmails.has(uEmail) || Array.from(roomSSRawNames).some(sn => namesMatchTokens(u.fullName, sn));
-        return isAssignedAM || isAttachedSS;
+        const isAttachedPM = roomPMEmails.has(uEmail) || Array.from(roomPMRawNames).some(pn => namesMatchTokens(u.fullName, pn));
+        return isAssignedAM || isAttachedSS || isAttachedPM;
       });
 
       const lowerComment = String(commentText).toLowerCase();

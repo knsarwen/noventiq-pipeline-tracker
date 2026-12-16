@@ -84,6 +84,7 @@ function normalizeRole(role) {
   if (r.includes('finance')) return 'Finance';
   if (r.includes('teamleader') || r.includes('salesmanager') || r === 'manager' || r === 'leader') return 'SalesManager';
   if (r.includes('solutionsales') || r.includes('presales') || r === 'ss') return 'SolutionSales';
+  if (r.includes('projectmanager') || r === 'pm') return 'ProjectManager';
   return 'AccountManager';
 }
 
@@ -197,6 +198,7 @@ async function getAllDeals() {
   for (const d of pipeRows) {
     const amName = d.am || 'Unassigned';
     const ssName = d.ss || d.solutionSales || '';
+    const pmName = d.projectManager || d.pm || (d.details && d.details.projectManager) || '';
     const rawOppId = String(d.oppId || d.id || d.displayId || '').trim();
     const oppId = rawOppId.includes('__') ? rawOppId.split('__')[0] : rawOppId;
     normalized.push({
@@ -210,6 +212,8 @@ async function getAllDeals() {
       amEmail: resolveAmEmail(amName),
       ssName,
       ssEmail: resolveAmEmail(ssName),
+      pmName,
+      pmEmail: resolveAmEmail(pmName),
       team: d.team || '',
       stage: d.stage || d.commitmentLevel || d.status || 'Open',
       status: d.status || d.stage || 'Open',
@@ -229,6 +233,7 @@ async function getAllDeals() {
   for (const o of oppRows) {
     const amName = o.am || 'Unassigned';
     const ssName = o.ss || o.solutionSales || '';
+    const pmName = o.projectManager || o.pm || '';
     const oppId = String(o.oppId || o.id).trim();
     normalized.push({
       id: String(o.id),
@@ -241,6 +246,8 @@ async function getAllDeals() {
       amEmail: resolveAmEmail(amName),
       ssName,
       ssEmail: resolveAmEmail(ssName),
+      pmName,
+      pmEmail: resolveAmEmail(pmName),
       team: o.team || '',
       stage: o.stage || o.status || 'Open',
       status: o.status || o.stage || 'Open',

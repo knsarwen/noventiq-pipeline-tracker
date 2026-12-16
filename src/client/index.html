@@ -85,6 +85,11 @@
         return namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName);
       }
 
+      // Project Manager: Can ONLY see, edit, and add remarks for deals attached to them as Project Manager
+      if (currentUser.role === 'ProjectManager') {
+        return namesMatchTokenOrderClient(item.projectManager || item.pm || (item.details && item.details.projectManager), currentUser.fullName);
+      }
+
       return false;
     }
 
@@ -135,6 +140,7 @@
           TeamLeader: `👥 Sales Leader${teamSuffix}`,
           AccountManager: `💼 Account Manager${teamSuffix}`,
           SolutionSales: '🔬 SS / Presales',
+          ProjectManager: '📋 Project Manager',
           Viewer: '👁️ Executive Viewer (Read-Only)'
         };
         roleEl.innerText = roleLabels[currentUser.role] || `${currentUser.role}${teamSuffix}`;
@@ -241,6 +247,10 @@
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
           const lblSs = document.getElementById('lbl-ss');
           if (lblSs) lblSs.innerText = currentUser.fullName;
+        } else if (currentUser.role === 'ProjectManager') {
+          document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
+          document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+          document.querySelectorAll('#menu-ss input[type="checkbox"]').forEach(cb => cb.checked = true);
         } else {
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
@@ -359,6 +369,7 @@
               <option value="TeamLeader" ${u.role === 'TeamLeader' ? 'selected' : ''}>Sales Leader</option>
               <option value="AccountManager" ${u.role === 'AccountManager' ? 'selected' : ''}>Account Manager</option>
               <option value="SolutionSales" ${u.role === 'SolutionSales' ? 'selected' : ''}>SS / Presales</option>
+              <option value="ProjectManager" ${u.role === 'ProjectManager' ? 'selected' : ''}>Project Manager (PM)</option>
               <option value="Viewer" ${u.role === 'Viewer' ? 'selected' : ''}>Executive Viewer</option>
             </select>
           </td>
@@ -2982,6 +2993,11 @@
                         onclick="openExcelFilter(event, 'pipeline', 'solutionSales')"><i data-lucide="chevron-down"
                           style="width:12px;"></i></button></div>
                   </th>
+                  <th data-col="projectManager" style="min-width:135px;">
+                    <div class="th-flex"><span>Project Manager</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'projectManager')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
                   <th data-col="isNewCustomer" style="min-width:110px;">
                     <div class="th-flex"><span>New / Existing</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'isNewCustomer')"><i data-lucide="chevron-down"
@@ -3979,6 +3995,7 @@
                 <option value="TeamLeader">Sales Leader</option>
                 <option value="AccountManager" selected>Account Manager</option>
                 <option value="SolutionSales">SS / Presales</option>
+                <option value="ProjectManager">Project Manager (PM)</option>
                 <option value="Viewer">Executive Viewer</option>
               </select>
             </div>
@@ -4974,6 +4991,7 @@
       { key: 'solutionFamily', label: 'Solution Family', core: true },
       { key: 'paymentNature', label: 'Payment Nature', core: true },
       { key: 'solutionSales', label: 'Solution Sales', core: true },
+      { key: 'projectManager', label: 'Project Manager', core: true },
       { key: 'isNewCustomer', label: 'New / Existing', core: true },
       { key: 'marginPct', label: 'GP %', core: false },
       { key: 'createdOn', label: 'Created Date', core: false },
@@ -6859,6 +6877,12 @@
                 ? namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName)
                 : (item.ss || item.solutionSales || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
               if (!okSS) return false;
+            } else if (currentUser.role === 'ProjectManager') {
+              const pmVal = item.projectManager || item.pm || (item.details && item.details.projectManager) || '';
+              const okPM = typeof namesMatchTokenOrderClient === 'function'
+                ? namesMatchTokenOrderClient(pmVal, currentUser.fullName)
+                : pmVal.toLowerCase() === (currentUser.fullName || '').toLowerCase();
+              if (!okPM) return false;
             }
           }
           if (!isAllAM && !ams.includes(item.am || '')) return false;
@@ -7142,15 +7166,16 @@
 
       const isRestrictedAM = Boolean(currentUser && currentUser.role === 'AccountManager');
       const isRestrictedTL = Boolean(currentUser && currentUser.role === 'TeamLeader');
-      const isRestrictedSS = Boolean(currentUser && currentUser.role === 'SolutionSales');
+      const isRestrictedSS = Boolean(currentUser && (currentUser.role === 'SolutionSales' || currentUser.role === 'ProjectManager'));
       const effectiveActiveAM = isRestrictedAM ? (currentUser.fullName || '') : activeAM;
       const effectiveScopeTeam = isRestrictedTL ? (currentUser.assignedTeam || '') : activeScopeTeam;
 
       if (isRestrictedSS) {
         targetRev = 0;
         targetGP = 0;
-        quotaScopeText = `${currentUser.fullName || 'SS / Presales'} (Individual Deals)`;
-        quotaRevSubText = 'SS / Presales Scope';
+        const roleLabel = currentUser.role === 'ProjectManager' ? 'Project Manager' : 'SS / Presales';
+        quotaScopeText = `${currentUser.fullName || roleLabel} (Individual Deals)`;
+        quotaRevSubText = `${roleLabel} Scope`;
       } else if (effectiveActiveAM) {
         const amTargetGP = getAMTargetGP(effectiveActiveAM);
         targetGP = amTargetGP > 0 ? amTargetGP : 0;
@@ -7658,6 +7683,24 @@
           <!-- 14. Solution Sales -->
           <td data-col="solutionSales">
             <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionSales || item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'solutionSales', this.value)" style="width:110px; font-size:11px;">
+          </td>
+
+          <!-- 14b. Project Manager -->
+          <td data-col="projectManager">
+            ${(() => {
+              const curPm = String(item.projectManager || item.pm || (item.details && item.details.projectManager) || '').trim();
+              const pmUsers = (Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : [])
+                .filter(u => u && u.isActive !== 0 && u.role === 'ProjectManager')
+                .map(u => String(u.fullName || '').trim())
+                .filter(Boolean);
+              const pmOpts = Array.from(new Set(pmUsers)).sort();
+              const hasCustomPm = curPm && !pmOpts.some(n => n.toLowerCase() === curPm.toLowerCase());
+              return `<select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'projectManager', this.value)" style="width:125px; font-size:11px; font-weight:${curPm ? '700' : '500'};">
+                <option value="" ${!curPm ? 'selected' : ''}>-</option>
+                ${pmOpts.map(n => `<option value="${safeVal(n)}" ${curPm.toLowerCase() === n.toLowerCase() ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                ${hasCustomPm ? `<option value="${safeVal(curPm)}" selected>${escapeHtml(curPm)}</option>` : ''}
+              </select>`;
+            })()}
           </td>
 
           <!-- 15. New / Existing -->
@@ -10214,6 +10257,11 @@
         } else if (field === 'ss') {
           item.solutionSales = item[field];
           payload.solutionSales = item[field];
+        } else if (field === 'projectManager' || field === 'pm') {
+          item.projectManager = item[field];
+          item.pm = item[field];
+          payload.projectManager = item[field];
+          payload.pm = item[field];
         }
       }
 
