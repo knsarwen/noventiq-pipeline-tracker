@@ -108,7 +108,7 @@ function namesMatchTokens(a, b) {
   const tb = String(b || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
   if (ta.length === 0 || tb.length === 0) return false;
   const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
-  return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+  return shorter.every(t => longer.some(lt => lt === t || (t.length >= 4 && lt.length >= 4 && (lt.includes(t) || t.includes(lt)))));
 }
 
 function getOpportunityKey(deal) {

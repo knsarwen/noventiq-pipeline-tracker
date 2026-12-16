@@ -7003,26 +7003,7 @@
           const cf = colFilters[trackerKey];
           for (const [col, allowedSet] of Object.entries(cf)) {
             if (!allowedSet || allowedSet.size === 0) continue;
-            let rawVal = item[col];
-            if (col === 'quarter') {
-              const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn);
-              rawVal = calculateNoventiqQuarter(cDate) || item.quarter;
-            } else if (col === 'createdOn') {
-              rawVal = String(item.createdOn || (item.details && item.details.createdOn) || (item.rawAttributes && item.rawAttributes['Created on']) || '').trim().split('T')[0];
-            } else if (col === 'shipDate' || col === 'estInvDate') {
-              const dt = String(item.estInvDate || item.shipDate || '').trim();
-              rawVal = dt.split('T')[0];
-            } else if (col === 'actionStatus' || col === 'action') {
-              rawVal = (item.isPromoted === true || Boolean(item.creatioId) || item.stage === 'Confirmed' || item.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
-            } else if (col === 'customerType' || col === 'isNewCustomer') {
-              rawVal = (item.isNewCustomer === true || item.customerType === 'New') ? 'New' : 'Existing';
-            } else if (col === 'paymentNature') {
-              rawVal = item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '';
-            }
-            let val = String(rawVal !== undefined && rawVal !== null ? rawVal : '').trim();
-            if (col === 'marginPct') {
-              val = item.revenue > 0 ? ((item.profit / item.revenue) * 100).toFixed(1) + '%' : '0.0%';
-            }
+            const val = getExcelColVal(item, col);
 
             const isBlankItem = (!val || val === '' || val === '-' || val.toLowerCase() === 'to be assigned' || val.toLowerCase() === 'none');
             if (isBlankItem) {
@@ -11622,6 +11603,40 @@
     }
 
     /* EXCEL COLUMN FILTER SYSTEM */
+    function getExcelColVal(i, colKey) {
+      if (!i) return '';
+      let v = i[colKey];
+      if (colKey === 'invoiceAmount' || colKey === 'revenue') {
+        v = (i.invoiceAmount !== undefined && i.invoiceAmount !== null) ? i.invoiceAmount : i.revenue;
+      } else if (colKey === 'solutionSales' || colKey === 'ss') {
+        v = i.solutionSales || i.ss || (i.rawAttributes && (i.rawAttributes['Solution Sales'] || i.rawAttributes['Solution sales'])) || '';
+      } else if (colKey === 'projectManager' || colKey === 'pm') {
+        v = i.projectManager || i.pm || (i.details && i.details.projectManager) || '';
+      } else if (colKey === 'commitmentLevel' || colKey === 'stage') {
+        v = i.commitmentLevel || i.stage || '';
+      } else if (colKey === 'quarter') {
+        const cDate = i.estInvDate || i.shipDate || i.createdOn || (i.details && i.details.createdOn);
+        v = calculateNoventiqQuarter(cDate) || i.quarter;
+      } else if (colKey === 'createdOn') {
+        v = String(i.createdOn || (i.details && i.details.createdOn) || (i.rawAttributes && i.rawAttributes['Created on']) || '').trim().split('T')[0];
+      } else if (colKey === 'shipDate' || colKey === 'estInvDate') {
+        v = String(i.estInvDate || i.shipDate || '').trim().split('T')[0];
+      } else if (colKey === 'actionStatus' || colKey === 'action') {
+        v = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
+      } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
+        if (i.isNewCustomer === 'New Logo' || i.customerType === 'New Logo' || i.customerType === 'New' || i.isNewCustomer === true) v = 'New Logo';
+        else if (i.isNewCustomer === 'To Be Assigned' || i.customerType === 'To Be Assigned') v = 'To Be Assigned';
+        else v = 'Existing';
+      } else if (colKey === 'paymentNature') {
+        v = i.paymentNature || (i.rawAttributes && (i.rawAttributes['Payment nature'] || i.rawAttributes['Payment Nature'])) || '';
+      } else if (colKey === 'marginPct') {
+        const rev = Number(i.invoiceAmount !== undefined && i.invoiceAmount !== null ? i.invoiceAmount : i.revenue) || 0;
+        const prof = Number(i.profit) || 0;
+        return rev > 0 ? ((prof / rev) * 100).toFixed(1) + '%' : '0.0%';
+      }
+      return String(v !== undefined && v !== null ? v : '').trim();
+    }
+
     function openExcelFilter(event, tracker, colKey) {
       if (event) {
         event.stopPropagation();
@@ -11662,31 +11677,16 @@
       let hasBlanks = false;
 
       dataArr.forEach(i => {
-        let v = i[colKey];
-        if (colKey === 'quarter') {
-          const cDate = i.estInvDate || i.shipDate || i.createdOn || (i.details && i.details.createdOn);
-          v = calculateNoventiqQuarter(cDate) || i.quarter;
-        } else if (colKey === 'createdOn') {
-          v = String(i.createdOn || (i.details && i.details.createdOn) || (i.rawAttributes && i.rawAttributes['Created on']) || '').trim().split('T')[0];
-        } else if (colKey === 'shipDate' || colKey === 'estInvDate') {
-          v = String(i.estInvDate || i.shipDate || '').trim().split('T')[0];
-        } else if (colKey === 'actionStatus' || colKey === 'action') {
-          v = (i.isPromoted === true || Boolean(i.creatioId) || i.stage === 'Confirmed' || i.status === 'Won') ? 'Confirmed' : 'Not Confirmed';
-        } else if (colKey === 'customerType' || colKey === 'isNewCustomer') {
-          v = (i.isNewCustomer === true || i.customerType === 'New') ? 'New' : 'Existing';
-        } else if (colKey === 'paymentNature') {
-          v = i.paymentNature || (i.rawAttributes && (i.rawAttributes['Payment nature'] || i.rawAttributes['Payment Nature'])) || '';
-        }
-        if (colKey === 'marginPct') v = i.revenue > 0 ? ((i.profit / i.revenue) * 100).toFixed(1) + '%' : '0.0%';
-        const strVal = String(v !== undefined && v !== null ? v : '').trim();
-        if (!strVal || strVal === '-' || strVal.toLowerCase() === 'to be assigned' || strVal.toLowerCase() === 'none') {
+        const strVal = getExcelColVal(i, colKey);
+        const isBlankSentinel = (!strVal || strVal === '-' || (colKey !== 'isNewCustomer' && colKey !== 'customerType' && strVal.toLowerCase() === 'to be assigned') || strVal.toLowerCase() === 'none');
+        if (isBlankSentinel) {
           hasBlanks = true;
         } else {
           valSet.add(strVal);
         }
       });
 
-      const isNum = ['revenue', 'profit', 'marginPct', 'seats', 'cost'].includes(colKey);
+      const isNum = ['revenue', 'invoiceAmount', 'profit', 'marginPct', 'seats', 'cost'].includes(colKey);
       const sortedVals = Array.from(valSet).sort((a, b) => isNum ? parseFloat(a) - parseFloat(b) : a.localeCompare(b));
 
       // Append prominent (Blanks) / To Be Assigned entry if blanks exist in this column
@@ -11717,20 +11717,25 @@
         billingType: 'Billing Type',
         dealTranche: 'Deal $ Tranche',
         revenue: 'Revenue ($)',
+        invoiceAmount: 'Revenue ($)',
         seats: 'Seats',
         copilotEligible: 'Copilot Eligible',
         status: 'Status',
         stage: 'Stage',
+        commitmentLevel: 'Stages / Commitment',
         campaign: 'Campaign',
         team: 'Team Leader',
         solutionFamily: 'Solution Family / LOB',
         paymentNature: 'Payment nature',
         ss: 'Solution Sales (SS)',
+        solutionSales: 'Solution Sales (SS)',
+        projectManager: 'Project Manager',
         profit: 'Gross Profit ($)',
         marginPct: 'Margin %',
         remarks: 'Remarks',
         actionStatus: 'Action Status',
-        customerType: 'Customer Type'
+        customerType: 'Customer Type',
+        isNewCustomer: 'New / Existing'
       };
       const titleText = colTitles[colKey] || (colKey.charAt(0).toUpperCase() + colKey.slice(1));
 
@@ -11994,7 +11999,7 @@
       if (!sortKey) return;
       const [col, dir] = sortKey.split('-');
       const mult = dir === 'desc' ? -1 : 1;
-      const numCols = ['revenue', 'profit', 'cost', 'seats', 'marginPct'];
+      const numCols = ['revenue', 'invoiceAmount', 'profit', 'cost', 'seats', 'marginPct'];
       const dateCols = ['createdOn', 'estInvDate', 'shipDate'];
 
       arr.sort((a, b) => {
@@ -12005,9 +12010,17 @@
           return (parseFloat(b.profit) || 0) - (parseFloat(a.profit) || 0);
         }
         if (numCols.includes(col)) {
-          const valA = parseFloat(a[col]) || 0;
-          const valB = parseFloat(b[col]) || 0;
-          return (valA - valB) * mult;
+          const getNumVal = (item) => {
+            if (col === 'invoiceAmount' || col === 'revenue') {
+              return parseFloat(item.invoiceAmount !== undefined && item.invoiceAmount !== null ? item.invoiceAmount : item.revenue) || 0;
+            }
+            if (col === 'marginPct') {
+              const r = parseFloat(item.invoiceAmount !== undefined && item.invoiceAmount !== null ? item.invoiceAmount : item.revenue) || 0;
+              return r > 0 ? ((parseFloat(item.profit) || 0) / r) * 100 : 0;
+            }
+            return parseFloat(item[col]) || 0;
+          };
+          return (getNumVal(a) - getNumVal(b)) * mult;
         }
         if (dateCols.includes(col)) {
           const getDateStr = (item) => {
@@ -12021,17 +12034,8 @@
           if (!dB) return -1;
           return dA.localeCompare(dB) * mult;
         }
-        let rawA = a[col];
-        let rawB = b[col];
-        if (col === 'quarter') {
-          rawA = calculateNoventiqQuarter(a.estInvDate || a.shipDate || a.createdOn || (a.details && a.details.createdOn)) || a.quarter;
-          rawB = calculateNoventiqQuarter(b.estInvDate || b.shipDate || b.createdOn || (b.details && b.details.createdOn)) || b.quarter;
-        } else if (col === 'paymentNature') {
-          rawA = a.paymentNature || (a.rawAttributes && (a.rawAttributes['Payment nature'] || a.rawAttributes['Payment Nature'])) || '';
-          rawB = b.paymentNature || (b.rawAttributes && (b.rawAttributes['Payment nature'] || b.rawAttributes['Payment Nature'])) || '';
-        }
-        const valA = (rawA !== undefined && rawA !== null) ? String(rawA).toLowerCase() : '';
-        const valB = (rawB !== undefined && rawB !== null) ? String(rawB).toLowerCase() : '';
+        const valA = getExcelColVal(a, col).toLowerCase();
+        const valB = getExcelColVal(b, col).toLowerCase();
         return valA.localeCompare(valB) * mult;
       });
     }

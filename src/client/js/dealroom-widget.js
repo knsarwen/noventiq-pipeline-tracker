@@ -88,7 +88,7 @@
     const tb = normalizeNameTokens(b);
     if (ta.length === 0 || tb.length === 0) return false;
     const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
-    return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+    return shorter.every(t => longer.some(lt => lt === t || (t.length >= 4 && lt.length >= 4 && (lt.includes(t) || t.includes(lt)))));
   }
 
   function computeMentionCandidates(users, room) {
@@ -715,9 +715,11 @@
     apiGet(`${apiBase}/dealroom/rooms`, drawerOptions)
       .then(data => {
         drawerUsers = data.users || [];
-        const baseOpp = String(deal.oppId || oppId).split('__')[0].toLowerCase();
-        const found = (data.rooms || []).find(r => r.oppId && (r.oppId.toLowerCase() === oppId.toLowerCase() || r.oppId.toLowerCase() === baseOpp));
-        if (found) drawerRoom = found;
+        if (!scopeByRow) {
+          const baseOpp = String(deal.oppId || oppId).split('__')[0].toLowerCase();
+          const found = (data.rooms || []).find(r => r.oppId && (r.oppId.toLowerCase() === oppId.toLowerCase() || r.oppId.toLowerCase() === baseOpp));
+          if (found) drawerRoom = found;
+        }
       })
       .catch(() => {});
 

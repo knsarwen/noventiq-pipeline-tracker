@@ -160,7 +160,7 @@ async function getAllDeals() {
       const tokB = u.fullName.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
       if (tokA.length > 0 && tokB.length > 0) {
         const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
-        if (shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)))) return u.email;
+        if (shorter.every(t => longer.some(lt => lt === t || (t.length >= 4 && lt.length >= 4 && (lt.includes(t) || t.includes(lt)))))) return u.email;
       }
     }
     return '';
