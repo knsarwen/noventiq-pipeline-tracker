@@ -39,7 +39,7 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
   await t.test('1. Specific KPI & Things To Check tables include Status column after # and highlight Won deals', () => {
     assert.ok(cockpitJs.includes("sortHeaderHtml(tblKey, 'status', 'Status', 'left')"), 'Specific KPI tables must have sortable Status header');
     assert.ok(cockpitJs.includes('function renderStatusBadge(deal)'), 'renderStatusBadge helper must exist');
-    assert.ok(cockpitJs.includes('function canEditSpecificStatus()') && cockpitJs.includes('handleSpecificStatusChange'), 'SuperAdmin/CoAdmin inline status editor must exist');
+    assert.ok(cockpitJs.includes('function canEditSpecificStatus()') && cockpitJs.includes("typeof currentUser !== 'undefined'") && cockpitJs.includes('handleSpecificStatusChange'), 'SuperAdmin/CoAdmin inline status editor must resolve currentUser and handle changes');
     assert.ok(indexHtml.includes('window.updateCell = updateCell'), 'window.updateCell must be exposed for inline status updates');
     assert.ok(cockpitJs.includes('#dcfce7') && cockpitJs.includes("low.includes('won')"), 'Won status must be highlighted with green pill badge');
     assert.ok(cockpitJs.includes('colspan="11"') && cockpitJs.includes('colspan="12"'), 'Empty-state colspans must match updated column counts');

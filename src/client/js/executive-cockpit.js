@@ -826,7 +826,8 @@
   }
 
   function canEditSpecificStatus() {
-    const r = String((global.currentUser && global.currentUser.role) || '').toLowerCase().replace(/[^a-z]/g, '');
+    const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : global.currentUser;
+    const r = String((u && u.role) || '').toLowerCase().replace(/[^a-z]/g, '');
     return r === 'superadmin' || r === 'admin' || r === 'coadmin';
   }
 
