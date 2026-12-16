@@ -60,6 +60,9 @@ class GraphMailService {
   }
 
   async sendCustomEmail({ toEmail, subject, htmlBody, ccEmails = [] }) {
+    if (process.env.NODE_ENV === 'test' && process.env.TEST_ENABLE_GRAPH_MAIL !== 'true') {
+      return { success: true, message: 'Test mode: outbound Graph email suppressed.', isGraphSent: false };
+    }
     if (!this.isConfigured()) {
       return { success: false, message: 'MS Graph / SHARED_MAILBOX not configured yet.', isGraphSent: false };
     }
@@ -125,6 +128,9 @@ class GraphMailService {
   }
 
   async fetchInboxMessages(limit = 60) {
+    if (process.env.NODE_ENV === 'test' && process.env.TEST_ENABLE_GRAPH_MAIL !== 'true') {
+      return [];
+    }
     if (!this.isConfigured()) return [];
     try {
       const token = await this.getAccessToken();
