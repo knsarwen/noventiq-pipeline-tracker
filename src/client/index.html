@@ -10254,6 +10254,7 @@
               Object.assign(item, data.deal);
               renderPipelineTable();
               updatePipelineKPIs();
+              applyGlobalFilters();
             }
           })
           .catch(err => console.warn('Persistence sync error:', err));
@@ -10261,6 +10262,7 @@
 
       applyGlobalFilters();
     }
+    window.updateCell = updateCell;
 
     /* ESCAPE HTML & UNIVERSAL STRING HELPERS */
     function safeVal(v) {

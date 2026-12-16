@@ -39,6 +39,8 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
   await t.test('1. Specific KPI & Things To Check tables include Status column after # and highlight Won deals', () => {
     assert.ok(cockpitJs.includes("sortHeaderHtml(tblKey, 'status', 'Status', 'left')"), 'Specific KPI tables must have sortable Status header');
     assert.ok(cockpitJs.includes('function renderStatusBadge(deal)'), 'renderStatusBadge helper must exist');
+    assert.ok(cockpitJs.includes('function canEditSpecificStatus()') && cockpitJs.includes('handleSpecificStatusChange'), 'SuperAdmin/CoAdmin inline status editor must exist');
+    assert.ok(indexHtml.includes('window.updateCell = updateCell'), 'window.updateCell must be exposed for inline status updates');
     assert.ok(cockpitJs.includes('#dcfce7') && cockpitJs.includes("low.includes('won')"), 'Won status must be highlighted with green pill badge');
     assert.ok(cockpitJs.includes('colspan="11"') && cockpitJs.includes('colspan="12"'), 'Empty-state colspans must match updated column counts');
   });
@@ -140,6 +142,13 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
       assert.equal(roomsRes.data.rooms[0].oppId, 'APAC-11451', 'Room with latest chat must sort before higher-profit room without chat');
       assert.ok(roomsRes.data.rooms[0].lastCommentAt, 'Room must include lastCommentAt timestamp');
       assert.ok(widgetJs.includes('r.lastCommentAt'), 'dealroom-widget.js must display/use lastCommentAt');
+
+      // Verify PUT /api/pipeline/deals/:id status change triggers needsCreatioSync + commitDowngradeFlag
+      const d2 = db.getAllPipelineDeals().find(d => d.oppId === 'APAC-99002');
+      const statusRes = await reqJson(baseUrl, `/api/pipeline/deals/${encodeURIComponent(d2.id)}`, 'PUT', 'sarwen.kumar@noventiq.com', { status: 'Lost' });
+      assert.equal(statusRes.status, 200);
+      assert.equal(statusRes.data.deal.needsCreatioSync, true, 'Status change must trigger Pending Creatio flag');
+      assert.equal(statusRes.data.deal.commitDowngradeFlag, true, 'Committed -> Lost status change must trigger Commit Downgrade flag');
     } finally {
       server.close();
     }

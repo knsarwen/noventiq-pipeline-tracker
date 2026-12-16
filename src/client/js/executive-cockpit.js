@@ -825,15 +825,44 @@
     return /(services|consulting|managed)/i.test(hay);
   }
 
+  function canEditSpecificStatus() {
+    const r = String((global.currentUser && global.currentUser.role) || '').toLowerCase().replace(/[^a-z]/g, '');
+    return r === 'superadmin' || r === 'admin' || r === 'coadmin';
+  }
+
   function renderStatusBadge(deal) {
-    const raw = String((deal && (deal.status || deal.macroStatus)) || '-').trim();
+    const raw = String((deal && (deal.status || deal.macroStatus)) || '').trim();
     const low = raw.toLowerCase();
     const isWon = low === 'won' || low === 'closed won' || low === 'closed-won' || low.includes('won');
+
+    if (canEditSpecificStatus() && deal && deal.id) {
+      const baseOpts = ['Open', 'Won', 'In Progress', 'Quoted', 'Lost', 'Closed'];
+      const hasCustom = raw && !baseOpts.includes(raw);
+      const selStyle = isWon
+        ? 'background:#dcfce7;color:#166534;border:1px solid #86efac;'
+        : 'background:#f8fafc;color:#334155;border:1px solid #cbd5e1;';
+      return `<select aria-label="Opportunity Status" data-deal-id="${esc(deal.id)}" onchange="window.handleSpecificStatusChange(this)" style="font-size:11px;font-weight:700;padding:3px 6px;border-radius:6px;cursor:pointer;${selStyle}">
+        <option value=""${!raw ? ' selected' : ''}>-</option>
+        ${baseOpts.map(opt => `<option value="${esc(opt)}"${raw === opt ? ' selected' : ''}>${opt === 'Won' ? '✓ Won' : esc(opt)}</option>`).join('')}
+        ${hasCustom ? `<option value="${esc(raw)}" selected>${esc(raw)}</option>` : ''}
+      </select>`;
+    }
+
     if (isWon) {
       return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;white-space:nowrap;">✓ ${esc(raw)}</span>`;
     }
     return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;white-space:nowrap;">${esc(raw || '-')}</span>`;
   }
+
+  global.handleSpecificStatusChange = function (selectEl) {
+    if (!selectEl || !canEditSpecificStatus()) return;
+    const dealId = selectEl.getAttribute('data-deal-id');
+    const newStatus = selectEl.value;
+    if (!dealId) return;
+    if (typeof global.updateCell === 'function') {
+      global.updateCell('pipeline', dealId, 'status', newStatus);
+    }
+  };
 
   function applySpecificFilterAndSort(deals, tblKey) {
     const st = getTableState(tblKey);
