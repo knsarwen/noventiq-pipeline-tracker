@@ -59,6 +59,22 @@ const DEFAULT_TARGETS = {
   actualMarginQuarterlyByTeam: {},
   actualMarginMonthlyByAM: {},
   actualMarginQuarterlyByAM: {},
+  actualRevenueMonthly: {
+    '2026-04': 0, '2026-05': 0, '2026-06': 0,
+    '2026-07': 0, '2026-08': 0, '2026-09': 0,
+    '2026-10': 0, '2026-11': 0, '2026-12': 0,
+    '2027-01': 0, '2027-02': 0, '2027-03': 0
+  },
+  actualRevenueQuarterly: {
+    Q1: 0,
+    Q2: 0,
+    Q3: 0,
+    Q4: 0
+  },
+  actualRevenueMonthlyByTeam: {},
+  actualRevenueQuarterlyByTeam: {},
+  actualRevenueMonthlyByAM: {},
+  actualRevenueQuarterlyByAM: {},
   teamTargets: {},
   amTargets: {},
   amQuotaProfiles: {},
@@ -228,6 +244,12 @@ function loadData() {
           actualMarginQuarterlyByTeam: data.targets.actualMarginQuarterlyByTeam || {},
           actualMarginMonthlyByAM: data.targets.actualMarginMonthlyByAM || {},
           actualMarginQuarterlyByAM: data.targets.actualMarginQuarterlyByAM || {},
+          actualRevenueMonthly: data.targets.actualRevenueMonthly || defaultTargetsCopy.actualRevenueMonthly,
+          actualRevenueQuarterly: data.targets.actualRevenueQuarterly || defaultTargetsCopy.actualRevenueQuarterly,
+          actualRevenueMonthlyByTeam: data.targets.actualRevenueMonthlyByTeam || {},
+          actualRevenueQuarterlyByTeam: data.targets.actualRevenueQuarterlyByTeam || {},
+          actualRevenueMonthlyByAM: data.targets.actualRevenueMonthlyByAM || {},
+          actualRevenueQuarterlyByAM: data.targets.actualRevenueQuarterlyByAM || {},
           fy26Q4Actuals: data.targets.fy26Q4Actuals || defaultTargetsCopy.fy26Q4Actuals
         };
       }
@@ -1826,6 +1848,12 @@ module.exports = {
       actualMarginQuarterlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByTeam || {})),
       actualMarginMonthlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginMonthlyByAM || {})),
       actualMarginQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualMarginQuarterlyByAM || {})),
+      actualRevenueMonthly: { ...(systemTargets.actualRevenueMonthly || DEFAULT_TARGETS.actualRevenueMonthly) },
+      actualRevenueQuarterly: { ...(systemTargets.actualRevenueQuarterly || DEFAULT_TARGETS.actualRevenueQuarterly) },
+      actualRevenueMonthlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualRevenueMonthlyByTeam || {})),
+      actualRevenueQuarterlyByTeam: JSON.parse(JSON.stringify(systemTargets.actualRevenueQuarterlyByTeam || {})),
+      actualRevenueMonthlyByAM: JSON.parse(JSON.stringify(systemTargets.actualRevenueMonthlyByAM || {})),
+      actualRevenueQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualRevenueQuarterlyByAM || {})),
       amRevTargets: JSON.parse(JSON.stringify(systemTargets.amRevTargets || {})),
       fy26Q4Actuals: JSON.parse(JSON.stringify(systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals))
     };
@@ -1854,6 +1882,12 @@ module.exports = {
       actualMarginQuarterlyByTeam: {},
       actualMarginMonthlyByAM: {},
       actualMarginQuarterlyByAM: {},
+      actualRevenueMonthly: {},
+      actualRevenueQuarterly: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
+      actualRevenueMonthlyByTeam: {},
+      actualRevenueQuarterlyByTeam: {},
+      actualRevenueMonthlyByAM: {},
+      actualRevenueQuarterlyByAM: {},
       fy26Q4Actuals: {}
     };
     const pickMatchingKey = (obj, targetName) => {
@@ -1871,7 +1905,9 @@ module.exports = {
         amRevTargets: pickMatchingKey(full.amRevTargets, currentUser.fullName),
         amQuotaProfiles: pickMatchingKey(full.amQuotaProfiles, currentUser.fullName),
         actualMarginMonthlyByAM: pickMatchingKey(full.actualMarginMonthlyByAM, currentUser.fullName),
-        actualMarginQuarterlyByAM: pickMatchingKey(full.actualMarginQuarterlyByAM, currentUser.fullName)
+        actualMarginQuarterlyByAM: pickMatchingKey(full.actualMarginQuarterlyByAM, currentUser.fullName),
+        actualRevenueMonthlyByAM: pickMatchingKey(full.actualRevenueMonthlyByAM, currentUser.fullName),
+        actualRevenueQuarterlyByAM: pickMatchingKey(full.actualRevenueQuarterlyByAM, currentUser.fullName)
       };
     }
     if (role === 'TeamLeader') {
@@ -1898,12 +1934,16 @@ module.exports = {
         teamQuotaProfiles: pickMatchingKey(full.teamQuotaProfiles, teamName),
         actualMarginMonthlyByTeam: pickMatchingKey(full.actualMarginMonthlyByTeam, teamName),
         actualMarginQuarterlyByTeam: pickMatchingKey(full.actualMarginQuarterlyByTeam, teamName),
+        actualRevenueMonthlyByTeam: pickMatchingKey(full.actualRevenueMonthlyByTeam, teamName),
+        actualRevenueQuarterlyByTeam: pickMatchingKey(full.actualRevenueQuarterlyByTeam, teamName),
         fy26Q4Actuals: pickMatchingKey(full.fy26Q4Actuals, teamName),
         amTargets: pickTeamAMs(full.amTargets),
         amRevTargets: pickTeamAMs(full.amRevTargets),
         amQuotaProfiles: pickTeamAMs(full.amQuotaProfiles),
         actualMarginMonthlyByAM: pickTeamAMs(full.actualMarginMonthlyByAM),
-        actualMarginQuarterlyByAM: pickTeamAMs(full.actualMarginQuarterlyByAM)
+        actualMarginQuarterlyByAM: pickTeamAMs(full.actualMarginQuarterlyByAM),
+        actualRevenueMonthlyByAM: pickTeamAMs(full.actualRevenueMonthlyByAM),
+        actualRevenueQuarterlyByAM: pickTeamAMs(full.actualRevenueQuarterlyByAM)
       };
     }
     // SolutionSales: no Country/Team/AM targets leaked
@@ -1944,6 +1984,12 @@ module.exports = {
       actualMarginQuarterlyByTeam: newTargets.actualMarginQuarterlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByTeam)) : (systemTargets.actualMarginQuarterlyByTeam || {}),
       actualMarginMonthlyByAM: newTargets.actualMarginMonthlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginMonthlyByAM)) : (systemTargets.actualMarginMonthlyByAM || {}),
       actualMarginQuarterlyByAM: newTargets.actualMarginQuarterlyByAM ? JSON.parse(JSON.stringify(newTargets.actualMarginQuarterlyByAM)) : (systemTargets.actualMarginQuarterlyByAM || {}),
+      actualRevenueMonthly: newTargets.actualRevenueMonthly ? { ...newTargets.actualRevenueMonthly } : (systemTargets.actualRevenueMonthly || DEFAULT_TARGETS.actualRevenueMonthly),
+      actualRevenueQuarterly: newTargets.actualRevenueQuarterly ? { ...newTargets.actualRevenueQuarterly } : (systemTargets.actualRevenueQuarterly || DEFAULT_TARGETS.actualRevenueQuarterly),
+      actualRevenueMonthlyByTeam: newTargets.actualRevenueMonthlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualRevenueMonthlyByTeam)) : (systemTargets.actualRevenueMonthlyByTeam || {}),
+      actualRevenueQuarterlyByTeam: newTargets.actualRevenueQuarterlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualRevenueQuarterlyByTeam)) : (systemTargets.actualRevenueQuarterlyByTeam || {}),
+      actualRevenueMonthlyByAM: newTargets.actualRevenueMonthlyByAM ? JSON.parse(JSON.stringify(newTargets.actualRevenueMonthlyByAM)) : (systemTargets.actualRevenueMonthlyByAM || {}),
+      actualRevenueQuarterlyByAM: newTargets.actualRevenueQuarterlyByAM ? JSON.parse(JSON.stringify(newTargets.actualRevenueQuarterlyByAM)) : (systemTargets.actualRevenueQuarterlyByAM || {}),
       fy26Q4Actuals: newTargets.fy26Q4Actuals ? JSON.parse(JSON.stringify(newTargets.fy26Q4Actuals)) : (systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals)
     };
 

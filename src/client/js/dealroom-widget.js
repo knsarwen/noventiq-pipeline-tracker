@@ -65,6 +65,7 @@
     const txt = String(c.commentText || '');
     const name = String(c.userName || '').toLowerCase();
     if (txt.includes('[Executive AI Summary') || name.includes('assistant') || name.includes('copilot')) return 'ai';
+    if (txt.includes('Commit Downgrade Alert') || txt.startsWith('⚠️')) return 'downgrade';
     if (txt.includes('📧 [Outlook Email') || name.includes('outlook')) return 'outlook';
     if (txt.startsWith('📋 [Pipeline Update:') || txt.startsWith('📝 [')) return 'audit';
     return '';
@@ -190,11 +191,12 @@
     if (!comments || comments.length === 0) {
       return '<div class="ndr-empty-hint" style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No messages yet. Start the conversation or tag a colleague with @Name.</div>';
     }
-    return comments.map(c => {
+      return comments.map(c => {
       const cls = classifyMsg(c);
       const time = c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now';
+      const extraStyle = cls === 'downgrade' ? ' style="background:#fef2f2;border-color:#fecaca;"' : '';
       return `
-        <div class="ndr-msg ${cls}">
+        <div class="ndr-msg ${cls}"${extraStyle}>
           <div class="ndr-msg-head">
             <span>${escHtml(c.userName || c.userEmail)}</span>
             <span class="ndr-msg-time">${escHtml(time)}</span>
@@ -352,11 +354,17 @@
 
       q('#ndr-room-list').innerHTML = list.length === 0
         ? '<div style="color:#94a3b8;font-size:12px;padding:16px;text-align:center;">No accessible Opportunity Deal Rooms match your filter.</div>'
-        : list.slice(0, 250).map(r => `
+        : list.slice(0, 250).map(r => {
+          const chatHint = r.lastCommentAt
+            ? `<div style="font-size:10px;color:#0284c7;font-weight:600;margin-top:3px;">💬 ${Number(r.commentCount || 1)} · ${escHtml(new Date(r.lastCommentAt).toLocaleString())}</div>`
+            : '';
+          return `
           <div class="ndr-room-item ${selected && r.id === selected.id ? 'active' : ''}" data-id="${escHtml(r.id)}">
             <div class="ndr-room-title">${escHtml(r.oppId)} — ${escHtml(r.oppName)}</div>
             <div class="ndr-room-meta">${escHtml(r.accountName)} • ${escHtml(r.salesTeam)} • $${Number(r.totalRevenue || 0).toLocaleString()}</div>
-          </div>`).join('');
+            ${chatHint}
+          </div>`;
+        }).join('');
 
       el.querySelectorAll('.ndr-room-item').forEach(node => {
         node.onclick = () => { state.selectedId = node.dataset.id; renderRoom(); loadMessages(); };
@@ -414,7 +422,18 @@
         text,
         msgBox: q('#ndr-messages'),
         sendBtn,
-        options
+        options,
+        onDone: () => {
+          room.lastCommentAt = new Date().toISOString();
+          room.commentCount = (Number(room.commentCount) || 0) + 1;
+          state.rooms.sort((a, b) => {
+            const ta = a.lastCommentAt ? new Date(a.lastCommentAt).getTime() : 0;
+            const tb = b.lastCommentAt ? new Date(b.lastCommentAt).getTime() : 0;
+            if (tb !== ta) return tb - ta;
+            return (Number(b.totalProfit) || 0) - (Number(a.totalProfit) || 0);
+          });
+          renderRoom();
+        }
       });
     };
 
@@ -540,8 +559,9 @@
         const c = item.comment;
         const cls = classifyMsg(c);
         const time = c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now';
+        const extraStyle = cls === 'downgrade' ? ' style="background:#fef2f2;border-color:#fecaca;"' : '';
         return `
-          <div class="ndr-msg ${cls}">
+          <div class="ndr-msg ${cls}"${extraStyle}>
             <div class="ndr-msg-head">
               <span>${escHtml(c.userName || c.userEmail)}</span>
               <span class="ndr-msg-time">${escHtml(time)}</span>

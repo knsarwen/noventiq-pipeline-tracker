@@ -825,12 +825,22 @@
     return /(services|consulting|managed)/i.test(hay);
   }
 
+  function renderStatusBadge(deal) {
+    const raw = String((deal && (deal.status || deal.macroStatus)) || '-').trim();
+    const low = raw.toLowerCase();
+    const isWon = low === 'won' || low === 'closed won' || low === 'closed-won' || low.includes('won');
+    if (isWon) {
+      return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;white-space:nowrap;">✓ ${esc(raw)}</span>`;
+    }
+    return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0;white-space:nowrap;">${esc(raw || '-')}</span>`;
+  }
+
   function applySpecificFilterAndSort(deals, tblKey) {
     const st = getTableState(tblKey);
     const q = String(st.search || '').trim().toLowerCase();
     let list = deals.filter(d => {
       if (q) {
-        const hay = [d.customer, d.oppName, d.am, d.oppId, d.solutionFamily].filter(Boolean).join(' ').toLowerCase();
+        const hay = [d.customer, d.oppName, d.am, d.oppId, d.solutionFamily, d.status].filter(Boolean).join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (st.commit && st.commit !== 'ALL') {
@@ -847,6 +857,7 @@
     list.sort((a, b) => {
       let va, vb;
       switch (st.sortCol) {
+        case 'status': va = String(a.status || a.macroStatus || '').toLowerCase(); vb = String(b.status || b.macroStatus || '').toLowerCase(); break;
         case 'customer': va = String(a.customer || '').toLowerCase(); vb = String(b.customer || '').toLowerCase(); break;
         case 'added': va = extractYM(a.createdOn || (a.details && a.details.createdOn)) || ''; vb = extractYM(b.createdOn || (b.details && b.details.createdOn)) || ''; break;
         case 'qm': va = formatCreatedQuarterMonth(a); vb = formatCreatedQuarterMonth(b); break;
@@ -926,6 +937,7 @@
             <thead>
               <tr>
                 <th style="text-align:left; width:34px;">#</th>
+                ${sortHeaderHtml(tblKey, 'status', 'Status', 'left')}
                 ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
                 ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
                 ${sortHeaderHtml(tblKey, 'added', 'Added (Created Date)', 'left')}
@@ -939,13 +951,14 @@
             </thead>
             <tbody>
               ${shown.length === 0
-                ? '<tr><td colspan="10" style="padding:14px; text-align:center; color:#475569;">No matching deals in selected scope/filter.</td></tr>'
+                ? '<tr><td colspan="11" style="padding:14px; text-align:center; color:#475569;">No matching deals in selected scope/filter.</td></tr>'
                 : shown.map((d, idx) => {
                   const added = extractYM(d.createdOn || (d.details && d.details.createdOn)) || String(d.createdOn || '-').slice(0, 10);
                   const estInv = extractYM(d.estInvDate || d.shipDate) || String(d.estInvDate || d.shipDate || '-').slice(0, 10);
                   return `
                     <tr>
                       <td style="color:#475569; font-weight:600;">${idx + 1}</td>
+                      <td>${renderStatusBadge(d)}</td>
                       <td style="color:#334155; font-weight:600; white-space:nowrap;">${esc(d.am || '-')}</td>
                       <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
                       <td style="color:#475569; white-space:nowrap;">${esc(added || '-')}</td>
@@ -984,6 +997,8 @@
           <table class="cockpit-table">
             <thead>
               <tr style="background:#fef2f2; color:#7f1d1d;">
+                <th style="text-align:left; width:34px;">#</th>
+                ${sortHeaderHtml(tblKey, 'status', 'Status', 'left')}
                 ${sortHeaderHtml(tblKey, 'am', 'AM', 'left')}
                 ${sortHeaderHtml(tblKey, 'customer', 'Customer', 'left')}
                 ${sortHeaderHtml(tblKey, 'added', 'Added (Created Date)', 'left')}
@@ -998,9 +1013,11 @@
             </thead>
             <tbody>
               ${filtered.length === 0
-                ? '<tr><td colspan="10" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
-                : filtered.slice(0, 50).map(d => `
+                ? '<tr><td colspan="12" style="padding:14px; text-align:center; color:#16a34a; font-weight:600;">All clear — no deals flagged in this scope.</td></tr>'
+                : filtered.slice(0, 50).map((d, idx) => `
                   <tr style="border-bottom:1px solid #fee2e2;">
+                    <td style="color:#475569; font-weight:600;">${idx + 1}</td>
+                    <td>${renderStatusBadge(d)}</td>
                     <td style="color:#475569; font-weight:600;">${esc(d.am || '-')}</td>
                     <td style="font-weight:700; color:#0f2744;">${esc(d.customer || '-')}</td>
                     <td style="color:#475569;">${esc(extractYM(d.createdOn || (d.details && d.details.createdOn)) || '-')}</td>

@@ -194,7 +194,11 @@ async function getDealRoomRooms(req, res) {
     const user = req.currentUser || req.user;
     if (!user) return res.status(401).json({ error: 'Authentication required.' });
 
-    const [allDeals, allUsers] = await Promise.all([adapter.getAllDeals(), adapter.getAllUsers()]);
+    const [allDeals, allUsers, commentStats] = await Promise.all([
+      adapter.getAllDeals(),
+      adapter.getAllUsers(),
+      typeof adapter.getDealRoomCommentStats === 'function' ? adapter.getDealRoomCommentStats() : Promise.resolve({})
+    ]);
     const role = adapter.normalizeRole(user.role);
     const userEmail = String(user.email || '').toLowerCase().trim();
     const userTeamNorm = adapter.normalizeTeamKey(user.assignedTeam);
@@ -220,6 +224,7 @@ async function getDealRoomRooms(req, res) {
       const totalRev = deals.reduce((s, d) => s + Number(d.revenue || 0), 0);
       const totalProfit = deals.reduce((s, d) => s + Number(d.profit || 0), 0);
 
+      const st = commentStats[String(oppId).toLowerCase()] || { lastCommentAt: null, commentCount: 0 };
       oppRooms.push({
         id: oppId,
         oppId,
@@ -236,6 +241,8 @@ async function getDealRoomRooms(req, res) {
         totalRevenue: totalRev,
         totalProfit,
         marginPct: totalRev > 0 ? (totalProfit / totalRev) * 100 : 0,
+        lastCommentAt: st.lastCommentAt || null,
+        commentCount: st.commentCount || 0,
         deals: deals.map(d => ({
           id: d.id,
           lineId: d.lineId,
@@ -247,8 +254,13 @@ async function getDealRoomRooms(req, res) {
       });
     }
 
-    // Sort by highest profit descending so top opportunities appear first
-    oppRooms.sort((a, b) => b.totalProfit - a.totalProfit);
+    // Sort by latest chat activity descending, then highest profit descending
+    oppRooms.sort((a, b) => {
+      const ta = a.lastCommentAt ? new Date(a.lastCommentAt).getTime() : 0;
+      const tb = b.lastCommentAt ? new Date(b.lastCommentAt).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return b.totalProfit - a.totalProfit;
+    });
 
     let visibleRooms = oppRooms;
     if (!adapter.isGlobalLeadRole(role)) {
@@ -286,7 +298,11 @@ async function syncInboundMailboxReplies() {
     const messages = await graphMailService.fetchInboxMessages(60);
     if (!messages || messages.length === 0) return 0;
 
-    const [allDeals, allUsers] = await Promise.all([adapter.getAllDeals(), adapter.getAllUsers()]);
+    const [allDeals, allUsers, commentStats] = await Promise.all([
+      adapter.getAllDeals(),
+      adapter.getAllUsers(),
+      typeof adapter.getDealRoomCommentStats === 'function' ? adapter.getDealRoomCommentStats() : Promise.resolve({})
+    ]);
     const oppMap = new Map();
     allDeals.forEach(d => {
       const k = getOpportunityKey(d).toUpperCase().trim();
@@ -369,9 +385,10 @@ async function getDealRoomComments(req, res) {
 
     await syncInboundMailboxReplies();
 
-    const [comments, auditLogs] = await Promise.all([
+    const [comments, auditLogs, allDeals] = await Promise.all([
       adapter.getDealRoomComments(targets),
-      adapter.getAuditLogsForEntities(targets)
+      adapter.getAuditLogsForEntities(targets),
+      adapter.getAllDeals()
     ]);
 
     const syntheticLogs = [];
@@ -390,6 +407,35 @@ async function getDealRoomComments(req, res) {
           createdAt: log.timestamp || new Date().toISOString()
         });
       }
+    }
+
+    // Synthesize historical Commit Level Downgrade events so trend is visible in Chat History
+    const targetSet = new Set(targets.map(t => String(t || '').toLowerCase()));
+    const oppNorm = String(entityId || '').toLowerCase().trim();
+    for (const d of (allDeals || [])) {
+      const dOpp = String(getOpportunityKey(d) || '').toLowerCase().trim();
+      const dId = String(d.id || '').toLowerCase().trim();
+      if (dOpp !== oppNorm && !targetSet.has(dId) && !targetSet.has(dOpp)) continue;
+      const logs = Array.isArray(d.commitDowngradeLog) ? d.commitDowngradeLog : [];
+      logs.forEach((ev, idx) => {
+        if (!ev) return;
+        const fromStr = String(ev.from || '-');
+        const toStr = String(ev.to || '-');
+        const alreadyLogged = comments.some(c => {
+          const txt = String(c.commentText || '');
+          return txt.includes('Commit Downgrade Alert') && txt.includes(fromStr) && txt.includes(toStr);
+        });
+        if (!alreadyLogged) {
+          syntheticLogs.push({
+            id: `downgrade-${d.id || oppNorm}-${idx}`,
+            entityId: d.oppId || entityId,
+            userEmail: ev.changedByEmail || 'system@noventiq.com',
+            userName: `${ev.changedBy || 'Pipeline System'} (Commit Downgrade)`,
+            commentText: `⚠️ [Commit Downgrade Alert]\nPrevious Promise: ${fromStr} → Downgraded To: ${toStr}\nSource: ${ev.source || 'Pipeline Update'}`,
+            createdAt: ev.timestamp || d.updatedAt || new Date().toISOString()
+          });
+        }
+      });
     }
 
     const merged = [...comments, ...syntheticLogs].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));

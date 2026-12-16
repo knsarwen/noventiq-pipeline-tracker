@@ -220,7 +220,10 @@ async function getAllDeals() {
       profit: Number(d.profit || 0),
       marginPct: Number(d.marginPct || 0),
       solutionFamily: d.solutionFamily || '',
-      remarks: d.remarks || ''
+      remarks: d.remarks || '',
+      commitDowngradeFlag: Boolean(d.commitDowngradeFlag),
+      commitDowngradeLog: Array.isArray(d.commitDowngradeLog) ? d.commitDowngradeLog : [],
+      updatedAt: d.updatedAt || ''
     });
   }
   for (const o of oppRows) {
@@ -323,6 +326,54 @@ async function getDealRoomComments(entityIds, sinceDate = null) {
     local = local.filter(c => new Date(c.createdAt).getTime() >= t);
   }
   return local.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+}
+
+async function getDealRoomCommentStats() {
+  const stats = {};
+  if (isSqlReady()) {
+    try {
+      const pool = await getSqlPool();
+      if (pool) {
+        const res = await pool.request().query(`SELECT entityId, MAX(createdAt) AS lastCommentAt, COUNT(*) AS commentCount FROM DealRoomComments GROUP BY entityId`);
+        for (const row of (res.recordset || [])) {
+          const k = String(row.entityId || '').toLowerCase().trim();
+          if (!k) continue;
+          const oppK = k.includes('__') ? k.split('__')[0] : k;
+          const prev = stats[oppK];
+          const ts = row.lastCommentAt ? new Date(row.lastCommentAt).toISOString() : '';
+          const cnt = Number(row.commentCount || 0);
+          if (!prev) {
+            stats[oppK] = { lastCommentAt: ts, commentCount: cnt };
+          } else {
+            stats[oppK] = {
+              lastCommentAt: ts > prev.lastCommentAt ? ts : prev.lastCommentAt,
+              commentCount: prev.commentCount + cnt
+            };
+          }
+        }
+        return stats;
+      }
+    } catch (e) {
+      console.warn('[DealRoom] SQL getDealRoomCommentStats fallback:', e.message);
+    }
+  }
+
+  for (const c of readLocalComments()) {
+    const k = String(c.entityId || '').toLowerCase().trim();
+    if (!k) continue;
+    const oppK = k.includes('__') ? k.split('__')[0] : k;
+    const ts = c.createdAt ? new Date(c.createdAt).toISOString() : '';
+    const prev = stats[oppK];
+    if (!prev) {
+      stats[oppK] = { lastCommentAt: ts, commentCount: 1 };
+    } else {
+      stats[oppK] = {
+        lastCommentAt: ts > prev.lastCommentAt ? ts : prev.lastCommentAt,
+        commentCount: prev.commentCount + 1
+      };
+    }
+  }
+  return stats;
 }
 
 async function createDealRoomComment({ entityId, accountName, userEmail, userName, commentText }) {
@@ -440,6 +491,7 @@ module.exports = {
   getAllDeals,
   getQuotaTargets,
   getDealRoomComments,
+  getDealRoomCommentStats,
   createDealRoomComment,
   getAuditLogsForEntities,
   appendAuditLog,

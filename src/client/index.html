@@ -2088,12 +2088,12 @@
           style="background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:16px 20px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,0.04);">
           <!-- Row 1: Revenue Performance -->
           <div class="kpi-performance-row"
-            style="display:grid; grid-template-columns: 210px repeat(4, 1fr); align-items:stretch; gap:16px; padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
+            style="display:grid; grid-template-columns: 210px repeat(5, 1fr); align-items:stretch; gap:14px; padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
             <div style="display:flex; flex-direction:column; justify-content:center;">
               <span
                 style="font-size:17px; font-weight:800; font-style:italic; color:#0f2744; letter-spacing:0.3px;">Revenue
                 Performance</span>
-              <span style="font-size:11px; color:#64748b; margin-top:2px;">Country Budget vs Actual Pipeline</span>
+              <span style="font-size:11px; color:#64748b; margin-top:2px;">Actual + Forecast</span>
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
@@ -2103,6 +2103,16 @@
               </div>
               <div id="kpi-quota-rev-sub" style="font-size:10px; color:#94a3b8; margin-top:2px;">FY27 Country Budget
               </div>
+            </div>
+            <div class="kpi-metric-cell"
+              style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 14px; cursor:pointer;"
+              onclick="openActualsModal('rev')" title="Realized Revenue already closed and booked in Finance/NetSuite for the selected scope. Click to view or update Actuals.">
+              <div style="font-size:11px; font-weight:600; color:#15803d; text-transform:uppercase;">Actual Revenue <span style="opacity:0.65;">ⓘ</span>
+              </div>
+              <div id="kpi-actual-rev" style="font-size:20px; font-weight:800; color:#15803d; margin-top:3px;">—
+              </div>
+              <div id="kpi-actual-rev-sub" style="font-size:10px; color:#166534; font-weight:600; margin-top:2px;">
+                Realized Actuals</div>
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:pointer;"
@@ -2145,7 +2155,7 @@
               <span
                 style="font-size:17px; font-weight:800; font-style:italic; color:#0f2744; letter-spacing:0.3px;">Margin
                 Performance</span>
-              <span style="font-size:11px; color:#64748b; margin-top:2px;">Quota vs Actual + Forecast GP</span>
+              <span style="font-size:11px; color:#64748b; margin-top:2px;">Actual + Forecast</span>
             </div>
             <div class="kpi-metric-cell"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
@@ -3848,12 +3858,22 @@
               </div>
             </div>
 
-            <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0;">
-              <label for="actuals-scope-select" style="font-size:11.5px; font-weight:700; color:#0f2744;">Viewing / Editing Scope:</label>
-              <select id="actuals-scope-select" onchange="loadActualsScopeFields(this.value)"
-                style="flex:1; max-width:340px; padding:5px 8px; font-size:12px; font-weight:600; border:1px solid #cbd5e1; border-radius:6px; color:#0f2744; background:#ffffff;">
-                <option value="country">Country Total (All Teams)</option>
-              </select>
+            <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc; padding:8px 12px; border-radius:6px; border:1px solid #e2e8f0; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label for="actuals-metric-select" style="font-size:11.5px; font-weight:700; color:#0f2744;">Metric:</label>
+                <select id="actuals-metric-select" onchange="loadActualsScopeFields(document.getElementById('actuals-scope-select')?.value || 'country')"
+                  style="padding:5px 8px; font-size:12px; font-weight:600; border:1px solid #cbd5e1; border-radius:6px; color:#0f2744; background:#ffffff;">
+                  <option value="gp">Actual GP Margin ($)</option>
+                  <option value="rev">Actual Revenue ($)</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex:1; justify-content:flex-end;">
+                <label for="actuals-scope-select" style="font-size:11.5px; font-weight:700; color:#0f2744;">Scope:</label>
+                <select id="actuals-scope-select" onchange="loadActualsScopeFields(this.value)"
+                  style="flex:1; max-width:300px; padding:5px 8px; font-size:12px; font-weight:600; border:1px solid #cbd5e1; border-radius:6px; color:#0f2744; background:#ffffff;">
+                  <option value="country">Country Total (All Teams)</option>
+                </select>
+              </div>
             </div>
 
             <div style="margin-bottom:14px;">
@@ -5152,16 +5172,25 @@
 
     function loadActualsScopeFields(scopeVal) {
       const scope = scopeVal || 'country';
-      let qActs = systemTargets?.actualMarginQuarterly || {};
-      let mActs = systemTargets?.actualMarginMonthly || {};
+      const metric = document.getElementById('actuals-metric-select')?.value || 'gp';
+      const isRev = metric === 'rev';
+      const qCountryKey = isRev ? 'actualRevenueQuarterly' : 'actualMarginQuarterly';
+      const mCountryKey = isRev ? 'actualRevenueMonthly' : 'actualMarginMonthly';
+      const qTeamKey = isRev ? 'actualRevenueQuarterlyByTeam' : 'actualMarginQuarterlyByTeam';
+      const mTeamKey = isRev ? 'actualRevenueMonthlyByTeam' : 'actualMarginMonthlyByTeam';
+      const qAmKey = isRev ? 'actualRevenueQuarterlyByAM' : 'actualMarginQuarterlyByAM';
+      const mAmKey = isRev ? 'actualRevenueMonthlyByAM' : 'actualMarginMonthlyByAM';
+
+      let qActs = (systemTargets && systemTargets[qCountryKey]) || {};
+      let mActs = (systemTargets && systemTargets[mCountryKey]) || {};
       if (scope.startsWith('team:')) {
         const t = scope.slice(5);
-        qActs = (systemTargets?.actualMarginQuarterlyByTeam && systemTargets.actualMarginQuarterlyByTeam[t]) || {};
-        mActs = (systemTargets?.actualMarginMonthlyByTeam && systemTargets.actualMarginMonthlyByTeam[t]) || {};
+        qActs = (systemTargets?.[qTeamKey] && systemTargets[qTeamKey][t]) || {};
+        mActs = (systemTargets?.[mTeamKey] && systemTargets[mTeamKey][t]) || {};
       } else if (scope.startsWith('am:')) {
         const am = scope.slice(3);
-        qActs = (systemTargets?.actualMarginQuarterlyByAM && systemTargets.actualMarginQuarterlyByAM[am]) || {};
-        mActs = (systemTargets?.actualMarginMonthlyByAM && systemTargets.actualMarginMonthlyByAM[am]) || {};
+        qActs = (systemTargets?.[qAmKey] && systemTargets[qAmKey][am]) || {};
+        mActs = (systemTargets?.[mAmKey] && systemTargets[mAmKey][am]) || {};
       }
       ['q1', 'q2', 'q3', 'q4'].forEach(q => {
         const el = document.getElementById('actual-input-' + q);
@@ -5174,8 +5203,11 @@
     }
     window.loadActualsScopeFields = loadActualsScopeFields;
 
-    function openActualsModal() {
+    function openActualsModal(metricType) {
+      const mSel = document.getElementById('actuals-metric-select');
+      if (mSel) mSel.value = (metricType === 'rev') ? 'rev' : 'gp';
       openTargetsModal('actuals');
+      loadActualsScopeFields(document.getElementById('actuals-scope-select')?.value || 'country');
     }
     window.openActualsModal = openActualsModal;
 
@@ -5367,23 +5399,32 @@
         if (payload.revTarget === undefined || isNaN(parseFloat(payload.revTarget))) payload.revTarget = 0;
         if (payload.gpTarget === undefined || isNaN(parseFloat(payload.gpTarget))) payload.gpTarget = 8000000;
 
+        const metric = document.getElementById('actuals-metric-select')?.value || 'gp';
+        const isRev = metric === 'rev';
+        const qCountryKey = isRev ? 'actualRevenueQuarterly' : 'actualMarginQuarterly';
+        const mCountryKey = isRev ? 'actualRevenueMonthly' : 'actualMarginMonthly';
+        const qTeamKey = isRev ? 'actualRevenueQuarterlyByTeam' : 'actualMarginQuarterlyByTeam';
+        const mTeamKey = isRev ? 'actualRevenueMonthlyByTeam' : 'actualMarginMonthlyByTeam';
+        const qAmKey = isRev ? 'actualRevenueQuarterlyByAM' : 'actualMarginQuarterlyByAM';
+        const mAmKey = isRev ? 'actualRevenueMonthlyByAM' : 'actualMarginMonthlyByAM';
+
         if (scope.startsWith('team:')) {
           const t = scope.slice(5);
-          if (!payload.actualMarginQuarterlyByTeam) payload.actualMarginQuarterlyByTeam = {};
-          if (!payload.actualMarginMonthlyByTeam) payload.actualMarginMonthlyByTeam = {};
-          payload.actualMarginQuarterlyByTeam[t] = { ...(payload.actualMarginQuarterlyByTeam[t] || {}), ...qTarget };
-          payload.actualMarginMonthlyByTeam[t] = { ...(payload.actualMarginMonthlyByTeam[t] || {}), ...mTarget };
+          if (!payload[qTeamKey]) payload[qTeamKey] = {};
+          if (!payload[mTeamKey]) payload[mTeamKey] = {};
+          payload[qTeamKey][t] = { ...(payload[qTeamKey][t] || {}), ...qTarget };
+          payload[mTeamKey][t] = { ...(payload[mTeamKey][t] || {}), ...mTarget };
         } else if (scope.startsWith('am:')) {
           const am = scope.slice(3);
-          if (!payload.actualMarginQuarterlyByAM) payload.actualMarginQuarterlyByAM = {};
-          if (!payload.actualMarginMonthlyByAM) payload.actualMarginMonthlyByAM = {};
-          payload.actualMarginQuarterlyByAM[am] = { ...(payload.actualMarginQuarterlyByAM[am] || {}), ...qTarget };
-          payload.actualMarginMonthlyByAM[am] = { ...(payload.actualMarginMonthlyByAM[am] || {}), ...mTarget };
+          if (!payload[qAmKey]) payload[qAmKey] = {};
+          if (!payload[mAmKey]) payload[mAmKey] = {};
+          payload[qAmKey][am] = { ...(payload[qAmKey][am] || {}), ...qTarget };
+          payload[mAmKey][am] = { ...(payload[mAmKey][am] || {}), ...mTarget };
         } else {
-          if (!payload.actualMarginQuarterly) payload.actualMarginQuarterly = {};
-          if (!payload.actualMarginMonthly) payload.actualMarginMonthly = {};
-          Object.assign(payload.actualMarginQuarterly, qTarget);
-          Object.assign(payload.actualMarginMonthly, mTarget);
+          if (!payload[qCountryKey]) payload[qCountryKey] = {};
+          if (!payload[mCountryKey]) payload[mCountryKey] = {};
+          Object.assign(payload[qCountryKey], qTarget);
+          Object.assign(payload[mCountryKey], mTarget);
         }
 
         const headers = { 'Content-Type': 'application/json' };
@@ -7194,12 +7235,16 @@
         return `${fyMonthNames[sorted[0]]}–${fyMonthNames[sorted[sorted.length - 1]]}`;
       };
 
-      // Resolve scoped monthly & quarterly actuals
+      // Resolve scoped monthly & quarterly actuals (GP and Revenue)
       let scopedMonthlyActuals = {};
       let scopedQuarterActuals = {};
+      let scopedMonthlyRevActuals = {};
+      let scopedQuarterRevActuals = {};
       if (isRestrictedSS) {
         scopedMonthlyActuals = {};
         scopedQuarterActuals = {};
+        scopedMonthlyRevActuals = {};
+        scopedQuarterRevActuals = {};
       } else if (effectiveActiveAM) {
         const byAMm = systemTargets?.actualMarginMonthlyByAM || {};
         const amKeyM = Object.keys(byAMm).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
@@ -7207,6 +7252,13 @@
         const byAMq = systemTargets?.actualMarginQuarterlyByAM || {};
         const amKeyQ = Object.keys(byAMq).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
         scopedQuarterActuals = amKeyQ ? byAMq[amKeyQ] : {};
+
+        const byAMRevM = systemTargets?.actualRevenueMonthlyByAM || {};
+        const amRevKeyM = Object.keys(byAMRevM).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
+        scopedMonthlyRevActuals = amRevKeyM ? byAMRevM[amRevKeyM] : {};
+        const byAMRevQ = systemTargets?.actualRevenueQuarterlyByAM || {};
+        const amRevKeyQ = Object.keys(byAMRevQ).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
+        scopedQuarterRevActuals = amRevKeyQ ? byAMRevQ[amRevKeyQ] : {};
       } else if (effectiveScopeTeam) {
         const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};
         const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());
@@ -7214,9 +7266,18 @@
         const byTmQ = systemTargets?.actualMarginQuarterlyByTeam || {};
         const tKeyQ = Object.keys(byTmQ).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());
         scopedQuarterActuals = tKeyQ ? byTmQ[tKeyQ] : {};
+
+        const byTmRevM = systemTargets?.actualRevenueMonthlyByTeam || {};
+        const tRevKeyM = Object.keys(byTmRevM).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());
+        scopedMonthlyRevActuals = tRevKeyM ? byTmRevM[tRevKeyM] : {};
+        const byTmRevQ = systemTargets?.actualRevenueQuarterlyByTeam || {};
+        const tRevKeyQ = Object.keys(byTmRevQ).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());
+        scopedQuarterRevActuals = tRevKeyQ ? byTmRevQ[tRevKeyQ] : {};
       } else if (!isAllTeams && teams.length > 1) {
         const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};
         const byTmQ = systemTargets?.actualMarginQuarterlyByTeam || {};
+        const byTmRevM = systemTargets?.actualRevenueMonthlyByTeam || {};
+        const byTmRevQ = systemTargets?.actualRevenueQuarterlyByTeam || {};
         teams.forEach(tName => {
           const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === tName.toLowerCase());
           if (tKeyM && byTmM[tKeyM]) {
@@ -7226,10 +7287,20 @@
           if (tKeyQ && byTmQ[tKeyQ]) {
             Object.entries(byTmQ[tKeyQ]).forEach(([qk, qv]) => { scopedQuarterActuals[qk] = (scopedQuarterActuals[qk] || 0) + (Number(qv) || 0); });
           }
+          const tRevKeyM = Object.keys(byTmRevM).find(k => k.toLowerCase() === tName.toLowerCase());
+          if (tRevKeyM && byTmRevM[tRevKeyM]) {
+            Object.entries(byTmRevM[tRevKeyM]).forEach(([mk, mv]) => { scopedMonthlyRevActuals[mk] = (scopedMonthlyRevActuals[mk] || 0) + (Number(mv) || 0); });
+          }
+          const tRevKeyQ = Object.keys(byTmRevQ).find(k => k.toLowerCase() === tName.toLowerCase());
+          if (tRevKeyQ && byTmRevQ[tRevKeyQ]) {
+            Object.entries(byTmRevQ[tRevKeyQ]).forEach(([qk, qv]) => { scopedQuarterRevActuals[qk] = (scopedQuarterRevActuals[qk] || 0) + (Number(qv) || 0); });
+          }
         });
       } else {
         scopedMonthlyActuals = systemTargets?.actualMarginMonthly || {};
         scopedQuarterActuals = systemTargets?.actualMarginQuarterly || {};
+        scopedMonthlyRevActuals = systemTargets?.actualRevenueMonthly || {};
+        scopedQuarterRevActuals = systemTargets?.actualRevenueQuarterly || {};
       }
 
       // Non-cumulative Actual GP: sum ONLY the selected period's months when filtered
@@ -7248,6 +7319,9 @@
       const actualGP = isAllPeriodFQs
         ? (sumQuarterMap(scopedQuarterActuals) || fyMonthOrder.reduce((s, mk) => s + (Number(scopedMonthlyActuals?.[mk]) || 0), 0))
         : selectedActualMonthKeys.reduce((s, mk) => s + (Number(scopedMonthlyActuals?.[mk]) || 0), 0);
+      const actualRev = isAllPeriodFQs
+        ? (sumQuarterMap(scopedQuarterRevActuals) || fyMonthOrder.reduce((s, mk) => s + (Number(scopedMonthlyRevActuals?.[mk]) || 0), 0))
+        : selectedActualMonthKeys.reduce((s, mk) => s + (Number(scopedMonthlyRevActuals?.[mk]) || 0), 0);
 
       const fyMonthsAsc = ['2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12','2027-01','2027-02','2027-03'];
       let latestActualYm = '';
@@ -7262,18 +7336,42 @@
       scanActualMapYm(systemTargets?.actualMarginMonthly);
       Object.values(systemTargets?.actualMarginMonthlyByTeam || {}).forEach(scanActualMapYm);
       Object.values(systemTargets?.actualMarginMonthlyByAM || {}).forEach(scanActualMapYm);
+
+      let latestActualRevYm = '';
+      const scanActualRevMapYm = (m) => {
+        if (!m || typeof m !== 'object') return;
+        for (let idx = fyMonthsAsc.length - 1; idx >= 0; idx--) {
+          const ym = fyMonthsAsc[idx];
+          if ((Number(m[ym]) || 0) > 0 && (!latestActualRevYm || ym > latestActualRevYm)) { latestActualRevYm = ym; break; }
+        }
+      };
+      scanActualRevMapYm(scopedMonthlyRevActuals);
+      scanActualRevMapYm(systemTargets?.actualRevenueMonthly);
+      Object.values(systemTargets?.actualRevenueMonthlyByTeam || {}).forEach(scanActualRevMapYm);
+      Object.values(systemTargets?.actualRevenueMonthlyByAM || {}).forEach(scanActualRevMapYm);
+      const effectiveRevCutoffYm = latestActualRevYm || latestActualYm;
+
       const futureOpenGP = latestActualYm
         ? openForecastDeals.filter(d => { const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7); return !ym || ym > latestActualYm; }).reduce((s, i) => s + (parseFloat(i.profit) || 0), 0)
         : openForecastDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
+      const futureOpenRev = effectiveRevCutoffYm
+        ? openForecastDeals.filter(d => { const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7); return !ym || ym > effectiveRevCutoffYm; }).reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0)
+        : openForecastDeals.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+
       const combinedGP = actualGP + futureOpenGP;
-      const attainRevPct = targetRev > 0 ? (totalRev / targetRev) * 100 : 0;
+      const combinedRev = actualRev > 0 ? (actualRev + futureOpenRev) : totalRev;
+      const attainRevPct = targetRev > 0 ? (combinedRev / targetRev) * 100 : 0;
       const attainGPPct = targetGP > 0 ? (combinedGP / targetGP) * 100 : 0;
-      const gapRev = totalRev - targetRev;
+      const gapRev = combinedRev - targetRev;
       const gapGP = combinedGP - targetGP;
 
       const activeActualMonthKeys = selectedActualMonthKeys.filter(mk => (Number(scopedMonthlyActuals?.[mk]) || 0) > 0);
       const activeActualQuarters = isAllPeriodFQs ? ['Q1', 'Q2', 'Q3', 'Q4'].filter(q => (Number(scopedQuarterActuals?.[q]) || 0) > 0) : [];
       const actualRangeText = formatMonthRange(activeActualMonthKeys) || (activeActualQuarters.length > 0 ? activeActualQuarters.join('–') : '');
+
+      const activeActualRevMonthKeys = selectedActualMonthKeys.filter(mk => (Number(scopedMonthlyRevActuals?.[mk]) || 0) > 0);
+      const activeActualRevQuarters = isAllPeriodFQs ? ['Q1', 'Q2', 'Q3', 'Q4'].filter(q => (Number(scopedQuarterRevActuals?.[q]) || 0) > 0) : [];
+      const actualRevRangeText = formatMonthRange(activeActualRevMonthKeys) || (activeActualRevQuarters.length > 0 ? activeActualRevQuarters.join('–') : '');
 
       // Detect active forecast month range from kpiDeals
       const forecastMonthKeys = new Set();
@@ -7295,6 +7393,14 @@
           ? `${periodTargetLabel} ${activeAM} target${scaleNote}`
           : (activeScopeTeam ? `${periodTargetLabel} ${activeScopeTeam} target${scaleNote}` : `${periodTargetLabel} country target${scaleNote}`);
       }
+      const elActualRev = document.getElementById('kpi-actual-rev');
+      if (elActualRev) elActualRev.innerText = actualRev > 0 ? formatM(actualRev) : '—';
+      const elActualRevSub = document.getElementById('kpi-actual-rev-sub');
+      if (elActualRevSub) {
+        elActualRevSub.innerText = actualRev > 0
+          ? `${actualRevRangeText || 'Actual'} · ${scopeShortLabel}`
+          : (!isAllPeriodFQs ? 'No revenue actuals for period' : `No revenue actuals · ${scopeShortLabel}`);
+      }
       const elRev = document.getElementById('kpi-rev');
       if (elRev) elRev.innerText = formatM(totalRev);
       const elRevSub = document.getElementById('kpi-rev-sub');
@@ -7307,7 +7413,13 @@
       if (elAttainRevPct) elAttainRevPct.innerText = attainRevPct.toFixed(2) + '%';
       const elAttainRevSub = document.getElementById('kpi-attain-rev-sub');
       if (elAttainRevSub) {
-        elAttainRevSub.innerText = `${formatM(totalRev)} vs ${formatM(targetRev)} ${isAllPeriodFQs ? fy : periodTargetLabel} target`;
+        if (actualRev > 0 && futureOpenRev > 0) {
+          elAttainRevSub.innerText = `${actualRevRangeText || 'Actual'} (${formatM(actualRev)}) + ${forecastRangeText || 'Forecast'} (${formatM(futureOpenRev)})`;
+        } else if (actualRev > 0) {
+          elAttainRevSub.innerText = `Actual only: ${formatM(actualRev)} vs ${formatM(targetRev)} target`;
+        } else {
+          elAttainRevSub.innerText = `${formatM(totalRev)} vs ${formatM(targetRev)} ${isAllPeriodFQs ? fy : periodTargetLabel} target`;
+        }
       }
       const elAttainRevBar = document.getElementById('attain-rev-bar');
       if (elAttainRevBar) elAttainRevBar.style.width = Math.min(attainRevPct, 100).toFixed(1) + '%';

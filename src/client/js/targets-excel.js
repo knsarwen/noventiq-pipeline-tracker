@@ -45,7 +45,7 @@
     const teamSet = new Set();
     const amMap = new Map(); // amName -> team
 
-    ['teamTargets', 'teamQuotaProfiles', 'actualMarginMonthlyByTeam'].forEach(k => {
+    ['teamTargets', 'teamQuotaProfiles', 'actualMarginMonthlyByTeam', 'actualRevenueMonthlyByTeam'].forEach(k => {
       if (t[k] && typeof t[k] === 'object') {
         Object.keys(t[k]).forEach(tm => { if (tm) teamSet.add(tm.trim()); });
       }
@@ -67,7 +67,7 @@
       }
     });
 
-    ['amTargets', 'amQuotaProfiles', 'actualMarginMonthlyByAM'].forEach(k => {
+    ['amTargets', 'amQuotaProfiles', 'actualMarginMonthlyByAM', 'actualRevenueMonthlyByAM'].forEach(k => {
       if (t[k] && typeof t[k] === 'object') {
         Object.keys(t[k]).forEach(a => {
           if (a && !amMap.has(a.trim())) amMap.set(a.trim(), String(t[k][a]?.team || '').trim());
@@ -198,6 +198,46 @@
     const wsActuals = global.XLSX.utils.aoa_to_sheet(actRows);
     wsActuals['!cols'] = [{ wch: 14 }, { wch: 26 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, ...FY_MONTHS.map(() => ({ wch: 16 }))];
     global.XLSX.utils.book_append_sheet(wb, wsActuals, 'Monthly_Actuals');
+
+    // Sheet 4b: Monthly_Actual_Revenue (Optional Actual Revenue by Country / Team / AM)
+    const revActHeader = ['Scope Type', 'Scope Name', 'Q1 Rev ($)', 'Q2 Rev ($)', 'Q3 Rev ($)', 'Q4 Rev ($)', ...monthCols];
+    const revActRows = [
+      revActHeader,
+      [
+        'Country',
+        'Country Total',
+        num(t.actualRevenueQuarterly?.Q1),
+        num(t.actualRevenueQuarterly?.Q2),
+        num(t.actualRevenueQuarterly?.Q3),
+        num(t.actualRevenueQuarterly?.Q4),
+        ...FY_MONTHS.map(m => num(t.actualRevenueMonthly?.[m.ym]))
+      ]
+    ];
+    teams.forEach(tm => {
+      revActRows.push([
+        'Team',
+        tm,
+        num(t.actualRevenueQuarterlyByTeam?.[tm]?.Q1),
+        num(t.actualRevenueQuarterlyByTeam?.[tm]?.Q2),
+        num(t.actualRevenueQuarterlyByTeam?.[tm]?.Q3),
+        num(t.actualRevenueQuarterlyByTeam?.[tm]?.Q4),
+        ...FY_MONTHS.map(m => num(t.actualRevenueMonthlyByTeam?.[tm]?.[m.ym]))
+      ]);
+    });
+    ams.forEach(([amName]) => {
+      revActRows.push([
+        'AM',
+        amName,
+        num(t.actualRevenueQuarterlyByAM?.[amName]?.Q1),
+        num(t.actualRevenueQuarterlyByAM?.[amName]?.Q2),
+        num(t.actualRevenueQuarterlyByAM?.[amName]?.Q3),
+        num(t.actualRevenueQuarterlyByAM?.[amName]?.Q4),
+        ...FY_MONTHS.map(m => num(t.actualRevenueMonthlyByAM?.[amName]?.[m.ym]))
+      ]);
+    });
+    const wsRevActuals = global.XLSX.utils.aoa_to_sheet(revActRows);
+    wsRevActuals['!cols'] = [{ wch: 14 }, { wch: 26 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, ...FY_MONTHS.map(() => ({ wch: 16 }))];
+    global.XLSX.utils.book_append_sheet(wb, wsRevActuals, 'Monthly_Actual_Revenue');
 
     // Sheet 5: FY26_Q4_Actuals (Tab 3 Baseline)
     const fy26Rows = [['Team', 'FY26 Q4 Revenue ($)', 'FY26 Q4 GP ($)']];
@@ -350,6 +390,42 @@
         } else if (st === 'am') {
           base.actualMarginMonthlyByAM[name] = monthly;
           base.actualMarginQuarterlyByAM[name] = qObj;
+        }
+        actualCount++;
+      });
+    }
+
+    // 4b. Monthly_Actual_Revenue (optional)
+    if (wb.Sheets['Monthly_Actual_Revenue']) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['Monthly_Actual_Revenue'], { defval: '' });
+      base.actualRevenueMonthly = base.actualRevenueMonthly || {};
+      base.actualRevenueQuarterly = base.actualRevenueQuarterly || {};
+      base.actualRevenueMonthlyByTeam = base.actualRevenueMonthlyByTeam || {};
+      base.actualRevenueQuarterlyByTeam = base.actualRevenueQuarterlyByTeam || {};
+      base.actualRevenueMonthlyByAM = base.actualRevenueMonthlyByAM || {};
+      base.actualRevenueQuarterlyByAM = base.actualRevenueQuarterlyByAM || {};
+
+      rows.forEach(r => {
+        const st = String(r['Scope Type'] || '').trim().toLowerCase();
+        const name = String(r['Scope Name'] || '').trim();
+        if (!st || !name) return;
+        const monthly = extractMonthlyFromRowObj(r);
+        const qCalc = quartersFromMonthly(monthly);
+        const qObj = {
+          Q1: num(r['Q1 Rev ($)']) || qCalc.Q1,
+          Q2: num(r['Q2 Rev ($)']) || qCalc.Q2,
+          Q3: num(r['Q3 Rev ($)']) || qCalc.Q3,
+          Q4: num(r['Q4 Rev ($)']) || qCalc.Q4
+        };
+        if (st === 'country') {
+          base.actualRevenueMonthly = monthly;
+          base.actualRevenueQuarterly = qObj;
+        } else if (st === 'team') {
+          base.actualRevenueMonthlyByTeam[name] = monthly;
+          base.actualRevenueQuarterlyByTeam[name] = qObj;
+        } else if (st === 'am') {
+          base.actualRevenueMonthlyByAM[name] = monthly;
+          base.actualRevenueQuarterlyByAM[name] = qObj;
         }
         actualCount++;
       });
