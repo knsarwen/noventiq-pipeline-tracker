@@ -6261,6 +6261,10 @@
 
     function setDropdownAll(menuId, selectAll) {
       userCustomFilters[menuId] = true;
+      if (menuId === 'menu-am' || menuId === 'menu-team') {
+        comboScopedScope = null;
+        selectedScopedAM = null;
+      }
       const master = document.querySelector(`#${menuId} .filter-select-all`);
       if (master) {
         master.checked = selectAll;
@@ -6271,6 +6275,10 @@
 
     function onFilterItemChange(menuId) {
       userCustomFilters[menuId] = true;
+      if (menuId === 'menu-am' || menuId === 'menu-team') {
+        comboScopedScope = null;
+        selectedScopedAM = null;
+      }
       updateDropdownSelectAllState(menuId);
       if (menuId === 'menu-team') {
         updateAMFilterDropdownForTeams();
@@ -7072,8 +7080,11 @@
       // Check if an individual AM is specifically in scope (either by micro-scope table click or by universal filter dropdown)
       const ams = getCheckedValues('menu-am');
       const totalAm = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllAM = totalAm === 0 || ams.length === totalAm;
       const distinctFilteredAMs = Array.from(new Set(filteredPipeline.map(d => (d.am || '').trim()).filter(Boolean)));
-      const isSingleFilteredAM = (totalAm > 0 && ams.length === 1);
+      const isSingleFilteredAM = (!isAllAM && ams.length === 1);
+      const isMultiFilteredAM = (!isAllAM && ams.length > 1);
+      const isNoneFilteredAM = (totalAm > 0 && ams.length === 0);
       // Detect active team scope from filters for dynamic quota target
       const teams = getCheckedValues('menu-team');
       const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
@@ -7150,23 +7161,35 @@
       const effectiveActiveAM = isRestrictedAM ? (currentUser.fullName || '') : activeAM;
       const effectiveScopeTeam = isRestrictedTL ? (currentUser.assignedTeam || '') : activeScopeTeam;
 
-      if (isRestrictedSS) {
+      if (isRestrictedSS || isNoneFilteredAM) {
         targetRev = 0;
         targetGP = 0;
-        const roleLabel = currentUser.role === 'ProjectManager' ? 'Project Manager' : 'SS / Presales';
-        quotaScopeText = `${currentUser.fullName || roleLabel} (Individual Deals)`;
+        const roleLabel = isNoneFilteredAM ? 'No AM Selected' : (currentUser.role === 'ProjectManager' ? 'Project Manager' : 'SS / Presales');
+        quotaScopeText = isNoneFilteredAM ? 'No AM Selected ($0.00M)' : `${currentUser.fullName || roleLabel} (Individual Deals)`;
         quotaRevSubText = `${roleLabel} Scope`;
       } else if (effectiveActiveAM) {
         const amTargetGP = getAMTargetGP(effectiveActiveAM);
         targetGP = amTargetGP > 0 ? amTargetGP : 0;
         const amRevEntry = systemTargets?.amRevTargets?.[effectiveActiveAM]
-          || (Object.entries(systemTargets?.amRevTargets || {}).find(([k]) => k.toLowerCase() === effectiveActiveAM.toLowerCase()) || [])[1]
+          || (Object.entries(systemTargets?.amRevTargets || {}).find(([k]) => namesMatchTokenOrderClient(k, effectiveActiveAM)) || [])[1]
           || systemTargets?.amQuotaProfiles?.[effectiveActiveAM]?.revTarget
           || systemTargets?.amQuotaProfiles?.[effectiveActiveAM]?.annualRevTarget
           || 0;
         targetRev = Number(amRevEntry) || 0;
         quotaScopeText = amTargetGP > 0 ? `${effectiveActiveAM}'s FY27 Quota (${formatM(targetGP)})` : `${effectiveActiveAM}'s Quota ($0.00M)`;
         quotaRevSubText = `${effectiveActiveAM}'s Individual Budget`;
+      } else if (isMultiFilteredAM) {
+        targetGP = ams.reduce((s, name) => s + (getAMTargetGP(name) || 0), 0);
+        targetRev = ams.reduce((s, name) => {
+          const revVal = systemTargets?.amRevTargets?.[name]
+            || (Object.entries(systemTargets?.amRevTargets || {}).find(([k]) => namesMatchTokenOrderClient(k, name)) || [])[1]
+            || systemTargets?.amQuotaProfiles?.[name]?.revTarget
+            || systemTargets?.amQuotaProfiles?.[name]?.annualRevTarget
+            || 0;
+          return s + (Number(revVal) || 0);
+        }, 0);
+        quotaScopeText = `${ams.length} Selected AMs Quota (${formatM(targetGP)})`;
+        quotaRevSubText = `${ams.length} Selected AMs`;
       } else if (effectiveScopeTeam || (!isAllTeams && teams.length === 1)) {
         const teamLabel = effectiveScopeTeam || teams[0];
         const t = teamLabel.toLowerCase();
@@ -7245,7 +7268,7 @@
       let scopedQuarterActuals = {};
       let scopedMonthlyRevActuals = {};
       let scopedQuarterRevActuals = {};
-      if (isRestrictedSS) {
+      if (isRestrictedSS || isNoneFilteredAM) {
         scopedMonthlyActuals = {};
         scopedQuarterActuals = {};
         scopedMonthlyRevActuals = {};
@@ -7264,6 +7287,21 @@
         const byAMRevQ = systemTargets?.actualRevenueQuarterlyByAM || {};
         const amRevKeyQ = Object.keys(byAMRevQ).find(k => namesMatchTokenOrderClient(k, effectiveActiveAM));
         scopedQuarterRevActuals = amRevKeyQ ? byAMRevQ[amRevKeyQ] : {};
+      } else if (isMultiFilteredAM) {
+        const byAMm = systemTargets?.actualMarginMonthlyByAM || {};
+        const byAMq = systemTargets?.actualMarginQuarterlyByAM || {};
+        const byAMRevM = systemTargets?.actualRevenueMonthlyByAM || {};
+        const byAMRevQ = systemTargets?.actualRevenueQuarterlyByAM || {};
+        ams.forEach(amName => {
+          const kM = Object.keys(byAMm).find(k => namesMatchTokenOrderClient(k, amName));
+          if (kM && byAMm[kM]) Object.entries(byAMm[kM]).forEach(([mk, mv]) => { scopedMonthlyActuals[mk] = (scopedMonthlyActuals[mk] || 0) + (Number(mv) || 0); });
+          const kQ = Object.keys(byAMq).find(k => namesMatchTokenOrderClient(k, amName));
+          if (kQ && byAMq[kQ]) Object.entries(byAMq[kQ]).forEach(([qk, qv]) => { scopedQuarterActuals[qk] = (scopedQuarterActuals[qk] || 0) + (Number(qv) || 0); });
+          const kRM = Object.keys(byAMRevM).find(k => namesMatchTokenOrderClient(k, amName));
+          if (kRM && byAMRevM[kRM]) Object.entries(byAMRevM[kRM]).forEach(([mk, mv]) => { scopedMonthlyRevActuals[mk] = (scopedMonthlyRevActuals[mk] || 0) + (Number(mv) || 0); });
+          const kRQ = Object.keys(byAMRevQ).find(k => namesMatchTokenOrderClient(k, amName));
+          if (kRQ && byAMRevQ[kRQ]) Object.entries(byAMRevQ[kRQ]).forEach(([qk, qv]) => { scopedQuarterRevActuals[qk] = (scopedQuarterRevActuals[qk] || 0) + (Number(qv) || 0); });
+        });
       } else if (effectiveScopeTeam) {
         const byTmM = systemTargets?.actualMarginMonthlyByTeam || {};
         const tKeyM = Object.keys(byTmM).find(k => k.toLowerCase() === effectiveScopeTeam.toLowerCase());

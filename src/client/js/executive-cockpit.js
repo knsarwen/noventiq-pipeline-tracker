@@ -183,11 +183,12 @@
 
     const isAllTeams = totalTeams === 0 || selectedTeams.length === totalTeams;
     const isAllAMs = totalAMs === 0 || selectedAMs.length === totalAMs;
+    const isNoneAMs = totalAMs > 0 && selectedAMs.length === 0;
 
     let team = 'ALL';
     let teams = [];
     if (policy.role === 'TeamLeader' && policy.fixedTeam && policy.fixedTeam !== 'ALL') {
-      team = policy.fixedTeam;
+      team = selectedTeams.length === 1 ? selectedTeams[0] : policy.fixedTeam;
       teams = [policy.fixedTeam];
     } else if (!isAllTeams && selectedTeams.length === 1) {
       team = selectedTeams[0];
@@ -200,13 +201,14 @@
     const ams = (!isAllAMs && selectedAMs.length >= 1) ? selectedAMs : [];
 
     const parts = [];
-    if (am !== 'ALL') parts.push(`AM: ${am}`);
+    if (isNoneAMs) parts.push('No AM Selected');
+    else if (am !== 'ALL') parts.push(`AM: ${am}`);
     else if (ams.length > 1) parts.push(`${ams.length} AMs`);
     if (team !== 'ALL') parts.push(`Team: ${team}`);
     else if (teams.length > 1) parts.push(teams.join(' + '));
     const label = parts.length > 0 ? parts.join(' · ') : 'Country Total (All Teams)';
 
-    return { team, teams, am, ams, label };
+    return { team, teams, am, ams, isNoneAMs, label };
   }
 
   function normalizeCommitBucket(deal) {
@@ -359,15 +361,15 @@
 
   function resolveTargetsAndActuals(metricMode = 'gp') {
     const t = getSystemTargetsObj();
-    const { team, teams, am, ams } = getActiveTopFilterScope();
+    const { team, teams, am, ams, isNoneAMs } = getActiveTopFilterScope();
     const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : global.currentUser;
     const uRole = u && u.role ? String(u.role) : '';
 
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
 
-    if (uRole === 'SolutionSales' || uRole === 'ProjectManager') {
-      // SS / Presales and Project Managers do not carry Country/Team/AM targets
+    if (uRole === 'SolutionSales' || uRole === 'ProjectManager' || isNoneAMs) {
+      // SS / Presales, Project Managers, and empty AM selection do not carry Country/Team/AM targets
     } else if (uRole === 'AccountManager') {
       const res = resolveSingleAMTargetsAndActuals(t, u.fullName || '', metricMode);
       monthlyTargets = res.targets;
