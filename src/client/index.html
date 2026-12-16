@@ -7138,7 +7138,6 @@
 
       const totalRev = kpiDeals.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
       const totalGP = kpiDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
-      const marginPct = totalRev > 0 ? (totalGP / totalRev) * 100 : 0;
       const newClients = new Set(
         kpiDeals
           .filter(i => i.isNewCustomer === 'New Logo' || i.customerType === 'New Logo' || i.isNewCustomer === 'New' || i.customerType === 'New' || i.isNewCustomer === true)
@@ -7376,15 +7375,34 @@
       Object.values(systemTargets?.actualRevenueMonthlyByAM || {}).forEach(scanActualRevMapYm);
       const effectiveRevCutoffYm = latestActualRevYm || latestActualYm;
 
-      const futureOpenGP = latestActualYm
-        ? openForecastDeals.filter(d => { const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7); return !ym || ym > latestActualYm; }).reduce((s, i) => s + (parseFloat(i.profit) || 0), 0)
-        : openForecastDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
-      const futureOpenRev = effectiveRevCutoffYm
-        ? openForecastDeals.filter(d => { const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7); return !ym || ym > effectiveRevCutoffYm; }).reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0)
-        : openForecastDeals.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      // Commit Level rule: Default (All Levels) -> strictly 'Committed' only; if user manually filters Commit Level, follow filter
+      const selectedStages = getCheckedValues('menu-stage');
+      const totalStageOpts = document.querySelectorAll('#menu-stage input[type="checkbox"]:not(.filter-select-all)').length;
+      const isAllStagesSelected = totalStageOpts === 0 || selectedStages.length === totalStageOpts;
+      const commitScopedDeals = isAllStagesSelected
+        ? kpiDeals.filter(d => String(d.commitmentLevel || d.stage || '').trim().toLowerCase() === 'committed')
+        : kpiDeals;
+      const commitScopeWord = isAllStagesSelected ? 'committed' : 'filtered';
+
+      const isFutureFy27Month = (d, cutoffYm) => {
+        const ym = String(d.estInvDate || d.shipDate || '').trim().slice(0, 7);
+        if (!ym || !fyMonthNames[ym]) return false;
+        return cutoffYm ? ym > cutoffYm : true;
+      };
+
+      const futureForecastGpDeals = commitScopedDeals.filter(d => isFutureFy27Month(d, latestActualYm));
+      const futureForecastRevDeals = commitScopedDeals.filter(d => isFutureFy27Month(d, effectiveRevCutoffYm));
+
+      const futureOpenGP = futureForecastGpDeals.reduce((s, i) => s + (parseFloat(i.profit) || 0), 0);
+      const futureOpenRev = futureForecastRevDeals.reduce((s, i) => s + (parseFloat(i.revenue) || 0), 0);
+      const forecastMarginPct = futureOpenRev > 0 ? (futureOpenGP / futureOpenRev) * 100 : 0;
+
+      window._lastForecastRevDeals = futureForecastRevDeals;
+      window._lastForecastGpDeals = futureForecastGpDeals;
+      window._lastForecastScopeLabel = isAllStagesSelected ? 'Committed Only' : 'Filtered Commit Levels';
 
       const combinedGP = actualGP + futureOpenGP;
-      const combinedRev = actualRev > 0 ? (actualRev + futureOpenRev) : totalRev;
+      const combinedRev = actualRev + futureOpenRev;
       const attainRevPct = targetRev > 0 ? (combinedRev / targetRev) * 100 : 0;
       const attainGPPct = targetGP > 0 ? (combinedGP / targetGP) * 100 : 0;
       const gapRev = combinedRev - targetRev;
@@ -7398,14 +7416,21 @@
       const activeActualRevQuarters = isAllPeriodFQs ? ['Q1', 'Q2', 'Q3', 'Q4'].filter(q => (Number(scopedQuarterRevActuals?.[q]) || 0) > 0) : [];
       const actualRevRangeText = formatMonthRange(activeActualRevMonthKeys) || (activeActualRevQuarters.length > 0 ? activeActualRevQuarters.join('–') : '');
 
-      // Detect active forecast month range from kpiDeals
+      // Detect active forecast month range from future forecast deals
       const forecastMonthKeys = new Set();
-      kpiDeals.forEach(d => {
-        const rawDt = String(d.estInvDate || d.invMonth || '').trim();
+      futureForecastGpDeals.forEach(d => {
+        const rawDt = String(d.estInvDate || d.shipDate || d.invMonth || '').trim();
         const ym = rawDt.slice(0, 7);
         if (fyMonthNames[ym]) forecastMonthKeys.add(ym);
       });
       const forecastRangeText = formatMonthRange(Array.from(forecastMonthKeys));
+      const forecastRevMonthKeys = new Set();
+      futureForecastRevDeals.forEach(d => {
+        const rawDt = String(d.estInvDate || d.shipDate || d.invMonth || '').trim();
+        const ym = rawDt.slice(0, 7);
+        if (fyMonthNames[ym]) forecastRevMonthKeys.add(ym);
+      });
+      const forecastRevRangeText = formatMonthRange(Array.from(forecastRevMonthKeys));
       const scopeShortLabel = activeAM ? activeAM : (activeScopeTeam ? `Team ${activeScopeTeam}` : (!isAllTeams && teams.length > 1 ? teams.join(', ') : 'Country'));
 
       // Update Row 1: Revenue Performance
@@ -7427,23 +7452,23 @@
           : (!isAllPeriodFQs ? 'No revenue actuals for period' : `No revenue actuals · ${scopeShortLabel}`);
       }
       const elRev = document.getElementById('kpi-rev');
-      if (elRev) elRev.innerText = formatM(totalRev);
+      if (elRev) elRev.innerText = formatM(futureOpenRev);
       const elRevSub = document.getElementById('kpi-rev-sub');
       if (elRevSub) {
-        elRevSub.innerText = kpiDeals.length > 0
-          ? `${kpiDeals.length.toLocaleString()} active deal${kpiDeals.length === 1 ? '' : 's'}${forecastRangeText ? ' · ' + forecastRangeText + ' forecast' : ''}`
-          : 'No deals in current filter';
+        elRevSub.innerText = futureForecastRevDeals.length > 0
+          ? `${futureForecastRevDeals.length.toLocaleString()} ${commitScopeWord} deal${futureForecastRevDeals.length === 1 ? '' : 's'}${forecastRevRangeText ? ' · ' + forecastRevRangeText : ''}`
+          : `No ${commitScopeWord} deals in remaining months`;
       }
       const elAttainRevPct = document.getElementById('kpi-attain-rev-pct');
       if (elAttainRevPct) elAttainRevPct.innerText = attainRevPct.toFixed(2) + '%';
       const elAttainRevSub = document.getElementById('kpi-attain-rev-sub');
       if (elAttainRevSub) {
         if (actualRev > 0 && futureOpenRev > 0) {
-          elAttainRevSub.innerText = `${actualRevRangeText || 'Actual'} (${formatM(actualRev)}) + ${forecastRangeText || 'Forecast'} (${formatM(futureOpenRev)})`;
+          elAttainRevSub.innerText = `${actualRevRangeText || 'Actual'} (${formatM(actualRev)}) + ${forecastRevRangeText || 'Forecast'} (${formatM(futureOpenRev)})`;
         } else if (actualRev > 0) {
           elAttainRevSub.innerText = `Actual only: ${formatM(actualRev)} vs ${formatM(targetRev)} target`;
         } else {
-          elAttainRevSub.innerText = `${formatM(totalRev)} vs ${formatM(targetRev)} ${isAllPeriodFQs ? fy : periodTargetLabel} target`;
+          elAttainRevSub.innerText = `Forecast only (${forecastRevRangeText || 'Remaining'}): ${formatM(futureOpenRev)} vs ${formatM(targetRev)} target`;
         }
       }
       const elAttainRevBar = document.getElementById('attain-rev-bar');
@@ -7479,21 +7504,21 @@
           : (!isAllPeriodFQs ? 'No actuals recorded for selected period' : `No actuals recorded · ${scopeShortLabel}`);
       }
       const elGP = document.getElementById('kpi-gp');
-      if (elGP) elGP.innerText = formatM(totalGP);
+      if (elGP) elGP.innerText = formatM(futureOpenGP);
       const elGPSub = document.getElementById('kpi-gp-sub');
       if (elGPSub) {
-        elGPSub.innerHTML = `Blended: <strong id="kpi-gp-pct">${marginPct.toFixed(2)}%</strong> · ${kpiDeals.length.toLocaleString()} deal${kpiDeals.length === 1 ? '' : 's'}${forecastRangeText ? ' (' + forecastRangeText + ')' : ''}`;
+        elGPSub.innerHTML = `Blended: <strong id="kpi-gp-pct">${forecastMarginPct.toFixed(2)}%</strong> · ${futureForecastGpDeals.length.toLocaleString()} ${commitScopeWord}${forecastRangeText ? ' (' + forecastRangeText + ')' : ''}`;
       }
       const elAttainGPPct = document.getElementById('kpi-attain-gp-pct');
       if (elAttainGPPct) elAttainGPPct.innerText = attainGPPct.toFixed(2) + '%';
       const elAttainGPSub = document.getElementById('kpi-attain-gp-sub');
       if (elAttainGPSub) {
-        if (actualGP > 0 && totalGP > 0) {
-          elAttainGPSub.innerText = `${actualRangeText || 'Actual'} (${formatM(actualGP)}) + ${forecastRangeText || 'Forecast'} (${formatM(totalGP)})`;
+        if (actualGP > 0 && futureOpenGP > 0) {
+          elAttainGPSub.innerText = `${actualRangeText || 'Actual'} (${formatM(actualGP)}) + ${forecastRangeText || 'Forecast'} (${formatM(futureOpenGP)})`;
         } else if (actualGP > 0) {
           elAttainGPSub.innerText = `Actual only: ${formatM(actualGP)} vs ${formatM(targetGP)} target`;
         } else {
-          elAttainGPSub.innerText = `Forecast only: ${formatM(totalGP)} vs ${formatM(targetGP)} target`;
+          elAttainGPSub.innerText = `Forecast only (${forecastRangeText || 'Remaining'}): ${formatM(futureOpenGP)} vs ${formatM(targetGP)} target`;
         }
       }
       const elAttainGPBar = document.getElementById('attain-gp-bar');
@@ -12590,8 +12615,15 @@
     }
 
     function showKPIModal(type) {
-      if (type === 'revenue') showDrilldownModal('All Forecast Revenue Opportunities', filteredPipeline);
-      if (type === 'profit') showDrilldownModal('All High Margin Opportunities', filteredPipeline.filter(i => (i.profit || 0) > 10000));
+      const scopeLabel = window._lastForecastScopeLabel || 'Committed Only';
+      if (type === 'revenue') {
+        const list = Array.isArray(window._lastForecastRevDeals) ? window._lastForecastRevDeals : filteredPipeline;
+        showDrilldownModal(`Forecast Revenue Opportunities (${scopeLabel})`, list);
+      }
+      if (type === 'profit') {
+        const list = Array.isArray(window._lastForecastGpDeals) ? window._lastForecastGpDeals : filteredPipeline;
+        showDrilldownModal(`Forecast Margin Opportunities (${scopeLabel})`, list);
+      }
     }
 
     /* PLANNER MODAL */

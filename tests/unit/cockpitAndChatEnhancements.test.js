@@ -51,6 +51,9 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
     assert.ok(indexHtml.includes('id="actuals-metric-select"'), 'Actuals modal must have GP vs Revenue metric selector');
     assert.ok(!indexHtml.includes('Country Budget vs Actual Pipeline'), 'Old Revenue Performance subtitle must be replaced');
     assert.ok(!indexHtml.includes('Quota vs Actual + Forecast GP'), 'Old Margin Performance subtitle must be replaced');
+    assert.ok(indexHtml.includes('isAllStagesSelected') && indexHtml.includes("commitmentLevel || d.stage || '').trim().toLowerCase() === 'committed'"), 'Default Forecast KPIs must filter strictly to Committed only');
+    assert.ok(indexHtml.includes('function isFutureFy27Month') || indexHtml.includes('const isFutureFy27Month ='), 'Forecast KPIs must strictly require non-blank future FY27 Est. Inv. Date');
+    assert.ok(indexHtml.includes('window._lastForecastRevDeals') && indexHtml.includes('window._lastForecastGpDeals'), 'showKPIModal must drill down into exact Forecast KPI deal lists');
     assert.ok(targetsExcelJs.includes("'Monthly_Actual_Revenue'"), 'targets-excel.js must support Monthly_Actual_Revenue sheet');
   });
 
