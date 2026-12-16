@@ -5766,10 +5766,25 @@
     window.setTeamAMView = setTeamAMView;
 
     function updateTeamAMViewTabs() {
+      const role = currentUser && currentUser.role ? String(currentUser.role) : '';
+      const myTeam = currentUser && currentUser.assignedTeam ? String(currentUser.assignedTeam).trim() : '';
+      const isTL = role === 'TeamLeader' && myTeam;
+      const isIndiv = role === 'AccountManager' || role === 'SolutionSales' || role === 'ProjectManager';
+      if (isTL && currentTeamAMView.toLowerCase() !== myTeam.toLowerCase()) {
+        currentTeamAMView = myTeam;
+      }
+
       const tabs = ['teams', 'Eddie', 'Lily', 'Edwin', 'Others'];
       tabs.forEach(t => {
         const btn = document.getElementById('tab-view-' + t.toLowerCase());
         if (btn) {
+          if (isTL) {
+            btn.style.display = (t.toLowerCase() === myTeam.toLowerCase()) ? '' : 'none';
+          } else if (isIndiv) {
+            btn.style.display = 'none';
+          } else {
+            btn.style.display = '';
+          }
           if (currentTeamAMView.toLowerCase() === t.toLowerCase()) {
             btn.style.background = '#0f2744';
             btn.style.color = '#ffffff';
