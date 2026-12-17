@@ -352,6 +352,15 @@ function canUserIngestAndPromote(user) {
  * - AccountManager: Can edit deals assigned to them. Can add remarks for ANY deal.
  * - Viewer: Strictly Read-Only (all inputs locked 🔒).
  */
+function normalizeTeamScope(t) {
+  const s = String(t || '').trim().toLowerCase().replace(/\s*&\s*team\b/g, '').trim();
+  if (!s || s === '0') return 'others';
+  if (s.includes('eddie')) return 'eddie';
+  if (s.includes('lily')) return 'lily';
+  if (s.includes('edwin')) return 'edwin';
+  return s;
+}
+
 function namesMatchTokenOrder(a, b) {
   const sA = String(a || '').trim().toLowerCase();
   const sB = String(b || '').trim().toLowerCase();
@@ -378,7 +387,7 @@ function canUserEditDeal(user, deal, field) {
 
   // Team Leader: Can ONLY edit and add remarks for their own team deals
   if (user.role === 'TeamLeader') {
-    return (deal.team || '').toLowerCase() === (user.assignedTeam || '').toLowerCase();
+    return normalizeTeamScope(deal.team) === normalizeTeamScope(user.assignedTeam);
   }
 
   // Account Manager: Can ONLY edit and add remarks for deals assigned to them
@@ -659,8 +668,8 @@ module.exports = {
     const list = pipelineDeals.filter(d => Boolean(String(d.id || d.displayId || d.oppId || '').trim()));
     if (!currentUser) return list;
     if (currentUser.role === 'TeamLeader') {
-      const team = (currentUser.assignedTeam || '').toLowerCase();
-      return list.filter(d => (d.team || '').toLowerCase() === team);
+      const team = normalizeTeamScope(currentUser.assignedTeam);
+      return list.filter(d => normalizeTeamScope(d.team) === team);
     }
     if (currentUser.role === 'AccountManager') {
       return list.filter(d => namesMatchTokenOrder(d.am, currentUser.fullName));
@@ -874,8 +883,8 @@ module.exports = {
   getOpportunities: (currentUser, options = {}) => {
     if (!currentUser) return opportunityDeals;
     if (currentUser.role === 'TeamLeader') {
-      const team = (currentUser.assignedTeam || '').toLowerCase();
-      return opportunityDeals.filter(d => (d.team || '').toLowerCase() === team);
+      const team = normalizeTeamScope(currentUser.assignedTeam);
+      return opportunityDeals.filter(d => normalizeTeamScope(d.team) === team);
     }
     if (currentUser.role === 'AccountManager') {
       return opportunityDeals.filter(d => namesMatchTokenOrder(d.am, currentUser.fullName));

@@ -39,6 +39,15 @@
       return isSuperAdmin(user) || user.role === 'CoAdmin';
     }
 
+    function normalizeTeamScopeClient(t) {
+      const s = String(t || '').trim().toLowerCase().replace(/\s*&\s*team\b/g, '').trim();
+      if (!s || s === '0') return 'others';
+      if (s.includes('eddie')) return 'eddie';
+      if (s.includes('lily')) return 'lily';
+      if (s.includes('edwin')) return 'edwin';
+      return s;
+    }
+
     function namesMatchTokenOrderClient(a, b) {
       const sA = String(a || '').trim().toLowerCase();
       const sB = String(b || '').trim().toLowerCase();
@@ -73,7 +82,7 @@
 
       // Team Leaders: Can ONLY see, edit, and add remarks for their own team deals
       if (currentUser.role === 'TeamLeader') {
-        return (item.team || '').toLowerCase() === (currentUser.assignedTeam || '').toLowerCase();
+        return normalizeTeamScopeClient(item.team) === normalizeTeamScopeClient(currentUser.assignedTeam);
       }
 
       // Account Managers: Can ONLY see, edit, and add remarks for deals assigned to them
@@ -5882,8 +5891,8 @@
     // Popover state
     let activePopover = { tracker: null, colKey: null, values: [] };
 
-    document.addEventListener('DOMContentLoaded', () => {
-      syncCurrentUserFromApi();
+    document.addEventListener('DOMContentLoaded', async () => {
+      await syncCurrentUserFromApi();
       syncRoleUI();
       populateDynamicFilterDropdowns();
       lucide.createIcons();
@@ -6839,8 +6848,7 @@
           // Authoritative Row-Level Security (RLS) Scoping
           if (currentUser) {
             if (currentUser.role === 'TeamLeader') {
-              const uTeam = (currentUser.assignedTeam || '').toLowerCase();
-              if ((item.team || '').toLowerCase() !== uTeam) return false;
+              if (normalizeTeamScopeClient(item.team) !== normalizeTeamScopeClient(currentUser.assignedTeam)) return false;
             } else if (currentUser.role === 'AccountManager') {
               const okAM = typeof namesMatchTokenOrderClient === 'function'
                 ? namesMatchTokenOrderClient(item.am, currentUser.fullName)
