@@ -45,6 +45,8 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
     assert.ok(cockpitJs.includes('[10, 20, 30, 40, 50]'), 'Overall Number Show Rows must support Top 10, 20, 30, 40, 50');
     assert.ok(indexHtml.includes("String(item.oppId || item.id || '').toLowerCase().includes(search)"), 'Top search bar must match displayed oppId accurately');
     assert.ok(indexHtml.includes("waterfall-quarter-select').value : 'all'") && indexHtml.includes('Boolean(d.deferredFlag)'), 'Waterfall must default to all quarters and read deferredFlag for Deferred (-)');
+    const azureSqlJs = fs.readFileSync(path.join(rootDir, 'src', 'server', 'config', 'azureSql.js'), 'utf8');
+    assert.ok(azureSqlJs.includes('__sysMeta') && azureSqlJs.includes('meta.customerType') && azureSqlJs.includes('meta.projectManager'), 'azureSql.js must persist and hydrate customerType, projectManager, and deferredFlag via __sysMeta');
     assert.ok(cockpitJs.includes('colspan="11"') && cockpitJs.includes('colspan="12"'), 'Empty-state colspans must match updated column counts');
   });
 

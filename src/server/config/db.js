@@ -2290,6 +2290,8 @@ module.exports = {
             if (sqlD.lineId) existing.lineId = sqlD.lineId;
             if (sqlD.paymentNature) existing.paymentNature = sqlD.paymentNature;
             if (sqlD.createdOn) existing.createdOn = sqlD.createdOn;
+            if (sqlD.customerType) existing.customerType = sqlD.customerType;
+            if (sqlD.isNewCustomer !== undefined) existing.isNewCustomer = sqlD.isNewCustomer;
             const sqlPm = sqlD.projectManager || sqlD.pm || (sqlD.details && sqlD.details.projectManager) || '';
             if (sqlPm && !existing.projectManager) {
               existing.projectManager = sqlPm;

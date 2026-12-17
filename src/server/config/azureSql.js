@@ -262,6 +262,19 @@ function normalizeDealRecord(row) {
   } else if (!d.rawAttributes || typeof d.rawAttributes !== 'object') {
     d.rawAttributes = {};
   }
+  if (d.rawAttributes && d.rawAttributes.__sysMeta && typeof d.rawAttributes.__sysMeta === 'object') {
+    const meta = d.rawAttributes.__sysMeta;
+    if (meta.customerType !== undefined) d.customerType = meta.customerType;
+    if (meta.isNewCustomer !== undefined) d.isNewCustomer = meta.isNewCustomer;
+    if (meta.projectManager) {
+      d.projectManager = meta.projectManager;
+      d.pm = meta.projectManager;
+    }
+    if (meta.deferredFlag !== undefined) d.deferredFlag = Boolean(meta.deferredFlag);
+    if (meta.deferredFromQuarter) d.deferredFromQuarter = meta.deferredFromQuarter;
+    if (meta.deferredToQuarter) d.deferredToQuarter = meta.deferredToQuarter;
+    delete d.rawAttributes.__sysMeta;
+  }
   if (!d.createdOn && d.rawAttributes) {
     const rawC = d.rawAttributes['Created on'] || d.rawAttributes['Created On'] || d.rawAttributes['Created Date'];
     if (typeof rawC === 'number' && !isNaN(rawC)) {
@@ -358,7 +371,17 @@ async function bulkSavePipelineDealsToSql(deals) {
           .input('creatioDiff', sql.NVarChar(sql.MAX), JSON.stringify(d.creatioDiff || []))
           .input('commitDowngradeFlag', sql.Bit, d.commitDowngradeFlag ? 1 : 0)
           .input('commitDowngradeLog', sql.NVarChar(sql.MAX), JSON.stringify(d.commitDowngradeLog || []))
-          .input('rawAttributes', sql.NVarChar(sql.MAX), JSON.stringify(d.rawAttributes || {}))
+          .input('rawAttributes', sql.NVarChar(sql.MAX), JSON.stringify({
+            ...(d.rawAttributes || {}),
+            __sysMeta: {
+              customerType: d.customerType || (d.isNewCustomer === true ? 'New Logo' : (d.isNewCustomer || 'Existing')),
+              isNewCustomer: d.isNewCustomer !== undefined ? d.isNewCustomer : (d.customerType || 'Existing'),
+              projectManager: d.projectManager || d.pm || (d.details && d.details.projectManager) || '',
+              deferredFlag: Boolean(d.deferredFlag),
+              deferredFromQuarter: d.deferredFromQuarter || '',
+              deferredToQuarter: d.deferredToQuarter || ''
+            }
+          }))
           .query(`
             MERGE PipelineDeals AS target
             USING (SELECT @id AS id) AS source
