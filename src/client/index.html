@@ -9189,12 +9189,15 @@
             let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
             if (t.toLowerCase() === chosenTeam.toLowerCase()) {
               const amName = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
-              if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, TotalGP: 0, count: 0 };
+              if (!amMatrix[amName]) amMatrix[amName] = { Committed: 0, CommittedGP: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, TotalGP: 0, count: 0 };
               const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
               const gpVal = parseFloat(i.profit) || 0;
               const s = String(i.commitmentLevel || i.stage || '').toLowerCase().trim();
               if (s.includes('risk')) amMatrix[amName].AtRisk += val;
-              else if (s === 'committed') amMatrix[amName].Committed += val;
+              else if (s === 'committed') {
+                amMatrix[amName].Committed += val;
+                amMatrix[amName].CommittedGP += gpVal;
+              }
               else if (s.includes('upside')) amMatrix[amName].Upside += val;
               else amMatrix[amName].Uncommitted += val;
               amMatrix[amName].Total += val;
@@ -9207,9 +9210,10 @@
           if (sortedAMs.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">No deals found for Team ${escapeHtml(chosenTeam)} in current filter scope.</td></tr>`;
           } else {
-            let teamComm = 0, teamRisk = 0, teamUp = 0, teamUncomm = 0, teamTot = 0, teamTotGP = 0;
+            let teamComm = 0, teamCommGP = 0, teamRisk = 0, teamUp = 0, teamUncomm = 0, teamTot = 0, teamTotGP = 0;
             sortedAMs.forEach(([amName, m]) => {
               teamComm += m.Committed;
+              teamCommGP += m.CommittedGP;
               teamRisk += m.AtRisk;
               teamUp += m.Upside;
               teamUncomm += m.Uncommitted;
@@ -9217,7 +9221,7 @@
               teamTotGP += m.TotalGP;
 
               const amTarget = getAMTargetGP(amName);
-              const attainPct = amTarget > 0 ? ((m.TotalGP / amTarget) * 100).toFixed(1) : null;
+              const attainPct = amTarget > 0 ? ((m.CommittedGP / amTarget) * 100).toFixed(1) : null;
 
               const isSelected = selectedScopedAM && (selectedScopedAM.toLowerCase() === amName.toLowerCase());
               const tr = document.createElement('tr');
@@ -9247,7 +9251,7 @@
                 <td style="text-align:right; color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
                 <td style="text-align:right; font-weight:800; color:var(--nv-navy);">
                   <div>${formatMoney(m.Total)}</div>
-                  ${amTarget > 0 ? `<div style="font-size:9.5px; font-weight:600; color:${parseFloat(attainPct) >= 100 ? '#16a34a' : '#d97706'}; white-space:nowrap;" title="Gross Profit Target: ${formatMoney(amTarget)}">Target: ${formatMoney(amTarget)} (${attainPct}%)</div>` : ''}
+                  ${amTarget > 0 ? `<div style="font-size:9.5px; font-weight:600; color:${parseFloat(attainPct) >= 100 ? '#16a34a' : '#d97706'}; white-space:nowrap;" title="Committed GP (${formatMoney(m.CommittedGP)}) vs Target (${formatMoney(amTarget)})">Target: ${formatMoney(amTarget)} (${attainPct}%)</div>` : ''}
                 </td>
               `;
               tbody.appendChild(tr);
@@ -9255,7 +9259,7 @@
 
             // Team Subtotal Row
             const teamQuotaGP = (systemTargets?.teamTargets?.[chosenTeam]?.gpTarget) || 0;
-            const teamAttainPct = teamQuotaGP > 0 ? ((teamTotGP / teamQuotaGP) * 100).toFixed(1) : null;
+            const teamAttainPct = teamQuotaGP > 0 ? ((teamCommGP / teamQuotaGP) * 100).toFixed(1) : null;
 
             const isTeamAllSelected = !selectedScopedAM;
             const trTeamTot = document.createElement('tr');
@@ -9286,7 +9290,7 @@
               <td style="text-align:right; color:#64748b; font-weight:700;">${formatMoney(teamUncomm)}</td>
               <td style="text-align:right; font-weight:800; color:var(--nv-navy);">
                 <div>${formatMoney(teamTot)}</div>
-                ${teamQuotaGP > 0 ? `<div style="font-size:9.5px; font-weight:700; color:${parseFloat(teamAttainPct) >= 100 ? '#16a34a' : '#d97706'}; white-space:nowrap;" title="Team Gross Profit Quota: ${formatMoney(teamQuotaGP)}">Quota: ${formatMoney(teamQuotaGP)} (${teamAttainPct}%)</div>` : ''}
+                ${teamQuotaGP > 0 ? `<div style="font-size:9.5px; font-weight:700; color:${parseFloat(teamAttainPct) >= 100 ? '#16a34a' : '#d97706'}; white-space:nowrap;" title="Team Committed GP (${formatMoney(teamCommGP)}) vs Quota (${formatMoney(teamQuotaGP)})">Quota: ${formatMoney(teamQuotaGP)} (${teamAttainPct}%)</div>` : ''}
               </td>
             `;
             tbody.appendChild(trTeamTot);
