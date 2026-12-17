@@ -2259,63 +2259,30 @@
                   simultaneously</div>
               </div>
             </div>
-            <!-- View Switcher + Segmented Team Switcher Tabs -->
+            <!-- Segmented Team Switcher Tabs (Summary & AM View Only) -->
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="display:inline-flex; background:#e2e8f0; padding:2px; border-radius:6px; gap:2px;">
-                <button type="button" id="btn-scope-view-matrix" onclick="setSalesScopeViewMode('matrix')"
-                  style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 9px; cursor:pointer; font-size:10.5px; font-weight:700;">📊 Quarterly Matrix</button>
-                <button type="button" id="btn-scope-view-summary" onclick="setSalesScopeViewMode('summary')"
-                  style="background:transparent; color:#475569; border:none; border-radius:4px; padding:3px 9px; cursor:pointer; font-size:10.5px; font-weight:600;">📋 Summary &amp; AM View</button>
-              </div>
               <div class="team-am-view-tabs"
                 style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:6px; font-size:10px; font-weight:600; gap:2px;">
                 <button type="button" id="tab-view-teams" onclick="setTeamAMView('teams')"
                   style="background:#0f2744; color:#ffffff; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:700;">Teams
                   (All)</button>
-                <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie'); setSalesScopeViewMode('summary');"
+                <button type="button" id="tab-view-eddie" onclick="setTeamAMView('Eddie')"
                   style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Eddie's
                   AMs</button>
-                <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily'); setSalesScopeViewMode('summary');"
+                <button type="button" id="tab-view-lily" onclick="setTeamAMView('Lily')"
                   style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Lily's
                   AMs</button>
-                <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin'); setSalesScopeViewMode('summary');"
+                <button type="button" id="tab-view-edwin" onclick="setTeamAMView('Edwin')"
                   style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Edwin's
                   AMs</button>
-                <button type="button" id="tab-view-others" onclick="setTeamAMView('Others'); setSalesScopeViewMode('summary');"
+                <button type="button" id="tab-view-others" onclick="setTeamAMView('Others')"
                   style="background:transparent; color:#64748b; border:none; border-radius:4px; padding:3px 8px; cursor:pointer; font-size:10.5px; font-weight:600;">Others</button>
               </div>
             </div>
           </div>
 
-          <!-- Quarterly Matrix View (Executive Forecast vs Target Matrix) -->
-          <div id="sales-scope-matrix-view" style="display:block;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-              <div style="font-size:10.5px; color:#475569;">
-                <strong>Quarterly Forecast vs Target Matrix</strong> · Committed (100%), At Risk (80%), Upside (40%), Uncommitted (10%) · Click any row to drill down into deals.
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <select id="select-matrix-quarters" onchange="renderQuarterlyForecastMatrix()"
-                  style="font-size:10.5px; padding:3px 8px; border:1px solid #cbd5e1; border-radius:5px; font-weight:600; color:#0f2744; background:#fff; cursor:pointer;">
-                  <option value="H2" selected>Q3 &amp; Q4 (H2)</option>
-                  <option value="H1">Q1 &amp; Q2 (H1)</option>
-                  <option value="ALL">All Quarters (Q1–Q4)</option>
-                </select>
-                <button type="button" onclick="exportQuarterlyMatrixExcel()" class="btn btn-outline"
-                  style="font-size:10.5px; padding:3px 9px; font-weight:600; border-color:#16a34a; color:#15803d;">
-                  📥 Export Matrix (.xlsx)
-                </button>
-              </div>
-            </div>
-            <div class="table-container" style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:6px;">
-              <table id="quarterly-forecast-matrix-table" style="width:100%; border-collapse:collapse; font-size:11px; white-space:nowrap;">
-                <thead id="quarterly-matrix-thead"></thead>
-                <tbody id="quarterly-matrix-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-
           <!-- Top Row: Team & AM Summary and Total by Commitment Levels Side by Side -->
-          <div id="sales-scope-summary-view" style="display:none; grid-template-columns: 1fr 1fr; gap:12px; align-items:start;">
+          <div id="sales-scope-summary-view" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; align-items:start;">
             <!-- Left: Team & AM Performance Breakdown -->
             <div
               style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; display:flex; flex-direction:column;">
@@ -5483,35 +5450,22 @@
     let selectedScopedAM = null; // null for full team/all teams, or specific AM name (e.g. 'Zulia Zulkifli')
 
     function setSelectedScopedAM(amName) {
-      if (!amName || selectedScopedAM === amName) {
+      const clean = amName ? String(amName).trim() : '';
+      if (!clean || (selectedScopedAM && selectedScopedAM.toLowerCase() === clean.toLowerCase())) {
         selectedScopedAM = null;
       } else {
-        selectedScopedAM = amName.trim();
+        selectedScopedAM = clean;
       }
       updatePipelineKPIs();
       renderPipelineCharts();
     }
     window.setSelectedScopedAM = setSelectedScopedAM;
 
-    let currentSalesScopeView = 'matrix';
-    function setSalesScopeViewMode(mode) {
-      currentSalesScopeView = mode === 'summary' ? 'summary' : 'matrix';
-      const matrixEl = document.getElementById('sales-scope-matrix-view');
+    let currentSalesScopeView = 'summary';
+    function setSalesScopeViewMode() {
+      currentSalesScopeView = 'summary';
       const summaryEl = document.getElementById('sales-scope-summary-view');
-      const btnMatrix = document.getElementById('btn-scope-view-matrix');
-      const btnSummary = document.getElementById('btn-scope-view-summary');
-      if (matrixEl) matrixEl.style.display = currentSalesScopeView === 'matrix' ? 'block' : 'none';
-      if (summaryEl) summaryEl.style.display = currentSalesScopeView === 'summary' ? 'grid' : 'none';
-      if (btnMatrix) {
-        btnMatrix.style.background = currentSalesScopeView === 'matrix' ? '#0f2744' : 'transparent';
-        btnMatrix.style.color = currentSalesScopeView === 'matrix' ? '#ffffff' : '#475569';
-        btnMatrix.style.fontWeight = currentSalesScopeView === 'matrix' ? '700' : '600';
-      }
-      if (btnSummary) {
-        btnSummary.style.background = currentSalesScopeView === 'summary' ? '#0f2744' : 'transparent';
-        btnSummary.style.color = currentSalesScopeView === 'summary' ? '#ffffff' : '#475569';
-        btnSummary.style.fontWeight = currentSalesScopeView === 'summary' ? '700' : '600';
-      }
+      if (summaryEl) summaryEl.style.display = 'grid';
     }
     window.setSalesScopeViewMode = setSalesScopeViewMode;
 
@@ -9367,7 +9321,11 @@
 
         // Scope to selected AM if active
         if (selectedScopedAM) {
-          weightedDeals = weightedDeals.filter(i => (i.am || 'Unassigned').toLowerCase() === selectedScopedAM.toLowerCase());
+          weightedDeals = weightedDeals.filter(i => {
+            const amStr = String(i.am || 'Unassigned').trim();
+            if (amStr.toLowerCase() === selectedScopedAM.toLowerCase()) return true;
+            return typeof namesMatchTokenOrderClient === 'function' && namesMatchTokenOrderClient(amStr, selectedScopedAM);
+          });
         }
 
         // Update badge and subtitle
