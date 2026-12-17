@@ -39,6 +39,22 @@
       return isSuperAdmin(user) || user.role === 'CoAdmin';
     }
 
+    function namesMatchTokenOrderClient(a, b) {
+      const sA = String(a || '').trim().toLowerCase();
+      const sB = String(b || '').trim().toLowerCase();
+      if (!sA || !sB) return false;
+      if (sA === sB) return true;
+      const nA = sA.replace(/[^a-z0-9]/g, '');
+      const nB = sB.replace(/[^a-z0-9]/g, '');
+      if (nA.length >= 4 && nB.length >= 4 && nA === nB) return true;
+      const tokA = sA.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+      const tokB = sB.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+      if (tokA.length === 0 || tokB.length === 0) return false;
+      const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
+      return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+    }
+    window.namesMatchTokenOrderClient = namesMatchTokenOrderClient;
+
     /**
      * RBAC Deal Edit Evaluator:
      * - SuperAdmin, CoAdmin, Management: Can edit all deals across all teams.
@@ -53,21 +69,6 @@
       // Super Admin, Co-Admin, GM/Management can edit all deals and remarks across all teams
       if (['SuperAdmin', 'Admin', 'CoAdmin', 'Management'].includes(currentUser.role)) {
         return true;
-      }
-
-      function namesMatchTokenOrderClient(a, b) {
-        const sA = String(a || '').trim().toLowerCase();
-        const sB = String(b || '').trim().toLowerCase();
-        if (!sA || !sB) return false;
-        if (sA === sB) return true;
-        const nA = sA.replace(/[^a-z0-9]/g, '');
-        const nB = sB.replace(/[^a-z0-9]/g, '');
-        if (nA.length >= 4 && nB.length >= 4 && nA === nB) return true;
-        const tokA = sA.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
-        const tokB = sB.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
-        if (tokA.length === 0 || tokB.length === 0) return false;
-        const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
-        return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
       }
 
       // Team Leaders: Can ONLY see, edit, and add remarks for their own team deals
@@ -7002,13 +7003,14 @@
             if (!mID && !mCust && !mTenant && !mOpp && !mAM && !mSS && !mPM && !mDist && !mRes) return false;
           }
 
-          // Check column-level filters (with full support for (Blanks) and To Be Assigned)
+          // Check column-level filters (with full support for (Blanks), Deselect All, and To Be Assigned)
           const cf = colFilters[trackerKey];
           for (const [col, allowedSet] of Object.entries(cf)) {
-            if (!allowedSet || allowedSet.size === 0) continue;
+            if (!allowedSet) continue;
+            if (allowedSet.size === 0) return false;
             const val = getExcelColVal(item, col);
 
-            const isBlankItem = (!val || val === '' || val === '-' || val.toLowerCase() === 'to be assigned' || val.toLowerCase() === 'none');
+            const isBlankItem = (!val || val === '' || val === '-' || (col !== 'isNewCustomer' && col !== 'customerType' && val.toLowerCase() === 'to be assigned') || val.toLowerCase() === 'none');
             if (isBlankItem) {
               const matchesBlank = allowedSet.has('To Be Assigned / (Blanks)') || allowedSet.has('(Blanks)') || allowedSet.has('') || allowedSet.has('(No AM)');
               if (!matchesBlank) return false;
@@ -8494,22 +8496,23 @@
 
       const labels = ['Opening Pipeline', 'Incremental (+)', 'Deferred (-)', 'Dropped (-)', 'Other (±)', 'Current Pipeline'];
 
+      const nzRange = (a, b) => Math.abs(b - a) >= 0.01 ? [a, b] : null;
       const dataExist = [
-        [0, openingExist],
-        [p2, p2 + incExist],
-        [p3 - defExist, p3],
-        [p4 - dropExist, p4],
-        [Math.min(p5, p5 + otherExist), Math.max(p5, p5 + otherExist)],
-        [0, currentExist]
+        nzRange(0, openingExist),
+        nzRange(p2, p2 + incExist),
+        nzRange(p3 - defExist, p3),
+        nzRange(p4 - dropExist, p4),
+        nzRange(Math.min(p5, p5 + otherExist), Math.max(p5, p5 + otherExist)),
+        nzRange(0, currentExist)
       ];
 
       const dataNew = [
-        [openingExist, openingGP],
-        [p2 + incExist, p3],
-        [p4, p3 - defExist],
-        [p5, p4 - dropExist],
-        [Math.min(p5 + otherExist, p6), Math.max(p5 + otherExist, p6)],
-        [currentExist, currentGP]
+        nzRange(openingExist, openingGP),
+        nzRange(p2 + incExist, p3),
+        nzRange(p4, p3 - defExist),
+        nzRange(p5, p4 - dropExist),
+        nzRange(Math.min(p5 + otherExist, p6), Math.max(p5 + otherExist, p6)),
+        nzRange(currentExist, currentGP)
       ];
 
       if (chWaterfallBridge) chWaterfallBridge.destroy();
@@ -8522,13 +8525,15 @@
               label: 'Existing Customer GP ($)',
               data: dataExist,
               backgroundColor: '#0284c7',
-              borderRadius: 3
+              borderRadius: 3,
+              minBarLength: 8
             },
             {
               label: 'New Customer GP ($)',
               data: dataNew,
               backgroundColor: '#10b981',
-              borderRadius: 3
+              borderRadius: 3,
+              minBarLength: 8
             }
           ]
         },
@@ -8834,7 +8839,7 @@
       if (elSublabel) {
         const timeFrameLabel = comboGranularity === 'quarterly' ? 'Fiscal Quarters (Q1 – Q4)' : "Fiscal Months (April '26 – March '27)";
         if (activeAM) {
-          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official ${fy || 'FY27'} Quota Curve Line (${timeFrameLabel}).`;
+          elSublabel.innerHTML = `<strong>${escapeHtml(activeAM)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official ${(systemTargets && systemTargets.fiscalYear) || 'FY27'} Quota Curve Line (${timeFrameLabel}).`;
         } else if (isSingleTeam || distinctFilteredTeams.length === 1) {
           const tName = isSingleTeam ? teams[0] : distinctFilteredTeams[0];
           elSublabel.innerHTML = `<strong>Team ${escapeHtml(tName)}'s</strong> Quota Performance: Actual Forecast GP Bars vs Official Quota Curve Line (${timeFrameLabel}).`;
@@ -11652,7 +11657,15 @@
     function getExcelColVal(i, colKey) {
       if (!i) return '';
       let v = i[colKey];
-      if (colKey === 'invoiceAmount' || colKey === 'revenue') {
+      if (colKey === 'id') {
+        v = i.oppId || i.displayId || i.id || '';
+      } else if (colKey === 'team') {
+        v = (i.team && String(i.team).trim() !== '0') ? String(i.team).trim() : 'Others';
+      } else if (colKey === 'solutionFamily') {
+        v = i.solutionFamily || i.lob || 'Software & Cloud';
+      } else if (colKey === 'remarks') {
+        v = (typeof safeGetLatestRemarkText === 'function' ? safeGetLatestRemarkText(i) : '') || i.remarks || '';
+      } else if (colKey === 'invoiceAmount' || colKey === 'revenue') {
         v = (i.invoiceAmount !== undefined && i.invoiceAmount !== null) ? i.invoiceAmount : i.revenue;
       } else if (colKey === 'solutionSales' || colKey === 'ss') {
         v = i.solutionSales || i.ss || (i.rawAttributes && (i.rawAttributes['Solution Sales'] || i.rawAttributes['Solution sales'])) || '';
@@ -11969,8 +11982,22 @@
 
     function onPopoverSearch() {
       const q = document.getElementById('popover-search-input').value.toLowerCase().trim();
-      const filtered = activePopover.values.filter(v => v.toLowerCase().includes(q));
-      renderPopoverCheckboxes(filtered);
+      const container = document.getElementById('popover-val-list');
+      if (!container) return;
+      container.querySelectorAll('label.val-item').forEach(lbl => {
+        const cb = lbl.querySelector('.pop-val-chk');
+        if (!cb) return; // Keep (Select All) header row visible
+        const txt = (cb.value || lbl.innerText || '').toLowerCase();
+        lbl.style.display = (!q || txt.includes(q)) ? '' : 'none';
+      });
+      container.querySelectorAll('.dt-month-grp').forEach(mGrp => {
+        const anyVis = Array.from(mGrp.querySelectorAll('label.val-item')).some(l => l.style.display !== 'none');
+        mGrp.style.display = anyVis ? '' : 'none';
+      });
+      container.querySelectorAll('.dt-year-grp').forEach(yGrp => {
+        const anyVis = Array.from(yGrp.querySelectorAll('.dt-month-grp')).some(m => m.style.display !== 'none');
+        yGrp.style.display = anyVis ? '' : 'none';
+      });
     }
 
     function applyExcelSort(dir) {
