@@ -44,6 +44,7 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
     assert.ok(cockpitJs.includes('#dcfce7') && cockpitJs.includes("low.includes('won')"), 'Won status must be highlighted with green pill badge');
     assert.ok(cockpitJs.includes('[10, 20, 30, 40, 50]'), 'Overall Number Show Rows must support Top 10, 20, 30, 40, 50');
     assert.ok(indexHtml.includes("String(item.oppId || item.id || '').toLowerCase().includes(search)"), 'Top search bar must match displayed oppId accurately');
+    assert.ok(indexHtml.includes("waterfall-quarter-select').value : 'all'") && indexHtml.includes('Boolean(d.deferredFlag)'), 'Waterfall must default to all quarters and read deferredFlag for Deferred (-)');
     assert.ok(cockpitJs.includes('colspan="11"') && cockpitJs.includes('colspan="12"'), 'Empty-state colspans must match updated column counts');
   });
 
@@ -157,6 +158,12 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
       assert.equal(statusRes.status, 200);
       assert.equal(statusRes.data.deal.needsCreatioSync, true, 'Status change must trigger Pending Creatio flag');
       assert.equal(statusRes.data.deal.commitDowngradeFlag, true, 'Committed -> Lost status change must trigger Commit Downgrade flag');
+
+      // Verify pushing estInvDate to a future quarter sets deferredFlag for Waterfall Deferred (-)
+      const deferRes = db.updatePipelineDeal(d1.id, { estInvDate: '2027-02-15' }, { email: 'sarwen.kumar@noventiq.com', role: 'SuperAdmin', fullName: 'Sarwen Kumar Naidu' });
+      assert.equal(deferRes.deal.deferredFlag, true, 'Pushing Est. Inv. Date from Q3 to Q4 must set deferredFlag');
+      assert.equal(deferRes.deal.deferredFromQuarter, 'Q3');
+      assert.equal(deferRes.deal.deferredToQuarter, 'Q4');
     } finally {
       server.close();
     }

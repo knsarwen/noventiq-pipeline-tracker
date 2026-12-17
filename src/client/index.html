@@ -8466,7 +8466,7 @@
       const ctxWf = document.getElementById('chart-waterfall-bridge');
       if (!ctxWf) return;
 
-      const selQ = document.getElementById('waterfall-quarter-select') ? document.getElementById('waterfall-quarter-select').value : 'Q4';
+      const selQ = document.getElementById('waterfall-quarter-select') ? document.getElementById('waterfall-quarter-select').value : 'all';
 
       let deals = filteredPipeline || [];
       if (selQ !== 'all') {
@@ -8476,6 +8476,7 @@
       // Real deal-derived Waterfall bridge components (zero synthetic multipliers)
       const activeWfDeals = deals.filter(d => { const st = String(d.status || '').toLowerCase().trim(); return st !== 'lost' && st !== 'cancelled' && st !== 'canceled'; });
       const lostWfDeals = deals.filter(d => { const st = String(d.status || '').toLowerCase().trim(); return st === 'lost' || st === 'cancelled' || st === 'canceled'; });
+      const deferredWfDeals = activeWfDeals.filter(d => Boolean(d.deferredFlag));
       const isNewCust = (d) => d.isNewCustomer === 'New Logo' || d.customerType === 'New Logo' || d.customerType === 'New' || d.isNewCustomer === true;
       const tierBucket = (d) => {
         const s = String(d.commitmentLevel || d.stage || '').toLowerCase().trim();
@@ -8489,9 +8490,10 @@
       const newCustGP = sumGP(activeWfDeals.filter(isNewCust));
       const existCustGP = totGP - newCustGP;
       const lostGP = Math.round(sumGP(lostWfDeals));
-      const openingGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'committed'))) + lostGP;
+      const deferredGP = Math.round(sumGP(deferredWfDeals));
+      const openingGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'committed'))) + lostGP + deferredGP;
       const incGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'risk')));
-      const defGP = 0;
+      const defGP = deferredGP;
       const dropGP = lostGP;
       const otherGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'upside' || tierBucket(d) === 'uncommitted')));
       const currentGP = Math.round(totGP);

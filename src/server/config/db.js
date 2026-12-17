@@ -399,6 +399,17 @@ function canUserEditDeal(user, deal, field) {
   return false;
 }
 
+function detectQuarterDeferral(prevDate, prevQuarter, nextDate, nextQuarter) {
+  const pQ = String(prevQuarter || '').trim();
+  const nQ = String(nextQuarter || '').trim();
+  if (!pQ || !nQ || pQ === nQ) return null;
+  const pYm = String(prevDate || '').trim().slice(0, 7);
+  const nYm = String(nextDate || '').trim().slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(pYm) || !/^\d{4}-\d{2}$/.test(nYm)) return null;
+  if (nYm > pYm) return { fromQuarter: pQ, toQuarter: nQ };
+  return null;
+}
+
 function safeRemarksArray(val, defaultAuthor = 'System') {
   if (Array.isArray(val)) return val;
   if (typeof val === 'string' && val.trim()) {
@@ -799,9 +810,18 @@ module.exports = {
     }
     if (updates.estInvDate !== undefined || updates.shipDate !== undefined) {
       const targetDate = updates.estInvDate !== undefined ? updates.estInvDate : updates.shipDate;
+      const prevDate = oldValues.estInvDate || oldValues.shipDate;
+      const prevQ = oldValues.quarter || calculateNoventiqQuarter(prevDate || oldValues.createdOn);
       deal.estInvDate = targetDate;
       deal.shipDate = targetDate;
       deal.quarter = calculateNoventiqQuarter(targetDate || deal.createdOn);
+      const deferInfo = detectQuarterDeferral(prevDate, prevQ, targetDate, deal.quarter);
+      if (deferInfo) {
+        deal.deferredFlag = true;
+        deal.deferredFromQuarter = deferInfo.fromQuarter;
+        deal.deferredToQuarter = deferInfo.toQuarter;
+        deal.deferredAt = new Date().toISOString();
+      }
     }
 
     // Creatio Sync Detection: Flag row if any operational field changed (excluding remarks and isNewCustomer)
@@ -1524,11 +1544,20 @@ module.exports = {
           downgradedEvents.push({ deal: existing, event: ev });
         }
 
+        const prevInvDate = existing.estInvDate || existing.shipDate;
+        const prevQuarter = existing.quarter || calculateNoventiqQuarter(prevInvDate || existing.createdOn);
         existing.status = status || existing.status;
         existing.estInvDate = estInvDate || existing.estInvDate;
         existing.shipDate = existing.estInvDate;
         existing.createdOn = createdOn || existing.createdOn || (existing.details && existing.details.createdOn) || '';
         existing.quarter = calculateNoventiqQuarter(existing.estInvDate || existing.shipDate || existing.createdOn);
+        const deferInfo = detectQuarterDeferral(prevInvDate, prevQuarter, existing.estInvDate, existing.quarter);
+        if (deferInfo) {
+          existing.deferredFlag = true;
+          existing.deferredFromQuarter = deferInfo.fromQuarter;
+          existing.deferredToQuarter = deferInfo.toQuarter;
+          existing.deferredAt = new Date().toISOString();
+        }
         // Strictly preserve existing.needsCreatioSync and existing.creatioDiff across re-uploads!
         existing.am = am || existing.am;
         existing.team = team || existing.team;
@@ -2270,6 +2299,9 @@ module.exports = {
             if (Array.isArray(sqlD.creatioDiff) && sqlD.creatioDiff.length > 0) existing.creatioDiff = sqlD.creatioDiff;
             if (sqlD.commitDowngradeFlag !== undefined) existing.commitDowngradeFlag = Boolean(sqlD.commitDowngradeFlag);
             if (Array.isArray(sqlD.commitDowngradeLog) && sqlD.commitDowngradeLog.length > 0) existing.commitDowngradeLog = sqlD.commitDowngradeLog;
+            if (sqlD.deferredFlag !== undefined) existing.deferredFlag = Boolean(sqlD.deferredFlag);
+            if (sqlD.deferredFromQuarter) existing.deferredFromQuarter = sqlD.deferredFromQuarter;
+            if (sqlD.deferredToQuarter) existing.deferredToQuarter = sqlD.deferredToQuarter;
             if (sqlD.rawAttributes && typeof sqlD.rawAttributes === 'object' && Object.keys(sqlD.rawAttributes).length > 0 && (!existing.rawAttributes || Object.keys(existing.rawAttributes).length === 0)) {
               existing.rawAttributes = sqlD.rawAttributes;
             }
