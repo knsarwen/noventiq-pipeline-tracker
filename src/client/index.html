@@ -7026,24 +7026,26 @@
 
       // Cross-filter / cascade all Universal Filter Dropdown options to match currently active criteria
       if (typeof cascadeUniversalFilterOptions === 'function' && activeTracker === 'pipeline') {
-        cascadeUniversalFilterOptions({
-          isAllAM, ams, isAllSS, sss, isAllFQs, fqChecked, fmChecked, noQChecked, isAllTeams, teams,
-          isAllCamps, campaigns, isAllCommits, commits, isAllFamilies, families,
-          isAllStatuses, statuses, isAllCustTypes, custTypes, isAllPN, paymentNatures
-        });
+        try {
+          cascadeUniversalFilterOptions({
+            isAllAM, ams, isAllSS, sss, isAllFQs, fqChecked, fmChecked, noQChecked, isAllTeams, teams,
+            isAllCamps, campaigns, isAllCommits, commits, isAllFamilies, families,
+            isAllStatuses, statuses, isAllCustTypes, custTypes, isAllPN, paymentNatures
+          });
+        } catch (err) { console.error('[Filter] cascadeUniversalFilterOptions error:', err); }
       }
 
-      updateColumnFilterIndicators();
+      try { updateColumnFilterIndicators(); } catch (err) { console.error('[Filter] updateColumnFilterIndicators error:', err); }
 
       if (activeTracker === 'pipeline') {
-        updatePipelineKPIs();
-        renderPipelineTable();
-        renderPipelineCharts();
-        if (typeof window.refreshExecutiveCockpitIfActive === 'function') window.refreshExecutiveCockpitIfActive();
+        try { updatePipelineKPIs(); } catch (err) { console.error('[Filter] updatePipelineKPIs error:', err); }
+        try { renderPipelineTable(); } catch (err) { console.error('[Filter] renderPipelineTable error:', err); }
+        try { renderPipelineCharts(); } catch (err) { console.error('[Filter] renderPipelineCharts error:', err); }
+        try { if (typeof window.refreshExecutiveCockpitIfActive === 'function') window.refreshExecutiveCockpitIfActive(); } catch (err) { console.error('[Filter] refreshExecutiveCockpitIfActive error:', err); }
       } else {
-        updateOpportunityKPIs();
-        renderOpportunityTable();
-        renderOpportunityCharts();
+        try { updateOpportunityKPIs(); } catch (err) { console.error('[Filter] updateOpportunityKPIs error:', err); }
+        try { renderOpportunityTable(); } catch (err) { console.error('[Filter] renderOpportunityTable error:', err); }
+        try { renderOpportunityCharts(); } catch (err) { console.error('[Filter] renderOpportunityCharts error:', err); }
       }
     }
 
