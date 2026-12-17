@@ -8488,10 +8488,11 @@
       const totGP = sumGP(activeWfDeals);
       const newCustGP = sumGP(activeWfDeals.filter(isNewCust));
       const existCustGP = totGP - newCustGP;
-      const openingGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'committed')));
+      const lostGP = Math.round(sumGP(lostWfDeals));
+      const openingGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'committed'))) + lostGP;
       const incGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'risk')));
-      const defGP = Math.round(sumGP(lostWfDeals));
-      const dropGP = 0;
+      const defGP = 0;
+      const dropGP = lostGP;
       const otherGP = Math.round(sumGP(activeWfDeals.filter(d => tierBucket(d) === 'upside' || tierBucket(d) === 'uncommitted')));
       const currentGP = Math.round(totGP);
 
@@ -8514,7 +8515,11 @@
       const currentExist = existCustGP;
 
       // Update KPI cards
-      const fmtM = function (v) { return '$' + (v / 1000000).toFixed(2) + 'M'; };
+      const fmtM = function (v) {
+        const abs = Math.abs(v);
+        if (abs > 0 && abs < 10000) return '$' + (v / 1000).toFixed(1) + 'k';
+        return '$' + (v / 1000000).toFixed(2) + 'M';
+      };
       if (document.getElementById('wf-kpi-opening')) document.getElementById('wf-kpi-opening').innerText = fmtM(openingGP);
       if (document.getElementById('wf-kpi-incremental')) document.getElementById('wf-kpi-incremental').innerText = '+' + fmtM(incGP);
       if (document.getElementById('wf-kpi-deferred')) document.getElementById('wf-kpi-deferred').innerText = '-' + fmtM(defGP);
