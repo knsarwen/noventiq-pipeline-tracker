@@ -6904,7 +6904,17 @@
               if (!okPM) return false;
             }
           }
-          if (!isAllAM && !ams.includes(item.am || '')) return false;
+          if (!isAllAM) {
+            const itemAm = String(item.am || '').trim();
+            const matchAm = ams.some(a => {
+              const aTrim = String(a || '').trim();
+              if (!aTrim && !itemAm) return true;
+              if (!aTrim || !itemAm) return false;
+              if (itemAm.toLowerCase() === aTrim.toLowerCase()) return true;
+              return typeof namesMatchTokenOrderClient === 'function' && namesMatchTokenOrderClient(itemAm, aTrim);
+            });
+            if (!matchAm) return false;
+          }
 
           // Universal Fiscal Year Scoping
           if (!isAllFY && fys.length > 0) {
@@ -6918,8 +6928,21 @@
           if (trackerKey === 'pipeline') {
             if (filterOnlyCreatioPending && !Boolean(item.needsCreatioSync || item.pendingCreatioSync)) return false;
             if (filterOnlyCommitDowngrade && !Boolean(item.commitDowngradeFlag)) return false;
-            if (!isAllStatuses && statuses.length > 0 && item.status && !statuses.includes(item.status)) return false;
-            if (!isAllSS && sss.length > 0 && !sss.includes(item.ss || '')) return false;
+            if (!isAllStatuses && statuses.length > 0 && item.status) {
+              const itemSt = String(item.status || '').trim().toLowerCase();
+              if (!statuses.some(s => String(s || '').trim().toLowerCase() === itemSt)) return false;
+            }
+            if (!isAllSS && sss.length > 0) {
+              const itemSs = String(item.solutionSales || item.ss || '').trim();
+              const matchSs = sss.some(s => {
+                const sTrim = String(s || '').trim();
+                if (!sTrim && !itemSs) return true;
+                if (!sTrim || !itemSs) return false;
+                if (itemSs.toLowerCase() === sTrim.toLowerCase()) return true;
+                return typeof namesMatchTokenOrderClient === 'function' && namesMatchTokenOrderClient(itemSs, sTrim);
+              });
+              if (!matchSs) return false;
+            }
 
             // Combined Fiscal Year + Quarter + Month matching anchored on Est. Inv. Date
             if (!isAllFQs) {
@@ -6959,7 +6982,10 @@
               }
             }
 
-            if (!isAllTeams && teams.length > 0 && !teams.includes(item.team || '')) return false;
+            if (!isAllTeams && teams.length > 0) {
+              const itemTeam = String(item.team || '').trim().toLowerCase();
+              if (!teams.some(t => String(t || '').trim().toLowerCase() === itemTeam)) return false;
+            }
 
             // Campaign filtering with strict blank handling
             if (!isAllCamps) {
@@ -6967,7 +6993,7 @@
               const cVal = (item.campaign || '').trim();
               const isBlank = !cVal;
               const matchBlank = isBlank && (campaigns.includes('') || campaigns.includes('(No Campaign) / (Blank)') || campaigns.includes('(Blank)'));
-              const matchCamp = !isBlank && campaigns.includes(cVal);
+              const matchCamp = !isBlank && campaigns.some(c => String(c || '').trim().toLowerCase() === cVal.toLowerCase());
               if (!matchBlank && !matchCamp) return false;
             }
 
@@ -6985,7 +7011,10 @@
               if (!match) return false;
             }
 
-            if (!isAllFamilies && families.length > 0 && !families.includes(item.solutionFamily || '')) return false;
+            if (!isAllFamilies && families.length > 0) {
+              const itemFam = String(item.solutionFamily || '').trim().toLowerCase();
+              if (!families.some(f => String(f || '').trim().toLowerCase() === itemFam)) return false;
+            }
           } else {
             // Opportunity Tracker filtering (Campaign, Segment, Status, FiscalQuarter)
             if (!isAllCamps && !campaigns.includes(item.campaign || '')) return false;
@@ -7007,15 +7036,16 @@
           }
 
           if (search) {
-            const mID = (item.id || '').toLowerCase().includes(search);
-            const mCust = (item.customer || '').toLowerCase().includes(search);
-            const mTenant = (item.tenantName || '').toLowerCase().includes(search);
-            const mOpp = (item.oppName || '').toLowerCase().includes(search);
-            const mAM = (item.am || '').toLowerCase().includes(search);
-            const mSS = (item.ss || '').toLowerCase().includes(search);
-            const mDist = (item.distributor || '').toLowerCase().includes(search);
-            const mRes = (item.reseller || '').toLowerCase().includes(search);
-            if (!mID && !mCust && !mTenant && !mOpp && !mAM && !mSS && !mDist && !mRes) return false;
+            const mID = String(item.oppId || item.id || '').toLowerCase().includes(search);
+            const mCust = String(item.customer || '').toLowerCase().includes(search);
+            const mTenant = String(item.tenantName || '').toLowerCase().includes(search);
+            const mOpp = String(item.oppName || '').toLowerCase().includes(search);
+            const mAM = String(item.am || '').toLowerCase().includes(search);
+            const mSS = String(item.solutionSales || item.ss || '').toLowerCase().includes(search);
+            const mPM = String(item.projectManager || item.pm || (item.details && item.details.projectManager) || '').toLowerCase().includes(search);
+            const mDist = String(item.distributor || '').toLowerCase().includes(search);
+            const mRes = String(item.reseller || '').toLowerCase().includes(search);
+            if (!mID && !mCust && !mTenant && !mOpp && !mAM && !mSS && !mPM && !mDist && !mRes) return false;
           }
 
           // Check column-level filters (with full support for (Blanks) and To Be Assigned)

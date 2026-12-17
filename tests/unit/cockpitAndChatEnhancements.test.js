@@ -42,6 +42,8 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
     assert.ok(cockpitJs.includes('function canEditSpecificStatus()') && cockpitJs.includes("typeof currentUser !== 'undefined'") && cockpitJs.includes('handleSpecificStatusChange'), 'SuperAdmin/CoAdmin inline status editor must resolve currentUser and handle changes');
     assert.ok(indexHtml.includes('window.updateCell = updateCell'), 'window.updateCell must be exposed for inline status updates');
     assert.ok(cockpitJs.includes('#dcfce7') && cockpitJs.includes("low.includes('won')"), 'Won status must be highlighted with green pill badge');
+    assert.ok(cockpitJs.includes('[10, 20, 30, 40, 50]'), 'Overall Number Show Rows must support Top 10, 20, 30, 40, 50');
+    assert.ok(indexHtml.includes("String(item.oppId || item.id || '').toLowerCase().includes(search)"), 'Top search bar must match displayed oppId accurately');
     assert.ok(cockpitJs.includes('colspan="11"') && cockpitJs.includes('colspan="12"'), 'Empty-state colspans must match updated column counts');
   });
 

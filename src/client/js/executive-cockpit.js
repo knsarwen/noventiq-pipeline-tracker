@@ -473,7 +473,7 @@
     const { label } = getActiveTopFilterScope();
     const isOverall = pageKey === 'overall';
     const limitVal = isOverall ? cockpitState.topN : cockpitState.specificLimit;
-    const limitOptions = isOverall ? [10, 15, 20] : [10, 15, 20, 9999];
+    const limitOptions = isOverall ? [10, 20, 30, 40, 50] : [10, 20, 30, 40, 50, 9999];
 
     return `
       <div class="cockpit-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 16px;">
