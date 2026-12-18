@@ -210,11 +210,16 @@
     return badge + mainHtml + extraHtml;
   }
 
-  function renderMessagesHtml(comments) {
+  function renderMessagesHtml(comments, showSystemUpdates = true) {
     if (!comments || comments.length === 0) {
       return '<div class="ndr-empty-hint" style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No messages yet. Start the conversation or tag a colleague with @Name.</div>';
     }
-      return comments.map(c => {
+    const hiddenSysCount = showSystemUpdates ? 0 : comments.filter(c => classifyMsg(c) === 'remark').length;
+    const visibleComments = showSystemUpdates ? comments : comments.filter(c => classifyMsg(c) !== 'remark');
+    if (visibleComments.length === 0) {
+      return `<div class="ndr-empty-hint" style="text-align:center;color:#94a3b8;padding:40px;font-size:12px;">No human conversation yet.${hiddenSysCount > 0 ? ` (${hiddenSysCount} system pipeline update(s) hidden — click <strong>Show Updates</strong> above to view.)` : ''} Start the conversation or tag a colleague with @Name.</div>`;
+    }
+    return visibleComments.map(c => {
       const cls = classifyMsg(c);
       const time = c.createdAt ? new Date(c.createdAt).toLocaleString() : 'Just now';
       const extraStyle = cls === 'downgrade' ? ' style="background:#fef2f2;border-color:#fecaca;"' : '';
@@ -301,7 +306,7 @@
     if (!el) return;
     const apiBase = options.apiBase || '/api';
 
-    let state = { rooms: [], users: [], readOnly: false, teamFilter: 'All', search: '', selectedId: '', comments: [] };
+    let state = { rooms: [], users: [], readOnly: false, teamFilter: 'All', search: '', chatScope: 'active', showSystemUpdates: false, selectedId: '', comments: [] };
     let pollTimer = null;
 
     el.innerHTML = `
@@ -312,6 +317,11 @@
             <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">1-to-1 Opportunity Chat &amp; Activity Threads</div>
           </div>
           <div class="ndr-filters">
+            <div id="ndr-chat-scope-tabs" style="display:flex;gap:4px;margin-bottom:6px;">
+              <button type="button" class="ndr-btn" data-scope="active" style="flex:1;font-size:10.5px;padding:4px 6px;background:#0f172a;color:#fff;border-color:#0f172a;">💬 Active Chats</button>
+              <button type="button" class="ndr-btn" data-scope="nochat" style="flex:1;font-size:10.5px;padding:4px 6px;">📝 No Chat</button>
+              <button type="button" class="ndr-btn" data-scope="all" style="flex:0 0 auto;font-size:10.5px;padding:4px 8px;">All</button>
+            </div>
             <select class="ndr-select" id="ndr-team-filter"><option value="All">All Teams</option></select>
             <input class="ndr-input" id="ndr-search" placeholder="Search Opp ID, Opp Name, Customer, or AM..." />
           </div>
@@ -324,6 +334,7 @@
               <div id="ndr-active-sub" style="font-size:11.5px;color:#64748b;"></div>
             </div>
             <div style="display:flex;gap:8px;flex-shrink:0;">
+              <button type="button" class="ndr-btn" id="ndr-sys-toggle" title="Show or hide automated [Pipeline Update] yellow boxes">Show Updates</button>
               <button class="ndr-btn" id="ndr-sync-btn">Sync Outlook</button>
               <button class="ndr-btn ndr-btn-ai" id="ndr-recap-btn">AI Recap</button>
             </div>
@@ -344,6 +355,9 @@
 
     const q = sel => el.querySelector(sel);
     const getFilteredRooms = () => state.rooms.filter(r => {
+      const humanCnt = Number(r.humanCommentCount || 0);
+      if (state.chatScope === 'active' && humanCnt === 0) return false;
+      if (state.chatScope === 'nochat' && humanCnt > 0) return false;
       if (state.teamFilter !== 'All' && r.salesTeam !== state.teamFilter) return false;
       if (state.search) {
         const s = state.search.toLowerCase();
@@ -352,7 +366,10 @@
       return true;
     });
 
-    const getSelectedRoom = () => state.rooms.find(r => r.id === state.selectedId) || getFilteredRooms()[0] || null;
+    const getSelectedRoom = () => {
+      const filtered = getFilteredRooms();
+      return filtered.find(r => r.id === state.selectedId) || filtered[0] || null;
+    };
 
     async function loadMessages() {
       const room = getSelectedRoom();
@@ -363,7 +380,7 @@
         const res = await apiGet(url, options);
         state.comments = res.comments || [];
         const box = q('#ndr-messages');
-        box.innerHTML = renderMessagesHtml(state.comments);
+        box.innerHTML = renderMessagesHtml(state.comments, state.showSystemUpdates);
         box.scrollTop = box.scrollHeight;
       } catch (e) {
         q('#ndr-messages').innerHTML = `<div style="color:#b91c1c;padding:20px;font-size:12px;">${escHtml(e.message)}</div>`;
@@ -374,13 +391,29 @@
       const list = getFilteredRooms();
       const selected = getSelectedRoom();
       if (selected) state.selectedId = selected.id;
+      el.querySelectorAll('#ndr-chat-scope-tabs button').forEach(b => {
+        const active = b.dataset.scope === state.chatScope;
+        b.style.background = active ? '#0f172a' : '#fff';
+        b.style.color = active ? '#fff' : '#334155';
+        b.style.borderColor = active ? '#0f172a' : '#cbd5e1';
+      });
+      const sysBtn = q('#ndr-sys-toggle');
+      if (sysBtn) {
+        sysBtn.textContent = state.showSystemUpdates ? 'Hide Updates' : 'Show Updates';
+        sysBtn.style.background = state.showSystemUpdates ? '#fef3c7' : '#fff';
+        sysBtn.style.borderColor = state.showSystemUpdates ? '#f59e0b' : '#cbd5e1';
+      }
 
       q('#ndr-room-list').innerHTML = list.length === 0
-        ? '<div style="color:#94a3b8;font-size:12px;padding:16px;text-align:center;">No accessible Opportunity Deal Rooms match your filter.</div>'
+        ? `<div style="color:#94a3b8;font-size:12px;padding:16px;text-align:center;">${state.chatScope === 'active' ? 'No active human chats yet. Switch to <strong>No Chat</strong> or <strong>All</strong> to start a conversation.' : 'No accessible Opportunity Deal Rooms match your filter.'}</div>`
         : list.slice(0, 250).map(r => {
-          const chatHint = r.lastCommentAt
-            ? `<div style="font-size:10px;color:#0284c7;font-weight:600;margin-top:3px;">💬 ${Number(r.commentCount || 1)} · ${escHtml(new Date(r.lastCommentAt).toLocaleString())}</div>`
-            : '';
+          const humanCnt = Number(r.humanCommentCount || 0);
+          const sysCnt = Number(r.systemUpdateCount || 0);
+          const chatHint = humanCnt > 0 && r.lastHumanChatAt
+            ? `<div style="font-size:10px;color:#0284c7;font-weight:600;margin-top:3px;">💬 ${humanCnt} · ${escHtml(new Date(r.lastHumanChatAt).toLocaleString())}</div>`
+            : (sysCnt > 0
+              ? `<div style="font-size:10px;color:#94a3b8;font-weight:500;margin-top:3px;">📝 ${sysCnt} system update(s)</div>`
+              : '');
           return `
           <div class="ndr-room-item ${selected && r.id === selected.id ? 'active' : ''}" data-id="${escHtml(r.id)}">
             <div class="ndr-room-title">${escHtml(r.oppId)} — ${escHtml(r.oppName)}</div>
@@ -423,6 +456,27 @@
       pollTimer = setInterval(() => { loadMessages().catch(() => {}); }, 15000);
     }
 
+    el.querySelectorAll('#ndr-chat-scope-tabs button').forEach(btn => {
+      btn.onclick = () => {
+        state.chatScope = btn.dataset.scope;
+        state.selectedId = '';
+        renderRoom();
+        loadMessages();
+      };
+    });
+    const sysToggleBtn = q('#ndr-sys-toggle');
+    if (sysToggleBtn) {
+      sysToggleBtn.onclick = () => {
+        state.showSystemUpdates = !state.showSystemUpdates;
+        renderRoom();
+        const box = q('#ndr-messages');
+        if (box) {
+          box.innerHTML = renderMessagesHtml(state.comments, state.showSystemUpdates);
+          box.scrollTop = box.scrollHeight;
+        }
+      };
+    }
+
     q('#ndr-team-filter').onchange = e => { state.teamFilter = e.target.value; state.selectedId = ''; renderRoom(); loadMessages(); };
     q('#ndr-search').oninput = e => { state.search = e.target.value; renderRoom(); };
 
@@ -447,9 +501,15 @@
         sendBtn,
         options,
         onDone: () => {
-          room.lastCommentAt = new Date().toISOString();
+          const nowIso = new Date().toISOString();
+          room.lastCommentAt = nowIso;
+          room.lastHumanChatAt = nowIso;
           room.commentCount = (Number(room.commentCount) || 0) + 1;
+          room.humanCommentCount = (Number(room.humanCommentCount) || 0) + 1;
           state.rooms.sort((a, b) => {
+            const ha = a.lastHumanChatAt ? new Date(a.lastHumanChatAt).getTime() : 0;
+            const hb = b.lastHumanChatAt ? new Date(b.lastHumanChatAt).getTime() : 0;
+            if (hb !== ha) return hb - ha;
             const ta = a.lastCommentAt ? new Date(a.lastCommentAt).getTime() : 0;
             const tb = b.lastCommentAt ? new Date(b.lastCommentAt).getTime() : 0;
             if (tb !== ta) return tb - ta;

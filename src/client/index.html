@@ -5129,9 +5129,20 @@
       const widgetEl = document.getElementById('dashboard-refresh-status-widget');
       if (!timeEl) return;
 
-      const ts = refreshMeta && refreshMeta.refreshedAt ? refreshMeta.refreshedAt : null;
+      let ts = refreshMeta && refreshMeta.refreshedAt ? refreshMeta.refreshedAt : null;
       const by = (refreshMeta && refreshMeta.refreshedBy) ? refreshMeta.refreshedBy : 'System';
       const src = (refreshMeta && refreshMeta.source) ? refreshMeta.source : 'Report Upload (.xlsx)';
+
+      if (!ts && Array.isArray(pipelineData) && pipelineData.length > 0) {
+        let maxMs = 0;
+        for (const d of pipelineData) {
+          const rawTs = d && (d.updatedAt || d.createdOn);
+          if (!rawTs) continue;
+          const ms = new Date(rawTs).getTime();
+          if (!isNaN(ms) && ms > maxMs) maxMs = ms;
+        }
+        if (maxMs > 0) ts = new Date(maxMs).toISOString();
+      }
 
       if (!ts) {
         timeEl.innerText = 'Pending Upload';

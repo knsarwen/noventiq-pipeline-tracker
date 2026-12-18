@@ -342,28 +342,53 @@ async function getDealRoomComments(entityIds, sinceDate = null) {
   return local.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 }
 
+function isSystemUpdateComment(txt) {
+  const s = String(txt || '').trim();
+  return s.startsWith('[Pipeline Update]') || s.startsWith('📝 [Pipeline Update]') || s.startsWith('🚨 [Stage Downgrade');
+}
+
 async function getDealRoomCommentStats() {
   const stats = {};
+  const mergeRow = (oppK, ts, isSys, cnt) => {
+    const prev = stats[oppK] || { lastCommentAt: '', commentCount: 0, lastHumanChatAt: '', humanCommentCount: 0, systemUpdateCount: 0 };
+    if (ts && (!prev.lastCommentAt || ts > prev.lastCommentAt)) prev.lastCommentAt = ts;
+    prev.commentCount += cnt;
+    if (isSys) {
+      prev.systemUpdateCount += cnt;
+    } else {
+      if (ts && (!prev.lastHumanChatAt || ts > prev.lastHumanChatAt)) prev.lastHumanChatAt = ts;
+      prev.humanCommentCount += cnt;
+    }
+    stats[oppK] = prev;
+  };
+
   if (isSqlReady()) {
     try {
       const pool = await getSqlPool();
       if (pool) {
-        const res = await pool.request().query(`SELECT entityId, MAX(createdAt) AS lastCommentAt, COUNT(*) AS commentCount FROM DealRoomComments GROUP BY entityId`);
+        const res = await pool.request().query(`
+          SELECT entityId,
+                 MAX(createdAt) AS lastCommentAt,
+                 COUNT(*) AS commentCount,
+                 MAX(CASE WHEN commentText NOT LIKE N'%[Pipeline Update]%' AND commentText NOT LIKE N'%[Stage Downgrade%' THEN createdAt END) AS lastHumanChatAt,
+                 SUM(CASE WHEN commentText NOT LIKE N'%[Pipeline Update]%' AND commentText NOT LIKE N'%[Stage Downgrade%' THEN 1 ELSE 0 END) AS humanCount,
+                 SUM(CASE WHEN commentText LIKE N'%[Pipeline Update]%' OR commentText LIKE N'%[Stage Downgrade%' THEN 1 ELSE 0 END) AS sysCount
+          FROM DealRoomComments
+          GROUP BY entityId
+        `);
         for (const row of (res.recordset || [])) {
           const k = String(row.entityId || '').toLowerCase().trim();
           if (!k) continue;
           const oppK = k.includes('__') ? k.split('__')[0] : k;
-          const prev = stats[oppK];
-          const ts = row.lastCommentAt ? new Date(row.lastCommentAt).toISOString() : '';
-          const cnt = Number(row.commentCount || 0);
-          if (!prev) {
-            stats[oppK] = { lastCommentAt: ts, commentCount: cnt };
-          } else {
-            stats[oppK] = {
-              lastCommentAt: ts > prev.lastCommentAt ? ts : prev.lastCommentAt,
-              commentCount: prev.commentCount + cnt
-            };
-          }
+          const tsAll = row.lastCommentAt ? new Date(row.lastCommentAt).toISOString() : '';
+          const tsHuman = row.lastHumanChatAt ? new Date(row.lastHumanChatAt).toISOString() : '';
+          const prev = stats[oppK] || { lastCommentAt: '', commentCount: 0, lastHumanChatAt: '', humanCommentCount: 0, systemUpdateCount: 0 };
+          if (tsAll && (!prev.lastCommentAt || tsAll > prev.lastCommentAt)) prev.lastCommentAt = tsAll;
+          if (tsHuman && (!prev.lastHumanChatAt || tsHuman > prev.lastHumanChatAt)) prev.lastHumanChatAt = tsHuman;
+          prev.commentCount += Number(row.commentCount || 0);
+          prev.humanCommentCount += Number(row.humanCount || 0);
+          prev.systemUpdateCount += Number(row.sysCount || 0);
+          stats[oppK] = prev;
         }
         return stats;
       }
@@ -377,15 +402,7 @@ async function getDealRoomCommentStats() {
     if (!k) continue;
     const oppK = k.includes('__') ? k.split('__')[0] : k;
     const ts = c.createdAt ? new Date(c.createdAt).toISOString() : '';
-    const prev = stats[oppK];
-    if (!prev) {
-      stats[oppK] = { lastCommentAt: ts, commentCount: 1 };
-    } else {
-      stats[oppK] = {
-        lastCommentAt: ts > prev.lastCommentAt ? ts : prev.lastCommentAt,
-        commentCount: prev.commentCount + 1
-      };
-    }
+    mergeRow(oppK, ts, isSystemUpdateComment(c.commentText), 1);
   }
   return stats;
 }

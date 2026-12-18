@@ -152,7 +152,14 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
       assert.equal(roomsRes.status, 200);
       assert.equal(roomsRes.data.rooms[0].oppId, 'APAC-11451', 'Room with latest chat must sort before higher-profit room without chat');
       assert.ok(roomsRes.data.rooms[0].lastCommentAt, 'Room must include lastCommentAt timestamp');
-      assert.ok(widgetJs.includes('r.lastCommentAt'), 'dealroom-widget.js must display/use lastCommentAt');
+      assert.ok(roomsRes.data.rooms[0].lastHumanChatAt, 'Room must include lastHumanChatAt timestamp');
+      assert.ok(widgetJs.includes('r.lastHumanChatAt'), 'dealroom-widget.js must display/use lastHumanChatAt for active human chats');
+
+      const controllerJs = fs.readFileSync(path.join(__dirname, '../../src/server/dealroom-kit/controllers/dealRoomController.js'), 'utf8');
+      assert.ok(controllerJs.includes('Customer / Company') && controllerJs.includes('Commitment Level'), 'Email body must include Customer / Company and Commitment Level');
+
+      const rMeta = db.getRefreshMeta();
+      assert.ok(rMeta && rMeta.refreshedAt, 'getRefreshMeta must always provide a timestamp when deals exist');
 
       // Verify PUT /api/pipeline/deals/:id status change triggers needsCreatioSync + commitDowngradeFlag
       const d2 = db.getAllPipelineDeals().find(d => d.oppId === 'APAC-99002');

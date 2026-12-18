@@ -277,6 +277,9 @@ async function getDealRoomRooms(req, res) {
         marginPct: totalRev > 0 ? (totalProfit / totalRev) * 100 : 0,
         lastCommentAt: st.lastCommentAt || null,
         commentCount: st.commentCount || 0,
+        lastHumanChatAt: st.lastHumanChatAt || null,
+        humanCommentCount: st.humanCommentCount || 0,
+        systemUpdateCount: st.systemUpdateCount || 0,
         deals: deals.map(d => ({
           id: d.id,
           lineId: d.lineId,
@@ -292,8 +295,12 @@ async function getDealRoomRooms(req, res) {
       });
     }
 
-    // Sort by latest chat activity descending, then highest profit descending
+    // Sort by latest human chat activity descending first (so system [Pipeline Update]s never bury real conversations),
+    // then latest system activity, then highest profit descending
     oppRooms.sort((a, b) => {
+      const ha = a.lastHumanChatAt ? new Date(a.lastHumanChatAt).getTime() : 0;
+      const hb = b.lastHumanChatAt ? new Date(b.lastHumanChatAt).getTime() : 0;
+      if (hb !== ha) return hb - ha;
       const ta = a.lastCommentAt ? new Date(a.lastCommentAt).getTime() : 0;
       const tb = b.lastCommentAt ? new Date(b.lastCommentAt).getTime() : 0;
       if (tb !== ta) return tb - ta;
@@ -613,6 +620,8 @@ async function addDealRoomComment(req, res) {
         if (hit) taggedUsers.push(u);
       }
 
+      const customerDisplay = accountName || (oppDeals[0] && oppDeals[0].accountName) || '-';
+      const commitDisplay = (oppDeals[0] && oppDeals[0].stage) || '-';
       const emailResults = [];
       for (const tagged of taggedUsers) {
         taggedNames.push(tagged.fullName || tagged.email);
@@ -625,6 +634,16 @@ async function addDealRoomComment(req, res) {
             <div style="padding: 22px; color: #334155; line-height: 1.6;">
               <p>Hi <strong>${tagged.fullName}</strong>,</p>
               <p><strong>${user.fullName || user.email}</strong> tagged you in Opportunity Deal Room <strong>${oppTitle}</strong>:</p>
+              <table style="width:100%; border-collapse:collapse; margin: 12px 0; font-size:13px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px;">
+                <tr>
+                  <td style="padding:7px 12px; color:#64748B; font-weight:700; width:155px; border-bottom:1px solid #E2E8F0;">Customer / Company</td>
+                  <td style="padding:7px 12px; color:#0F172A; font-weight:700; border-bottom:1px solid #E2E8F0;">${String(customerDisplay).replace(/</g, '&lt;')}</td>
+                </tr>
+                <tr>
+                  <td style="padding:7px 12px; color:#64748B; font-weight:700;">Commitment Level</td>
+                  <td style="padding:7px 12px; color:#0F172A; font-weight:700;">${String(commitDisplay).replace(/</g, '&lt;')}</td>
+                </tr>
+              </table>
               <div style="background-color: #EFF6FF; border-left: 4px solid #2563EB; padding: 14px; margin: 14px 0; border-radius: 4px;">
                 <p style="margin: 0; font-size: 14px; color: #1E40AF;">${String(commentText).replace(/</g, '&lt;')}</p>
               </div>

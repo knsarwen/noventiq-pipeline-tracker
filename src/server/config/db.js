@@ -2307,6 +2307,20 @@ module.exports = {
         source: 'Report Upload (.xlsx)'
       };
     }
+    let latestDealTs = 0;
+    for (const d of (pipelineDeals || [])) {
+      const rawTs = d && (d.updatedAt || d.createdOn);
+      if (!rawTs) continue;
+      const ms = new Date(rawTs).getTime();
+      if (!isNaN(ms) && ms > latestDealTs) latestDealTs = ms;
+    }
+    if (latestDealTs > 0) {
+      return {
+        refreshedAt: new Date(latestDealTs).toISOString(),
+        refreshedBy: 'System',
+        source: 'Pipeline Datastore'
+      };
+    }
     return {
       refreshedAt: null,
       refreshedBy: null,
