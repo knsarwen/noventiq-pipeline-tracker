@@ -407,7 +407,13 @@ function namesMatchTokenOrder(a, b) {
   const tokB = sB.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
   if (tokA.length === 0 || tokB.length === 0) return false;
   const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
-  return shorter.every(t => longer.some(lt => lt === t || lt.includes(t) || t.includes(lt)));
+  const used = new Set();
+  return shorter.every(t => {
+    const idx = longer.findIndex((lt, i) => !used.has(i) && lt === t);
+    if (idx === -1) return false;
+    used.add(idx);
+    return true;
+  });
 }
 
 function canUserEditDeal(user, deal, field) {

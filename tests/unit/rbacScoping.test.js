@@ -228,4 +228,25 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
     assert.ok(html.includes('isBdmDealClient'), 'Frontend must define isBdmDealClient');
     assert.ok(html.includes('data-quota-actual-card="1"'), 'Frontend must mark Quota/Actual cards for BDM hiding');
   });
+
+  await t.test('7. Strict 1-to-1 token matching prevents Zhancheng Hong from seeing Jia Jiun Ng deals', async () => {
+    const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
+    db.purgeAllData(admin);
+
+    const hong = { email: 'zhancheng.hong@noventiq.com', fullName: 'Zhancheng Hong', role: 'SolutionSales', assignedTeam: '' };
+    const nigel = { email: 'jiajiun.ng@noventiq.com', fullName: 'Jia Jiun Ng', role: 'SolutionSales', assignedTeam: '' };
+    if (!db.getUserByEmail(hong.email)) db.createUser(hong, admin);
+    if (!db.getUserByEmail(nigel.email)) db.createUser(nigel, admin);
+
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-HONG-1', 'Customer (Account)': 'Cust H', 'Opportunity Name': 'Hong Deal', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Sales': 'Zhancheng Hong', 'Invoice amount, $': 50000, 'Profit, $': 10000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-NIGEL-1', 'Customer (Account)': 'Cust N', 'Opportunity Name': 'Nigel Deal', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Sales': 'Jia Jiun Ng', 'Invoice amount, $': 60000, 'Profit, $': 12000, 'Est. Inv. Date': '2026-12-15' }
+    ], admin);
+
+    const hongDeals = db.getPipelineDeals(hong);
+    assert.deepEqual(hongDeals.map(d => d.id), ['APAC-HONG-1'], 'Zhancheng Hong must NEVER see Jia Jiun Ng deals');
+    const nigelDeals = db.getPipelineDeals(nigel);
+    assert.deepEqual(nigelDeals.map(d => d.id), ['APAC-NIGEL-1'], 'Jia Jiun Ng must NEVER see Zhancheng Hong deals');
+    assert.equal(db.canUserEditDeal(hong, nigelDeals[0]), false);
+  });
 });

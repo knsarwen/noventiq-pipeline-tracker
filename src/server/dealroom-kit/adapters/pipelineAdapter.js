@@ -158,11 +158,12 @@ async function getAllDeals() {
     const tokA = raw.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
     for (const u of users) {
       const uNorm = u.fullName.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (uNorm && norm.length >= 4 && (uNorm.includes(norm) || norm.includes(uNorm))) return u.email;
+      if (uNorm && norm.length >= 4 && uNorm === norm) return u.email;
       const tokB = u.fullName.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
       if (tokA.length > 0 && tokB.length > 0) {
         const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
-        if (shorter.every(t => longer.some(lt => lt === t || (t.length >= 4 && lt.length >= 4 && (lt.includes(t) || t.includes(lt)))))) return u.email;
+        const used = new Set();
+        if (shorter.every(t => { const idx = longer.findIndex((lt, i) => !used.has(i) && lt === t); if (idx === -1) return false; used.add(idx); return true; })) return u.email;
       }
     }
     return '';

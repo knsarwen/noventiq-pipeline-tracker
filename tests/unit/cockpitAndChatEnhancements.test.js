@@ -61,7 +61,7 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
     assert.ok(indexHtml.includes('window._lastForecastRevDeals') && indexHtml.includes('window._lastForecastGpDeals'), 'showKPIModal must drill down into exact Forecast KPI deal lists');
     assert.ok(indexHtml.includes('function getExcelColVal(i, colKey)') && indexHtml.includes("'invoiceAmount'") && indexHtml.includes("colKey === 'solutionSales'"), 'getExcelColVal must support invoiceAmount/revenue and solutionSales/ss');
     assert.ok(indexHtml.includes("numCols = ['revenue', 'invoiceAmount', 'profit', 'cost', 'seats', 'marginPct']"), 'sortDataset must sort invoiceAmount numerically');
-    assert.ok(widgetJs.includes('if (!scopeByRow)') && widgetJs.includes('t.length >= 4 && lt.length >= 4'), 'dealroom-widget.js must preserve row-level SS/PM scoping and tighten short token matching');
+    assert.ok(widgetJs.includes('if (!scopeByRow)') && widgetJs.includes('!used.has(i) && lt === t'), 'dealroom-widget.js must preserve row-level SS/PM scoping and enforce strict 1-to-1 exact token matching');
     assert.ok(targetsExcelJs.includes("'Monthly_Actual_Revenue'"), 'targets-excel.js must support Monthly_Actual_Revenue sheet');
   });
 
