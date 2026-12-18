@@ -99,11 +99,25 @@
     const ssList = String(room.assignedSS || '').split(',').map(s => s.trim()).filter(Boolean);
     const pmEmails = new Set((room.assignedPMEmails || []).map(e => String(e).toLowerCase().trim()).filter(Boolean));
     const pmList = String(room.assignedPM || '').split(',').map(s => s.trim()).filter(Boolean);
+    const roomDeals = Array.isArray(room.deals) && room.deals.length > 0 ? room.deals : [room];
+    const roomIsApacSales = roomDeals.some(d => {
+      const sf = String(d.solutionFamily || '').trim().toLowerCase();
+      const mfg = String(d.manufacturer || '').trim().toLowerCase();
+      return (sf === 'software' || sf === 'software & cloud') && (mfg === 'microsoft' || mfg === 'microsoftecif');
+    });
+    const roomIsBdm = roomDeals.some(d => {
+      const sf = String(d.solutionFamily || '').trim().toLowerCase();
+      const mfg = String(d.manufacturer || '').trim().toLowerCase();
+      const pn = String(d.paymentNature || '').trim().toLowerCase();
+      return sf === 'services' && mfg !== 'aws' && !mfg.includes('amazon web services') && pn === 'recurring';
+    });
     return (users || []).filter(u => {
       if (!u || u.isActive === false || u.isActive === 0) return false;
       const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
       if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return false;
       if (r.includes('superadmin') || r.includes('coadmin') || r === 'management' || r === 'gm' || r.includes('countrygm')) return true;
+      if (r.includes('apacsales')) return roomIsApacSales;
+      if (r === 'bdm' || r.includes('businessdevelopment')) return roomIsBdm;
       const uTeam = String(u.assignedTeam || '').toLowerCase().trim();
       if (!r.includes('account') && !r.includes('solution') && !r.includes('presales') && !r.includes('project') && (r.includes('leader') || r.includes('salesmanager')) && roomTeam && uTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
       const uEmail = String(u.email || '').toLowerCase().trim();
@@ -500,7 +514,10 @@
       assignedSS: deal.ss || deal.solutionSales || '',
       assignedSSEmails: deal.ssEmail ? [deal.ssEmail] : [],
       assignedPM: deal.projectManager || deal.pm || (deal.details && deal.details.projectManager) || '',
-      assignedPMEmails: deal.pmEmail ? [deal.pmEmail] : []
+      assignedPMEmails: deal.pmEmail ? [deal.pmEmail] : [],
+      solutionFamily: deal.solutionFamily || (deal.rawAttributes && deal.rawAttributes['Solution Family']) || '',
+      manufacturer: deal.manufacturer || (deal.rawAttributes && (deal.rawAttributes['Manufacturer'] || deal.rawAttributes['Dynamics Vendor'] || deal.rawAttributes['Vendor'])) || '',
+      paymentNature: deal.paymentNature || (deal.rawAttributes && (deal.rawAttributes['Payment nature'] || deal.rawAttributes['Payment Nature'])) || ''
     };
     let pollTimer = null;
 

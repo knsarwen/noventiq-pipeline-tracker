@@ -361,6 +361,40 @@ function normalizeTeamScope(t) {
   return s;
 }
 
+function getDealManufacturer(deal) {
+  if (!deal) return '';
+  const raw = deal.rawAttributes || {};
+  return String(deal.manufacturer || raw['Manufacturer'] || raw['Dynamics Vendor'] || raw['Vendor'] || '').trim().toLowerCase();
+}
+
+function getDealSolutionFamily(deal) {
+  if (!deal) return '';
+  const raw = deal.rawAttributes || {};
+  return String(deal.solutionFamily || deal.lob || raw['Solution Family'] || '').trim().toLowerCase();
+}
+
+function getDealPaymentNature(deal) {
+  if (!deal) return '';
+  const raw = deal.rawAttributes || {};
+  return String(deal.paymentNature || raw['Payment nature'] || raw['Payment Nature'] || '').trim().toLowerCase();
+}
+
+function isApacSalesViewerDeal(deal) {
+  const sf = getDealSolutionFamily(deal);
+  if (sf !== 'software' && sf !== 'software & cloud') return false;
+  const mfg = getDealManufacturer(deal);
+  return mfg === 'microsoft' || mfg === 'microsoftecif';
+}
+
+function isBdmDeal(deal) {
+  const sf = getDealSolutionFamily(deal);
+  if (sf !== 'services') return false;
+  const mfg = getDealManufacturer(deal);
+  if (mfg === 'aws' || mfg === 'amazon web services' || mfg.includes('amazon web services')) return false;
+  const pn = getDealPaymentNature(deal);
+  return pn === 'recurring';
+}
+
 function namesMatchTokenOrder(a, b) {
   const sA = String(a || '').trim().toLowerCase();
   const sB = String(b || '').trim().toLowerCase();
@@ -398,6 +432,16 @@ function canUserEditDeal(user, deal, field) {
   // SS / Presales: Can ONLY edit and add remarks for deals attached to them as Solution Sales
   if (user.role === 'SolutionSales') {
     return namesMatchTokenOrder(deal.ss || deal.solutionSales, user.fullName);
+  }
+
+  // APAC Sales Team (Viewer): Strictly Read-Only across all fields
+  if (user.role === 'ApacSalesViewer') {
+    return false;
+  }
+
+  // BDM: Can edit deals within Services + Non-AWS + Recurring scope
+  if (user.role === 'BDM') {
+    return isBdmDeal(deal);
   }
 
   // Project Manager: Can ONLY edit and add remarks for deals attached to them as Project Manager
@@ -680,6 +724,12 @@ module.exports = {
     if (currentUser.role === 'ProjectManager') {
       return list.filter(d => namesMatchTokenOrder(d.projectManager || d.pm || (d.details && d.details.projectManager), currentUser.fullName));
     }
+    if (currentUser.role === 'ApacSalesViewer') {
+      return list.filter(isApacSalesViewerDeal);
+    }
+    if (currentUser.role === 'BDM') {
+      return list.filter(isBdmDeal);
+    }
     if (options.all) return list;
     return list;
   },
@@ -894,6 +944,12 @@ module.exports = {
     }
     if (currentUser.role === 'ProjectManager') {
       return opportunityDeals.filter(d => namesMatchTokenOrder(d.projectManager || d.pm || (d.details && d.details.projectManager), currentUser.fullName));
+    }
+    if (currentUser.role === 'ApacSalesViewer') {
+      return [];
+    }
+    if (currentUser.role === 'BDM') {
+      return opportunityDeals.filter(isBdmDeal);
     }
     if (options.all) return opportunityDeals;
     return opportunityDeals;
@@ -2426,7 +2482,10 @@ module.exports = {
       saveData();
     }
     return { recoveredCount };
-  }
+  },
+
+  isApacSalesViewerDeal,
+  isBdmDeal
 };
 
 // Background Azure SQL pool, schema bootstrap, and user sync when environment variable is present

@@ -39,6 +39,28 @@
       return isSuperAdmin(user) || user.role === 'CoAdmin';
     }
 
+    function isApacSalesViewerDealClient(deal) {
+      if (!deal) return false;
+      const raw = deal.rawAttributes || {};
+      const sf = String(deal.solutionFamily || deal.lob || raw['Solution Family'] || '').trim().toLowerCase();
+      if (sf !== 'software' && sf !== 'software & cloud') return false;
+      const mfg = String(deal.manufacturer || raw['Manufacturer'] || raw['Dynamics Vendor'] || raw['Vendor'] || '').trim().toLowerCase();
+      return mfg === 'microsoft' || mfg === 'microsoftecif';
+    }
+    window.isApacSalesViewerDealClient = isApacSalesViewerDealClient;
+
+    function isBdmDealClient(deal) {
+      if (!deal) return false;
+      const raw = deal.rawAttributes || {};
+      const sf = String(deal.solutionFamily || deal.lob || raw['Solution Family'] || '').trim().toLowerCase();
+      if (sf !== 'services') return false;
+      const mfg = String(deal.manufacturer || raw['Manufacturer'] || raw['Dynamics Vendor'] || raw['Vendor'] || '').trim().toLowerCase();
+      if (mfg === 'aws' || mfg === 'amazon web services' || mfg.includes('amazon web services')) return false;
+      const pn = String(deal.paymentNature || raw['Payment nature'] || raw['Payment Nature'] || '').trim().toLowerCase();
+      return pn === 'recurring';
+    }
+    window.isBdmDealClient = isBdmDealClient;
+
     function normalizeTeamScopeClient(t) {
       const s = String(t || '').trim().toLowerCase().replace(/\s*&\s*team\b/g, '').trim();
       if (!s || s === '0') return 'others';
@@ -93,6 +115,16 @@
       // SS / Presales: Can ONLY see, edit, and add remarks for deals attached to them as Solution Sales
       if (currentUser.role === 'SolutionSales') {
         return namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName);
+      }
+
+      // APAC Sales Team (Viewer): Strictly Read-Only across all deal fields
+      if (currentUser.role === 'ApacSalesViewer') {
+        return false;
+      }
+
+      // BDM: Can edit deals within Services + Non-AWS + Recurring scope
+      if (currentUser.role === 'BDM') {
+        return isBdmDealClient(item);
       }
 
       // Project Manager: Can ONLY see, edit, and add remarks for deals attached to them as Project Manager
@@ -151,9 +183,30 @@
           AccountManager: `💼 Account Manager${teamSuffix}`,
           SolutionSales: '🔬 SS / Presales',
           ProjectManager: '📋 Project Manager',
+          ApacSalesViewer: '📊 APAC Sales Team (Viewer)',
+          BDM: '🎯 BDM (Services & Recurring)',
           Viewer: '👁️ Executive Viewer (Read-Only)'
         };
         roleEl.innerText = roleLabels[currentUser.role] || `${currentUser.role}${teamSuffix}`;
+      }
+
+      // 3b. Role-specific navigation & Quota/Actuals visibility
+      const isApacViewer = currentUser.role === 'ApacSalesViewer';
+      const isBdm = currentUser.role === 'BDM';
+      const navDash = document.getElementById('main-nav-dashboard');
+      if (navDash) navDash.style.setProperty('display', isApacViewer ? 'none' : 'flex', 'important');
+      const btnTopExcel = document.getElementById('btn-top-export-excel');
+      if (btnTopExcel) btnTopExcel.style.setProperty('display', isApacViewer ? 'none' : 'flex', 'important');
+      const btnTopCreatio = document.getElementById('btn-top-export-creatio');
+      if (btnTopCreatio) btnTopCreatio.style.setProperty('display', isApacViewer ? 'none' : 'flex', 'important');
+      document.querySelectorAll('[data-quota-actual-card="1"]').forEach(el => {
+        el.style.setProperty('display', isBdm ? 'none' : '', 'important');
+      });
+      if (isApacViewer && typeof switchToMainSection === 'function') {
+        const dashView = document.getElementById('pipeline-sub-dashboard');
+        if (dashView && dashView.classList.contains('active')) {
+          switchToMainSection('table');
+        }
       }
 
       const avatar = document.getElementById('current-user-avatar');
@@ -380,6 +433,8 @@
               <option value="AccountManager" ${u.role === 'AccountManager' ? 'selected' : ''}>Account Manager</option>
               <option value="SolutionSales" ${u.role === 'SolutionSales' ? 'selected' : ''}>SS / Presales</option>
               <option value="ProjectManager" ${u.role === 'ProjectManager' ? 'selected' : ''}>Project Manager (PM)</option>
+              <option value="ApacSalesViewer" ${u.role === 'ApacSalesViewer' ? 'selected' : ''}>APAC Sales Team (Viewer)</option>
+              <option value="BDM" ${u.role === 'BDM' ? 'selected' : ''}>BDM (Services &amp; Recurring)</option>
               <option value="Viewer" ${u.role === 'Viewer' ? 'selected' : ''}>Executive Viewer</option>
             </select>
           </td>
@@ -1902,7 +1957,7 @@
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-      <button class="btn btn-outline" onclick="exportPipelineExcel('filtered')"
+      <button class="btn btn-outline" id="btn-top-export-excel" onclick="exportPipelineExcel('filtered')"
         style="font-size:11px; padding:6px 12px; font-weight:700; border-color:#059669; color:#065f46; background:#ecfdf5; display:flex; align-items:center; gap:5px; cursor:pointer;"
         title="Export all 83 original uploaded columns of filtered pipeline records as Excel (.xlsx)">
         <i data-lucide="file-spreadsheet" style="width:13px; color:#10b981;"></i>
@@ -2116,7 +2171,7 @@
                 Performance</span>
               <span style="font-size:11px; color:#64748b; margin-top:2px;">Actual + Forecast</span>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
               title="The full-year sales revenue goal set for the selected scope (Country, Sales Team, or Account Manager).">
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Quota Revenue <span style="opacity:0.65;">ⓘ</span></div>
@@ -2125,7 +2180,7 @@
               <div id="kpi-quota-rev-sub" style="font-size:10px; color:#94a3b8; margin-top:2px;">FY27 Country Budget
               </div>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 14px; cursor:pointer;"
               onclick="openActualsModal('rev')" title="Realized Revenue already closed and booked in Finance/NetSuite for the selected scope. Click to view or update Actuals.">
               <div style="font-size:11px; font-weight:600; color:#15803d; text-transform:uppercase;">Actual Revenue <span style="opacity:0.65;">ⓘ</span>
@@ -2143,7 +2198,7 @@
               <div id="kpi-rev" style="font-size:20px; font-weight:800; color:#0b408b; margin-top:3px;">$0.00</div>
               <div id="kpi-rev-sub" style="font-size:10px; color:#25aadd; margin-top:2px;">0 active deals · Filtered Scope</div>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
               title="How much of your Revenue Quota is covered by Forecast Revenue (Forecast Revenue ÷ Quota Revenue × 100%).">
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Attainment <span style="opacity:0.65;">ⓘ</span>
@@ -2158,7 +2213,7 @@
                 </div>
               </div>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
               title="Difference between Forecast Revenue and Quota Revenue. Green (+$) means above target; red (parentheses) means shortfall remaining.">
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Revenue Gap-to-Go <span style="opacity:0.65;">ⓘ</span>
@@ -2178,7 +2233,7 @@
                 Performance</span>
               <span style="font-size:11px; color:#64748b; margin-top:2px;">Actual + Forecast</span>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
               title="The full-year Gross Profit (margin) target set for the selected scope (Country, Sales Team, or Account Manager).">
               <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2195,7 +2250,7 @@
               <div id="kpi-quota-team-scope" style="font-size:10px; color:#0284c7; font-weight:600; margin-top:2px;">
                 Country Quota ($8.00M)</div>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px 14px; cursor:pointer;"
               onclick="openActualsModal()" title="Realized Gross Profit already closed and booked in Finance/NetSuite (from Actual_FY27.xlsx) for the selected scope. Click to view or update Actuals.">
               <div style="font-size:11px; font-weight:600; color:#15803d; text-transform:uppercase;">Actual Margin <span style="opacity:0.65;">ⓘ</span>
@@ -2214,7 +2269,7 @@
               <div id="kpi-gp-sub" style="font-size:10px; color:#059669; font-weight:600; margin-top:2px;">Blended Margin: <strong
                   id="kpi-gp-pct">0.00%</strong></div>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
               title="Percentage of Quota Margin achieved by combining Realized Actuals + Pipeline Forecast ((Actual Margin + Forecast Margin) ÷ Quota Margin × 100%).">
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Attainment <span style="opacity:0.65;">ⓘ</span>
@@ -2230,7 +2285,7 @@
                 </div>
               </div>
             </div>
-            <div class="kpi-metric-cell"
+            <div class="kpi-metric-cell" data-quota-actual-card="1"
               style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; cursor:help;"
               title="How much Gross Profit is above or below Quota when combining Actuals and Forecast: (Actual Margin + Forecast Margin) − Quota Margin. Green (+$) means surplus; red (parentheses) means shortfall.">
               <div style="font-size:11px; font-weight:600; color:#64748b; text-transform:uppercase;">Margin Gap-to-Go <span style="opacity:0.65;">ⓘ</span>
@@ -3973,6 +4028,8 @@
                 <option value="AccountManager" selected>Account Manager</option>
                 <option value="SolutionSales">SS / Presales</option>
                 <option value="ProjectManager">Project Manager (PM)</option>
+                <option value="ApacSalesViewer">APAC Sales Team (Viewer)</option>
+                <option value="BDM">BDM (Services &amp; Recurring)</option>
                 <option value="Viewer">Executive Viewer</option>
               </select>
             </div>
@@ -6024,6 +6081,9 @@
     /* SUB-TAB SWITCHER (DASHBOARD vs DATA TABLE) */
 
     function switchToMainSection(section) {
+      if (currentUser && currentUser.role === 'ApacSalesViewer' && section === 'dashboard') {
+        section = 'table';
+      }
       const dashBtn = document.getElementById('main-nav-dashboard');
       const tableBtn = document.getElementById('main-nav-table');
       const dealBtn = document.getElementById('main-nav-dealroom');
@@ -6865,6 +6925,10 @@
                 ? namesMatchTokenOrderClient(pmVal, currentUser.fullName)
                 : pmVal.toLowerCase() === (currentUser.fullName || '').toLowerCase();
               if (!okPM) return false;
+            } else if (currentUser.role === 'ApacSalesViewer') {
+              if (trackerKey !== 'pipeline' || !isApacSalesViewerDealClient(item)) return false;
+            } else if (currentUser.role === 'BDM') {
+              if (!isBdmDealClient(item)) return false;
             }
           }
           if (!isAllAM) {
@@ -7164,7 +7228,7 @@
 
       const isRestrictedAM = Boolean(currentUser && currentUser.role === 'AccountManager');
       const isRestrictedTL = Boolean(currentUser && currentUser.role === 'TeamLeader');
-      const isRestrictedSS = Boolean(currentUser && (currentUser.role === 'SolutionSales' || currentUser.role === 'ProjectManager'));
+      const isRestrictedSS = Boolean(currentUser && (currentUser.role === 'SolutionSales' || currentUser.role === 'ProjectManager' || currentUser.role === 'BDM' || currentUser.role === 'ApacSalesViewer'));
       const effectiveActiveAM = isRestrictedAM ? (currentUser.fullName || '') : activeAM;
       const effectiveScopeTeam = isRestrictedTL ? (currentUser.assignedTeam || '') : activeScopeTeam;
 
@@ -8971,6 +9035,12 @@
           mActs = tKey ? byTeam[tKey] : defaultMActs;
         }
         chartActuals = fiscalMonths.map(m => Number(mActs[m.key] || 0));
+      }
+
+      const hideQuotaAndActualsInChart = Boolean(currentUser && (currentUser.role === 'BDM' || currentUser.role === 'ApacSalesViewer'));
+      if (hideQuotaAndActualsInChart) {
+        chartQuota = chartLabels.map(() => 0);
+        chartActuals = chartLabels.map(() => 0);
       }
 
       const ctxCombo = document.getElementById('chart-monthly-quota-combo');

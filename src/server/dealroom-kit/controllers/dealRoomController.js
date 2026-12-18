@@ -177,6 +177,20 @@ async function verifyDealRoomAccess(user, targetIds) {
       : { authorized: false, reason: 'Access Denied: You can only access Deal Rooms for deals attached to you as Project Manager.' };
   }
 
+  if (role === 'ApacSalesViewer') {
+    const ok = matchingDeals.some(d => d.source !== 'Opportunity' && adapter.isApacSalesViewerDeal(d));
+    return ok
+      ? { authorized: true, readOnly: false }
+      : { authorized: false, reason: 'Access Denied: APAC Sales Team (Viewer) can only access Deal Rooms for Software / Software & Cloud + Microsoft opportunities.' };
+  }
+
+  if (role === 'BDM') {
+    const ok = matchingDeals.some(d => adapter.isBdmDeal(d));
+    return ok
+      ? { authorized: true, readOnly: false }
+      : { authorized: false, reason: 'Access Denied: BDM can only access Deal Rooms for Services + Non-AWS + Recurring opportunities.' };
+  }
+
   if (role === 'SalesManager') {
     const teamUsers = users.filter(u => adapter.normalizeTeamKey(u.assignedTeam) === userNormTeam);
     const teamEmails = new Set(teamUsers.map(u => u.email));
@@ -260,6 +274,10 @@ async function getDealRoomRooms(req, res) {
         deals: deals.map(d => ({
           id: d.id,
           lineId: d.lineId,
+          source: d.source || 'Pipeline',
+          solutionFamily: d.solutionFamily || '',
+          manufacturer: d.manufacturer || '',
+          paymentNature: d.paymentNature || '',
           stage: d.stage || d.status || 'Open',
           quarter: d.quarter || '-',
           revenue: Number(d.revenue || 0),
@@ -293,6 +311,10 @@ async function getDealRoomRooms(req, res) {
           (r.assignedPMEmails && r.assignedPMEmails.includes(userEmail)) ||
           (r.assignedPM && r.assignedPM.split(',').some(pn => namesMatchTokens(pn, user.fullName)))
         );
+      } else if (role === 'ApacSalesViewer') {
+        visibleRooms = oppRooms.filter(r => (r.deals || []).some(d => d.source !== 'Opportunity' && adapter.isApacSalesViewerDeal(d)));
+      } else if (role === 'BDM') {
+        visibleRooms = oppRooms.filter(r => (r.deals || []).some(d => adapter.isBdmDeal(d)));
       } else if (role === 'SalesManager') {
         visibleRooms = oppRooms.filter(r => adapter.normalizeTeamKey(r.salesTeam) === userTeamNorm);
       } else {
@@ -557,6 +579,12 @@ async function addDealRoomComment(req, res) {
         const uRole = adapter.normalizeRole(u.role);
         const uTeamNorm = adapter.normalizeTeamKey(u.assignedTeam);
         if (uRole === 'SalesManager' && roomTeamNorm && uTeamNorm === roomTeamNorm) return true;
+        if (uRole === 'ApacSalesViewer') {
+          return oppDeals.some(d => d.source !== 'Opportunity' && adapter.isApacSalesViewerDeal(d));
+        }
+        if (uRole === 'BDM') {
+          return oppDeals.some(d => adapter.isBdmDeal(d));
+        }
         const uEmail = String(u.email || '').toLowerCase().trim();
         const isAssignedAM = roomAmEmails.has(uEmail) || Array.from(roomAmRawNames).some(an => namesMatchTokens(u.fullName, an));
         const isAttachedSS = roomSSEmails.has(uEmail) || Array.from(roomSSRawNames).some(sn => namesMatchTokens(u.fullName, sn));

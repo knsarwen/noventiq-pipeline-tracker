@@ -368,8 +368,8 @@
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
 
-    if (uRole === 'SolutionSales' || uRole === 'ProjectManager' || isNoneAMs) {
-      // SS / Presales, Project Managers, and empty AM selection do not carry Country/Team/AM targets
+    if (uRole === 'SolutionSales' || uRole === 'ProjectManager' || uRole === 'BDM' || uRole === 'ApacSalesViewer' || isNoneAMs) {
+      // SS / Presales, Project Managers, BDM, APAC Sales Viewer, and empty AM selection do not carry Country/Team/AM targets
     } else if (uRole === 'AccountManager') {
       const res = resolveSingleAMTargetsAndActuals(t, u.fullName || '', metricMode);
       monthlyTargets = res.targets;

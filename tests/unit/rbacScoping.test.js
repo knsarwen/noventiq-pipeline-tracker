@@ -149,4 +149,83 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
       await new Promise(resolve => server.close(resolve));
     }
   });
+
+  await t.test('6. ApacSalesViewer & BDM scoping, edit RBAC, zeroed Quotas/Actuals, Deal Room & @mention', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
+    db.purgeAllData(admin);
+
+    const apacUser = { email: 'apac.viewer@noventiq.com', fullName: 'APAC Viewer', role: 'ApacSalesViewer', assignedTeam: '' };
+    const bdmUser = { email: 'nikita.bdm@noventiq.com', fullName: 'Nikita BDM', role: 'BDM', assignedTeam: '' };
+    const yvonne = db.getUserByEmail('yvonne.lee@noventiq.com') || { email: 'yvonne.lee@noventiq.com', fullName: 'Yvonne Lee', role: 'AccountManager', assignedTeam: 'Lily' };
+    if (!db.getUserByEmail(apacUser.email)) db.createUser(apacUser, admin);
+    if (!db.getUserByEmail(bdmUser.email)) db.createUser(bdmUser, admin);
+    if (!db.getUserByEmail(yvonne.email)) db.createUser(yvonne, admin);
+
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-MS-SW', 'Customer (Account)': 'Cust 1', 'Opportunity Name': 'MS Software', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Family': 'Software & Cloud', 'Manufacturer': 'Microsoft', 'Payment nature': 'Recurring', 'Invoice amount, $': 100000, 'Profit, $': 20000, 'Est. Inv. Date': '2026-11-15' },
+      { 'Opportunity ID': 'APAC-MS-ECIF', 'Customer (Account)': 'Cust 2', 'Opportunity Name': 'MS ECIF', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Family': 'Software', 'Manufacturer': 'MicrosoftECIF', 'Payment nature': 'Non-Recurring', 'Invoice amount, $': 50000, 'Profit, $': 10000, 'Est. Inv. Date': '2026-11-15' },
+      { 'Opportunity ID': 'APAC-SVC-REC', 'Customer (Account)': 'Cust 3', 'Opportunity Name': 'Managed Services', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Family': 'Services', 'Manufacturer': 'Noventiq Services', 'Payment nature': 'Recurring', 'Invoice amount, $': 80000, 'Profit, $': 24000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-SVC-AWS', 'Customer (Account)': 'Cust 4', 'Opportunity Name': 'AWS Services', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Family': 'Services', 'Manufacturer': 'AMAZON WEB SERVICES', 'Payment nature': 'Recurring', 'Invoice amount, $': 90000, 'Profit, $': 18000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-SVC-NONREC', 'Customer (Account)': 'Cust 5', 'Opportunity Name': 'One-off Services', 'AM': 'Lee Yvonne', 'Sales Team': 'Lily', 'Solution Family': 'Services', 'Manufacturer': 'Noventiq Services', 'Payment nature': 'Non-Recurring', 'Invoice amount, $': 40000, 'Profit, $': 12000, 'Est. Inv. Date': '2026-12-15' }
+    ], admin);
+
+    const apacDeals = db.getPipelineDeals(apacUser);
+    assert.deepEqual(apacDeals.map(d => d.id).sort(), ['APAC-MS-ECIF', 'APAC-MS-SW']);
+    assert.deepEqual(db.getOpportunities(apacUser), []);
+    assert.equal(db.canUserEditDeal(apacUser, apacDeals[0]), false, 'ApacSalesViewer must be strictly read-only on deals');
+
+    const bdmDeals = db.getPipelineDeals(bdmUser);
+    assert.deepEqual(bdmDeals.map(d => d.id), ['APAC-SVC-REC']);
+    assert.equal(db.canUserEditDeal(bdmUser, bdmDeals[0]), true, 'BDM can edit scoped Services + Non-AWS + Recurring deal');
+    assert.equal(db.canUserEditDeal(bdmUser, apacDeals[0]), false, 'BDM cannot edit out-of-scope Software deal');
+
+    const bdmTargets = db.getScopedTargets(bdmUser);
+    assert.equal(bdmTargets.gpTarget, 0);
+    assert.equal(bdmTargets.revTarget, 0);
+    assert.equal(Object.keys(bdmTargets.teamTargets).length, 0);
+    assert.equal(Object.keys(bdmTargets.actualMarginMonthly).length, 0);
+
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    try {
+      const apacRooms = await fetch(`${baseUrl}/api/dealroom/rooms`, { headers: { 'x-user-email': apacUser.email } }).then(r => r.json());
+      assert.deepEqual(apacRooms.rooms.map(r => r.oppId).sort(), ['APAC-MS-ECIF', 'APAC-MS-SW']);
+
+      const bdmRooms = await fetch(`${baseUrl}/api/dealroom/rooms`, { headers: { 'x-user-email': bdmUser.email } }).then(r => r.json());
+      assert.deepEqual(bdmRooms.rooms.map(r => r.oppId), ['APAC-SVC-REC']);
+
+      const apacDeny = await fetch(`${baseUrl}/api/dealroom/APAC-SVC-REC/comments`, { headers: { 'x-user-email': apacUser.email } });
+      assert.equal(apacDeny.status, 403);
+
+      const bdmDeny = await fetch(`${baseUrl}/api/dealroom/APAC-SVC-AWS/comments`, { headers: { 'x-user-email': bdmUser.email } });
+      assert.equal(bdmDeny.status, 403);
+
+      const apacPost = await fetch(`${baseUrl}/api/dealroom/APAC-MS-SW/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-email': apacUser.email },
+        body: JSON.stringify({ commentText: 'Checking with @Yvonne Lee on Microsoft renewal', accountName: 'Cust 1' })
+      }).then(r => r.json());
+      assert.equal(apacPost.success, true);
+
+      const tagBdm = await fetch(`${baseUrl}/api/dealroom/APAC-SVC-REC/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-email': yvonne.email },
+        body: JSON.stringify({ commentText: 'Looping @Nikita BDM for recurring services', accountName: 'Cust 3' })
+      }).then(r => r.json());
+      assert.equal(tagBdm.success, true);
+      assert.ok(tagBdm.emailResults.some(e => e.email === 'nikita.bdm@noventiq.com'), 'BDM must be resolved for Outlook @mention on scoped deal');
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+    }
+
+    const html = fs.readFileSync(path.join(__dirname, '../../src/client/index.html'), 'utf8');
+    assert.ok(html.includes('value="ApacSalesViewer"'), 'User Management dropdown must include ApacSalesViewer');
+    assert.ok(html.includes('value="BDM"'), 'User Management dropdown must include BDM');
+    assert.ok(html.includes('isApacSalesViewerDealClient'), 'Frontend must define isApacSalesViewerDealClient');
+    assert.ok(html.includes('isBdmDealClient'), 'Frontend must define isBdmDealClient');
+    assert.ok(html.includes('data-quota-actual-card="1"'), 'Frontend must mark Quota/Actual cards for BDM hiding');
+  });
 });

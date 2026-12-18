@@ -79,6 +79,8 @@ function normalizeRole(role) {
   const r = String(role || '').toLowerCase().replace(/[^a-z]/g, '');
   if (r.includes('superadmin')) return 'SuperAdmin';
   if (r.includes('coadmin')) return 'CoAdmin';
+  if (r.includes('apacsales')) return 'ApacSalesViewer';
+  if (r === 'bdm' || r.includes('businessdevelopment')) return 'BDM';
   if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return 'Viewer';
   if (r === 'gm' || r.includes('countrygm') || r.includes('cfo') || r.includes('management')) return 'GM';
   if (r.includes('finance')) return 'Finance';
@@ -223,7 +225,9 @@ async function getAllDeals() {
       cost: Number(d.cost || 0),
       profit: Number(d.profit || 0),
       marginPct: Number(d.marginPct || 0),
-      solutionFamily: d.solutionFamily || '',
+      solutionFamily: d.solutionFamily || (d.rawAttributes && d.rawAttributes['Solution Family']) || '',
+      manufacturer: d.manufacturer || (d.rawAttributes && (d.rawAttributes['Manufacturer'] || d.rawAttributes['Dynamics Vendor'] || d.rawAttributes['Vendor'])) || '',
+      paymentNature: d.paymentNature || (d.rawAttributes && (d.rawAttributes['Payment nature'] || d.rawAttributes['Payment Nature'])) || '',
       remarks: d.remarks || '',
       commitDowngradeFlag: Boolean(d.commitDowngradeFlag),
       commitDowngradeLog: Array.isArray(d.commitDowngradeLog) ? d.commitDowngradeLog : [],
@@ -257,7 +261,9 @@ async function getAllDeals() {
       cost: 0,
       profit: Number(o.profit || 0),
       marginPct: Number(o.marginPct || 0),
-      solutionFamily: '',
+      solutionFamily: o.solutionFamily || '',
+      manufacturer: o.manufacturer || (o.rawAttributes && (o.rawAttributes['Manufacturer'] || o.rawAttributes['Dynamics Vendor'] || o.rawAttributes['Vendor'])) || '',
+      paymentNature: o.paymentNature || (o.rawAttributes && (o.rawAttributes['Payment nature'] || o.rawAttributes['Payment Nature'])) || '',
       remarks: o.remarks || ''
     });
   }
@@ -486,6 +492,24 @@ function syncDealRoomNoteToRemarks({ entityId, text, user }) {
   return syncedIds;
 }
 
+function isApacSalesViewerDeal(d) {
+  if (!d) return false;
+  const sf = String(d.solutionFamily || '').trim().toLowerCase();
+  if (sf !== 'software' && sf !== 'software & cloud') return false;
+  const mfg = String(d.manufacturer || '').trim().toLowerCase();
+  return mfg === 'microsoft' || mfg === 'microsoftecif';
+}
+
+function isBdmDeal(d) {
+  if (!d) return false;
+  const sf = String(d.solutionFamily || '').trim().toLowerCase();
+  if (sf !== 'services') return false;
+  const mfg = String(d.manufacturer || '').trim().toLowerCase();
+  if (mfg === 'aws' || mfg === 'amazon web services' || mfg.includes('amazon web services')) return false;
+  const pn = String(d.paymentNature || '').trim().toLowerCase();
+  return pn === 'recurring';
+}
+
 module.exports = {
   initAdapter,
   ensureDealRoomSchema,
@@ -493,6 +517,8 @@ module.exports = {
   isGlobalLeadRole,
   isMentionGlobalRole,
   isReadOnlyRole,
+  isApacSalesViewerDeal,
+  isBdmDeal,
   normalizeTeamKey,
   getAllUsers,
   getAllDeals,
