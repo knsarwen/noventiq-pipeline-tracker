@@ -157,6 +157,15 @@ test('Cockpit Specific KPI Status column, Actual Revenue KPI & RBAC, Downgrade C
 
       const controllerJs = fs.readFileSync(path.join(__dirname, '../../src/server/dealroom-kit/controllers/dealRoomController.js'), 'utf8');
       assert.ok(controllerJs.includes('Customer / Company') && controllerJs.includes('Commitment Level'), 'Email body must include Customer / Company and Commitment Level');
+      const getCommentsBlock = controllerJs.slice(
+        controllerJs.indexOf('async function getDealRoomComments'),
+        controllerJs.indexOf('async function addDealRoomComment')
+      );
+      assert.ok(!/await\s+syncInboundMailboxReplies\s*\(/.test(getCommentsBlock), 'getDealRoomComments must NOT block on await syncInboundMailboxReplies()');
+
+      const adapterJs = fs.readFileSync(path.join(__dirname, '../../src/server/dealroom-kit/adapters/pipelineAdapter.js'), 'utf8');
+      assert.ok(adapterJs.includes("CHARINDEX(N'[Pipeline Update]', commentText)"), 'getDealRoomCommentStats must use CHARINDEX instead of T-SQL LIKE character-class brackets');
+      assert.ok(!adapterJs.includes("LIKE N'%[Pipeline Update]%'"), 'getDealRoomCommentStats must not use unescaped [Pipeline Update] inside T-SQL LIKE');
 
       const rMeta = db.getRefreshMeta();
       assert.ok(rMeta && rMeta.refreshedAt, 'getRefreshMeta must always provide a timestamp when deals exist');

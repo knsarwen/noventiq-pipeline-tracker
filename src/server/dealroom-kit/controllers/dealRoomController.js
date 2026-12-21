@@ -346,79 +346,110 @@ async function getDealRoomRooms(req, res) {
   }
 }
 
+let activeMailboxSyncPromise = null;
+let lastMailboxSyncAt = 0;
+
 async function syncInboundMailboxReplies() {
   if (!config.sharedMailbox || !graphMailService.isConfigured()) return 0;
-  try {
-    const messages = await graphMailService.fetchInboxMessages(60);
-    if (!messages || messages.length === 0) return 0;
+  if (activeMailboxSyncPromise) return activeMailboxSyncPromise;
+  activeMailboxSyncPromise = (async () => {
+    try {
+      const messages = await graphMailService.fetchInboxMessages(60);
+      if (!messages || messages.length === 0) return 0;
 
-    const [allDeals, allUsers, commentStats] = await Promise.all([
-      adapter.getAllDeals(),
-      adapter.getAllUsers(),
-      typeof adapter.getDealRoomCommentStats === 'function' ? adapter.getDealRoomCommentStats() : Promise.resolve({})
-    ]);
-    const oppMap = new Map();
-    allDeals.forEach(d => {
-      const k = getOpportunityKey(d).toUpperCase().trim();
-      if (k && !oppMap.has(k)) oppMap.set(k, d);
-    });
-
-    const userMap = new Map();
-    allUsers.forEach(u => userMap.set(u.email, u));
-
-    let count = 0;
-    for (const msg of messages) {
-      const subject = msg.subject || '';
-      const rawBody = msg.body?.content || msg.bodyPreview || '';
-      const cleanedText = cleanEmailReplyBody(rawBody);
-      if (!cleanedText || cleanedText.length < 2) continue;
-
-      const senderEmail = String(msg.from?.emailAddress?.address || '').toLowerCase().trim();
-      if (!senderEmail || senderEmail === config.sharedMailbox.toLowerCase()) continue;
-
-      const bracketMatch = subject.match(/\[DEALROOM-REF:(.*?)\]/i) || subject.match(/\[Ref:\s*(.*?)\]/i);
-      if (!bracketMatch || !bracketMatch[1]) continue;
-
-      const refKey = bracketMatch[1].trim();
-      const matchedDeal = oppMap.get(refKey.toUpperCase());
-      if (!matchedDeal) continue;
-
-      const entityId = getOpportunityKey(matchedDeal);
-      const existing = await adapter.getDealRoomComments([entityId]);
-      const snippet = cleanedText.substring(0, 40).trim();
-      const alreadyExists = existing.some(c =>
-        String(c.userEmail || '').toLowerCase() === senderEmail &&
-        (String(c.commentText || '').includes(snippet) || (subject && String(c.commentText || '').includes(subject)))
-      );
-      if (alreadyExists) continue;
-
-      const staffUser = userMap.get(senderEmail);
-      const displayName = staffUser
-        ? `${staffUser.fullName} (${staffUser.role}) (via Outlook)`
-        : `${msg.from?.emailAddress?.name || senderEmail.split('@')[0]} (via Outlook)`;
-
-      await adapter.createDealRoomComment({
-        entityId,
-        accountName: matchedDeal.accountName,
-        userEmail: senderEmail,
-        userName: displayName,
-        commentText: `📧 [Outlook Email: ${subject}]\n\n${cleanedText}`
+      const [allDeals, allUsers] = await Promise.all([
+        adapter.getAllDeals(),
+        adapter.getAllUsers()
+      ]);
+      const oppMap = new Map();
+      allDeals.forEach(d => {
+        const k = getOpportunityKey(d).toUpperCase().trim();
+        if (k && !oppMap.has(k)) oppMap.set(k, d);
       });
 
-      await adapter.appendAuditLog({
-        entityType: 'DealRoom',
-        entityId,
-        action: 'OUTLOOK_REPLY',
-        newValues: `Outlook Reply: "${subject}". ${cleanedText.substring(0, 140)}`,
-        changedBy: senderEmail
-      });
-      count++;
+      const userMap = new Map();
+      allUsers.forEach(u => userMap.set(u.email, u));
+
+      // Pre-filter matching emails and batch-fetch existing comments once instead of N+1 SQL queries
+      const candidates = [];
+      const matchedEntityIds = new Set();
+      for (const msg of messages) {
+        const subject = msg.subject || '';
+        const rawBody = msg.body?.content || msg.bodyPreview || '';
+        const cleanedText = cleanEmailReplyBody(rawBody);
+        if (!cleanedText || cleanedText.length < 2) continue;
+
+        const senderEmail = String(msg.from?.emailAddress?.address || '').toLowerCase().trim();
+        if (!senderEmail || senderEmail === config.sharedMailbox.toLowerCase()) continue;
+
+        const bracketMatch = subject.match(/\[DEALROOM-REF:(.*?)\]/i) || subject.match(/\[Ref:\s*(.*?)\]/i);
+        if (!bracketMatch || !bracketMatch[1]) continue;
+
+        const refKey = bracketMatch[1].trim();
+        const matchedDeal = oppMap.get(refKey.toUpperCase());
+        if (!matchedDeal) continue;
+
+        const entityId = getOpportunityKey(matchedDeal);
+        matchedEntityIds.add(entityId);
+        candidates.push({ msg, subject, cleanedText, senderEmail, matchedDeal, entityId });
+      }
+
+      if (candidates.length === 0) return 0;
+
+      const existingComments = await adapter.getDealRoomComments([...matchedEntityIds]);
+      const existingByEntity = new Map();
+      for (const c of existingComments) {
+        const k = String(c.entityId || '').toLowerCase().trim();
+        if (!existingByEntity.has(k)) existingByEntity.set(k, []);
+        existingByEntity.get(k).push(c);
+      }
+
+      let count = 0;
+      for (const { msg, subject, cleanedText, senderEmail, matchedDeal, entityId } of candidates) {
+        const k = String(entityId || '').toLowerCase().trim();
+        const existing = existingByEntity.get(k) || [];
+        const snippet = cleanedText.substring(0, 40).trim();
+        const alreadyExists = existing.some(c =>
+          String(c.userEmail || '').toLowerCase() === senderEmail &&
+          (String(c.commentText || '').includes(snippet) || (subject && String(c.commentText || '').includes(subject)))
+        );
+        if (alreadyExists) continue;
+
+        const staffUser = userMap.get(senderEmail);
+        const displayName = staffUser
+          ? `${staffUser.fullName} (${staffUser.role}) (via Outlook)`
+          : `${msg.from?.emailAddress?.name || senderEmail.split('@')[0]} (via Outlook)`;
+
+        const commentText = `📧 [Outlook Email: ${subject}]\n\n${cleanedText}`;
+        await adapter.createDealRoomComment({
+          entityId,
+          accountName: matchedDeal.accountName,
+          userEmail: senderEmail,
+          userName: displayName,
+          commentText
+        });
+        existing.push({ userEmail: senderEmail, commentText });
+        existingByEntity.set(k, existing);
+
+        await adapter.appendAuditLog({
+          entityType: 'DealRoom',
+          entityId,
+          action: 'OUTLOOK_REPLY',
+          newValues: `Outlook Reply: "${subject}". ${cleanedText.substring(0, 140)}`,
+          changedBy: senderEmail
+        });
+        count++;
+      }
+      return count;
+    } catch (err) {
+      console.warn('[DealRoom] syncInboundMailboxReplies error:', err.message);
+      return 0;
+    } finally {
+      lastMailboxSyncAt = Date.now();
+      activeMailboxSyncPromise = null;
     }
-    return count;
-  } catch (err) {
-    console.warn('[DealRoom] syncInboundMailboxReplies error:', err.message);
-    return 0;
-  }
+  })();
+  return activeMailboxSyncPromise;
 }
 
 async function getDealRoomComments(req, res) {
@@ -437,7 +468,10 @@ async function getDealRoomComments(req, res) {
     const access = await verifyDealRoomAccess(user, targets);
     if (!access.authorized) return res.status(403).json({ error: access.reason });
 
-    await syncInboundMailboxReplies();
+    // Non-blocking background Outlook sync (throttled to 45s) so room message loading is instant
+    if (Date.now() - lastMailboxSyncAt > 45000) {
+      syncInboundMailboxReplies().catch(() => {});
+    }
 
     const [comments, auditLogs, allDeals] = await Promise.all([
       adapter.getDealRoomComments(targets),

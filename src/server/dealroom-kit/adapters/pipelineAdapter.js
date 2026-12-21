@@ -344,7 +344,7 @@ async function getDealRoomComments(entityIds, sinceDate = null) {
 
 function isSystemUpdateComment(txt) {
   const s = String(txt || '').trim();
-  return s.startsWith('[Pipeline Update]') || s.startsWith('📝 [Pipeline Update]') || s.startsWith('🚨 [Stage Downgrade');
+  return s.includes('[Pipeline Update]') || s.includes('[Stage Downgrade');
 }
 
 async function getDealRoomCommentStats() {
@@ -370,9 +370,9 @@ async function getDealRoomCommentStats() {
           SELECT entityId,
                  MAX(createdAt) AS lastCommentAt,
                  COUNT(*) AS commentCount,
-                 MAX(CASE WHEN commentText NOT LIKE N'%[Pipeline Update]%' AND commentText NOT LIKE N'%[Stage Downgrade%' THEN createdAt END) AS lastHumanChatAt,
-                 SUM(CASE WHEN commentText NOT LIKE N'%[Pipeline Update]%' AND commentText NOT LIKE N'%[Stage Downgrade%' THEN 1 ELSE 0 END) AS humanCount,
-                 SUM(CASE WHEN commentText LIKE N'%[Pipeline Update]%' OR commentText LIKE N'%[Stage Downgrade%' THEN 1 ELSE 0 END) AS sysCount
+                 MAX(CASE WHEN CHARINDEX(N'[Pipeline Update]', commentText) = 0 AND CHARINDEX(N'[Stage Downgrade', commentText) = 0 THEN createdAt END) AS lastHumanChatAt,
+                 SUM(CASE WHEN CHARINDEX(N'[Pipeline Update]', commentText) = 0 AND CHARINDEX(N'[Stage Downgrade', commentText) = 0 THEN 1 ELSE 0 END) AS humanCount,
+                 SUM(CASE WHEN CHARINDEX(N'[Pipeline Update]', commentText) > 0 OR CHARINDEX(N'[Stage Downgrade', commentText) > 0 THEN 1 ELSE 0 END) AS sysCount
           FROM DealRoomComments
           GROUP BY entityId
         `);

@@ -371,19 +371,30 @@
       return filtered.find(r => r.id === state.selectedId) || filtered[0] || null;
     };
 
-    async function loadMessages() {
+    let loadSeq = 0;
+    let lastLoadedRoomId = '';
+
+    async function loadMessages(forceSpinner = false) {
       const room = getSelectedRoom();
       if (!room) { q('#ndr-messages').innerHTML = ''; return; }
+      const isRoomSwitch = room.id !== lastLoadedRoomId;
       state.selectedId = room.id;
+      const mySeq = ++loadSeq;
+      const box = q('#ndr-messages');
+      if (isRoomSwitch || forceSpinner) {
+        box.innerHTML = '<div style="color:#64748b;padding:24px;text-align:center;font-size:12px;">Loading messages...</div>';
+      }
       const url = `${apiBase}/dealroom/${encodeURIComponent(room.oppId)}/comments`;
       try {
         const res = await apiGet(url, options);
+        if (mySeq !== loadSeq) return;
+        lastLoadedRoomId = room.id;
         state.comments = res.comments || [];
-        const box = q('#ndr-messages');
         box.innerHTML = renderMessagesHtml(state.comments, state.showSystemUpdates);
         box.scrollTop = box.scrollHeight;
       } catch (e) {
-        q('#ndr-messages').innerHTML = `<div style="color:#b91c1c;padding:20px;font-size:12px;">${escHtml(e.message)}</div>`;
+        if (mySeq !== loadSeq) return;
+        box.innerHTML = `<div style="color:#b91c1c;padding:20px;font-size:12px;">${escHtml(e.message)}</div>`;
       }
     }
 

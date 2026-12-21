@@ -5,6 +5,23 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261221-108] Fix T-SQL LIKE Bracket Bug in Deal Room Chat Stats & Eliminate Blocking Outlook Sync on Message Load
+* **Date / Time:** 2026-12-21 10:28:00 +08:00
+* **Category:** Deal Room / Performance / Azure SQL Query Fix
+* **Related Requirements:** Opportunity Deal Rooms (`Active Chats` vs `No Chat`, Message Loading Latency)
+* **Root Causes & Fixes Delivered:**
+  1. **T-SQL `LIKE` Wildcard Misclassification (`src/server/dealroom-kit/adapters/pipelineAdapter.js`):**
+     - Replaced `LIKE N'%[Pipeline Update]%'` / `LIKE N'%[Stage Downgrade%'` in `getDealRoomCommentStats()` with `CHARINDEX(N'[Pipeline Update]', commentText)` and `CHARINDEX(N'[Stage Downgrade', commentText)` so T-SQL no longer treats `[...]` as a character-set wildcard matching human chats and Outlook replies.
+  2. **Non-Blocking & Batched Message Loading (`src/server/dealroom-kit/controllers/dealRoomController.js`, `src/client/js/dealroom-widget.js`):**
+     - Removed the blocking `await syncInboundMailboxReplies()` from `getDealRoomComments()`, replacing it with a non-blocking 45-second throttled background trigger while keeping the 2-minute scheduler and manual **Sync Outlook** button intact.
+     - Added single-flight locking (`activeMailboxSyncPromise`) and batched `adapter.getDealRoomComments([...matchedEntityIds])` in `syncInboundMailboxReplies()` to eliminate N+1 SQL queries.
+     - Added a `Loading messages...` state on room switch and request-sequence cancellation (`loadSeq`) in `dealroom-widget.js` so rapid room clicks never render stale messages.
+* **Verification Evidence:**
+  - Added regression assertions in `tests/unit/cockpitAndChatEnhancements.test.js`.
+  - Automated unit test suite (`npm test`): **113/113 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261221-107] Inline Full Name Editing & Deactivated User Re-Provisioning in User Management
 * **Date / Time:** 2026-12-21 10:12:00 +08:00
 * **Category:** User Management / RBAC Administration / UX
