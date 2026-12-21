@@ -568,13 +568,46 @@ module.exports = {
     return null;
   },
   createUser: (userData, actorEmail = 'sarwen.kumar@noventiq.com') => {
-    const existing = users.find(u => u.email.toLowerCase() === (userData.email || '').toLowerCase());
-    if (existing) throw new Error('A user with this corporate email already exists.');
+    const email = (userData.email || '').trim().toLowerCase();
+    const fullName = (userData.fullName || '').trim();
+    if (!email) throw new Error('Corporate email is required.');
+    if (!fullName) throw new Error('Full Name is required.');
+
+    const existing = users.find(u => u.email.toLowerCase() === email);
+    if (existing) {
+      if (existing.isActive !== 0) {
+        throw new Error('A user with this corporate email already exists.');
+      }
+      // Reactivate and update previously deactivated user with the same corporate email
+      const oldValues = { ...existing };
+      existing.fullName = fullName;
+      existing.role = userData.role || existing.role || 'Viewer';
+      existing.assignedTeam = userData.assignedTeam !== undefined ? (userData.assignedTeam || null) : existing.assignedTeam;
+      existing.isActive = 1;
+      existing.updatedAt = new Date().toISOString();
+
+      auditLogs.push({
+        auditId: Date.now(),
+        entityType: 'User',
+        entityId: existing.id,
+        action: 'REACTIVATE',
+        oldValues,
+        newValues: existing,
+        changedBy: actorEmail,
+        timestamp: new Date().toISOString()
+      });
+
+      saveData();
+      if (azureSql.isAzureSqlConfigured()) {
+        azureSql.syncUsersToSql([existing]).catch(e => console.warn('[DB] Error syncing reactivated user to Azure SQL:', e.message));
+      }
+      return existing;
+    }
 
     const newUser = {
       id: 'usr-' + Date.now().toString().slice(-6),
-      email: userData.email.trim().toLowerCase(),
-      fullName: userData.fullName.trim(),
+      email,
+      fullName,
       role: userData.role || 'Viewer',
       assignedTeam: userData.assignedTeam || null,
       isActive: 1,
@@ -602,8 +635,16 @@ module.exports = {
     const u = users.find(u => u.id === id);
     if (!u) return null;
 
+    if (updates.fullName !== undefined) {
+      const trimmedName = String(updates.fullName || '').trim();
+      if (!trimmedName) {
+        throw new Error('Full Name cannot be empty.');
+      }
+      updates = { ...updates, fullName: trimmedName };
+    }
+
     const oldValues = { ...u };
-    if (updates.fullName) u.fullName = updates.fullName.trim();
+    if (updates.fullName) u.fullName = updates.fullName;
     if (updates.role) u.role = updates.role;
     if (updates.assignedTeam !== undefined) u.assignedTeam = updates.assignedTeam;
     if (updates.isActive !== undefined) u.isActive = updates.isActive ? 1 : 0;

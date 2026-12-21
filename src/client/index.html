@@ -424,12 +424,19 @@
       document.getElementById('user-mgmt-count').innerText = userList.length;
       tbody.innerHTML = '';
 
+      const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
       userList.forEach(u => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><code style="font-size:11px; font-weight:700;">${u.id}</code></td>
-          <td><strong>${u.fullName}</strong></td>
-          <td>${u.email}</td>
+          <td><code style="font-size:11px; font-weight:700;">${escHtml(u.id)}</code></td>
+          <td>
+            <input type="text" class="select-input" value="${escHtml(u.fullName)}"
+              onchange="updateUserField('${escHtml(u.id)}', 'fullName', this.value)"
+              title="Edit Full Name (saves on Enter or blur)"
+              style="font-size:12px; font-weight:600; width:100%; min-width:150px; padding:4px 8px;">
+          </td>
+          <td>${escHtml(u.email)}</td>
           <td>
             <select class="select-input" onchange="updateUserField('${u.id}', 'role', this.value)" style="font-size:11px; font-weight:700;">
               <option value="SuperAdmin" ${u.role === 'SuperAdmin' || u.role === 'Admin' ? 'selected' : ''}>Super Admin</option>
@@ -494,17 +501,33 @@
     }
 
     async function updateUserField(id, field, val) {
+      if (field === 'fullName') {
+        val = String(val || '').trim();
+        if (!val) {
+          showToast('Full Name cannot be empty.');
+          await loadUsersTable();
+          return;
+        }
+      }
       try {
         if (window.location.protocol.startsWith('http')) {
-          await fetch(`/api/users/${encodeURIComponent(id)}`, {
+          const res = await fetch(`/api/users/${encodeURIComponent(id)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ [field]: val })
           });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.error) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+          }
         }
         showToast(`User ${id} updated successfully.`);
+        if (field === 'fullName') {
+          await loadUsersTable();
+        }
       } catch (err) {
-        showToast('Failed to update user.');
+        showToast(`Failed to update user: ${err.message}`);
+        await loadUsersTable();
       }
     }
 

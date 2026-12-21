@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261221-107] Inline Full Name Editing & Deactivated User Re-Provisioning in User Management
+* **Date / Time:** 2026-12-21 10:12:00 +08:00
+* **Category:** User Management / RBAC Administration / UX
+* **Related Requirements:** `AGENTS.md`, Super Admin User Management
+* **Root Cause & Capabilities Delivered:**
+  - **Root Cause:** Corporate email is the unique SSO identity key (`Users.email UNIQUE` in Azure SQL), and deactivation is a soft-disable (`isActive = 0`), but the User Management table rendered `Full Name` as static text—forcing admins who needed to correct a typo to deactivate and attempt re-creation (which failed on duplicate email).
+  - **`src/client/index.html` (`loadUsersTable`, `updateUserField`):** Made `Full Name` inline-editable (`<input type="text">` with HTML attribute escaping), added empty-name validation and HTTP error handling/toast feedback in `updateUserField()`, and refreshed the table on name updates.
+  - **`src/server/config/db.js` (`createUser`, `updateUser`) & `src/server/index.js` (`PUT /api/users/:id`):**
+    - Added empty `fullName` rejection (`HTTP 400`) in `updateUser`.
+    - Updated `createUser` so submitting `POST /api/users` with an **inactive** (`isActive === 0`) user's corporate email reactivates and updates that profile (`fullName`, `role`, `assignedTeam`, `isActive = 1`, `REACTIVATE` audit entry, Azure SQL `MERGE` sync) while still blocking duplicates for **active** users.
+* **Verification Evidence:**
+  - Added `E2E RBAC - User Management: Inline fullName edit and deactivated user re-provisioning with same email` in `tests/unit/e2eRbacEndpoints.test.js`.
+  - Automated unit test suite (`npm test`): **113/113 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261209-106] Enforce Awaited Azure SQL Persistence, Startup Retry & Zero-Deal Target Restore
 * **Date / Time:** 2026-12-09 10:43:00 +08:00
 * **Category:** Database Persistence / Azure SQL Reliability

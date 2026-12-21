@@ -325,3 +325,57 @@ test('E2E RBAC - User Management: Provisioned users persist permanently without 
   assert.ok(userEmails.includes(testEmail2));
   assert.ok(userEmails.includes('sarwen.kumar@noventiq.com'));
 });
+
+test('E2E RBAC - User Management: Inline fullName edit and deactivated user re-provisioning with same email', async () => {
+  const email = 'nigel.test@noventiq.com';
+
+  // 1. Provision user with wrong fullName
+  const createRes = await apiRequest('POST', '/api/users', 'sarwen.kumar@noventiq.com', {
+    email,
+    fullName: 'Nigel Wrong',
+    role: 'SolutionSales',
+    assignedTeam: null
+  });
+  assert.equal(createRes.status, 201);
+  const userId = createRes.data.user.id;
+
+  // 2. Active user cannot be duplicated via POST /api/users
+  const dupRes = await apiRequest('POST', '/api/users', 'sarwen.kumar@noventiq.com', {
+    email,
+    fullName: 'Nigel Duplicate',
+    role: 'SolutionSales'
+  });
+  assert.equal(dupRes.status, 400);
+  assert.match(dupRes.data.error, /already exists/i);
+
+  // 3. Inline edit of fullName via PUT /api/users/:id works, and blank fullName is rejected
+  const blankRes = await apiRequest('PUT', `/api/users/${userId}`, 'sarwen.kumar@noventiq.com', {
+    fullName: '   '
+  });
+  assert.equal(blankRes.status, 400);
+
+  const renameRes = await apiRequest('PUT', `/api/users/${userId}`, 'sarwen.kumar@noventiq.com', {
+    fullName: 'Nigel Ng Corrected'
+  });
+  assert.equal(renameRes.status, 200);
+  assert.equal(renameRes.data.user.fullName, 'Nigel Ng Corrected');
+
+  // 4. Deactivate user, then re-provision with same email & new fullName -> reactivates & updates cleanly
+  const deactRes = await apiRequest('PUT', `/api/users/${userId}`, 'sarwen.kumar@noventiq.com', {
+    isActive: 0
+  });
+  assert.equal(deactRes.status, 200);
+  assert.equal(deactRes.data.user.isActive, 0);
+
+  const reprovRes = await apiRequest('POST', '/api/users', 'sarwen.kumar@noventiq.com', {
+    email,
+    fullName: 'Jia Jiun Ng',
+    role: 'SolutionSales',
+    assignedTeam: 'Eddie'
+  });
+  assert.equal(reprovRes.status, 201);
+  assert.equal(reprovRes.data.user.id, userId);
+  assert.equal(reprovRes.data.user.fullName, 'Jia Jiun Ng');
+  assert.equal(reprovRes.data.user.isActive, 1);
+  assert.equal(reprovRes.data.user.assignedTeam, 'Eddie');
+});

@@ -219,7 +219,12 @@ app.put('/api/users/:id', async (req, res) => {
   if (!db.canUserManageUsers(req.currentUser)) {
     return res.status(403).json({ error: 'Access Denied: Super Admin privileges required.' });
   }
-  const updated = db.updateUser(req.params.id, req.body, req.currentUser.email);
+  let updated;
+  try {
+    updated = db.updateUser(req.params.id, req.body, req.currentUser.email);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
   if (!updated) return res.status(404).json({ error: 'User not found.' });
   if (azureSql.isAzureSqlConfigured()) {
     const sqlRes = await azureSql.syncUsersToSql([updated]);
