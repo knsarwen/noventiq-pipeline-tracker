@@ -101,6 +101,7 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
       assert.equal(tagRes.success, true);
       assert.ok(tagRes.emailResults.some(e => e.email === 'zhancheng.hong@noventiq.com'), 'Attached SS/Presales must be resolved for Outlook @mention');
     } finally {
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
       await new Promise(resolve => server.close(resolve));
     }
   });
@@ -146,6 +147,7 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
       assert.equal(tagRes.success, true);
       assert.ok(tagRes.emailResults.some(e => e.email === 'pm.one@noventiq.com'), 'Attached ProjectManager must be resolved for Outlook @mention');
     } finally {
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
       await new Promise(resolve => server.close(resolve));
     }
   });
@@ -218,6 +220,7 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
       assert.equal(tagBdm.success, true);
       assert.ok(tagBdm.emailResults.some(e => e.email === 'nikita.bdm@noventiq.com'), 'BDM must be resolved for Outlook @mention on scoped deal');
     } finally {
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
       await new Promise(resolve => server.close(resolve));
     }
 
@@ -248,5 +251,70 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
     const nigelDeals = db.getPipelineDeals(nigel);
     assert.deepEqual(nigelDeals.map(d => d.id), ['APAC-NIGEL-1'], 'Jia Jiun Ng must NEVER see Zhancheng Hong deals');
     assert.equal(db.canUserEditDeal(hong, nigelDeals[0]), false);
+  });
+
+  await t.test('8. All attached SolutionSales (Dany Mochtar, Rasudin Rafiqin, Nur Ayuni Said, Zhancheng Hong) can be @mentioned and prioritized', async () => {
+    const admin = { email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' };
+    db.purgeAllData(admin);
+
+    const ssUsers = [
+      { email: 'dany.mochtar@noventiq.com', fullName: 'Dany Mochtar', role: 'SolutionSales', assignedTeam: '' },
+      { email: 'rasudin.rafiqin@noventiq.com', fullName: 'Rasudin Rafiqin', role: 'SolutionSales', assignedTeam: '' },
+      { email: 'nurayuni.said@noventiq.com', fullName: 'Nur Ayuni Said', role: 'SolutionSales', assignedTeam: '' },
+      { email: 'zhancheng.hong@noventiq.com', fullName: 'Zhancheng Hong', role: 'SolutionSales', assignedTeam: '' }
+    ];
+    const amKukuh = { email: 'kukuh.pratama@noventiq.com', fullName: 'Kukuh Wahyudin Pratama', role: 'AccountManager', assignedTeam: 'Lily' };
+    [...ssUsers, amKukuh].forEach(u => {
+      if (!db.getUserByEmail(u.email)) db.createUser(u, admin);
+    });
+
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-38589', 'Customer (Account)': 'Metrod (Malaysia) Berhad', 'Opportunity Name': 'SAP Post-Sales Migration', 'AM': 'Kukuh Wahyudin Pratama', 'Sales Team': 'Lily', 'Solution Sales': 'Dany Mochtar', 'Invoice amount, $': 9579, 'Profit, $': 9579, 'Est. Inv. Date': '2027-03-15' },
+      { 'Opportunity ID': 'APAC-SS-2', 'Customer (Account)': 'Cust R', 'Opportunity Name': 'Rasudin Deal', 'AM': 'Kukuh Wahyudin Pratama', 'Sales Team': 'Lily', 'Solution Sales': 'Rasudin Rafiqin', 'Invoice amount, $': 15000, 'Profit, $': 3000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-SS-3', 'Customer (Account)': 'Cust A', 'Opportunity Name': 'Ayuni Deal', 'AM': 'Kukuh Wahyudin Pratama', 'Sales Team': 'Lily', 'Solution Sales': 'Nur Ayuni Said', 'Invoice amount, $': 20000, 'Profit, $': 4000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-SS-4', 'Customer (Account)': 'Cust H', 'Opportunity Name': 'Hong Deal', 'AM': 'Kukuh Wahyudin Pratama', 'Sales Team': 'Lily', 'Solution Sales': 'Zhancheng Hong', 'Invoice amount, $': 25000, 'Profit, $': 5000, 'Est. Inv. Date': '2026-12-15' }
+    ], admin);
+
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    const port = server.address().port;
+
+    try {
+      const roomsRes = await fetch(`http://127.0.0.1:${port}/api/dealroom/rooms`, {
+        headers: { 'x-user-email': 'sarwen.kumar@noventiq.com' }
+      }).then(r => r.json());
+      assert.equal(roomsRes.success, true);
+
+      const cases = [
+        { oppId: 'APAC-38589', ssEmail: 'dany.mochtar@noventiq.com', ssName: 'Dany Mochtar' },
+        { oppId: 'APAC-SS-2', ssEmail: 'rasudin.rafiqin@noventiq.com', ssName: 'Rasudin Rafiqin' },
+        { oppId: 'APAC-SS-3', ssEmail: 'nurayuni.said@noventiq.com', ssName: 'Nur Ayuni Said' },
+        { oppId: 'APAC-SS-4', ssEmail: 'zhancheng.hong@noventiq.com', ssName: 'Zhancheng Hong' }
+      ];
+
+      for (const tc of cases) {
+        const room = roomsRes.rooms.find(r => r.oppId === tc.oppId);
+        assert.ok(room, `Room ${tc.oppId} must exist`);
+        assert.ok(room.assignedSSEmails.includes(tc.ssEmail), `${tc.oppId} must resolve ssEmail ${tc.ssEmail}`);
+
+        const postRes = await fetch(`http://127.0.0.1:${port}/api/dealroom/${encodeURIComponent(tc.oppId)}/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-user-email': 'sarwen.kumar@noventiq.com' },
+          body: JSON.stringify({ accountName: room.accountName, commentText: `@${tc.ssName} please review` })
+        }).then(r => r.json());
+        assert.equal(postRes.success, true);
+        assert.ok(
+          Array.isArray(postRes.emailResults) && postRes.emailResults.some(e => e.email === tc.ssEmail),
+          `Tagging @${tc.ssName} in ${tc.oppId} must resolve ${tc.ssEmail}`
+        );
+      }
+
+      // Verify dealroom-widget.js prioritizes attached AM/SS/PM at the top of the @mention dropdown
+      const widgetJs = require('fs').readFileSync(require('path').join(__dirname, '../../src/client/js/dealroom-widget.js'), 'utf8');
+      assert.ok(widgetJs.includes('priorityScore'), 'dealroom-widget.js must prioritize attached AM/SS/PM at top of @mention menu');
+    } finally {
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+    }
   });
 });

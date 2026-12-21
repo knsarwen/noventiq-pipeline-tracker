@@ -640,6 +640,16 @@ async function addDealRoomComment(req, res) {
       });
 
       const lowerComment = String(commentText).toLowerCase();
+      // Extract 1..4-word @mention phrases so reversed token-order names (e.g. @Zhancheng Hong vs Hong Zhancheng) match cleanly
+      const mentionPhrases = [];
+      const atRe = /@([a-z0-9._-]+(?:\s+[a-z0-9._-]+){0,3})/gi;
+      let mAt;
+      while ((mAt = atRe.exec(lowerComment)) !== null) {
+        const words = mAt[1].trim().split(/\s+/);
+        for (let len = 1; len <= words.length; len++) {
+          mentionPhrases.push(words.slice(0, len).join(' '));
+        }
+      }
       const taggedUsers = [];
       for (const u of eligibleUsers) {
         if (u.email === String(user.email).toLowerCase()) continue;
@@ -650,7 +660,8 @@ async function addDealRoomComment(req, res) {
           lowerComment.includes('@' + u.email) ||
           new RegExp(`@${escapeRegex(prefix)}(?:\\b|[^a-zA-Z0-9])`, 'i').test(lowerComment) ||
           (uName.length >= 3 && new RegExp(`@${escapeRegex(uName)}(?:\\b|[^a-zA-Z0-9])`, 'i').test(lowerComment)) ||
-          (firstName.length >= 3 && new RegExp(`@${escapeRegex(firstName)}(?:\\b|[^a-zA-Z0-9])`, 'i').test(lowerComment));
+          (firstName.length >= 3 && new RegExp(`@${escapeRegex(firstName)}(?:\\b|[^a-zA-Z0-9])`, 'i').test(lowerComment)) ||
+          mentionPhrases.some(ph => ph.split(/\s+/).length >= 2 && namesMatchTokens(u.fullName, ph));
         if (hit) taggedUsers.push(u);
       }
 

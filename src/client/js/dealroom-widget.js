@@ -117,7 +117,7 @@
       const pn = String(d.paymentNature || '').trim().toLowerCase();
       return sf === 'services' && mfg !== 'aws' && !mfg.includes('amazon web services') && pn === 'recurring';
     });
-    return (users || []).filter(u => {
+    const filtered = (users || []).filter(u => {
       if (!u || u.isActive === false || u.isActive === 0) return false;
       const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
       if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return false;
@@ -132,6 +132,19 @@
       const isPM = pmEmails.has(uEmail) || pmList.some(pn => namesMatchTokenOrder(u.fullName, pn));
       return isAM || isSS || isPM;
     });
+
+    // Prioritize room-attached AM, SS, and PM at the top of the @mention dropdown so they are visible without scrolling
+    const priorityScore = (u) => {
+      const uEmail = String(u.email || '').toLowerCase().trim();
+      const isAM = amEmails.has(uEmail) || amList.some(an => namesMatchTokenOrder(u.fullName, an));
+      const isSS = ssEmails.has(uEmail) || ssList.some(sn => namesMatchTokenOrder(u.fullName, sn));
+      const isPM = pmEmails.has(uEmail) || pmList.some(pn => namesMatchTokenOrder(u.fullName, pn));
+      if (isAM || isSS || isPM) return 0;
+      const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (r.includes('leader') || r.includes('salesmanager')) return 1;
+      return 2;
+    };
+    return filtered.sort((a, b) => priorityScore(a) - priorityScore(b));
   }
 
   function wireMentionAutocomplete(inputEl, menuEl, getUsersFn, getRoomFn) {

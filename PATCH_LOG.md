@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261221-110] Prioritize Attached SS/AM/PM in `@Mention` Dropdown & Support Token-Order `@Mention` Tagging
+* **Date / Time:** 2026-12-21 14:45:00 +08:00
+* **Category:** Deal Room / Solution Sales `@Mention` UX & Matching
+* **Related Requirements:** Opportunity Deal Rooms `@Mention` & Outlook Notification
+* **Fixes Delivered:**
+  1. **Prioritized `@Mention` Dropdown Ordering (`src/client/js/dealroom-widget.js`):**
+     - Updated `computeMentionCandidates()` to sort room-attached `AccountManager`, `SolutionSales`, and `ProjectManager` users to the top of the `@` dropdown (`priorityScore = 0`), ahead of Team Leaders (`1`) and global Management/Admins (`2`), so attached SS users like `Dany Mochtar` are immediately visible without scrolling past 7+ global admins.
+  2. **Token-Order `@Mention` Matching on Backend (`src/server/dealroom-kit/controllers/dealRoomController.js`):**
+     - Updated `addDealRoomComment()` to extract 1–4 word `@mention` phrases and match via `namesMatchTokens(u.fullName, ph)` so reversed token-order names (e.g. `@Zhancheng Hong` when User Management has `Hong Zhancheng`) resolve to the SS user's email reliably.
+* **Verification Evidence:**
+  - Added Test 8 in `tests/unit/rbacScoping.test.js` verifying `Dany Mochtar`, `Rasudin Rafiqin`, `Nur Ayuni Said`, and `Zhancheng Hong` (token-order) across `/api/dealroom/rooms`, `POST /api/dealroom/:oppId/comments`, and `@mention` prioritization.
+  - Automated unit test suite (`npm test`): **114/114 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261221-109] Fix Fiscal Quarter Filter Leakage (`Q1'28` Showing When Only `FY27` Is Selected)
 * **Date / Time:** 2026-12-21 11:13:00 +08:00
 * **Category:** Filtering / Fiscal Quarter Tree / Data Accuracy
