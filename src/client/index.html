@@ -6409,7 +6409,7 @@
       activeData.forEach(i => {
         const cDate = i.estInvDate || i.shipDate || i.createdOn || (i.details && i.details.createdOn) || '';
         const fy = calculateNoventiqFiscalYear(cDate);
-        const q = (calculateNoventiqQuarter(cDate) || i.quarter || '').trim();
+        const q = (calculateNoventiqQuarter(cDate) || i.quarter || '').trim().replace(/'\d{2}$/, '');
         if (fy && q) {
           if (!fyQuarterMap.has(fy)) fyQuarterMap.set(fy, new Set());
           fyQuarterMap.get(fy).add(`${fy}-${q}`);
@@ -6607,7 +6607,7 @@
         if (excludeKey !== 'quarter' && !ctx.isAllFQs && ctx.fmChecked && ctx.fmChecked.length > 0) {
           const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
           const fy = calculateNoventiqFiscalYear(cDate);
-          const q = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim();
+          const q = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim().replace(/'\d{2}$/, '');
           const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
           const mm = mMatch ? mMatch[1] : '';
           const fq = (fy && q) ? `${fy}-${q}` : '';
@@ -6693,7 +6693,7 @@
         if (matchesExcluding(item, 'quarter')) {
           const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
           const fy = calculateNoventiqFiscalYear(cDate);
-          const q = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim();
+          const q = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim().replace(/'\d{2}$/, '');
           if (fy && q) {
             sets.fq.add(`${fy}-${q}`);
             const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
@@ -6916,7 +6916,8 @@
       const noQChkEl = document.querySelector('#menu-quarter input.fq-q-chk[value="(No Quarter)"]');
       const noQChecked = Boolean(noQChkEl && noQChkEl.checked);
       const fqChecked = Array.from(document.querySelectorAll('#menu-quarter input.fq-q-chk:checked')).map(c => c.value);
-      const isAllFQs = (fmTotal === 0 && fqChecked.length === 0) || (fmChecked.length === fmTotal && (!noQChkEl || noQChecked));
+      const fqTotal = document.querySelectorAll('#menu-quarter input.fq-q-chk').length;
+      const isAllFQs = (fmTotal === 0 && fqTotal === 0) || (fmChecked.length === fmTotal && fqChecked.length === fqTotal && (!noQChkEl || noQChecked));
 
       const fqSummaryLabels = [];
       document.querySelectorAll('#menu-quarter .fq-q-group').forEach(qgrp => {
@@ -7016,7 +7017,7 @@
               if (fmChecked.length === 0 && !noQChecked) return false;
               const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
               const itemFY = calculateNoventiqFiscalYear(cDate);
-              const rawQ = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim();
+              const rawQ = String(calculateNoventiqQuarter(cDate) || item.quarter || '').trim().replace(/'\d{2}$/, '');
               const itemFQ = (itemFY && rawQ) ? `${itemFY}-${rawQ}` : '';
               const mMatch = String(cDate).trim().match(/^\d{4}-(\d{2})/);
               const itemMM = mMatch ? mMatch[1] : '';
@@ -7338,7 +7339,9 @@
       const fmSelected = Array.from(document.querySelectorAll('#menu-quarter input.fq-m-chk:checked')).map(c => c.value);
       const noQChkEl = document.querySelector('#menu-quarter input.fq-q-chk[value="(No Quarter)"]');
       const noQSel = Boolean(noQChkEl && noQChkEl.checked);
-      const isAllPeriodFQs = fmAllList.length === 0 || (fmSelected.length === fmAllList.length && (!noQChkEl || noQSel));
+      const fqAllList = document.querySelectorAll('#menu-quarter input.fq-q-chk');
+      const fqSelected = document.querySelectorAll('#menu-quarter input.fq-q-chk:checked');
+      const isAllPeriodFQs = (fmAllList.length === 0 && fqAllList.length === 0) || (fmSelected.length === fmAllList.length && fqSelected.length === fqAllList.length && (!noQChkEl || noQSel));
       const periodFactor = isAllPeriodFQs ? 1 : (fmSelected.length === 0 ? 0 : Math.min(1, fmSelected.length / 12));
       if (!isAllPeriodFQs) {
         targetRev = targetRev * periodFactor;

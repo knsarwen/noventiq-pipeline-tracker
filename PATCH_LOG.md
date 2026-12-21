@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261221-109] Fix Fiscal Quarter Filter Leakage (`Q1'28` Showing When Only `FY27` Is Selected)
+* **Date / Time:** 2026-12-21 11:13:00 +08:00
+* **Category:** Filtering / Fiscal Quarter Tree / Data Accuracy
+* **Related Requirements:** Universal Fiscal Quarter Filter (`#menu-quarter`)
+* **Root Cause & Fixes Delivered:**
+  - **Root Cause:** `calculateNoventiqQuarter('2027-06-24')` returns `"Q1'28"` for non-FY27 dates, so `populateDynamicFilterDropdowns()` inserted `"FY28-Q1'28"` into `fyQuarterMap` and looked up `QUARTER_MONTH_DEFS["Q1'28"]` (which was `undefined`), creating zero `.fq-m-chk` month checkboxes under `FY28`. As a result, `fmChecked.length === fmTotal` evaluated `12 === 12` (`isAllFQs = true`), showing `All Quarters` and letting `Q1'28` deals leak through even when `FY28` was unchecked.
+  - **`src/client/index.html` (`populateDynamicFilterDropdowns`, `cascadeUniversalFilterOptions`, `applyGlobalFilters`, `filterDataset`, `updatePipelineKPIs`):**
+    - Stripped the `'\d{2}` suffix when building/matching `FY-Q` keys so `FY28` and other fiscal years always generate their `.fq-m-chk` month checkboxes and match `fmChecked` cleanly.
+    - Required `fqChecked.length === fqTotal` alongside `fmChecked.length === fmTotal` in `isAllFQs` and `isAllPeriodFQs`.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **113/113 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261221-108] Fix T-SQL LIKE Bracket Bug in Deal Room Chat Stats & Eliminate Blocking Outlook Sync on Message Load
 * **Date / Time:** 2026-12-21 10:28:00 +08:00
 * **Category:** Deal Room / Performance / Azure SQL Query Fix
