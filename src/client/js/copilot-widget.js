@@ -56,20 +56,39 @@
       </div>`;
     document.body.appendChild(drawerEl);
 
+    let isThinking = false;
+
     const render = () => {
       const box = drawerEl.querySelector('#ncp-msgs');
-      box.innerHTML = history.map(m => `
+      const msgsHtml = history.map(m => `
         <div class="ndr-msg ${m.sender === 'bot' ? 'ai' : ''}">
           <div class="ndr-msg-head"><span>${m.sender === 'bot' ? '🤖 Pipeline AI' : 'You'}</span></div>
           <p class="ndr-msg-text">${escHtml(m.text)}</p>
         </div>`).join('');
+      const thinkingHtml = isThinking
+        ? `<div class="ndr-msg ai" id="ncp-thinking-msg">
+             <div class="ndr-msg-head"><span>🤖 Pipeline AI</span></div>
+             <div class="ncp-thinking"><span>Thinking</span><span class="ncp-dots"><span></span><span></span><span></span></span></div>
+           </div>`
+        : '';
+      box.innerHTML = msgsHtml + thinkingHtml;
       box.scrollTop = box.scrollHeight;
+
+      const askBtn = drawerEl.querySelector('#ncp-form button[type="submit"]');
+      const inp = drawerEl.querySelector('#ncp-input');
+      if (askBtn) {
+        askBtn.disabled = isThinking;
+        askBtn.textContent = isThinking ? 'Thinking...' : 'Ask';
+      }
+      if (inp) inp.disabled = isThinking;
+      drawerEl.querySelectorAll('.ncp-chip').forEach(btn => { btn.disabled = isThinking; });
     };
     render();
 
     const send = async (text) => {
-      if (!text) return;
+      if (!text || isThinking) return;
       history.push({ sender: 'user', text });
+      isThinking = true;
       render();
       try {
         const headers = { 'Content-Type': 'application/json' };
@@ -90,8 +109,10 @@
         }
       } catch (err) {
         history.push({ sender: 'bot', text: 'Connection error: ' + err.message });
+      } finally {
+        isThinking = false;
+        if (drawerEl) render();
       }
-      render();
     };
 
     drawerEl.querySelector('#ncp-close').onclick = close;

@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261223-113] Add Animated Thinking Indicator & In-Flight Guard to Pipeline AI Assistant
+* **Date / Time:** 2026-12-23 01:01:00 +08:00
+* **Category:** UI-UX Polish / AI Copilot
+* **Related Requirements:** `Ask Pipeline AI` Chat Drawer (`copilot-widget.js`)
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/js/copilot-widget.js` & `src/client/css/dealroom-copilot.css`:** Added an animated `🤖 Pipeline AI — Thinking...` bubble with pulsing dots (`ncpPulse`), disabled the input/Ask button (`Thinking...`)/suggestion chips while a request is in flight, and prevented duplicate concurrent submissions.
+* **Verification Evidence:**
+  - Added thinking-indicator assertion in `tests/unit/dealRoomCopilot.test.js`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261223-112] Fix Cold-Start Azure SQL Race Condition Causing Sudden `Access Restricted` on `/api/auth/me`
 * **Date / Time:** 2026-12-23 00:52:00 +08:00
 * **Category:** Authentication / Azure SQL Cold-Start Sync / Reliability

@@ -137,6 +137,9 @@ test('Opportunity Deal Rooms & AI Copilot Integration Suite', async (t) => {
     assert.ok(!widgetJs.includes('MYR '), 'No MYR currency hardcoding in dealroom-widget.js');
     assert.ok(widgetJs.includes('ndr-drawer-mention-menu'), 'Side-panel drawer includes @Mention autocomplete');
     assert.ok(widgetJs.includes('ndr-drawer-recap'), 'Side-panel drawer includes AI Recap button');
+
+    const copilotJs = fs.readFileSync(path.join(__dirname, '../../src/client/js/copilot-widget.js'), 'utf8');
+    assert.ok(copilotJs.includes('ncp-thinking-msg') && copilotJs.includes('isThinking'), 'copilot-widget.js must show Thinking indicator while waiting');
   });
 
   await t.test('6. Copilot enforces gpt-4.1-mini, 10-role RBAC isolation, responseStats & 120% gap math', async () => {
