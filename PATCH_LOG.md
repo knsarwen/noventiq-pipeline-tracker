@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261223-115] Add `Manufacturer` (Optional) and `Licensing Program` (Default Far-Right) Columns to Pipeline Table
+* **Date / Time:** 2026-12-23 01:15:00 +08:00
+* **Category:** Pipeline Data Table / Columns Picker / Excel Ingestion & Export
+* **Related Requirements:** Pipeline Table Columns (`⚙️ Columns` picker, Excel Filter, Export)
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`PIPELINE_COLUMNS`, `<thead>`, `renderPipelineTable`, `getExcelColVal`, `openExcelFilter`, `exportPipelineExcel`):**
+    - Added **`Manufacturer`** (`core: false` — optional in `⚙️ Columns` picker, inline-editable, filterable, and sortable).
+    - Added **`Licensing Program`** (`core: true` — visible by default at the far right right after `Campaign` and before `Remarks & Action`, inline-editable, filterable, sortable, and included in CSV export).
+    - Bumped column visibility storage key to `nv_pipeline_visible_cols_v3` so `Licensing Program` appears by default for all users.
+  - **`src/server/config/db.js` (`ingestPipelineRecords`, `updatePipelineDeal`):**
+    - Extracted and persisted `licensingProgram` (from `'Licensing program'` / `'Licensing Program'` / `'Licensing'`) and `manufacturer` aliases on ingestion and inline edits.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261223-114] Add `Uncommitted` to Cockpit Breakdown & Sync All 4 Matrices to `GP ($)` / `Revenue ($)` Switch
 * **Date / Time:** 2026-12-23 01:05:00 +08:00
 * **Category:** Executive Sales Cockpit / UI-UX Alignment

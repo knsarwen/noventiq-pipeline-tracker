@@ -3079,6 +3079,16 @@
                         class="th-btn" onclick="openExcelFilter(event, 'pipeline', 'campaign')"><i
                           data-lucide="chevron-down" style="width:12px;"></i></button></div>
                   </th>
+                  <th data-col="manufacturer" style="min-width:125px;">
+                    <div class="th-flex"><span>Manufacturer</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'manufacturer')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
+                  <th data-col="licensingProgram" style="min-width:140px;">
+                    <div class="th-flex"><span>Licensing Program</span><button class="th-btn"
+                        onclick="openExcelFilter(event, 'pipeline', 'licensingProgram')"><i data-lucide="chevron-down"
+                          style="width:12px;"></i></button></div>
+                  </th>
                   <th data-col="remarks" class="col-sticky-actions" style="min-width:260px;">
                     <div class="th-flex"><span>Remarks & Action</span><button class="th-btn"
                         onclick="openExcelFilter(event, 'pipeline', 'remarks')"><i data-lucide="chevron-down"
@@ -5059,12 +5069,14 @@
       { key: 'marginPct', label: 'GP %', core: false },
       { key: 'createdOn', label: 'Created Date', core: false },
       { key: 'campaign', label: 'Campaign', core: false },
+      { key: 'manufacturer', label: 'Manufacturer', core: false },
+      { key: 'licensingProgram', label: 'Licensing Program', core: true },
       { key: 'remarks', label: 'Remarks & Action', core: true, locked: true }
     ];
 
     let visiblePipelineCols = (() => {
       try {
-        const saved = localStorage.getItem('nv_pipeline_visible_cols_v2');
+        const saved = localStorage.getItem('nv_pipeline_visible_cols_v3');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) return new Set(parsed);
@@ -5112,7 +5124,7 @@
     function togglePipelineCol(key, checked) {
       if (checked) visiblePipelineCols.add(key);
       else visiblePipelineCols.delete(key);
-      try { localStorage.setItem('nv_pipeline_visible_cols_v2', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      try { localStorage.setItem('nv_pipeline_visible_cols_v3', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
       applyPipelineColumnVisibility();
     }
 
@@ -5122,7 +5134,7 @@
       } else {
         visiblePipelineCols = new Set(PIPELINE_COLUMNS.map(c => c.key));
       }
-      try { localStorage.setItem('nv_pipeline_visible_cols_v2', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      try { localStorage.setItem('nv_pipeline_visible_cols_v3', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
       applyPipelineColumnVisibility();
     }
 
@@ -7885,6 +7897,16 @@
             ${(item.campaign && item.campaign.trim())
             ? `<span style="background:#dbeafe; color:#1d4ed8; border:1px solid #bfdbfe; padding:2px 8px; border-radius:4px; font-weight:700; font-size:10px; display:inline-block; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${safeVal(item.campaign)}">${safeVal(item.campaign)}</span>`
             : `<span style="color:#94a3b8; font-size:12px;">-</span>`}
+          </td>
+
+          <!-- 18b. Manufacturer (Optional in Columns) -->
+          <td data-col="manufacturer">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.manufacturer || (item.rawAttributes && (item.rawAttributes['Manufacturer'] || item.rawAttributes['Associated Manufacturer'] || item.rawAttributes['Dynamics Vendor'] || item.rawAttributes['Vendor'])))}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'manufacturer', this.value)" style="width:110px; font-size:11px;">
+          </td>
+
+          <!-- 18c. Licensing Program (Default Far Right before Remarks) -->
+          <td data-col="licensingProgram">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.licensingProgram || (item.rawAttributes && (item.rawAttributes['Licensing program'] || item.rawAttributes['Licensing Program'] || item.rawAttributes['Licensing'])))}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'licensingProgram', this.value)" style="width:125px; font-size:11px;">
           </td>
 
           <!-- 19. Remarks & Action (Sticky Right) -->
@@ -11788,6 +11810,10 @@
         v = (i.team && String(i.team).trim() !== '0') ? String(i.team).trim() : 'Others';
       } else if (colKey === 'solutionFamily') {
         v = i.solutionFamily || i.lob || 'Software & Cloud';
+      } else if (colKey === 'manufacturer') {
+        v = i.manufacturer || (i.rawAttributes && (i.rawAttributes['Manufacturer'] || i.rawAttributes['Associated Manufacturer'] || i.rawAttributes['Dynamics Vendor'] || i.rawAttributes['Vendor'])) || '';
+      } else if (colKey === 'licensingProgram') {
+        v = i.licensingProgram || (i.rawAttributes && (i.rawAttributes['Licensing program'] || i.rawAttributes['Licensing Program'] || i.rawAttributes['Licensing'])) || '';
       } else if (colKey === 'remarks') {
         v = (typeof safeGetLatestRemarkText === 'function' ? safeGetLatestRemarkText(i) : '') || i.remarks || '';
       } else if (colKey === 'invoiceAmount' || colKey === 'revenue') {
@@ -11910,6 +11936,8 @@
         campaign: 'Campaign',
         team: 'Team Leader',
         solutionFamily: 'Solution Family / LOB',
+        manufacturer: 'Manufacturer',
+        licensingProgram: 'Licensing Program',
         paymentNature: 'Payment nature',
         ss: 'Solution Sales (SS)',
         solutionSales: 'Solution Sales (SS)',
@@ -13473,7 +13501,7 @@
       }
 
       // Pipeline CSV export
-      const pHeaders = ['Status', 'Campaign', 'Team', 'AM', 'ID', 'Customer', 'Customer Type', 'Opportunity Name', 'Ship Date', 'Quarter', 'Revenue', 'Profit', 'Margin %', 'Stages', 'Manufacturer', 'LOB', 'SS', 'Main Line Item', 'Remarks'];
+      const pHeaders = ['Status', 'Campaign', 'Team', 'AM', 'ID', 'Customer', 'Customer Type', 'Opportunity Name', 'Ship Date', 'Quarter', 'Revenue', 'Profit', 'Margin %', 'Stages', 'Manufacturer', 'LOB', 'SS', 'Main Line Item', 'Licensing Program', 'Remarks'];
       let csv = "data:text/csv;charset=utf-8," + pHeaders.join(",") + "\n";
       filteredPipeline.forEach(i => {
         const marginPct = i.revenue > 0 ? ((i.profit / i.revenue) * 100).toFixed(1) + '%' : '0.0%';
@@ -13497,6 +13525,7 @@
           `"${i.solutionFamily || ''}"`,
           `"${i.ss || ''}"`,
           `"${(i.mainLineItem || '').replace(/"/g, '""')}"`,
+          `"${String(i.licensingProgram || (i.rawAttributes && (i.rawAttributes['Licensing program'] || i.rawAttributes['Licensing Program'] || i.rawAttributes['Licensing'])) || '').replace(/"/g, '""')}"`,
           `"${(i.remarks || '').replace(/"/g, '""')}"`
         ].join(",") + "\n";
       });

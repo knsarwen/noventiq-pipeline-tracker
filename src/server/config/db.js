@@ -914,6 +914,16 @@ module.exports = {
         deal.quarter = calculateNoventiqQuarter(deal.createdOn);
       }
     }
+    if (updates.manufacturer !== undefined) {
+      deal.manufacturer = String(updates.manufacturer || '').trim();
+      if (!deal.rawAttributes) deal.rawAttributes = {};
+      deal.rawAttributes['Manufacturer'] = deal.manufacturer;
+    }
+    if (updates.licensingProgram !== undefined) {
+      deal.licensingProgram = String(updates.licensingProgram || '').trim();
+      if (!deal.rawAttributes) deal.rawAttributes = {};
+      deal.rawAttributes['Licensing program'] = deal.licensingProgram;
+    }
     if (updates.estInvDate !== undefined || updates.shipDate !== undefined) {
       const targetDate = updates.estInvDate !== undefined ? updates.estInvDate : updates.shipDate;
       const prevDate = oldValues.estInvDate || oldValues.shipDate;
@@ -1692,6 +1702,10 @@ module.exports = {
         if (rowGuid) existing.rowGuid = rowGuid;
         if (lineId) existing.lineId = lineId;
         existing.campaign = campaign || existing.campaign;
+        const mfgIn = String(rec['Manufacturer'] || rec['Associated Manufacturer'] || rec['Dynamics Vendor'] || rec['Vendor'] || rec.manufacturer || '').trim();
+        if (mfgIn) existing.manufacturer = mfgIn;
+        const lpIn = String(rec['Licensing program'] || rec['Licensing Program'] || rec['Licensing'] || rec.licensingProgram || '').trim();
+        if (lpIn) existing.licensingProgram = lpIn;
         existing.invoiceAmount = invoiceAmount;
         existing.revenue = invoiceAmount;
         existing.cost = cost;
@@ -1734,7 +1748,8 @@ module.exports = {
           solutionFamily,
           lob: solutionFamily,
           paymentNature,
-          manufacturer: String(rec['Manufacturer'] || rec.manufacturer || 'Microsoft').trim(),
+          manufacturer: String(rec['Manufacturer'] || rec['Associated Manufacturer'] || rec['Dynamics Vendor'] || rec['Vendor'] || rec.manufacturer || 'Microsoft').trim(),
+          licensingProgram: String(rec['Licensing program'] || rec['Licensing Program'] || rec['Licensing'] || rec.licensingProgram || '').trim(),
           mainLineItem: details.mainLineItem,
           quarter,
           invoiceAmount,
