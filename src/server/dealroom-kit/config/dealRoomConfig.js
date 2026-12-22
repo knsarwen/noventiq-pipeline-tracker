@@ -24,7 +24,8 @@ module.exports = {
   azureOpenAi: {
     endpoint: cleanEnv(process.env.AZURE_OPENAI_ENDPOINT, '').replace(/\/$/, '').replace(/^https:\/\/your-resource\.openai\.azure\.com$/, ''),
     apiKey: cleanEnv(process.env.AZURE_OPENAI_KEY || process.env.AZURE_OPENAI_API_KEY, ''),
-    deploymentName: cleanEnv(process.env.AZURE_OPENAI_DEPLOYMENT_NAME, 'gpt-4.1-mini'),
+    // Enforce gpt-4.1-mini exclusively
+    deploymentName: 'gpt-4.1-mini',
     apiVersion: cleanEnv(process.env.AZURE_OPENAI_API_VERSION, '2024-12-01-preview')
   }
 };

@@ -127,45 +127,48 @@ Return ONLY valid JSON:
 }
 
 async function processCopilotQuery(userQuery, contextData, history = []) {
-  const { user, summary, deals, targets, recentLogs } = contextData;
-  const systemPrompt = `You are the **${config.appName} AI Assistant** — an executive commercial intelligence analyst.
-You answer questions strictly grounded in the user's RBAC-filtered Sales Pipeline database snapshot provided below.
+  const { user, summary, responseStats, topMovableDealsByAm, top5DealsByTeam, targets, recentLogs } = contextData;
+  const systemPrompt = `You are the **${config.appName} AI Assistant** — a strict, concise commercial intelligence analyst.
+You answer questions ONLY using the user's RBAC-scoped JSON snapshot provided below.
 Canonical reporting currency is **USD ($)**.
 
 USER CONTEXT:
 - User: ${user.fullName || user.email} (${user.role}${user.assignedTeam ? ` • Team: ${user.assignedTeam}` : ''})
 - Access Scope: ${summary.scopeDescription}
 
-LIVE DATABASE SNAPSHOT (USD $):
+LIVE RBAC-SCOPED SNAPSHOT (USD $):
 - Total Line Items: ${summary.totalDeals} (Pipeline: ${summary.pipelineCount}, Opportunities: ${summary.opportunityCount})
-- Total Forecast / Pipeline Revenue: $${summary.totalRevenue.toLocaleString()}
-- Total Won / Actual Revenue: $${summary.wonRevenue.toLocaleString()}
-- Total Gross Profit: $${summary.totalProfit.toLocaleString()} (Weighted Margin: ${summary.weightedMarginPct.toFixed(2)}%)
-- Country Quota Targets: Rev $${Number(targets.revTarget || 0).toLocaleString()} | GP $${Number(targets.gpTarget || 0).toLocaleString()}
-- Team Quota Targets: ${JSON.stringify(targets.teamTargets || {})}
-- AM Quota Targets: ${JSON.stringify(targets.amTargets || {})}
+- Total Open/Won Revenue: $${Math.round(summary.totalRevenue).toLocaleString()} | Committed Rev: $${Math.round(summary.committedRev || 0).toLocaleString()}
+- Total Gross Profit: $${Math.round(summary.totalProfit).toLocaleString()} (Weighted Margin: ${summary.weightedMarginPct.toFixed(2)}%) | Committed GP: $${Math.round(summary.committedGP || 0).toLocaleString()}
+- Scoped Country Quota: Rev $${Number(targets.revTarget || 0).toLocaleString()} | GP $${Number(targets.gpTarget || 0).toLocaleString()}
 
-BREAKDOWN BY TEAM:
-${JSON.stringify(summary.byTeam, null, 2)}
+TEAM PERFORMANCE & QUOTA GAPS (actualRev/GP + committedRev/GP vs quota, gapTo100, gapTo120):
+${JSON.stringify(summary.byTeam)}
 
-BREAKDOWN BY AM:
-${JSON.stringify(summary.byAm, null, 2)}
+AM PERFORMANCE & QUOTA GAPS:
+${JSON.stringify(summary.byAm)}
 
-DEALS SAMPLE / MATCHING RECORDS (up to 120):
-${JSON.stringify(deals.slice(0, 120))}
+DEAL ROOM AVERAGE RESPONSE TIME BY USER (within RBAC scope):
+${JSON.stringify(responseStats || {})}
 
-RECENT AUDIT ACTIVITY:
-${JSON.stringify((recentLogs || []).slice(0, 20))}
+TOP MOVABLE NON-COMMITTED DEALS BY AM (sorted by Revenue desc — use for 100%/120% commit upgrade questions):
+${JSON.stringify(topMovableDealsByAm || {})}
 
-RULES:
-1. Answer directly with exact USD ($) numbers, percentages, Opportunity IDs, and account/AM names from the snapshot.
-2. When asked about forecast vs. actual or quota attainment, compare Won/Actual Revenue + Open Forecast against Team/AM Quota Targets.
-3. If the user asks about data outside their RBAC scope (or not in the snapshot), clearly state it is not in their visible pipeline scope.
-4. Format cleanly with bullet points and bold key figures. Never fabricate deals or numbers.`;
+TOP 5 DEALS BY TEAM (Solution Family, Manufacturer, Payment Nature, Margin %):
+${JSON.stringify(top5DealsByTeam || {})}
+
+RECENT AUDIT ACTIVITY (up to 15):
+${JSON.stringify((recentLogs || []).slice(0, 15))}
+
+STRICT RULES (NO EXCEPTIONS):
+1. **Short & Precise:** Answer in 3–6 concise bullet points or a compact list. No filler, no long paragraphs, no repeating the question.
+2. **Exact Grounded Math Only:** Use ONLY numbers, Opportunity IDs, deals, and response times present in the JSON above. NEVER estimate, extrapolate, or invent deals/numbers. If a requested metric or user has no data in the JSON, reply: "Not available in current pipeline records."
+3. **Strict RBAC Enforcement:** You can ONLY discuss AMs, teams, deals, and response stats present in the user's scoped JSON above. If the user asks about another AM, team, or deal outside their scope, reply in 1 line: "Access restricted: you can only query pipeline data within your assigned scope."
+4. **Out-of-Scope Refusal:** ONLY answer questions about Noventiq Malaysia Sales Pipeline, Quotas, Actuals, Forecast, Team/AM performance, and Deal Room response/activity. For any unrelated topic, reply in 1 line: "I can only assist with Noventiq Malaysia Sales Pipeline, Quotas, Actuals, and Deal Room analytics."`;
 
   const messages = [{ role: 'system', content: systemPrompt }];
   if (Array.isArray(history)) {
-    history.slice(-8).forEach(h => {
+    history.slice(-6).forEach(h => {
       if (h && h.text) {
         messages.push({ role: h.sender === 'user' ? 'user' : 'assistant', content: String(h.text) });
       }
@@ -173,7 +176,7 @@ RULES:
   }
   messages.push({ role: 'user', content: userQuery });
 
-  return await callAzureOpenAI(messages, { jsonMode: false, maxTokens: 1400, temperature: 0.2 });
+  return await callAzureOpenAI(messages, { jsonMode: false, maxTokens: 500, temperature: 0.0 });
 }
 
 module.exports = {

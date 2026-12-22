@@ -138,4 +138,67 @@ test('Opportunity Deal Rooms & AI Copilot Integration Suite', async (t) => {
     assert.ok(widgetJs.includes('ndr-drawer-mention-menu'), 'Side-panel drawer includes @Mention autocomplete');
     assert.ok(widgetJs.includes('ndr-drawer-recap'), 'Side-panel drawer includes AI Recap button');
   });
+
+  await t.test('6. Copilot enforces gpt-4.1-mini, 10-role RBAC isolation, responseStats & 120% gap math', async () => {
+    const dealRoomConfig = require('../../src/server/dealroom-kit/config/dealRoomConfig');
+    assert.equal(dealRoomConfig.azureOpenAi.deploymentName, 'gpt-4.1-mini', 'Azure OpenAI deployment must be locked to gpt-4.1-mini');
+
+    const { buildCopilotContext } = require('../../src/server/dealroom-kit/controllers/copilotController');
+    const adapter = require('../../src/server/dealroom-kit/adapters/pipelineAdapter');
+    db.purgeAllData(admin);
+    adapter._resetTestComments();
+
+    const effa = { email: 'effa.syedyusof@noventiq.com', fullName: 'Effa Syedyusof', role: 'AccountManager', assignedTeam: 'Eddie' };
+    const yvonne = { email: 'yvonne.lee@noventiq.com', fullName: 'Yvonne Lee', role: 'AccountManager', assignedTeam: 'Lily' };
+    const ss = { email: 'dany.mochtar@noventiq.com', fullName: 'Dany Mochtar', role: 'SolutionSales', assignedTeam: null };
+    [effa, yvonne, ss].forEach(u => {
+      if (!db.getUserByEmail(u.email)) db.createUser(u, admin);
+    });
+
+    db.updateTargets({
+      revTarget: 1000000,
+      gpTarget: 200000,
+      teamTargets: { Eddie: { rev: 500000, gp: 100000 }, Lily: { rev: 500000, gp: 100000 } },
+      amTargets: { 'Effa Syedyusof': { rev: 100000, gp: 20000 }, 'Yvonne Lee': { rev: 200000, gp: 40000 } }
+    }, admin);
+
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-C1', 'Customer (Account)': 'Cust E', 'Opportunity Name': 'Effa Deal', 'AM': 'Effa Syedyusof', 'Sales Team': 'Eddie', 'Solution Sales': 'Dany Mochtar', 'Commitment Level': 'Committed', 'Solution Family': 'Services', 'Payment nature': 'Recurring', 'Invoice amount, $': 80000, 'Profit, $': 20000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-C2', 'Customer (Account)': 'Cust Y1', 'Opportunity Name': 'Yvonne Committed', 'AM': 'Yvonne Lee', 'Sales Team': 'Lily', 'Commitment Level': 'Committed', 'Solution Family': 'Software', 'Manufacturer': 'Microsoft', 'Invoice amount, $': 150000, 'Profit, $': 30000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-C3', 'Customer (Account)': 'Cust Y2', 'Opportunity Name': 'Yvonne Upside', 'AM': 'Yvonne Lee', 'Sales Team': 'Lily', 'Commitment Level': 'Upside', 'Solution Family': 'Software', 'Manufacturer': 'Microsoft', 'Invoice amount, $': 100000, 'Profit, $': 20000, 'Est. Inv. Date': '2027-01-15' }
+    ], admin);
+
+    // Seed Deal Room comments with known 2-day (48h) gap for Effa's reply
+    const t0 = new Date('2026-12-10T00:00:00.000Z').toISOString();
+    const tSys = new Date('2026-12-11T00:00:00.000Z').toISOString();
+    const t1 = new Date('2026-12-12T00:00:00.000Z').toISOString();
+    adapter._resetTestComments();
+    // Push directly via createDealRoomComment then adjust createdAt on test array
+    await adapter.createDealRoomComment({ entityId: 'APAC-C1', accountName: 'Cust E', userEmail: 'sarwen.kumar@noventiq.com', userName: 'Sarwen', commentText: '@Effa Syedyusof update?' });
+    await adapter.createDealRoomComment({ entityId: 'APAC-C1', accountName: 'Cust E', userEmail: 'sarwen.kumar@noventiq.com', userName: 'System', commentText: '📝 [Pipeline Update]\nStage: Committed' });
+    await adapter.createDealRoomComment({ entityId: 'APAC-C1', accountName: 'Cust E', userEmail: effa.email, userName: effa.fullName, commentText: 'Customer confirmed PO' });
+    const memComments = await adapter.getDealRoomComments(['APAC-C1']);
+    memComments[0].createdAt = t0;
+    memComments[1].createdAt = tSys;
+    memComments[2].createdAt = t1;
+
+    // 1. SuperAdmin sees responseStats (2.00 days for Effa), topMovableDealsByAm for Yvonne, and top5DealsByTeam
+    const adminCtx = await buildCopilotContext({ email: 'sarwen.kumar@noventiq.com', fullName: 'Sarwen Kumar Naidu', role: 'SuperAdmin' });
+    assert.equal(adminCtx.responseStats['Effa Syedyusof'].avgResponseDays, 2, 'Effa average response days must be 2.00');
+    assert.equal(adminCtx.summary.byAm['Yvonne Lee'].gapTo120Rev, 90000, 'Yvonne 120% of 200k = 240k; minus 150k committed = 90k gap');
+    assert.equal(adminCtx.topMovableDealsByAm['Yvonne Lee'][0].oppId, 'APAC-C3', 'Top movable deal for Yvonne must be APAC-C3');
+    assert.ok(adminCtx.top5DealsByTeam['Eddie'] && adminCtx.top5DealsByTeam['Lily'], 'Global scope sees top 5 deals for both Eddie and Lily');
+
+    // 2. AccountManager (Yvonne) CANNOT see Effa's deals, quotas, or responseStats
+    const yvonneCtx = await buildCopilotContext(yvonne);
+    assert.ok(!yvonneCtx.summary.byAm['Effa Syedyusof'], 'Yvonne must NOT see Effa in byAm');
+    assert.ok(!yvonneCtx.responseStats['Effa Syedyusof'], 'Yvonne must NOT see Effa responseStats');
+    assert.ok(!yvonneCtx.targets.amTargets['Effa Syedyusof'], 'Yvonne must NOT see Effa quota');
+    assert.ok(!yvonneCtx.top5DealsByTeam['Eddie'], 'Yvonne must NOT see Eddie team deals');
+
+    // 3. SolutionSales (Dany) sees only attached deal APAC-C1 and zeroed quotas
+    const ssCtx = await buildCopilotContext(ss);
+    assert.equal(ssCtx.summary.totalDeals, 1);
+    assert.equal(ssCtx.targets.revTarget, 0);
+  });
 });

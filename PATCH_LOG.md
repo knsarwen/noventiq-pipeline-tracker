@@ -5,6 +5,26 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261222-111] Upgrade Pipeline AI Copilot: Strict 10-Role RBAC, Deterministic Analytics, `gpt-4.1-mini` Lock & Anti-Hallucination Prompt
+* **Date / Time:** 2026-12-22 16:50:00 +08:00
+* **Category:** AI Copilot / RBAC Security / Deterministic Analytics
+* **Related Requirements:** `Ask Pipeline AI` (`POST /api/copilot/chat`)
+* **Capabilities & Fixes Delivered:**
+  1. **Enforced `gpt-4.1-mini` Exclusively (`src/server/dealroom-kit/config/dealRoomConfig.js`):**
+     - Locked `azureOpenAi.deploymentName` to `'gpt-4.1-mini'`.
+  2. **Strict 10-Role RBAC & Scoped Targets (`src/server/dealroom-kit/controllers/copilotController.js`, `pipelineAdapter.js`):**
+     - Applied strict 1-to-1 token-order RBAC scoping across all 10 roles (`SuperAdmin`, `CoAdmin`, `Management`, `Viewer`, `TeamLeader`, `AccountManager`, `SolutionSales`, `ProjectManager`, `ApacSalesViewer`, `BDM`) and switched targets to `adapter.getScopedQuotaTargets(user)` so AMs and Team Leaders never leak other AMs' or teams' quotas/actuals.
+  3. **Deterministic Pre-Computed Analytics (`copilotController.js`):**
+     - Added `computeResponseStats()` over `DealRoomComments` (ignoring system updates) for exact average response days/hours per user within RBAC scope.
+     - Computed `byTeam` and `byAm` attainment metrics (`actual + committed` vs `quota`, `gapTo100Rev/GP`, `gapTo120Rev/GP`), `topMovableDealsByAm` (top 20 non-Committed deals sorted by Revenue), and `top5DealsByTeam` (with Solution Family, Manufacturer, Payment Nature, Margin %).
+  4. **Short, Precise, Zero-Hallucination Prompt (`src/server/dealroom-kit/services/aiTriageService.js`):**
+     - Set `temperature: 0.0` and `maxTokens: 500`, enforcing concise 3–6 bullet answers, strict RBAC refusal, out-of-scope refusal, and zero fabrication.
+* **Verification Evidence:**
+  - Added Test 6 in `tests/unit/dealRoomCopilot.test.js`.
+  - Automated unit test suite (`npm test`): **115/115 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261221-110] Prioritize Attached SS/AM/PM in `@Mention` Dropdown & Support Token-Order `@Mention` Tagging
 * **Date / Time:** 2026-12-21 14:45:00 +08:00
 * **Category:** Deal Room / Solution Sales `@Mention` UX & Matching

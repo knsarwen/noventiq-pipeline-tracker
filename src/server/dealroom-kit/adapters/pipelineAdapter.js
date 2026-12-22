@@ -281,6 +281,14 @@ function getQuotaTargets() {
   };
 }
 
+function getScopedQuotaTargets(user) {
+  const db = getDb();
+  if (db && typeof db.getScopedTargets === 'function') {
+    return db.getScopedTargets(user);
+  }
+  return getQuotaTargets();
+}
+
 function readLocalComments() {
   if (isTestMode()) return testCommentsMemory;
   try {
@@ -541,6 +549,7 @@ module.exports = {
   getAllUsers,
   getAllDeals,
   getQuotaTargets,
+  getScopedQuotaTargets,
   getDealRoomComments,
   getDealRoomCommentStats,
   createDealRoomComment,
