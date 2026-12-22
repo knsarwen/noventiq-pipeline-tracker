@@ -581,7 +581,8 @@
     const custMatrices = {
       committed: { gp: new Map(), rev: new Map() },
       atRisk: { gp: new Map(), rev: new Map() },
-      upside: { gp: new Map(), rev: new Map() }
+      upside: { gp: new Map(), rev: new Map() },
+      uncommitted: { gp: new Map(), rev: new Map() }
     };
 
     function addCustomerEntry(bucket, metric, customer, desc, mIdx, val) {
@@ -612,7 +613,7 @@
       const rev = Number(d.revenue) || 0;
       buckets[b][mIdx] += (isRevMode ? rev : gp);
 
-      if (b === 'committed' || b === 'atRisk' || b === 'upside') {
+      if (b === 'committed' || b === 'atRisk' || b === 'upside' || b === 'uncommitted') {
         const cust = String(d.customer || 'Unknown Customer').trim() || 'Unknown Customer';
         const desc = String(d.oppName || '').trim();
         addCustomerEntry(b, 'gp', cust, desc, mIdx, gp);
@@ -714,8 +715,9 @@
         <span style="font-size:11px; font-weight:700; color:#475569; text-transform:uppercase;">Jump to:</span>
         <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-ytd')?.scrollIntoView({behavior:'smooth'})">YTD &amp; Waterfall</button>
         <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-committed')?.scrollIntoView({behavior:'smooth'})">Committed Top ${cockpitState.topN}</button>
-        <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-gp')?.scrollIntoView({behavior:'smooth'})" style="color:#047857; border-color:#a7f3d0;">Gross Profit Breakdown</button>
-        <button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-rev')?.scrollIntoView({behavior:'smooth'})" style="color:#1d4ed8; border-color:#bfdbfe;">Revenue Breakdown</button>
+        ${isRevMode
+          ? `<button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-rev')?.scrollIntoView({behavior:'smooth'})" style="color:#1d4ed8; border-color:#bfdbfe;">Revenue Breakdown (4 Matrices)</button>`
+          : `<button type="button" class="cockpit-jump-pill" onclick="document.getElementById('cockpit-sec-gp')?.scrollIntoView({behavior:'smooth'})" style="color:#047857; border-color:#a7f3d0;">Gross Profit Breakdown (4 Matrices)</button>`}
       </div>
     `;
 
@@ -778,31 +780,35 @@
         ${renderMatrixTable(`Committed — Top ${topN} Gross Profit Customers ($k)`, 'Sorted by Total GP', Array.from(custMatrices.committed.gp.values()), 'committedDesc', topN, 'committed')}
       </div>
 
-      <div id="cockpit-sec-gp" class="cockpit-sec-group" style="background:#f0fdf4; border-color:#bbf7d0;">
-        <div class="cockpit-sec-banner" style="background:#047857;">
-          <div>
-            <div style="font-size:14px; font-weight:800; letter-spacing:0.2px;">Gross Profit ($k) Breakdown by Commitment Level (Top ${topN})</div>
-            <div style="font-size:11.5px; opacity:0.9;">Monthly GP matrix across Committed, Committed @ Risk, and Upside</div>
-          </div>
-          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.18); padding:3px 10px; border-radius:999px;">3 Matrices · GP ($k)</span>
-        </div>
-        ${renderMatrixTable(`Committed — Gross Profit ($k)`, 'GP Matrix', Array.from(custMatrices.committed.gp.values()), 'gp', topN, 'committed')}
-        ${renderMatrixTable(`Committed @ Risk — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.atRisk.gp.values()), 'gp', topN, 'atRisk')}
-        ${renderMatrixTable(`Upside — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.upside.gp.values()), 'gp', topN, 'upside')}
-      </div>
-
+      ${isRevMode ? `
       <div id="cockpit-sec-rev" class="cockpit-sec-group" style="background:#eff6ff; border-color:#bfdbfe;">
         <div class="cockpit-sec-banner" style="background:#1d4ed8;">
           <div>
             <div style="font-size:14px; font-weight:800; letter-spacing:0.2px;">Revenue ($k) Breakdown by Commitment Level (Top ${topN})</div>
-            <div style="font-size:11.5px; opacity:0.9;">Monthly Revenue matrix across Committed, Committed @ Risk, and Upside</div>
+            <div style="font-size:11.5px; opacity:0.9;">Monthly Revenue matrix across Committed, Committed @ Risk, Upside, and Uncommitted</div>
           </div>
-          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.18); padding:3px 10px; border-radius:999px;">3 Matrices · Revenue ($k)</span>
+          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.18); padding:3px 10px; border-radius:999px;">4 Matrices · Revenue ($k)</span>
         </div>
         ${renderMatrixTable(`Committed — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.committed.rev.values()), 'rev', topN, 'committed')}
         ${renderMatrixTable(`Committed @ Risk — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.atRisk.rev.values()), 'rev', topN, 'atRisk')}
         ${renderMatrixTable(`Upside — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.upside.rev.values()), 'rev', topN, 'upside')}
+        ${renderMatrixTable(`Uncommitted — Revenue ($k)`, 'Revenue Matrix', Array.from(custMatrices.uncommitted.rev.values()), 'rev', topN, 'uncommitted')}
       </div>
+      ` : `
+      <div id="cockpit-sec-gp" class="cockpit-sec-group" style="background:#f0fdf4; border-color:#bbf7d0;">
+        <div class="cockpit-sec-banner" style="background:#047857;">
+          <div>
+            <div style="font-size:14px; font-weight:800; letter-spacing:0.2px;">Gross Profit ($k) Breakdown by Commitment Level (Top ${topN})</div>
+            <div style="font-size:11.5px; opacity:0.9;">Monthly GP matrix across Committed, Committed @ Risk, Upside, and Uncommitted</div>
+          </div>
+          <span style="font-size:11px; font-weight:700; background:rgba(255,255,255,0.18); padding:3px 10px; border-radius:999px;">4 Matrices · GP ($k)</span>
+        </div>
+        ${renderMatrixTable(`Committed — Gross Profit ($k)`, 'GP Matrix', Array.from(custMatrices.committed.gp.values()), 'gp', topN, 'committed')}
+        ${renderMatrixTable(`Committed @ Risk — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.atRisk.gp.values()), 'gp', topN, 'atRisk')}
+        ${renderMatrixTable(`Upside — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.upside.gp.values()), 'gp', topN, 'upside')}
+        ${renderMatrixTable(`Uncommitted — Gross Profit ($k)`, 'Deal-level GP (unweighted)', Array.from(custMatrices.uncommitted.gp.values()), 'gp', topN, 'uncommitted')}
+      </div>
+      `}
     `;
 
     container.innerHTML = renderScopeBarHtml('overall') + kpiStripHtml + table1Html + table2Html + matricesHtml;

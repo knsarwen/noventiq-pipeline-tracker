@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261223-114] Add `Uncommitted` to Cockpit Breakdown & Sync All 4 Matrices to `GP ($)` / `Revenue ($)` Switch
+* **Date / Time:** 2026-12-23 01:05:00 +08:00
+* **Category:** Executive Sales Cockpit / UI-UX Alignment
+* **Related Requirements:** `Overall Number (Sales Cockpit)` Commitment Breakdown
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/js/executive-cockpit.js`:**
+    - Added `uncommitted` to `custMatrices` and deal aggregation so all 4 commitment levels (`Committed`, `Committed @ Risk`, `Upside`, `Uncommitted`) are included in the breakdown.
+    - Linked the Breakdown by Commitment Level section (`4 Matrices · GP ($k)` / `4 Matrices · Revenue ($k)`) and its `Jump to:` pill to the top `GP ($)` | `Revenue ($)` switch (`isRevMode`) instead of rendering two separate static blocks.
+* **Verification Evidence:**
+  - Added assertion in `tests/unit/executiveCockpit.test.js` verifying `custMatrices.uncommitted.gp/rev` and `4 Matrices`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261223-113] Add Animated Thinking Indicator & In-Flight Guard to Pipeline AI Assistant
 * **Date / Time:** 2026-12-23 01:01:00 +08:00
 * **Category:** UI-UX Polish / AI Copilot

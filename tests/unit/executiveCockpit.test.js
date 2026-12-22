@@ -53,6 +53,7 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes("typeof currentUser !== 'undefined'"), 'Must read lexical global currentUser');
   assert.ok(code.includes('renderCommitBadge('), 'Color-coded commitment badges must be used');
   assert.ok(code.includes('cockpit-sec-gp') && code.includes('cockpit-sec-rev'), 'Distinct GP and Revenue section wrappers must exist');
+  assert.ok(code.includes('custMatrices.uncommitted.gp') && code.includes('custMatrices.uncommitted.rev') && code.includes('4 Matrices'), 'Commitment breakdown must include Uncommitted (4 matrices) and switch with GP/Revenue toggle');
   assert.ok(code.includes('amProf.monthly') && code.includes('teamProf.monthly'), 'Must read .monthly quota maps');
   assert.ok(!code.includes('Quarter-Month (Created)'), 'Quarter-Month (Created) column and filter must be removed from Specific KPI tables');
   assert.ok(code.includes('onCockpitMetricChange') && code.includes('getGlobalLatestActualIdx'), 'Overall Rev/GP toggle and dynamic global actuals cutoff must exist');
