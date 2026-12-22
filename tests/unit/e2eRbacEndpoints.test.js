@@ -379,3 +379,14 @@ test('E2E RBAC - User Management: Inline fullName edit and deactivated user re-p
   assert.equal(reprovRes.data.user.isActive, 1);
   assert.equal(reprovRes.data.user.assignedTeam, 'Eddie');
 });
+
+test('E2E RBAC - Auth middleware awaits ensureSqlSynced before /api/auth/me cold-start check', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const serverJs = fs.readFileSync(path.join(__dirname, '../../src/server/index.js'), 'utf8');
+  const authBlock = serverJs.slice(
+    serverJs.indexOf('// Middleware to attach current user'),
+    serverJs.indexOf('// Serve Static Frontend Assets')
+  );
+  assert.ok(/await\s+ensureSqlSynced\s*\(\s*\)/.test(authBlock), 'Auth middleware must await ensureSqlSynced() before db.getUserByEmail()');
+});

@@ -34,10 +34,14 @@ app.use((req, res, next) => {
 });
 
 // Middleware to attach current user (Supports Azure Easy Auth header and x-user-email header)
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   const easyAuthPrincipal = req.headers['x-ms-client-principal-name'];
   const headerEmail = easyAuthPrincipal || req.headers['x-user-email'];
   if (headerEmail) {
+    // Ensure Azure SQL Users are synced before evaluating Zero-Trust access on cold start
+    if (req.path.startsWith('/api/') && req.path !== '/api/health') {
+      await ensureSqlSynced();
+    }
     const cleanEmail = String(headerEmail).trim().toLowerCase();
     let userFromHeader = db.getUserByEmail(cleanEmail);
     if (!userFromHeader) {

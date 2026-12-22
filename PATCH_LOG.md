@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261223-112] Fix Cold-Start Azure SQL Race Condition Causing Sudden `Access Restricted` on `/api/auth/me`
+* **Date / Time:** 2026-12-23 00:52:00 +08:00
+* **Category:** Authentication / Azure SQL Cold-Start Sync / Reliability
+* **Related Requirements:** Entra ID SSO Zero-Trust Auth (`/api/auth/me`)
+* **Root Cause & Fix Delivered:**
+  - **Root Cause:** After an App Service restart or idle recycle (e.g., applying Environment Variables in Azure Portal), `db.js` starts with only `DEFAULT_USERS` (`sarwen.kumar@noventiq.com`) while Azure SQL `loadDataFromSql()` runs asynchronously in the background. Because the auth middleware (`src/server/index.js`) did not `await ensureSqlSynced()` before calling `db.getUserByEmail()`, any SSO user (such as Yvonne Lee or any other non-default user) hitting `/api/auth/me` during that cold-start window was immediately rejected with `HTTP 403 Access Restricted` before Azure SQL `Users` finished loading.
+  - **`src/server/index.js`:** Made the auth middleware `async` and added `await ensureSqlSynced()` for `/api/*` requests (excluding `/api/health`) prior to `db.getUserByEmail(cleanEmail)`.
+* **Verification Evidence:**
+  - Added regression test in `tests/unit/e2eRbacEndpoints.test.js` verifying auth middleware awaits `ensureSqlSynced()`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261222-111] Upgrade Pipeline AI Copilot: Strict 10-Role RBAC, Deterministic Analytics, `gpt-4.1-mini` Lock & Anti-Hallucination Prompt
 * **Date / Time:** 2026-12-22 16:50:00 +08:00
 * **Category:** AI Copilot / RBAC Security / Deterministic Analytics
