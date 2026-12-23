@@ -361,6 +361,30 @@ function normalizeTeamScope(t) {
   return s;
 }
 
+function extractLicensingProgram(rec) {
+  if (!rec || typeof rec !== 'object') return '';
+  const direct = rec.licensingProgram ||
+    rec['Licensing program (Program type)'] ||
+    rec['Licensing Program (Program Type)'] ||
+    rec['Licensing program'] ||
+    rec['Licensing Program'] ||
+    rec['Program type'] ||
+    rec['Licensing'];
+  if (direct && String(direct).trim()) return String(direct).trim();
+  const findInObj = (obj) => {
+    if (!obj || typeof obj !== 'object') return '';
+    for (const k of Object.keys(obj)) {
+      const kl = k.toLowerCase();
+      if (kl.includes('licensing program') || kl === 'program type') {
+        const v = String(obj[k] || '').trim();
+        if (v) return v;
+      }
+    }
+    return '';
+  };
+  return findInObj(rec) || findInObj(rec.rawAttributes);
+}
+
 function getDealManufacturer(deal) {
   if (!deal) return '';
   const raw = deal.rawAttributes || {};
@@ -1704,7 +1728,7 @@ module.exports = {
         existing.campaign = campaign || existing.campaign;
         const mfgIn = String(rec['Manufacturer'] || rec['Associated Manufacturer'] || rec['Dynamics Vendor'] || rec['Vendor'] || rec.manufacturer || '').trim();
         if (mfgIn) existing.manufacturer = mfgIn;
-        const lpIn = String(rec['Licensing program'] || rec['Licensing Program'] || rec['Licensing'] || rec.licensingProgram || '').trim();
+        const lpIn = extractLicensingProgram(rec);
         if (lpIn) existing.licensingProgram = lpIn;
         existing.invoiceAmount = invoiceAmount;
         existing.revenue = invoiceAmount;
@@ -1749,7 +1773,7 @@ module.exports = {
           lob: solutionFamily,
           paymentNature,
           manufacturer: String(rec['Manufacturer'] || rec['Associated Manufacturer'] || rec['Dynamics Vendor'] || rec['Vendor'] || rec.manufacturer || 'Microsoft').trim(),
-          licensingProgram: String(rec['Licensing program'] || rec['Licensing Program'] || rec['Licensing'] || rec.licensingProgram || '').trim(),
+          licensingProgram: extractLicensingProgram(rec),
           mainLineItem: details.mainLineItem,
           quarter,
           invoiceAmount,

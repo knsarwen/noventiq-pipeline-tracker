@@ -7906,7 +7906,7 @@
 
           <!-- 18c. Licensing Program (Default Far Right before Remarks) -->
           <td data-col="licensingProgram">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.licensingProgram || (item.rawAttributes && (item.rawAttributes['Licensing program'] || item.rawAttributes['Licensing Program'] || item.rawAttributes['Licensing'])))}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'licensingProgram', this.value)" style="width:125px; font-size:11px;">
+            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(getLicensingProgramClient(item))}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'licensingProgram', this.value)" style="width:125px; font-size:11px;">
           </td>
 
           <!-- 19. Remarks & Action (Sticky Right) -->
@@ -11801,6 +11801,22 @@
     }
 
     /* EXCEL COLUMN FILTER SYSTEM */
+    function getLicensingProgramClient(i) {
+      if (!i) return '';
+      if (i.licensingProgram && String(i.licensingProgram).trim()) return String(i.licensingProgram).trim();
+      const raw = i.rawAttributes || {};
+      const direct = raw['Licensing program (Program type)'] || raw['Licensing Program (Program Type)'] || raw['Licensing program'] || raw['Licensing Program'] || raw['Program type'] || raw['Licensing'];
+      if (direct && String(direct).trim()) return String(direct).trim();
+      for (const k of Object.keys(raw)) {
+        const kl = k.toLowerCase();
+        if (kl.includes('licensing program') || kl === 'program type') {
+          const v = String(raw[k] || '').trim();
+          if (v) return v;
+        }
+      }
+      return '';
+    }
+
     function getExcelColVal(i, colKey) {
       if (!i) return '';
       let v = i[colKey];
@@ -11813,7 +11829,7 @@
       } else if (colKey === 'manufacturer') {
         v = i.manufacturer || (i.rawAttributes && (i.rawAttributes['Manufacturer'] || i.rawAttributes['Associated Manufacturer'] || i.rawAttributes['Dynamics Vendor'] || i.rawAttributes['Vendor'])) || '';
       } else if (colKey === 'licensingProgram') {
-        v = i.licensingProgram || (i.rawAttributes && (i.rawAttributes['Licensing program'] || i.rawAttributes['Licensing Program'] || i.rawAttributes['Licensing'])) || '';
+        v = getLicensingProgramClient(i);
       } else if (colKey === 'remarks') {
         v = (typeof safeGetLatestRemarkText === 'function' ? safeGetLatestRemarkText(i) : '') || i.remarks || '';
       } else if (colKey === 'invoiceAmount' || colKey === 'revenue') {
@@ -13525,7 +13541,7 @@
           `"${i.solutionFamily || ''}"`,
           `"${i.ss || ''}"`,
           `"${(i.mainLineItem || '').replace(/"/g, '""')}"`,
-          `"${String(i.licensingProgram || (i.rawAttributes && (i.rawAttributes['Licensing program'] || i.rawAttributes['Licensing Program'] || i.rawAttributes['Licensing'])) || '').replace(/"/g, '""')}"`,
+          `"${getLicensingProgramClient(i).replace(/"/g, '""')}"`,
           `"${(i.remarks || '').replace(/"/g, '""')}"`
         ].join(",") + "\n";
       });

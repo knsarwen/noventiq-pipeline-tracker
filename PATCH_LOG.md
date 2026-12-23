@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261223-116] Map `Licensing program (Program type)` Excel Header to `Licensing Program` Column
+* **Date / Time:** 2026-12-23 16:30:00 +08:00
+* **Category:** Excel Ingestion & Data Mapping / Pipeline Table
+* **Related Requirements:** `Licensing Program` column (`Licensing program (Program type)` in Excel)
+* **Root Cause & Fix Delivered:**
+  - **Root Cause:** The Excel report column header is **`Licensing program (Program type)`** (not just `Licensing program`), so `licensingProgram` was empty and all rows showed `(Blanks)` in the column filter.
+  - **`src/server/config/db.js` (`extractLicensingProgram`) & `src/client/index.html` (`getLicensingProgramClient`):** Added exact and case-insensitive matching for `'Licensing program (Program type)'`, `'Program type'`, and any key containing `'licensing program'` across both `ingestPipelineRecords()` and `rawAttributes` (so existing deals already stored in Azure SQL populate immediately without requiring a re-upload).
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261223-115] Add `Manufacturer` (Optional) and `Licensing Program` (Default Far-Right) Columns to Pipeline Table
 * **Date / Time:** 2026-12-23 01:15:00 +08:00
 * **Category:** Pipeline Data Table / Columns Picker / Excel Ingestion & Export
