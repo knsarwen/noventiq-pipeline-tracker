@@ -5,6 +5,17 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261223-117] Make `Manufacturer` a Default (Hideable) Column in Pipeline Table
+* **Date / Time:** 2026-12-23 16:40:00 +08:00
+* **Category:** Pipeline Data Table / Columns Picker
+* **Related Requirements:** Pipeline Table Columns (`⚙️ Columns` picker)
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`PIPELINE_COLUMNS`):** Set `manufacturer` to `core: true` (without `locked`) so it is visible by default for all users while remaining hideable via `⚙️ Columns`, and bumped the `localStorage` preference key to `nv_pipeline_visible_cols_v4`.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261223-116] Map `Licensing program (Program type)` Excel Header to `Licensing Program` Column
 * **Date / Time:** 2026-12-23 16:30:00 +08:00
 * **Category:** Excel Ingestion & Data Mapping / Pipeline Table

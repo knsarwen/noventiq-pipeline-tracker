@@ -5069,14 +5069,14 @@
       { key: 'marginPct', label: 'GP %', core: false },
       { key: 'createdOn', label: 'Created Date', core: false },
       { key: 'campaign', label: 'Campaign', core: false },
-      { key: 'manufacturer', label: 'Manufacturer', core: false },
+      { key: 'manufacturer', label: 'Manufacturer', core: true },
       { key: 'licensingProgram', label: 'Licensing Program', core: true },
       { key: 'remarks', label: 'Remarks & Action', core: true, locked: true }
     ];
 
     let visiblePipelineCols = (() => {
       try {
-        const saved = localStorage.getItem('nv_pipeline_visible_cols_v3');
+        const saved = localStorage.getItem('nv_pipeline_visible_cols_v4');
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) return new Set(parsed);
@@ -5124,7 +5124,7 @@
     function togglePipelineCol(key, checked) {
       if (checked) visiblePipelineCols.add(key);
       else visiblePipelineCols.delete(key);
-      try { localStorage.setItem('nv_pipeline_visible_cols_v3', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      try { localStorage.setItem('nv_pipeline_visible_cols_v4', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
       applyPipelineColumnVisibility();
     }
 
@@ -5134,7 +5134,7 @@
       } else {
         visiblePipelineCols = new Set(PIPELINE_COLUMNS.map(c => c.key));
       }
-      try { localStorage.setItem('nv_pipeline_visible_cols_v3', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
+      try { localStorage.setItem('nv_pipeline_visible_cols_v4', JSON.stringify(Array.from(visiblePipelineCols))); } catch (e) {}
       applyPipelineColumnVisibility();
     }
 
