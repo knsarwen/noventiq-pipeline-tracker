@@ -60,7 +60,7 @@ test('executive-cockpit.js parses cleanly and enforces confirmed business rules'
   assert.ok(code.includes('Solution Family'), 'Solution Family column must exist on Things To Check tables');
   assert.ok(code.includes('onSpecificTableFilter') && code.includes('onSpecificTableSort'), 'Filter and sort handlers must exist on Specific KPI tables');
   assert.ok(code.includes("typeof filteredPipeline !== 'undefined'"), 'Cockpit must read top-bar filteredPipeline');
-  assert.ok(code.includes('getOverallPipelineDeals') && code.includes('Excludes Won, Lost &amp; Cancelled'), 'Overall Cockpit must decouple from table Commit/Quarter filters and note Won/Lost/Cancelled exclusion');
+  assert.ok(code.includes('getOverallPipelineDeals') && code.includes('Includes Open + Won'), 'Overall Cockpit must decouple from table Commit/Quarter filters and include Open + Won (excluding Lost/Cancelled)');
   assert.ok(!code.includes('cockpit-scope-team-'), 'Duplicate Sales Scope Team dropdown must be removed');
 });
 

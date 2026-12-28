@@ -236,7 +236,7 @@
 
   function isClosedDeadStatus(deal) {
     const st = String(deal.status || '').toLowerCase().trim();
-    return st === 'lost' || st === 'cancelled' || st === 'canceled';
+    return st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed';
   }
 
   function extractYM(dateStr) {
@@ -612,7 +612,7 @@
 
     for (let i = 0; i < deals.length; i++) {
       const d = deals[i];
-      if (!dealMatchesScope(d) || isExcludedStatus(d)) continue;
+      if (!dealMatchesScope(d) || isClosedDeadStatus(d)) continue;
       const ym = extractYM(d.estInvDate || d.shipDate || d.createdOn);
       const mIdx = FY_MONTH_INDEX[ym];
       if (mIdx === undefined || mIdx <= latestActualIdx) continue;
@@ -734,7 +734,7 @@
       <div id="cockpit-sec-ytd" class="cockpit-card" style="margin-bottom:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
           <span style="font-size:14.5px; font-weight:800; color:#0f2744;">Year : ${FY_LABEL} Cumulative ${isRevMode ? 'Revenue' : 'GP'} Attainment Waterfall ($k)</span>
-          <span style="font-size:11.5px; color:#475569;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline · <strong style="color:#0f2744;">Excludes Won, Lost &amp; Cancelled</strong></span>
+          <span style="font-size:11.5px; color:#475569;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline · <strong style="color:#0f2744;">Includes Open + Won · Excludes Lost &amp; Cancelled</strong></span>
         </div>
         <div style="overflow-x:auto;">
           <table class="cockpit-table">
@@ -1116,7 +1116,7 @@
         highMarginNonServices.push(d);
       }
 
-      if (!isExcludedStatus(d)) {
+      if (!isClosedDeadStatus(d)) {
         const b = normalizeCommitBucket(d);
         const ym = extractYM(d.estInvDate || d.shipDate || d.createdOn);
         if ((b === 'upside' || b === 'uncommitted') && ym && ym < currentYM) {

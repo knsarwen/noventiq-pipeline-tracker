@@ -5646,7 +5646,7 @@
 
       (filteredPipeline || []).forEach(d => {
         const st = String(d.status || '').toLowerCase().trim();
-        if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
+        if (st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed') return;
         const t = resolveTeam(d);
         const q = resolveQuarter(d);
         if (!quarters.includes(q)) return;
@@ -9256,7 +9256,7 @@
           };
           filteredPipeline.forEach(i => {
             const st = String(i.status || '').toLowerCase().trim();
-            if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
+            if (st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed') return;
             let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
             if (!matrix[t]) {
               const lower = String(t).toLowerCase();
@@ -9328,7 +9328,7 @@
           const amMatrix = {};
           filteredPipeline.forEach(i => {
             const st = String(i.status || '').toLowerCase().trim();
-            if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
+            if (st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed') return;
             let t = (i.team && i.team !== '0' && i.team !== 0) ? i.team : (getTeamForAM(i.am) || 'Others');
             if (t.toLowerCase() === chosenTeam.toLowerCase()) {
               const amName = (i.am && i.am.trim()) ? i.am.trim() : 'Unassigned';
@@ -9509,7 +9509,7 @@
 
         weightedDeals.forEach(i => {
           const st = String(i.status || '').toLowerCase().trim();
-          if (st === 'won' || st === 'lost' || st === 'cancelled' || st === 'canceled') return;
+          if (st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed') return;
           const r = parseFloat(i.revenue) || 0;
           const p = parseFloat(i.profit) || (r * ((parseFloat(i.marginPct) || 0) / 100)) || 0;
           const s = String(i.commitmentLevel || i.stage || '').toLowerCase().trim();

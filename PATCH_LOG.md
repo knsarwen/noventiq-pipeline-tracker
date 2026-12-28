@@ -5,6 +5,25 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-121] Standardize `Open + Won` Inclusion Across Sales Cockpit, Executive Overview & AI Copilot
+* **Date / Time:** 2026-12-28 16:37:00 +08:00
+* **Category:** Business Logic Alignment / Analytics Accuracy
+* **Related Requirements:** Confirmed `Committed = Open + Won` (excluding `Lost` / `Cancelled` / `Closed`)
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/js/executive-cockpit.js` (`isClosedDeadStatus`, `renderOverallCockpit`, `renderSpecificKpiCockpit`):**
+    - Switched `Overall Number` (KPI strip, Waterfall, Top N matrices) and Focus Program totals (`New Customer`, `AWS`, `Managed Services`) from `isExcludedStatus` to `isClosedDeadStatus` (`lost || cancelled || canceled || closed`) so **`Won` deals in unposted months (`Dec–Mar`) are included alongside `Open`**, while `Apr–Nov` deals remain excluded by `mIdx > latestActualIdx` (preventing double-counting with posted Actuals).
+    - Kept `isExcludedStatus` on Hygiene checks (`GP% > 80%`, `Past-Months Non-Committed`) so already-`Won` deals are not flagged as hygiene issues.
+    - Updated Cockpit Waterfall label to **`Includes Open + Won · Excludes Lost & Cancelled`**.
+  - **`src/client/index.html` (`renderQuarterlyForecastMatrix`, `renderTeamAMBreakdown`, `Weighted Commitment Table`):**
+    - Removed `st === 'won'` from the 4 exclusion guards so `Won` deals in unposted months are included in `Committed GP` & attainment percentages.
+  - **`src/server/dealroom-kit/controllers/copilotController.js` (`classifyCommitBucket`):**
+    - Classified `Won` deals by their `Commitment Level` (defaulting to `Committed`) so AI Copilot totals match the Cockpit and Overview.
+* **Verification Evidence:**
+  - Updated assertion in `tests/unit/executiveCockpit.test.js`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-120] Auto-Restore Overwritten Pending `Status` Overrides from `creatioDiff` on Startup
 * **Date / Time:** 2026-12-28 15:33:00 +08:00
 * **Category:** Data Recovery / Azure SQL Self-Heal

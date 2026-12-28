@@ -26,12 +26,12 @@ function namesMatchTokens(a, b) {
 function classifyCommitBucket(d) {
   const st = String(d.status || '').toLowerCase().trim();
   const cm = String(d.stage || d.commitmentLevel || '').toLowerCase().trim();
-  if (st.includes('lost') || st.includes('cancel') || cm.includes('lost') || cm.includes('cancel')) return 'Lost/Cancelled';
-  if (st.includes('won') || st.includes('billed') || cm.includes('won') || cm.includes('billed')) return 'Won';
+  if (st.includes('lost') || st.includes('cancel') || st === 'closed' || cm.includes('lost') || cm.includes('cancel')) return 'Lost/Cancelled';
   if (cm.includes('risk')) return 'Committed At Risk';
   if (cm.includes('uncommitted')) return 'Uncommitted';
   if (cm.includes('upside')) return 'Upside';
   if (cm.includes('committed')) return 'Committed';
+  if (st.includes('won') || st.includes('billed') || cm.includes('won') || cm.includes('billed')) return 'Committed';
   return 'Uncommitted';
 }
 
