@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-128] Fix Blank White `<main>` Canvas Viewport Collapse & Guard Boot `lucide` Call
+* **Date / Time:** 2026-12-28 18:18:00 +08:00
+* **Category:** Bug Fix / Layout & Boot Resilience
+* **Related Requirements:** Resolve reports of blank white main content area below top navigation bar
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`body`, `.app-canvas`, `DOMContentLoaded`):**
+    - Replaced `body { height: 100vh; overflow: hidden; }` + `.app-canvas { flex: 1; overflow-y: auto; }` with `body { min-height: 100vh; overflow-x: hidden; overflow-y: auto; }` + `.app-canvas { flex: 1 0 auto; min-height: 0; width: 100%; overflow: visible; }` to prevent Chromium/Edge flex-height collapse and blank scroll-layer painting on Windows DPI-scaled displays.
+    - Guarded `lucide.createIcons()` in `DOMContentLoaded` with `if (window.lucide)` so a slow or blocked CDN never aborts initial dashboard rendering.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-127] Complete Excel-Style Cross-Filtering & RBAC Across All 11 Top-Bar Filters
 * **Date / Time:** 2026-12-28 18:16:00 +08:00
 * **Category:** UI / Excel-Style Cross-Filtering / RBAC

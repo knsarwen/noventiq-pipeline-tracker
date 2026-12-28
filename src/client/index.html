@@ -723,10 +723,11 @@
     body {
       background-color: var(--bg-canvas);
       color: var(--text-main);
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
       font-size: 13px;
     }
 
@@ -1095,8 +1096,10 @@
 
     /* --- MAIN CONTENT CANVAS --- */
     .app-canvas {
-      flex: 1;
-      overflow-y: auto;
+      flex: 1 0 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: visible;
       padding: 20px 24px;
       position: relative;
     }
@@ -6243,7 +6246,7 @@
       await syncCurrentUserFromApi();
       syncRoleUI();
       populateDynamicFilterDropdowns();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
       applyGlobalFilters();
 
       // If served via HTTP, synchronize with server datastore
