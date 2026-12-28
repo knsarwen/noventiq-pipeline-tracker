@@ -613,7 +613,7 @@
     for (let i = 0; i < deals.length; i++) {
       const d = deals[i];
       if (!dealMatchesScope(d) || isExcludedStatus(d)) continue;
-      const ym = extractYM(d.estInvDate || d.shipDate);
+      const ym = extractYM(d.estInvDate || d.shipDate || d.createdOn);
       const mIdx = FY_MONTH_INDEX[ym];
       if (mIdx === undefined || mIdx <= latestActualIdx) continue;
 
@@ -1118,7 +1118,7 @@
 
       if (!isExcludedStatus(d)) {
         const b = normalizeCommitBucket(d);
-        const ym = extractYM(d.estInvDate || d.shipDate);
+        const ym = extractYM(d.estInvDate || d.shipDate || d.createdOn);
         if ((b === 'upside' || b === 'uncommitted') && ym && ym < currentYM) {
           pastNonCommitted.push(d);
         }
@@ -1166,7 +1166,7 @@
       if (!dealMatchesScope(d) || isExcludedStatus(d)) return false;
       if (String(d.customer || 'Unknown Customer').trim() !== customer) return false;
       if (bucketKey && normalizeCommitBucket(d) !== bucketKey) return false;
-      const ym = extractYM(d.estInvDate || d.shipDate);
+      const ym = extractYM(d.estInvDate || d.shipDate || d.createdOn);
       const mIdx = FY_MONTH_INDEX[ym];
       return mIdx !== undefined && mIdx > latestActualIdx;
     }).sort((a, b) => (Number(b.profit) || 0) - (Number(a.profit) || 0));

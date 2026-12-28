@@ -94,6 +94,18 @@ test('Management Report 83-Column Preservation & Creatio Sync Verification', asy
     assert.equal(deal.needsCreatioSync, true, 'Row must be flagged for Creatio Sync after operational edit');
     assert.ok(deal.creatioDiff.some(d => d.field === 'status' && d.to === 'Won'), 'creatioDiff must record the change');
 
+    // Re-uploading Excel with stale Status: 'Open' must preserve in-app 'Won' status while pending Creatio sync
+    await db.ingestPipelineRecords([{
+      'Id': 'guid-test-001',
+      'Opportunity ID': 'APAC-TEST-001',
+      'Customer (Account)': 'Test Corporate Bank',
+      'Status': 'Open',
+      'Invoice amount, $': 65000,
+      'Profit, $': 15000
+    }], superAdmin);
+    const afterReupload = db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001');
+    assert.equal(afterReupload.status, 'Won', 'In-app Won status must be preserved across Excel re-upload when Excel still says Open');
+
     // Sales rep marks deal as synced to Creatio
     const syncRes = db.markDealCreatioSynced(deal.id, superAdmin);
     assert.ok(syncRes.success);

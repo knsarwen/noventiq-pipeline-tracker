@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-119] Preserve In-App Manual `Status` Overrides (`Won`, `Slipped`, etc.) Across Excel Re-Uploads
+* **Date / Time:** 2026-12-28 15:28:00 +08:00
+* **Category:** Excel Re-Upload Preservation / Data Integrity
+* **Related Requirements:** `AGENTS.md` (Never lose existing manual edits on Excel re-uploads)
+* **Root Cause & Fix Delivered:**
+  - **Root Cause:** In `src/server/config/db.js` (`ingestPipelineRecords`), `existing.status = status || existing.status` unconditionally overwrote in-app `Status` updates (such as `Won`, `Slipped`, `Submitted`, `Project`) back to `Open` when a subsequent Creatio Excel export still had `Status = Open` and `needsCreatioSync` was pending.
+  - **`src/server/config/db.js`:** Preserved `existing.status` during Excel re-upload whenever a deal has a pending manual status (`needsCreatioSync` or `statusUpdatedAt` with non-`Open` status) and the incoming Excel still says `Open` (or blank).
+  - **`src/client/js/executive-cockpit.js`:** Aligned `extractYM(d.estInvDate || d.shipDate || d.createdOn)` with `filterDataset` date fallback.
+* **Verification Evidence:**
+  - Added regression assertion in `tests/unit/managementReportAndCreatioSync.test.js`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-118] Decouple `Overall Number (Sales Cockpit)` from Table Commit/Quarter Filters & Add Exclusion Note
 * **Date / Time:** 2026-12-28 11:53:00 +08:00
 * **Category:** Executive Sales Cockpit / Data Accuracy / UX Clarity

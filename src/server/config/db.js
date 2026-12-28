@@ -1692,7 +1692,13 @@ module.exports = {
 
         const prevInvDate = existing.estInvDate || existing.shipDate;
         const prevQuarter = existing.quarter || calculateNoventiqQuarter(prevInvDate || existing.createdOn);
-        existing.status = status || existing.status;
+        // Preserve in-app manual Status overrides (e.g. Won, Slipped, Submitted, Project) when incoming Excel still says Open
+        const incomingStatusLower = String(status || '').trim().toLowerCase();
+        const existingStatusLower = String(existing.status || '').trim().toLowerCase();
+        const hasManualStatus = Boolean(existing.needsCreatioSync || existing.statusUpdatedAt) && existingStatusLower && existingStatusLower !== 'open';
+        if (!(hasManualStatus && (!incomingStatusLower || incomingStatusLower === 'open'))) {
+          existing.status = status || existing.status;
+        }
         existing.estInvDate = estInvDate || existing.estInvDate;
         existing.shipDate = existing.estInvDate;
         existing.createdOn = createdOn || existing.createdOn || (existing.details && existing.details.createdOn) || '';
