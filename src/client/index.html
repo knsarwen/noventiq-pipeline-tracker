@@ -6869,6 +6869,26 @@
       if (!Array.isArray(pipelineData) || pipelineData.length === 0) return;
 
       const matchesExcluding = (item, excludeKey) => {
+        if (currentUser) {
+          if (currentUser.role === 'TeamLeader') {
+            if (normalizeTeamScopeClient(item.team) !== normalizeTeamScopeClient(currentUser.assignedTeam)) return false;
+          } else if (currentUser.role === 'AccountManager') {
+            if (!namesMatchTokenOrderClient(item.am, currentUser.fullName)) return false;
+          } else if (currentUser.role === 'SolutionSalesLead') {
+            if (!isSSTeamDealClient(item, currentUser)) return false;
+          } else if (currentUser.role === 'SolutionSales') {
+            if (!namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName)) return false;
+          } else if (currentUser.role === 'ProjectManager') {
+            const pmVal = item.projectManager || item.pm || (item.details && item.details.projectManager) || '';
+            if (!namesMatchTokenOrderClient(pmVal, currentUser.fullName)) return false;
+          } else if (currentUser.role === 'ApacSalesViewer') {
+            if (!isApacSalesViewerDealClient(item)) return false;
+          } else if (currentUser.role === 'BDM') {
+            if (!isBdmDealClient(item)) return false;
+          }
+        }
+        if (filterOnlyCreatioPending && !Boolean(item.needsCreatioSync || item.pendingCreatioSync)) return false;
+        if (filterOnlyCommitDowngrade && !Boolean(item.commitDowngradeFlag)) return false;
         if (excludeKey !== 'team' && !ctx.isAllTeams && ctx.teams.length > 0 && !ctx.teams.includes(item.team || 'Others')) return false;
         if (excludeKey !== 'am' && !ctx.isAllAM && !ctx.ams.includes(item.am || '')) return false;
         if (excludeKey !== 'ssTeam' && !ctx.isAllSSTeams && ctx.ssTeams && ctx.ssTeams.length > 0) {
@@ -6943,7 +6963,8 @@
       // Build valid sets excluding self
       const sets = {
         team: new Set(), am: new Set(), ssTeam: new Set(), ss: new Set(), campaign: new Set(),
-        status: new Set(), family: new Set(), paymentNature: new Set(), fq: new Set()
+        status: new Set(), family: new Set(), paymentNature: new Set(), fq: new Set(),
+        commit: new Set(), customerType: new Set()
       };
       const blanks = { am: false, ssTeam: false, ss: false, campaign: false, family: false, paymentNature: false, fq: false };
 
@@ -6972,6 +6993,19 @@
           const pn = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim();
           if (pn) sets.paymentNature.add(pn); else blanks.paymentNature = true;
         }
+        if (matchesExcluding(item, 'commit')) {
+          const stLower = String(item.commitmentLevel || item.stage || '').trim().toLowerCase();
+          if (stLower.includes('risk')) sets.commit.add('Committed At Risk');
+          else if (stLower === 'committed') sets.commit.add('Committed');
+          else if (stLower.includes('upside')) sets.commit.add('Upside');
+          else sets.commit.add('Uncommitted');
+        }
+        if (matchesExcluding(item, 'customerType')) {
+          const ct = (item.isNewCustomer === 'New Logo' || item.customerType === 'New Logo' || item.customerType === 'New' || item.isNewCustomer === true)
+            ? 'New Logo'
+            : (item.isNewCustomer === 'To Be Assigned' || item.customerType === 'To Be Assigned' ? 'To Be Assigned' : 'Existing');
+          sets.customerType.add(ct);
+        }
         if (matchesExcluding(item, 'quarter')) {
           const cDate = item.estInvDate || item.shipDate || item.createdOn || (item.details && item.details.createdOn) || '';
           const fy = calculateNoventiqFiscalYear(cDate);
@@ -6992,6 +7026,8 @@
       toggleOptionsVisibility('menu-status', sets.status, () => false);
       toggleOptionsVisibility('menu-family', sets.family, () => blanks.family);
       toggleOptionsVisibility('menu-payment-nature', sets.paymentNature, () => blanks.paymentNature);
+      toggleOptionsVisibility('menu-commit', sets.commit, () => false);
+      toggleOptionsVisibility('menu-customer-type', sets.customerType, v => sets.customerType.has(v));
       const menuQuarterEl = document.getElementById('menu-quarter');
       if (menuQuarterEl) {
         menuQuarterEl.querySelectorAll('label.filter-option').forEach(lbl => {

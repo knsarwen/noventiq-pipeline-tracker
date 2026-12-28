@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-127] Complete Excel-Style Cross-Filtering & RBAC Across All 11 Top-Bar Filters
+* **Date / Time:** 2026-12-28 18:16:00 +08:00
+* **Category:** UI / Excel-Style Cross-Filtering / RBAC
+* **Related Requirements:** Ensure every top-bar filter (`Commit Level`, `Customer Type`, `Sales Team`, `AM`, `SS Team`, `SS Owner`, `Campaign`, `Status`, `Solution Family`, `Payment nature`, `Fiscal Quarter`) cascades bidirectionally and respects RBAC
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`cascadeUniversalFilterOptions`):**
+    - Added `currentUser` RBAC enforcement, `filterOnlyCreatioPending`, and `filterOnlyCommitDowngrade` into `matchesExcluding()` so every dropdown only surfaces options within the user's authorized scope and active toggles.
+    - Added `menu-commit` (`Commit Level`) and `menu-customer-type` (`Customer Type`) to `sets` and `toggleOptionsVisibility()`, completing bidirectional Excel-style cascading across all 11 top-bar filters.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-126] Cascade `SS Team` Filter Across `Solution Sales` & All Top-Bar Dropdowns
 * **Date / Time:** 2026-12-28 18:12:00 +08:00
 * **Category:** UI / Excel-Style Cross-Filtering
