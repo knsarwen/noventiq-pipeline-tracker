@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-125] Enforce RBAC & `SS Team` / `Team` / `AM` Scoping Inside Sales Cockpit `dealMatchesScope()`
+* **Date / Time:** 2026-12-28 17:52:00 +08:00
+* **Category:** Bug Fix / RBAC & Filter Consistency
+* **Related Requirements:** Sales Cockpit `Overall Number` & `Specific KPIs` must respect `SolutionSalesManager`, `SolutionSalesLead`, `SolutionSales`, and `#menu-ss-team` filter
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/js/executive-cockpit.js` (`dealMatchesScope`):**
+    - Replaced unconditional `return true;` with full RBAC enforcement (`TeamLeader`, `AccountManager`, `SolutionSalesLead`, `SolutionSales`, `ProjectManager`, `BDM`) plus active top-bar scoping (`teams`, `ams`, `ssTeams`, `isNoneAMs`), ensuring Sales Cockpit `Overall Number` and `Specific KPIs` strictly match the user's role and selected **`SS Team`** filter.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-124] User Management SS Lead Dropdown (`<select>`) for `SS / Presales` Users
 * **Date / Time:** 2026-12-28 17:42:00 +08:00
 * **Category:** UI / User Management / RBAC Ergonomics

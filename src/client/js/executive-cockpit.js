@@ -536,8 +536,48 @@
     return { teams, ams };
   }
 
-  function dealMatchesScope() {
-    // filteredPipeline is already scoped by the top Universal Filter Bar and RBAC.
+  function dealMatchesScope(d) {
+    if (!d) return false;
+    const u = getCurrentUserObj();
+    const role = String(u.role || '').trim();
+    const matchName = (a, b) => typeof global.namesMatchTokenOrderClient === 'function'
+      ? global.namesMatchTokenOrderClient(a, b)
+      : String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+
+    // 1. Authoritative RBAC enforcement (protects persona-switching and global pipelineData)
+    if (role === 'TeamLeader') {
+      const normT = typeof global.normalizeTeamScopeClient === 'function' ? global.normalizeTeamScopeClient : (s => String(s || '').trim().toLowerCase());
+      if (normT(d.team) !== normT(u.assignedTeam)) return false;
+    } else if (role === 'AccountManager') {
+      if (!matchName(d.am, u.fullName)) return false;
+    } else if (role === 'SolutionSalesLead') {
+      if (typeof global.isSSTeamDealClient === 'function' && !global.isSSTeamDealClient(d, u)) return false;
+    } else if (role === 'SolutionSales') {
+      if (!matchName(d.ss || d.solutionSales, u.fullName)) return false;
+    } else if (role === 'ProjectManager') {
+      if (!matchName(d.projectManager || d.pm || (d.details && d.details.projectManager), u.fullName)) return false;
+    } else if (role === 'BDM') {
+      if (typeof global.isBdmDealClient === 'function' && !global.isBdmDealClient(d)) return false;
+    }
+
+    // 2. Top Filter Bar Scope (Team, AM, SS Team)
+    const { teams, ams, ssTeams, isNoneAMs } = getActiveTopFilterScope();
+    if (isNoneAMs) return false;
+    if (teams && teams.length > 0) {
+      const dt = String(d.team || '').trim().toLowerCase();
+      if (!teams.some(t => String(t || '').trim().toLowerCase() === dt)) return false;
+    }
+    if (ams && ams.length > 0) {
+      if (!ams.some(a => matchName(d.am, a))) return false;
+    }
+    if (ssTeams && ssTeams.length > 0) {
+      const ssOwner = String(d.ss || d.solutionSales || '').trim();
+      const dealSSTeam = typeof global.getSSTeamForSSOwnerClient === 'function'
+        ? global.getSSTeamForSSOwnerClient(ssOwner)
+        : 'Unassigned';
+      const normDealSSTeam = dealSSTeam === 'Unassigned' ? '(Unassigned SS)' : dealSSTeam;
+      if (!ssTeams.some(t => String(t || '').trim().toLowerCase() === normDealSSTeam.toLowerCase())) return false;
+    }
     return true;
   }
 
