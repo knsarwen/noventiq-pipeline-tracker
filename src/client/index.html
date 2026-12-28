@@ -6871,6 +6871,12 @@
       const matchesExcluding = (item, excludeKey) => {
         if (excludeKey !== 'team' && !ctx.isAllTeams && ctx.teams.length > 0 && !ctx.teams.includes(item.team || 'Others')) return false;
         if (excludeKey !== 'am' && !ctx.isAllAM && !ctx.ams.includes(item.am || '')) return false;
+        if (excludeKey !== 'ssTeam' && !ctx.isAllSSTeams && ctx.ssTeams && ctx.ssTeams.length > 0) {
+          const itemSs = String(item.solutionSales || item.ss || '').trim();
+          const itemSsTeam = (typeof getSSTeamForSSOwnerClient === 'function' ? getSSTeamForSSOwnerClient(itemSs) : 'Unassigned');
+          const normTeam = itemSsTeam === 'Unassigned' ? '(Unassigned SS)' : itemSsTeam;
+          if (!ctx.ssTeams.some(t => String(t || '').trim().toLowerCase() === normTeam.toLowerCase())) return false;
+        }
         if (excludeKey !== 'ss' && !ctx.isAllSS && ctx.sss.length > 0 && !ctx.sss.includes(item.ss || '')) return false;
         if (excludeKey !== 'status' && !ctx.isAllStatuses && ctx.statuses.length > 0 && item.status && !ctx.statuses.includes(item.status)) return false;
         if (excludeKey !== 'family' && !ctx.isAllFamilies && ctx.families.length > 0 && !ctx.families.includes(item.solutionFamily || '')) return false;
@@ -6928,7 +6934,7 @@
           const cb = lbl.querySelector('input[type="checkbox"]:not(.filter-select-all)');
           if (!cb) return;
           const v = cb.value;
-          const isBlankVal = !v || v.includes('(No ') || v.includes('(Blank)') || v.includes('To Be Assigned');
+          const isBlankVal = !v || v.includes('(No ') || v.includes('(Blank)') || v.includes('To Be Assigned') || v.includes('(Unassigned');
           const visible = isBlankVal ? allowBlankCheck(v) : validSet.has(v);
           lbl.style.display = visible ? '' : 'none';
         });
@@ -6936,15 +6942,21 @@
 
       // Build valid sets excluding self
       const sets = {
-        team: new Set(), am: new Set(), ss: new Set(), campaign: new Set(),
+        team: new Set(), am: new Set(), ssTeam: new Set(), ss: new Set(), campaign: new Set(),
         status: new Set(), family: new Set(), paymentNature: new Set(), fq: new Set()
       };
-      const blanks = { am: false, ss: false, campaign: false, family: false, paymentNature: false, fq: false };
+      const blanks = { am: false, ssTeam: false, ss: false, campaign: false, family: false, paymentNature: false, fq: false };
 
       pipelineData.forEach(item => {
         if (matchesExcluding(item, 'team')) sets.team.add((item.team || 'Others').trim());
         if (matchesExcluding(item, 'am')) {
           if (item.am && item.am.trim()) sets.am.add(item.am.trim()); else blanks.am = true;
+        }
+        if (matchesExcluding(item, 'ssTeam')) {
+          const itemSs = String(item.solutionSales || item.ss || '').trim();
+          const itemSsTeam = (typeof getSSTeamForSSOwnerClient === 'function' ? getSSTeamForSSOwnerClient(itemSs) : 'Unassigned');
+          if (itemSsTeam === 'Unassigned') blanks.ssTeam = true;
+          else sets.ssTeam.add(itemSsTeam);
         }
         if (matchesExcluding(item, 'ss')) {
           if (item.ss && item.ss.trim()) sets.ss.add(item.ss.trim()); else blanks.ss = true;
@@ -6974,6 +6986,7 @@
 
       toggleOptionsVisibility('menu-team', sets.team, () => true);
       toggleOptionsVisibility('menu-am', sets.am, () => blanks.am);
+      toggleOptionsVisibility('menu-ss-team', sets.ssTeam, () => blanks.ssTeam);
       toggleOptionsVisibility('menu-ss', sets.ss, () => blanks.ss);
       toggleOptionsVisibility('menu-campaign', sets.campaign, () => blanks.campaign);
       toggleOptionsVisibility('menu-status', sets.status, () => false);
@@ -7426,7 +7439,7 @@
       if (typeof cascadeUniversalFilterOptions === 'function' && activeTracker === 'pipeline') {
         try {
           cascadeUniversalFilterOptions({
-            isAllAM, ams, isAllSS, sss, isAllFQs, fqChecked, fmChecked, noQChecked, isAllTeams, teams,
+            isAllAM, ams, isAllSSTeams, ssTeams, isAllSS, sss, isAllFQs, fqChecked, fmChecked, noQChecked, isAllTeams, teams,
             isAllCamps, campaigns, isAllCommits, commits, isAllFamilies, families,
             isAllStatuses, statuses, isAllCustTypes, custTypes, isAllPN, paymentNatures
           });

@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-126] Cascade `SS Team` Filter Across `Solution Sales` & All Top-Bar Dropdowns
+* **Date / Time:** 2026-12-28 18:12:00 +08:00
+* **Category:** UI / Excel-Style Cross-Filtering
+* **Related Requirements:** Selecting an `SS Team` (e.g. `Dany Mocthar`) must cascade/filter `Solution Sales` and all other top-bar filter dropdowns like Excel AutoFilter
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`cascadeUniversalFilterOptions`, `applyGlobalFilters`):**
+    - Wired `ssTeam` (`#menu-ss-team`) into `matchesExcluding()`, `sets.ssTeam`, and `toggleOptionsVisibility('menu-ss-team', ...)` so selecting an `SS Team` automatically hides unrelated `Solution Sales` owners (and `(No SS)`) and cross-filters all other top-bar dropdowns bidirectionally.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-125] Enforce RBAC & `SS Team` / `Team` / `AM` Scoping Inside Sales Cockpit `dealMatchesScope()`
 * **Date / Time:** 2026-12-28 17:52:00 +08:00
 * **Category:** Bug Fix / RBAC & Filter Consistency
