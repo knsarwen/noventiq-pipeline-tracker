@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-124] User Management SS Lead Dropdown (`<select>`) for `SS / Presales` Users
+* **Date / Time:** 2026-12-28 17:42:00 +08:00
+* **Category:** UI / User Management / RBAC Ergonomics
+* **Related Requirements:** Replace free-text SS Team input with dynamic `<select>` dropdown of active `SS Lead` users + `None (No SS Lead)` option
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`loadUsersTable`, `updateUserField`, `#create-user-form`, `refreshSSTeamDatalist`):**
+    - Replaced the free-text `Assigned Team` input for `SS / Presales` (`SolutionSales`) with a dynamic `<select>` dropdown listing **`None (No SS Lead)`** plus all active **`SS Lead`** (`SolutionSalesLead`) users.
+    - Promoting a user to `SS Lead` automatically initializes their `assignedTeam` to their `fullName` (if unassigned) and refreshes the table so every `SS / Presales` row immediately includes them in the dropdown.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-123] Add Dynamic `SS Team` Global Filter Dropdown & Auto-Refresh Role Edits
 * **Date / Time:** 2026-12-28 17:35:00 +08:00
 * **Category:** UI / Filtering / RBAC Ergonomics

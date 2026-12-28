@@ -397,10 +397,21 @@
     window.getSSTeamForSSOwnerClient = getSSTeamForSSOwnerClient;
 
     function refreshSSTeamDatalist(userList) {
+      const list = Array.isArray(userList) ? userList : (window.__allUsersList || []);
+      const activeLeads = list.filter(u => u && u.isActive !== 0 && u.role === 'SolutionSalesLead' && u.fullName);
+      const newSel = document.getElementById('new-user-ss-team');
+      if (newSel && newSel.tagName === 'SELECT') {
+        const curVal = newSel.value;
+        newSel.innerHTML = '<option value="">None (No SS Lead)</option>' + activeLeads.map(l => {
+          const val = String(l.assignedTeam || l.fullName).trim();
+          return `<option value="${String(val).replace(/"/g, '&quot;')}">${String(l.fullName).replace(/</g, '&lt;')} (SS Lead)</option>`;
+        }).join('');
+        if (curVal) newSel.value = curVal;
+      }
       const dl = document.getElementById('ss-team-datalist');
       if (!dl) return;
       const teams = new Set();
-      (Array.isArray(userList) ? userList : (window.__allUsersList || [])).forEach(u => {
+      list.forEach(u => {
         if (u && ['SolutionSalesLead', 'SolutionSales'].includes(u.role) && u.assignedTeam && String(u.assignedTeam).trim()) {
           teams.add(String(u.assignedTeam).trim());
         }
@@ -501,9 +512,41 @@
       tbody.innerHTML = '';
 
       const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const activeSSLeads = userList.filter(x => x && x.isActive !== 0 && x.role === 'SolutionSalesLead' && x.fullName);
 
       userList.forEach(u => {
         const tr = document.createElement('tr');
+        const renderTeamCell = () => {
+          if (u.role === 'SolutionSalesLead') {
+            const leadTeamVal = String(u.assignedTeam || u.fullName || '').trim();
+            return `<select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value || null)" style="font-size:11px;">
+              <option value="${escHtml(leadTeamVal)}" ${u.assignedTeam ? 'selected' : ''}>Lead: ${escHtml(u.fullName)}</option>
+              <option value="" ${!u.assignedTeam ? 'selected' : ''}>None</option>
+            </select>`;
+          }
+          if (u.role === 'SolutionSales') {
+            const curTeam = String(u.assignedTeam || '').trim();
+            const leadOptions = activeSSLeads.map(l => {
+              const key = String(l.assignedTeam || l.fullName || '').trim();
+              const isSel = curTeam && curTeam.toLowerCase() === key.toLowerCase();
+              return `<option value="${escHtml(key)}" ${isSel ? 'selected' : ''}>${escHtml(l.fullName)} (SS Lead)</option>`;
+            });
+            const matchedAny = curTeam && activeSSLeads.some(l => String(l.assignedTeam || l.fullName || '').trim().toLowerCase() === curTeam.toLowerCase());
+            const fallbackOpt = (curTeam && !matchedAny) ? `<option value="${escHtml(curTeam)}" selected>${escHtml(curTeam)}</option>` : '';
+            return `<select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value || null)" style="font-size:11px;">
+              <option value="" ${!curTeam ? 'selected' : ''}>None (No SS Lead)</option>
+              ${leadOptions.join('')}
+              ${fallbackOpt}
+            </select>`;
+          }
+          return `<select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value)" style="font-size:11px;">
+            <option value="" ${!u.assignedTeam ? 'selected' : ''}>None</option>
+            <option value="Eddie" ${u.assignedTeam === 'Eddie' ? 'selected' : ''}>Eddie</option>
+            <option value="Lily" ${u.assignedTeam === 'Lily' ? 'selected' : ''}>Lily</option>
+            <option value="Edwin" ${u.assignedTeam === 'Edwin' ? 'selected' : ''}>Edwin</option>
+            <option value="Others" ${u.assignedTeam === 'Others' ? 'selected' : ''}>Others</option>
+          </select>`;
+        };
         tr.innerHTML = `
           <td><code style="font-size:11px; font-weight:700;">${escHtml(u.id)}</code></td>
           <td>
@@ -529,17 +572,7 @@
               <option value="Viewer" ${u.role === 'Viewer' ? 'selected' : ''}>Executive Viewer</option>
             </select>
           </td>
-          <td>
-            ${(u.role === 'SolutionSalesLead' || u.role === 'SolutionSales')
-              ? `<input type="text" list="ss-team-datalist" class="select-input" value="${escHtml(u.assignedTeam || '')}" placeholder="e.g. Team Dany, Team Andrew..." onchange="updateUserField('${u.id}', 'assignedTeam', this.value.trim() || null)" style="font-size:11px; min-width:120px;">`
-              : `<select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value)" style="font-size:11px;">
-                  <option value="" ${!u.assignedTeam ? 'selected' : ''}>None</option>
-                  <option value="Eddie" ${u.assignedTeam === 'Eddie' ? 'selected' : ''}>Eddie</option>
-                  <option value="Lily" ${u.assignedTeam === 'Lily' ? 'selected' : ''}>Lily</option>
-                  <option value="Edwin" ${u.assignedTeam === 'Edwin' ? 'selected' : ''}>Edwin</option>
-                  <option value="Others" ${u.assignedTeam === 'Others' ? 'selected' : ''}>Others</option>
-                </select>`}
-          </td>
+          <td>${renderTeamCell()}</td>
           <td>
             <span class="status-badge ${u.isActive ? 'badge-committed' : 'badge-risk'}">
               ${u.isActive ? 'Active' : 'Inactive'}
@@ -557,11 +590,16 @@
 
     function toggleNewUserTeamInput() {
       const role = document.getElementById('new-user-role')?.value;
-      const isSSRole = role === 'SolutionSalesLead' || role === 'SolutionSales';
+      const isSS = role === 'SolutionSales';
+      const isLead = role === 'SolutionSalesLead';
       const sel = document.getElementById('new-user-team');
-      const inp = document.getElementById('new-user-ss-team');
-      if (sel) sel.style.display = isSSRole ? 'none' : 'block';
-      if (inp) inp.style.display = isSSRole ? 'block' : 'none';
+      const ssSel = document.getElementById('new-user-ss-team');
+      if (sel) {
+        sel.style.display = (isSS || isLead) ? 'none' : 'block';
+      }
+      if (ssSel) {
+        ssSel.style.display = isSS ? 'block' : 'none';
+      }
     }
     window.toggleNewUserTeamInput = toggleNewUserTeamInput;
 
@@ -570,10 +608,11 @@
       const email = document.getElementById('new-user-email').value;
       const fullName = document.getElementById('new-user-name').value;
       const role = document.getElementById('new-user-role').value;
-      const isSSRole = role === 'SolutionSalesLead' || role === 'SolutionSales';
-      const assignedTeam = (isSSRole
-        ? document.getElementById('new-user-ss-team')?.value?.trim()
-        : document.getElementById('new-user-team')?.value) || null;
+      const assignedTeam = (role === 'SolutionSalesLead'
+        ? fullName.trim()
+        : (role === 'SolutionSales'
+          ? document.getElementById('new-user-ss-team')?.value?.trim()
+          : document.getElementById('new-user-team')?.value)) || null;
 
       try {
         if (window.location.protocol.startsWith('http')) {
@@ -603,11 +642,18 @@
         }
       }
       try {
+        const bodyPayload = { [field]: val };
+        if (field === 'role' && val === 'SolutionSalesLead') {
+          const targetUser = (window.__allUsersList || []).find(x => x.id === id);
+          if (targetUser && !targetUser.assignedTeam && targetUser.fullName) {
+            bodyPayload.assignedTeam = targetUser.fullName;
+          }
+        }
         if (window.location.protocol.startsWith('http')) {
           const res = await fetch(`/api/users/${encodeURIComponent(id)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ [field]: val })
+            body: JSON.stringify(bodyPayload)
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || data.error) {
@@ -4272,9 +4318,10 @@
                 <option value="Edwin">Edwin</option>
                 <option value="Others">Others</option>
               </select>
-              <input type="text" id="new-user-ss-team" list="ss-team-datalist" placeholder="SS Team (e.g. Team Dany, Team Andrew...)" class="select-input"
+              <select id="new-user-ss-team" class="select-input"
                 style="display:none; width:100%; font-size:12px; padding:6px 8px;">
-              <datalist id="ss-team-datalist"></datalist>
+                <option value="">None (No SS Lead)</option>
+              </select>
             </div>
             <button type="submit" class="btn btn-primary" style="padding:7px 12px; font-size:12px; font-weight:700;">+
               Add User</button>
