@@ -203,5 +203,42 @@ test('Opportunity Deal Rooms & AI Copilot Integration Suite', async (t) => {
     const ssCtx = await buildCopilotContext(ss);
     assert.equal(ssCtx.summary.totalDeals, 1);
     assert.equal(ssCtx.targets.revTarget, 0);
+
+    // 4. SolutionSalesManager & SolutionSalesLead RBAC + bySSTeam/bySS in Copilot & Deal Room
+    db.createUser({ email: 'jeremy.copilot@noventiq.com', fullName: 'Jeremy Lim', role: 'SolutionSalesManager', assignedTeam: null }, admin);
+    db.createUser({ email: 'raymond.copilot@noventiq.com', fullName: 'Raymond Chow', role: 'SolutionSalesLead', assignedTeam: 'Azure' }, admin);
+    db.createUser({ email: 'belinda.copilot@noventiq.com', fullName: 'Belinda Johan', role: 'SolutionSales', assignedTeam: 'Azure' }, admin);
+    const ssMgr = db.getUserByEmail('jeremy.copilot@noventiq.com');
+    const ssLead = db.getUserByEmail('raymond.copilot@noventiq.com');
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-C4', 'Customer (Account)': 'Cust Az', 'Opportunity Name': 'Azure Fabric', 'AM': 'Yvonne Lee', 'Sales Team': 'Lily', 'Solution Sales': 'Belinda Johan', 'Commitment Level': 'Committed', 'Solution Family': 'Services', 'Invoice amount, $': 60000, 'Profit, $': 15000, 'Est. Inv. Date': '2026-12-15' }
+    ], admin);
+
+    const mgrCtx = await buildCopilotContext(ssMgr);
+    assert.equal(mgrCtx.isGlobalScope, true);
+    assert.ok(mgrCtx.summary.bySSTeam && mgrCtx.summary.bySSTeam.Azure, 'SS Manager sees bySSTeam breakdown');
+
+    const leadCtx = await buildCopilotContext(ssLead);
+    assert.equal(leadCtx.isGlobalScope, false);
+    assert.equal(leadCtx.summary.totalDeals, 1, 'SS Lead sees only Azure SS Team deal APAC-C4');
+    assert.ok(leadCtx.summary.bySS['Belinda Johan'], 'SS Lead sees Azure member Belinda Johan');
+    assert.ok(!leadCtx.summary.bySS['Dany Mochtar'], 'SS Lead must NOT see non-Azure SS member');
+
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    const port = server.address().port;
+    try {
+      const okRes = await fetch(`http://127.0.0.1:${port}/api/dealroom/APAC-C4/comments`, {
+        headers: { 'x-user-email': 'raymond.copilot@noventiq.com' }
+      });
+      const deniedRes = await fetch(`http://127.0.0.1:${port}/api/dealroom/APAC-C1/comments`, {
+        headers: { 'x-user-email': 'raymond.copilot@noventiq.com' }
+      });
+      assert.equal(okRes.status, 200, 'SS Lead authorized for Azure SS Team Deal Room');
+      assert.equal(deniedRes.status, 403, 'SS Lead denied for non-Azure Deal Room');
+    } finally {
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+      await new Promise(resolve => server.close(resolve));
+    }
   });
 });

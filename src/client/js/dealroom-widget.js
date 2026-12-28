@@ -121,10 +121,19 @@
       if (!u || u.isActive === false || u.isActive === 0) return false;
       const r = String(u.role || '').toLowerCase().replace(/[^a-z]/g, '');
       if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return false;
-      if (r.includes('superadmin') || r.includes('coadmin') || r === 'management' || r === 'gm' || r.includes('countrygm')) return true;
+      if (r.includes('superadmin') || r.includes('coadmin') || r === 'management' || r === 'gm' || r.includes('countrygm') || r.includes('solutionsalesmanager')) return true;
       if (r.includes('apacsales')) return roomIsApacSales;
       if (r === 'bdm' || r.includes('businessdevelopment')) return roomIsBdm;
       const uTeam = String(u.assignedTeam || '').toLowerCase().trim();
+      if (r.includes('solutionsaleslead') && uTeam) {
+        const teamUsers = (users || []).filter(m => {
+          if (!m || m.isActive === false || m.isActive === 0) return false;
+          const mr = String(m.role || '').toLowerCase().replace(/[^a-z]/g, '');
+          return (mr.includes('solutionsales') || mr.includes('presales')) && String(m.assignedTeam || '').toLowerCase().trim() === uTeam;
+        });
+        const teamEmails = new Set(teamUsers.map(m => String(m.email || '').toLowerCase().trim()));
+        if (teamUsers.some(m => ssEmails.has(String(m.email || '').toLowerCase().trim()) || ssList.some(sn => namesMatchTokenOrder(m.fullName, sn)))) return true;
+      }
       if (!r.includes('account') && !r.includes('solution') && !r.includes('presales') && !r.includes('project') && (r.includes('leader') || r.includes('salesmanager')) && roomTeam && uTeam && (uTeam.includes(roomTeam) || roomTeam.includes(uTeam))) return true;
       const uEmail = String(u.email || '').toLowerCase().trim();
       const isAM = amEmails.has(uEmail) || amList.some(an => namesMatchTokenOrder(u.fullName, an));

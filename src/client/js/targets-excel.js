@@ -80,6 +80,31 @@
     return { teams, ams };
   }
 
+  function collectSSStructure(t) {
+    const ssTeamSet = new Set(Object.keys(t.ssTeamTargets || {}).filter(Boolean));
+    const ssMemberMap = new Map();
+
+    getUsersArr().forEach(u => {
+      if (!u || u.isActive === 0 || u.isActive === false) return;
+      if (u.role === 'SolutionSalesLead' || u.role === 'SolutionSales') {
+        const tm = String(u.assignedTeam || '').trim();
+        if (tm) ssTeamSet.add(tm);
+        if (u.fullName) ssMemberMap.set(String(u.fullName).trim(), tm);
+      }
+    });
+
+    Object.entries(t.ssMemberTargets || {}).forEach(([name, val]) => {
+      if (name && !ssMemberMap.has(name.trim())) {
+        ssMemberMap.set(name.trim(), String(val?.team || '').trim());
+      }
+    });
+
+    return {
+      ssTeams: Array.from(ssTeamSet).sort(),
+      ssMembers: Array.from(ssMemberMap.entries()).sort((a, b) => a[0].localeCompare(b[0]))
+    };
+  }
+
   function quartersFromMonthly(mMap) {
     const q1 = ['2026-04', '2026-05', '2026-06'].reduce((s, k) => s + num(mMap[k]), 0);
     const q2 = ['2026-07', '2026-08', '2026-09'].reduce((s, k) => s + num(mMap[k]), 0);
@@ -247,6 +272,65 @@
     const wsFy26 = global.XLSX.utils.aoa_to_sheet(fy26Rows);
     wsFy26['!cols'] = [{ wch: 16 }, { wch: 20 }, { wch: 18 }];
     global.XLSX.utils.book_append_sheet(wb, wsFy26, 'FY26_Q4_Actuals');
+
+    // Sheet 6: SS_Manager_Quotas & SS_Team_Quotas & SS_Member_Quotas (Tab 4 - SS Quotas)
+    const { ssTeams, ssMembers } = collectSSStructure(t);
+    const mgrT = t.ssManagerTargets || {};
+    const ssMgrRows = [
+      ['Role', 'Services GP Quota ($)', 'Product Revenue / ACR ($)', 'Q1 GP ($)', 'Q2 GP ($)', 'Q3 GP ($)', 'Q4 GP ($)', ...monthCols],
+      [
+        'SolutionSalesManager',
+        num(mgrT.gpTarget),
+        num(mgrT.revTarget),
+        num(mgrT.qTargets?.Q1),
+        num(mgrT.qTargets?.Q2),
+        num(mgrT.qTargets?.Q3),
+        num(mgrT.qTargets?.Q4),
+        ...FY_MONTHS.map(m => num(mgrT.monthly?.[m.ym]))
+      ]
+    ];
+    const wsSsMgr = global.XLSX.utils.aoa_to_sheet(ssMgrRows);
+    wsSsMgr['!cols'] = [{ wch: 24 }, { wch: 22 }, { wch: 24 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, ...FY_MONTHS.map(() => ({ wch: 16 }))];
+    global.XLSX.utils.book_append_sheet(wb, wsSsMgr, 'SS_Manager_Quotas');
+
+    const ssTeamHeader = ['SS Team', 'Services GP Quota ($)', 'Product Revenue / ACR ($)', 'Q1 GP ($)', 'Q2 GP ($)', 'Q3 GP ($)', 'Q4 GP ($)', ...monthCols];
+    const ssTeamRows = [ssTeamHeader];
+    ssTeams.forEach(tm => {
+      const st = t.ssTeamTargets?.[tm] || {};
+      ssTeamRows.push([
+        tm,
+        num(st.gpTarget),
+        num(st.revTarget),
+        num(st.qTargets?.Q1),
+        num(st.qTargets?.Q2),
+        num(st.qTargets?.Q3),
+        num(st.qTargets?.Q4),
+        ...FY_MONTHS.map(m => num(st.monthly?.[m.ym]))
+      ]);
+    });
+    const wsSsTeams = global.XLSX.utils.aoa_to_sheet(ssTeamRows);
+    wsSsTeams['!cols'] = [{ wch: 22 }, { wch: 22 }, { wch: 24 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, ...FY_MONTHS.map(() => ({ wch: 16 }))];
+    global.XLSX.utils.book_append_sheet(wb, wsSsTeams, 'SS_Team_Quotas');
+
+    const ssMemHeader = ['SS Member', 'SS Team', 'Services GP Quota ($)', 'Product Revenue / ACR ($)', 'Q1 GP ($)', 'Q2 GP ($)', 'Q3 GP ($)', 'Q4 GP ($)', ...monthCols];
+    const ssMemRows = [ssMemHeader];
+    ssMembers.forEach(([memberName, tm]) => {
+      const sm = t.ssMemberTargets?.[memberName] || {};
+      ssMemRows.push([
+        memberName,
+        tm || sm.team || '',
+        num(sm.gpTarget),
+        num(sm.revTarget),
+        num(sm.qTargets?.Q1),
+        num(sm.qTargets?.Q2),
+        num(sm.qTargets?.Q3),
+        num(sm.qTargets?.Q4),
+        ...FY_MONTHS.map(m => num(sm.monthly?.[m.ym]))
+      ]);
+    });
+    const wsSsMem = global.XLSX.utils.aoa_to_sheet(ssMemRows);
+    wsSsMem['!cols'] = [{ wch: 26 }, { wch: 20 }, { wch: 22 }, { wch: 24 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 13 }, ...FY_MONTHS.map(() => ({ wch: 16 }))];
+    global.XLSX.utils.book_append_sheet(wb, wsSsMem, 'SS_Member_Quotas');
 
     global.XLSX.writeFile(wb, `Noventiq_${t.fiscalYear || 'FY27'}_Targets_Quotas_Actuals_Template.xlsx`);
     if (typeof global.showToast === 'function') {
@@ -445,7 +529,218 @@
       });
     }
 
-    return { payload: base, stats: { teamCount, amCount, actualCount } };
+    // 6. SS Quotas (Template sheets + KPIs_SS raw workbook support)
+    let ssTeamCount = 0;
+    let ssMemberCount = 0;
+    if (wb.Sheets['SS_Manager_Quotas']) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['SS_Manager_Quotas'], { defval: '' });
+      if (rows[0]) {
+        const r = rows[0];
+        const monthly = extractMonthlyFromRowObj(r);
+        const qCalc = quartersFromMonthly(monthly);
+        const q1 = num(r['Q1 GP ($)']) || qCalc.Q1;
+        const q2 = num(r['Q2 GP ($)']) || qCalc.Q2;
+        const q3 = num(r['Q3 GP ($)']) || qCalc.Q3;
+        const q4 = num(r['Q4 GP ($)']) || qCalc.Q4;
+        const gpTarget = num(r['Services GP Quota ($)']) || (q1 + q2 + q3 + q4) || qCalc.total;
+        base.ssManagerTargets = {
+          gpTarget,
+          revTarget: num(r['Product Revenue / ACR ($)']),
+          qTargets: { Q1: q1, Q2: q2, Q3: q3, Q4: q4 },
+          monthly
+        };
+      }
+    }
+    if (wb.Sheets['SS_Team_Quotas']) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['SS_Team_Quotas'], { defval: '' });
+      base.ssTeamTargets = base.ssTeamTargets || {};
+      rows.forEach(r => {
+        const tm = String(r['SS Team'] || '').trim();
+        if (!tm) return;
+        const monthly = extractMonthlyFromRowObj(r);
+        const qCalc = quartersFromMonthly(monthly);
+        const q1 = num(r['Q1 GP ($)']) || qCalc.Q1;
+        const q2 = num(r['Q2 GP ($)']) || qCalc.Q2;
+        const q3 = num(r['Q3 GP ($)']) || qCalc.Q3;
+        const q4 = num(r['Q4 GP ($)']) || qCalc.Q4;
+        const gpTarget = num(r['Services GP Quota ($)']) || (q1 + q2 + q3 + q4) || qCalc.total;
+        base.ssTeamTargets[tm] = {
+          gpTarget,
+          revTarget: num(r['Product Revenue / ACR ($)']),
+          qTargets: { Q1: q1, Q2: q2, Q3: q3, Q4: q4 },
+          monthly
+        };
+        ssTeamCount++;
+      });
+    }
+    if (wb.Sheets['SS_Member_Quotas']) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets['SS_Member_Quotas'], { defval: '' });
+      base.ssMemberTargets = base.ssMemberTargets || {};
+      rows.forEach(r => {
+        const member = String(r['SS Member'] || '').trim();
+        if (!member) return;
+        const monthly = extractMonthlyFromRowObj(r);
+        const qCalc = quartersFromMonthly(monthly);
+        const q1 = num(r['Q1 GP ($)']) || qCalc.Q1;
+        const q2 = num(r['Q2 GP ($)']) || qCalc.Q2;
+        const q3 = num(r['Q3 GP ($)']) || qCalc.Q3;
+        const q4 = num(r['Q4 GP ($)']) || qCalc.Q4;
+        const gpTarget = num(r['Services GP Quota ($)']) || (q1 + q2 + q3 + q4) || qCalc.total;
+        base.ssMemberTargets[member] = {
+          team: String(r['SS Team'] || '').trim(),
+          gpTarget,
+          revTarget: num(r['Product Revenue / ACR ($)']),
+          qTargets: { Q1: q1, Q2: q2, Q3: q3, Q4: q4 },
+          monthly
+        };
+        ssMemberCount++;
+      });
+    }
+    if (wb.Sheets['KPIs_SS']) {
+      const parsedSS = parseSSKpiSheet(XLSX, wb.Sheets['KPIs_SS']);
+      if (parsedSS.ssManagerTargets) base.ssManagerTargets = parsedSS.ssManagerTargets;
+      if (Object.keys(parsedSS.ssTeamTargets).length > 0) {
+        base.ssTeamTargets = { ...(base.ssTeamTargets || {}), ...parsedSS.ssTeamTargets };
+        ssTeamCount += Object.keys(parsedSS.ssTeamTargets).length;
+      }
+      if (Object.keys(parsedSS.ssMemberTargets).length > 0) {
+        base.ssMemberTargets = { ...(base.ssMemberTargets || {}), ...parsedSS.ssMemberTargets };
+        ssMemberCount += Object.keys(parsedSS.ssMemberTargets).length;
+      }
+    }
+
+    return { payload: base, stats: { teamCount, amCount, actualCount, ssTeamCount, ssMemberCount } };
+  }
+
+  function parseSSKpiSheet(XLSX, sheet) {
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+    const monthNames = ['april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'january', 'february', 'march'];
+    const ssManagerTargets = null;
+    const result = { ssManagerTargets, ssTeamTargets: {}, ssMemberTargets: {} };
+
+    let headerRowIdx = -1;
+    let monthColsIdx = [];
+    let qColsIdx = { Q1: -1, Q2: -1, Q3: -1, Q4: -1 };
+    let totalColIdx = -1;
+
+    for (let r = 0; r < Math.min(aoa.length, 30); r++) {
+      const row = aoa[r] || [];
+      const foundMonths = [];
+      monthNames.forEach((mn, mi) => {
+        const idx = row.findIndex(c => String(c || '').trim().toLowerCase() === mn);
+        if (idx !== -1) foundMonths.push({ mi, idx });
+      });
+      if (foundMonths.length >= 6) {
+        headerRowIdx = r;
+        monthColsIdx = monthNames.map(mn => row.findIndex(c => String(c || '').trim().toLowerCase() === mn));
+        qColsIdx.Q1 = row.findIndex(c => String(c || '').trim().toLowerCase() === 'q1');
+        qColsIdx.Q2 = row.findIndex(c => String(c || '').trim().toLowerCase() === 'q2');
+        qColsIdx.Q3 = row.findIndex(c => String(c || '').trim().toLowerCase() === 'q3');
+        qColsIdx.Q4 = row.findIndex(c => String(c || '').trim().toLowerCase() === 'q4');
+        totalColIdx = row.findIndex(c => String(c || '').trim().toLowerCase() === 'total');
+        break;
+      }
+    }
+    if (headerRowIdx === -1) return result;
+
+    const users = getUsersArr();
+    let currentOwner = null;
+    let currentBlock = null;
+
+    const flushBlock = () => {
+      if (!currentOwner || !currentBlock) return;
+      const useTierSum = currentBlock.hasTierRows;
+      const monthly = {};
+      FY_MONTHS.forEach((m, i) => {
+        monthly[m.ym] = useTierSum ? currentBlock.tierMonthly[i] : currentBlock.fallbackGpMonthly[i];
+      });
+      const qCalc = quartersFromMonthly(monthly);
+      const qTargets = {
+        Q1: (useTierSum ? currentBlock.tierQ.Q1 : currentBlock.fallbackGpQ.Q1) || qCalc.Q1,
+        Q2: (useTierSum ? currentBlock.tierQ.Q2 : currentBlock.fallbackGpQ.Q2) || qCalc.Q2,
+        Q3: (useTierSum ? currentBlock.tierQ.Q3 : currentBlock.fallbackGpQ.Q3) || qCalc.Q3,
+        Q4: (useTierSum ? currentBlock.tierQ.Q4 : currentBlock.fallbackGpQ.Q4) || qCalc.Q4
+      };
+      const gpTarget = (useTierSum ? currentBlock.tierTotal : currentBlock.fallbackGpTotal) || (qTargets.Q1 + qTargets.Q2 + qTargets.Q3 + qTargets.Q4);
+      const revTarget = currentBlock.revTotal || 0;
+      const entry = { gpTarget, revTarget, qTargets, monthly };
+
+      const matchedUser = users.find(u => u && u.fullName && String(u.fullName).trim().toLowerCase() === currentOwner.toLowerCase());
+      if (matchedUser && matchedUser.role === 'SolutionSalesManager') {
+        result.ssManagerTargets = entry;
+      } else if (matchedUser && (matchedUser.role === 'SolutionSales' || matchedUser.role === 'SolutionSalesLead')) {
+        result.ssMemberTargets[matchedUser.fullName] = { ...entry, team: matchedUser.assignedTeam || '' };
+      } else if (currentOwner.toLowerCase().includes('services manager')) {
+        result.ssManagerTargets = entry;
+      } else {
+        result.ssTeamTargets[currentOwner] = entry;
+      }
+    };
+
+    const newBlock = () => ({
+      hasTierRows: false,
+      tierMonthly: Array(12).fill(0),
+      tierQ: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
+      tierTotal: 0,
+      fallbackGpMonthly: Array(12).fill(0),
+      fallbackGpQ: { Q1: 0, Q2: 0, Q3: 0, Q4: 0 },
+      fallbackGpTotal: 0,
+      revTotal: 0
+    });
+
+    for (let r = headerRowIdx + 1; r < aoa.length; r++) {
+      const row = aoa[r] || [];
+      const firstTextCol = row.slice(0, Math.max(4, monthColsIdx[0] || 4)).map(c => String(c || '').trim()).filter(Boolean).join(' ');
+      if (!firstTextCol) continue;
+      const low = firstTextCol.toLowerCase();
+
+      const hasNumericMonth = monthColsIdx.some(ci => ci >= 0 && row[ci] !== '' && row[ci] !== null && row[ci] !== undefined && !isNaN(Number(String(row[ci]).replace(/[$,\s]/g, ''))));
+      if (!hasNumericMonth && !low.includes('tier') && !low.includes('services') && !low.includes('product') && !low.includes('acr') && !low.includes('copilot') && !low.includes('renewal')) {
+        flushBlock();
+        currentOwner = firstTextCol.replace(/\s*\(.*?\)\s*/g, '').trim();
+        currentBlock = newBlock();
+        continue;
+      }
+      if (!currentBlock) {
+        currentOwner = 'SS Manager';
+        currentBlock = newBlock();
+      }
+
+      // Strictly exclude Cost Allocation, Copilot Seats, Contract Renewal Rate
+      if (low.includes('cost allocation') || low.includes('copilot seat') || low.includes('renewal rate')) {
+        continue;
+      }
+
+      const rowVals = monthColsIdx.map(ci => ci >= 0 ? num(row[ci]) : 0);
+      const qVals = {
+        Q1: qColsIdx.Q1 >= 0 ? num(row[qColsIdx.Q1]) : 0,
+        Q2: qColsIdx.Q2 >= 0 ? num(row[qColsIdx.Q2]) : 0,
+        Q3: qColsIdx.Q3 >= 0 ? num(row[qColsIdx.Q3]) : 0,
+        Q4: qColsIdx.Q4 >= 0 ? num(row[qColsIdx.Q4]) : 0
+      };
+      const rowTot = totalColIdx >= 0 ? num(row[totalColIdx]) : rowVals.reduce((s, v) => s + v, 0);
+
+      if (/tier\s*[123]\s*services\s*gross\s*profit/i.test(firstTextCol)) {
+        currentBlock.hasTierRows = true;
+        rowVals.forEach((v, i) => { currentBlock.tierMonthly[i] += v; });
+        currentBlock.tierQ.Q1 += qVals.Q1;
+        currentBlock.tierQ.Q2 += qVals.Q2;
+        currentBlock.tierQ.Q3 += qVals.Q3;
+        currentBlock.tierQ.Q4 += qVals.Q4;
+        currentBlock.tierTotal += rowTot;
+      } else if (/services\s*gross\s*profit/i.test(firstTextCol)) {
+        rowVals.forEach((v, i) => { currentBlock.fallbackGpMonthly[i] += v; });
+        currentBlock.fallbackGpQ.Q1 += qVals.Q1;
+        currentBlock.fallbackGpQ.Q2 += qVals.Q2;
+        currentBlock.fallbackGpQ.Q3 += qVals.Q3;
+        currentBlock.fallbackGpQ.Q4 += qVals.Q4;
+        currentBlock.fallbackGpTotal += rowTot;
+      } else if (low.includes('product revenue') || low === 'acr' || low.includes('acr ')) {
+        currentBlock.revTotal += rowTot;
+      }
+    }
+    flushBlock();
+    return result;
   }
 
   async function handleFullTargetsExcelUpload(event) {

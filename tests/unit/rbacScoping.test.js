@@ -317,4 +317,71 @@ test('AM, TeamLeader, and SS/Presales (SolutionSales) RBAC & Deal Room Scoping',
       await new Promise(resolve => server.close(resolve));
     }
   });
+
+  await t.test('9. SolutionSalesManager, SolutionSalesLead, and SolutionSales 3-tier hierarchy RBAC, full-field editing, and scoped targets', () => {
+    const admin = db.getUsers().find(u => u.role === 'SuperAdmin') || { email: 'sarwen.kumar@noventiq.com', role: 'SuperAdmin' };
+    db.createUser({ email: 'jeremy.test@noventiq.com', fullName: 'Jeremy Lim', role: 'SolutionSalesManager', assignedTeam: null }, admin);
+    db.createUser({ email: 'dany.lead@noventiq.com', fullName: 'Dany Mochtar', role: 'SolutionSalesLead', assignedTeam: 'Azure' }, admin);
+    db.createUser({ email: 'sanjay.azure@noventiq.com', fullName: 'Sanjay Singh', role: 'SolutionSales', assignedTeam: 'Azure' }, admin);
+    db.createUser({ email: 'akmal.cyber@noventiq.com', fullName: 'Akmal Haziq', role: 'SolutionSales', assignedTeam: 'Cybersecurity' }, admin);
+    const ssMgr = db.getUserByEmail('jeremy.test@noventiq.com');
+    const ssLeadAzure = db.getUserByEmail('dany.lead@noventiq.com');
+    const ssMemberAzure = db.getUserByEmail('sanjay.azure@noventiq.com');
+
+    db.updateTargets({
+      revTarget: 1000000,
+      gpTarget: 200000,
+      ssManagerTargets: { gpTarget: 500000, revTarget: 1200000 },
+      ssTeamTargets: {
+        Azure: { gpTarget: 250000, revTarget: 600000 },
+        Cybersecurity: { gpTarget: 150000, revTarget: 300000 }
+      },
+      ssMemberTargets: {
+        'Sanjay Singh': { team: 'Azure', gpTarget: 100000, revTarget: 200000 },
+        'Akmal Haziq': { team: 'Cybersecurity', gpTarget: 80000, revTarget: 150000 }
+      }
+    }, admin);
+
+    db.ingestPipelineRecords([
+      { 'Opportunity ID': 'APAC-SS-AZ1', 'Customer (Account)': 'AzCust', 'Opportunity Name': 'Azure Migration', 'AM': 'Effa Syedyusof', 'Sales Team': 'Eddie', 'Solution Sales': 'Sanjay Singh', 'Commitment Level': 'Committed', 'Invoice amount, $': 50000, 'Profit, $': 10000, 'Est. Inv. Date': '2026-12-15' },
+      { 'Opportunity ID': 'APAC-SS-CY1', 'Customer (Account)': 'CyCust', 'Opportunity Name': 'SOC Deal', 'AM': 'Yvonne Lee', 'Sales Team': 'Lily', 'Solution Sales': 'Akmal Haziq', 'Commitment Level': 'Committed', 'Invoice amount, $': 40000, 'Profit, $': 8000, 'Est. Inv. Date': '2026-12-15' }
+    ], admin);
+
+    const azDeal = db.getPipelineDeals(ssMgr).find(d => d.oppId === 'APAC-SS-AZ1');
+    const cyDeal = db.getPipelineDeals(ssMgr).find(d => d.oppId === 'APAC-SS-CY1');
+    assert.ok(azDeal && cyDeal, 'Both SS deals must be ingested');
+
+    // Visibility scoping
+    const mgrDeals = db.getPipelineDeals(ssMgr);
+    assert.ok(mgrDeals.some(d => d.oppId === 'APAC-SS-AZ1') && mgrDeals.some(d => d.oppId === 'APAC-SS-CY1'), 'SS Manager sees all SS teams');
+    const leadDeals = db.getPipelineDeals(ssLeadAzure);
+    assert.ok(leadDeals.some(d => d.oppId === 'APAC-SS-AZ1'), 'SS Lead sees Azure team member deal');
+    assert.ok(!leadDeals.some(d => d.oppId === 'APAC-SS-CY1'), 'SS Lead must NOT see Cybersecurity deal');
+    const memberDeals = db.getPipelineDeals(ssMemberAzure);
+    assert.ok(memberDeals.some(d => d.oppId === 'APAC-SS-AZ1'), 'SS member sees own deal');
+    assert.ok(!memberDeals.some(d => d.oppId === 'APAC-SS-CY1'), 'SS member must NOT see other SS deal');
+
+    // Full-field editing + Pending Creatio + Commit Downgraded
+    const blocked = db.updatePipelineDeal(cyDeal.id, { commitmentLevel: 'Upside' }, ssLeadAzure);
+    assert.equal(blocked.code, 403, 'SS Lead cannot edit another SS Team deal');
+
+    const leadEdit = db.updatePipelineDeal(azDeal.id, { commitmentLevel: 'Upside', stage: 'Upside' }, ssLeadAzure);
+    assert.ok(!leadEdit.error, 'SS Lead can edit Azure team deal fields');
+    assert.equal(leadEdit.deal.needsCreatioSync, true, 'SS Lead edit triggers Pending Creatio');
+    assert.equal(leadEdit.deal.commitDowngradeFlag, true, 'Committed -> Upside triggers Commit Downgraded');
+
+    // Scoped Targets
+    const mgrTargets = db.getScopedTargets(ssMgr);
+    assert.equal(mgrTargets.ssManagerTargets.gpTarget, 500000);
+    assert.ok(mgrTargets.ssTeamTargets.Azure && mgrTargets.ssTeamTargets.Cybersecurity);
+
+    const leadTargets = db.getScopedTargets(ssLeadAzure);
+    assert.equal(leadTargets.ssTeamTargets.Azure.gpTarget, 250000);
+    assert.ok(!leadTargets.ssTeamTargets.Cybersecurity, 'SS Lead must NOT see other SS Team targets');
+    assert.ok(leadTargets.ssMemberTargets['Sanjay Singh'] && !leadTargets.ssMemberTargets['Akmal Haziq']);
+
+    const memTargets = db.getScopedTargets(ssMemberAzure);
+    assert.equal(memTargets.ssMemberTargets['Sanjay Singh'].gpTarget, 100000);
+    assert.ok(!memTargets.ssMemberTargets['Akmal Haziq'], 'SS member must NOT see other SS member targets');
+  });
 });

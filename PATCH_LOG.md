@@ -5,6 +5,29 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-122] 3-Tier Solution Services (SS) Hierarchy, Dynamic SS Teams & `SS_KPI` Quotas Hub
+* **Date / Time:** 2026-12-28 17:18:00 +08:00
+* **Category:** Feature / RBAC Architecture / Targets & Analytics
+* **Related Requirements:** 3-Tier SS Hierarchy (`SolutionSalesManager`, `SolutionSalesLead`, `SolutionSales`) with zero hardcoded org names + `SS_KPI 1.xlsx` Quota Support
+* **Capabilities & Fixes Delivered:**
+  - **Backend RBAC & Dynamic SS Team Resolution (`src/server/config/db.js`):**
+    - Added `SolutionSalesManager` (global read/edit + SS Manager & all SS Team/Member quotas) and `SolutionSalesLead` (dynamic `assignedTeam`-scoped read + full-field editing triggering `Pending Creatio` + `Commit Downgraded` for all SS Team members).
+    - Added `getSSTeamMemberNames`, `isSSTeamDealForLead`, `ssManagerTargets`, `ssTeamTargets`, `ssMemberTargets`, `ssActual*` persistence, and strict scoping in `getScopedTargets()`.
+    - Updated `bulkImportUsersFromCsvRows()` (`mapCsvRole`, `mapCsvTeam`) to support SS roles and preserve custom SS Team names.
+  - **User Management, Role UI & SS Breakdown (`src/client/index.html`, `src/client/js/executive-cockpit.js`):**
+    - Added `SS Manager` (`SolutionSalesManager`) and `SS Lead` (`SolutionSalesLead`) to User Management + dynamic `<datalist id="ss-team-datalist">` team input for SS roles (zero hardcoded SS teams).
+    - Added `Sales` | `SS Teams` breakdown toggle in Executive Overview (with drilldown into each SS Team's individual SS members) and wired `SolutionSalesManager`, `SolutionSalesLead`, and `SolutionSales` quota resolution in both Overview KPIs and Sales Cockpit.
+  - **Targets Hub `SS Quotas & KPIs` Tab & `SS_KPI` Excel Parser (`src/client/index.html`, `src/client/js/targets-excel.js`):**
+    - Added `SS Quotas & KPIs` tab in Targets Hub and `SS_Manager_Quotas` / `SS_Team_Quotas` / `SS_Member_Quotas` sheets in the FY27 Excel template.
+    - Added `KPIs_SS` sheet parser summing `Tier 1 + Tier 2 + Tier 3 Services Gross Profit`, capturing `Product Revenue` / `ACR`, and excluding `Services Cost Allocation`, `Copilot Seats`, and `Contract Renewal Rate > 95%`.
+  - **Deal Room & AI Copilot (`pipelineAdapter.js`, `dealRoomController.js`, `copilotController.js`, `dealroom-widget.js`):**
+    - Added `SolutionSalesManager` (global lead & `@mention` global role) and `SolutionSalesLead` (SS Team-scoped Deal Room access, `@mention` eligibility, and Copilot scoping), plus `bySSTeam` and `bySS` summaries in Copilot context.
+* **Verification Evidence:**
+  - Added 3-tier SS hierarchy & `SS_KPI` parser tests in `tests/unit/rbacScoping.test.js`, `tests/unit/dealRoomCopilot.test.js`, and `tests/unit/executiveCockpit.test.js`.
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-121] Standardize `Open + Won` Inclusion Across Sales Cockpit, Executive Overview & AI Copilot
 * **Date / Time:** 2026-12-28 16:37:00 +08:00
 * **Category:** Business Logic Alignment / Analytics Accuracy

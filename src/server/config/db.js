@@ -440,18 +440,46 @@ function namesMatchTokenOrder(a, b) {
   });
 }
 
+function getSSTeamMemberNames(ssTeamName) {
+  const target = String(ssTeamName || '').trim().toLowerCase();
+  if (!target) return [];
+  return (users || [])
+    .filter(u =>
+      u &&
+      u.isActive !== 0 &&
+      (u.role === 'SolutionSales' || u.role === 'SolutionSalesLead') &&
+      String(u.assignedTeam || '').trim().toLowerCase() === target
+    )
+    .map(u => String(u.fullName || '').trim())
+    .filter(Boolean);
+}
+
+function isSSTeamDealForLead(deal, user) {
+  if (!deal || !user) return false;
+  const ssVal = deal.ss || deal.solutionSales || '';
+  if (!ssVal) return false;
+  if (namesMatchTokenOrder(ssVal, user.fullName)) return true;
+  const members = getSSTeamMemberNames(user.assignedTeam);
+  return members.some(m => namesMatchTokenOrder(ssVal, m));
+}
+
 function canUserEditDeal(user, deal, field) {
   if (!user || user.isActive === 0) return false;
   if (user.role === 'Viewer') return false; // Executive Viewer is strictly Read-Only
 
-  // SuperAdmin, CoAdmin, Management can edit all deals and remarks across all teams
-  if (user.role === 'SuperAdmin' || user.role === 'Admin' || user.role === 'CoAdmin' || user.role === 'Management') {
+  // SuperAdmin, CoAdmin, Management, SolutionSalesManager can edit all deals and remarks across all teams
+  if (user.role === 'SuperAdmin' || user.role === 'Admin' || user.role === 'CoAdmin' || user.role === 'Management' || user.role === 'SolutionSalesManager') {
     return true;
   }
 
   // Team Leader: Can ONLY edit and add remarks for their own team deals
   if (user.role === 'TeamLeader') {
     return normalizeTeamScope(deal.team) === normalizeTeamScope(user.assignedTeam);
+  }
+
+  // Solution Sales Lead: Can edit and add remarks for all deals attached to their SS Team members
+  if (user.role === 'SolutionSalesLead') {
+    return isSSTeamDealForLead(deal, user);
   }
 
   // Account Manager: Can ONLY edit and add remarks for deals assigned to them
@@ -700,6 +728,12 @@ module.exports = {
     }
     const mapCsvRole = (r) => {
       const s = String(r || '').toLowerCase().trim();
+      if (s.includes('solution sales manager') || s.includes('solutions sales manager') || s.includes('ss manager') || s.includes('services manager') || s === 'solutionsalesmanager') return 'SolutionSalesManager';
+      if (s.includes('solution sales lead') || s.includes('solutions sales lead') || s.includes('ss lead') || s === 'solutionsaleslead') return 'SolutionSalesLead';
+      if (s.includes('solution sales') || s.includes('solutions sales') || s.includes('presales') || s === 'solutionsales') return 'SolutionSales';
+      if (s.includes('project manager') || s === 'projectmanager') return 'ProjectManager';
+      if (s.includes('apac sales') || s === 'apacsalesviewer') return 'ApacSalesViewer';
+      if (s === 'bdm' || s.startsWith('bdm ')) return 'BDM';
       if (s.includes('account manager') || s === 'accountmanager') return 'AccountManager';
       if (s.includes('sales manager') || s.includes('sales leader') || s.includes('team leader') || s === 'teamleader') return 'TeamLeader';
       if (s.includes('country gm') || s.includes('management')) return 'Management';
@@ -708,12 +742,14 @@ module.exports = {
       return 'Viewer';
     };
     const mapCsvTeam = (t) => {
-      const s = String(t || '').toLowerCase().trim();
+      const raw = String(t || '').trim();
+      const s = raw.toLowerCase();
+      if (s.includes('none') || !s) return null;
       if (s.includes('eddie')) return 'Eddie';
       if (s.includes('lily')) return 'Lily';
       if (s.includes('edwin')) return 'Edwin';
-      if (s.includes('none') || !s) return null;
-      return 'Others';
+      if (s === 'others') return 'Others';
+      return raw;
     };
 
     let added = 0, updated = 0;
@@ -788,6 +824,9 @@ module.exports = {
     }
     if (currentUser.role === 'AccountManager') {
       return list.filter(d => namesMatchTokenOrder(d.am, currentUser.fullName));
+    }
+    if (currentUser.role === 'SolutionSalesLead') {
+      return list.filter(d => isSSTeamDealForLead(d, currentUser));
     }
     if (currentUser.role === 'SolutionSales') {
       return list.filter(d => namesMatchTokenOrder(d.ss || d.solutionSales, currentUser.fullName));
@@ -1019,6 +1058,9 @@ module.exports = {
     }
     if (currentUser.role === 'AccountManager') {
       return opportunityDeals.filter(d => namesMatchTokenOrder(d.am, currentUser.fullName));
+    }
+    if (currentUser.role === 'SolutionSalesLead') {
+      return opportunityDeals.filter(d => isSSTeamDealForLead(d, currentUser));
     }
     if (currentUser.role === 'SolutionSales') {
       return opportunityDeals.filter(d => namesMatchTokenOrder(d.ss || d.solutionSales, currentUser.fullName));
@@ -2067,14 +2109,21 @@ module.exports = {
       actualRevenueMonthlyByAM: JSON.parse(JSON.stringify(systemTargets.actualRevenueMonthlyByAM || {})),
       actualRevenueQuarterlyByAM: JSON.parse(JSON.stringify(systemTargets.actualRevenueQuarterlyByAM || {})),
       amRevTargets: JSON.parse(JSON.stringify(systemTargets.amRevTargets || {})),
-      fy26Q4Actuals: JSON.parse(JSON.stringify(systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals))
+      fy26Q4Actuals: JSON.parse(JSON.stringify(systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals)),
+      ssManagerTargets: JSON.parse(JSON.stringify(systemTargets.ssManagerTargets || {})),
+      ssTeamTargets: JSON.parse(JSON.stringify(systemTargets.ssTeamTargets || {})),
+      ssMemberTargets: JSON.parse(JSON.stringify(systemTargets.ssMemberTargets || {})),
+      ssActualMarginMonthlyByTeam: JSON.parse(JSON.stringify(systemTargets.ssActualMarginMonthlyByTeam || {})),
+      ssActualMarginMonthlyByMember: JSON.parse(JSON.stringify(systemTargets.ssActualMarginMonthlyByMember || {})),
+      ssActualRevenueMonthlyByTeam: JSON.parse(JSON.stringify(systemTargets.ssActualRevenueMonthlyByTeam || {})),
+      ssActualRevenueMonthlyByMember: JSON.parse(JSON.stringify(systemTargets.ssActualRevenueMonthlyByMember || {}))
     };
   },
   getScopedTargets: (currentUser) => {
     const full = module.exports.getTargets();
     if (!currentUser || !currentUser.role) return full;
     const role = currentUser.role;
-    if (role === 'SuperAdmin' || role === 'Admin' || role === 'CoAdmin' || role === 'Management' || role === 'Viewer') {
+    if (role === 'SuperAdmin' || role === 'Admin' || role === 'CoAdmin' || role === 'Management' || role === 'SolutionSalesManager' || role === 'Viewer') {
       return full;
     }
     const emptyBase = {
@@ -2100,7 +2149,14 @@ module.exports = {
       actualRevenueQuarterlyByTeam: {},
       actualRevenueMonthlyByAM: {},
       actualRevenueQuarterlyByAM: {},
-      fy26Q4Actuals: {}
+      fy26Q4Actuals: {},
+      ssManagerTargets: {},
+      ssTeamTargets: {},
+      ssMemberTargets: {},
+      ssActualMarginMonthlyByTeam: {},
+      ssActualMarginMonthlyByMember: {},
+      ssActualRevenueMonthlyByTeam: {},
+      ssActualRevenueMonthlyByMember: {}
     };
     const pickMatchingKey = (obj, targetName) => {
       if (!obj || typeof obj !== 'object' || !targetName) return {};
@@ -2158,7 +2214,45 @@ module.exports = {
         actualRevenueQuarterlyByAM: pickTeamAMs(full.actualRevenueQuarterlyByAM)
       };
     }
-    // SolutionSales: no Country/Team/AM targets leaked
+    if (role === 'SolutionSalesLead') {
+      const ssTeamName = String(currentUser.assignedTeam || '').trim();
+      const ssMembers = new Set(getSSTeamMemberNames(ssTeamName));
+      ssMembers.add(currentUser.fullName);
+      const pickSSMembers = (obj) => {
+        if (!obj || typeof obj !== 'object') return {};
+        const out = {};
+        Object.keys(obj).forEach(k => {
+          if (Array.from(ssMembers).some(m => namesMatchTokenOrder(k, m))) out[k] = obj[k];
+        });
+        return out;
+      };
+      const pickSSTeam = (obj) => {
+        if (!obj || typeof obj !== 'object' || !ssTeamName) return {};
+        const out = {};
+        Object.keys(obj).forEach(k => {
+          if (k.toLowerCase().trim() === ssTeamName.toLowerCase().trim()) out[k] = obj[k];
+        });
+        return out;
+      };
+      return {
+        ...emptyBase,
+        ssTeamTargets: pickSSTeam(full.ssTeamTargets),
+        ssMemberTargets: pickSSMembers(full.ssMemberTargets),
+        ssActualMarginMonthlyByTeam: pickSSTeam(full.ssActualMarginMonthlyByTeam),
+        ssActualMarginMonthlyByMember: pickSSMembers(full.ssActualMarginMonthlyByMember),
+        ssActualRevenueMonthlyByTeam: pickSSTeam(full.ssActualRevenueMonthlyByTeam),
+        ssActualRevenueMonthlyByMember: pickSSMembers(full.ssActualRevenueMonthlyByMember)
+      };
+    }
+    if (role === 'SolutionSales') {
+      return {
+        ...emptyBase,
+        ssMemberTargets: pickMatchingKey(full.ssMemberTargets, currentUser.fullName),
+        ssActualMarginMonthlyByMember: pickMatchingKey(full.ssActualMarginMonthlyByMember, currentUser.fullName),
+        ssActualRevenueMonthlyByMember: pickMatchingKey(full.ssActualRevenueMonthlyByMember, currentUser.fullName)
+      };
+    }
+    // ProjectManager, ApacSalesViewer, BDM: no Country/Team/AM targets leaked
     return emptyBase;
   },
   updateTargets: (newTargets, actor) => {
@@ -2202,7 +2296,14 @@ module.exports = {
       actualRevenueQuarterlyByTeam: newTargets.actualRevenueQuarterlyByTeam ? JSON.parse(JSON.stringify(newTargets.actualRevenueQuarterlyByTeam)) : (systemTargets.actualRevenueQuarterlyByTeam || {}),
       actualRevenueMonthlyByAM: newTargets.actualRevenueMonthlyByAM ? JSON.parse(JSON.stringify(newTargets.actualRevenueMonthlyByAM)) : (systemTargets.actualRevenueMonthlyByAM || {}),
       actualRevenueQuarterlyByAM: newTargets.actualRevenueQuarterlyByAM ? JSON.parse(JSON.stringify(newTargets.actualRevenueQuarterlyByAM)) : (systemTargets.actualRevenueQuarterlyByAM || {}),
-      fy26Q4Actuals: newTargets.fy26Q4Actuals ? JSON.parse(JSON.stringify(newTargets.fy26Q4Actuals)) : (systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals)
+      fy26Q4Actuals: newTargets.fy26Q4Actuals ? JSON.parse(JSON.stringify(newTargets.fy26Q4Actuals)) : (systemTargets.fy26Q4Actuals || DEFAULT_TARGETS.fy26Q4Actuals),
+      ssManagerTargets: newTargets.ssManagerTargets ? JSON.parse(JSON.stringify(newTargets.ssManagerTargets)) : (systemTargets.ssManagerTargets || {}),
+      ssTeamTargets: newTargets.ssTeamTargets ? JSON.parse(JSON.stringify(newTargets.ssTeamTargets)) : (systemTargets.ssTeamTargets || {}),
+      ssMemberTargets: newTargets.ssMemberTargets ? JSON.parse(JSON.stringify(newTargets.ssMemberTargets)) : (systemTargets.ssMemberTargets || {}),
+      ssActualMarginMonthlyByTeam: newTargets.ssActualMarginMonthlyByTeam ? JSON.parse(JSON.stringify(newTargets.ssActualMarginMonthlyByTeam)) : (systemTargets.ssActualMarginMonthlyByTeam || {}),
+      ssActualMarginMonthlyByMember: newTargets.ssActualMarginMonthlyByMember ? JSON.parse(JSON.stringify(newTargets.ssActualMarginMonthlyByMember)) : (systemTargets.ssActualMarginMonthlyByMember || {}),
+      ssActualRevenueMonthlyByTeam: newTargets.ssActualRevenueMonthlyByTeam ? JSON.parse(JSON.stringify(newTargets.ssActualRevenueMonthlyByTeam)) : (systemTargets.ssActualRevenueMonthlyByTeam || {}),
+      ssActualRevenueMonthlyByMember: newTargets.ssActualRevenueMonthlyByMember ? JSON.parse(JSON.stringify(newTargets.ssActualRevenueMonthlyByMember)) : (systemTargets.ssActualRevenueMonthlyByMember || {})
     };
 
     auditLogs.unshift({

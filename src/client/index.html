@@ -103,14 +103,19 @@
       if (!currentUser || currentUser.isActive === 0) return false;
       if (currentUser.role === 'Viewer') return false; // Executive Viewer is Read-Only across all sections
 
-      // Super Admin, Co-Admin, GM/Management can edit all deals and remarks across all teams
-      if (['SuperAdmin', 'Admin', 'CoAdmin', 'Management'].includes(currentUser.role)) {
+      // Super Admin, Co-Admin, GM/Management, SS Manager can edit all deals and remarks across all teams
+      if (['SuperAdmin', 'Admin', 'CoAdmin', 'Management', 'SolutionSalesManager'].includes(currentUser.role)) {
         return true;
       }
 
       // Team Leaders: Can ONLY see, edit, and add remarks for their own team deals
       if (currentUser.role === 'TeamLeader') {
         return normalizeTeamScopeClient(item.team) === normalizeTeamScopeClient(currentUser.assignedTeam);
+      }
+
+      // SS Leads: Can see and edit all deals attached to any SS member in their SS Team (plus own SS deals)
+      if (currentUser.role === 'SolutionSalesLead') {
+        return isSSTeamDealClient(item, currentUser);
       }
 
       // Account Managers: Can ONLY see, edit, and add remarks for deals assigned to them
@@ -185,9 +190,11 @@
           SuperAdmin: '👑 Super Admin (Full Control)',
           CoAdmin: '🛡️ Co-Admin (Full Ops)',
           Management: '👔 Management (All Teams)',
+          SolutionSalesManager: '🧠 SS Manager (All SS Teams)',
           TeamLeader: `👥 Sales Leader${teamSuffix}`,
+          SolutionSalesLead: `🔬 SS Lead${teamSuffix}`,
           AccountManager: `💼 Account Manager${teamSuffix}`,
-          SolutionSales: '🔬 SS / Presales',
+          SolutionSales: `🔬 SS / Presales${teamSuffix}`,
           ProjectManager: '📋 Project Manager',
           ApacSalesViewer: '📊 APAC Sales Team (Viewer)',
           BDM: '🎯 BDM (Services & Recurring)',
@@ -308,6 +315,18 @@
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
           const lblAm = document.getElementById('lbl-am');
           if (lblAm) lblAm.innerText = currentUser.fullName;
+        } else if (currentUser.role === 'SolutionSalesLead') {
+          const teamMembers = typeof getSSTeamMemberNamesClient === 'function'
+            ? getSSTeamMemberNamesClient(currentUser.assignedTeam)
+            : [];
+          const allowed = [currentUser.fullName, ...teamMembers].filter(Boolean);
+          document.querySelectorAll('#menu-ss input[type="checkbox"]').forEach(cb => {
+            cb.checked = allowed.some(n => namesMatchTokenOrderClient(cb.value, n));
+          });
+          document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
+          document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+          const lblSs = document.getElementById('lbl-ss');
+          if (lblSs) lblSs.innerText = currentUser.assignedTeam ? `Team: ${currentUser.assignedTeam}` : currentUser.fullName;
         } else if (currentUser.role === 'SolutionSales') {
           document.querySelectorAll('#menu-ss input[type="checkbox"]').forEach(cb => {
             cb.checked = namesMatchTokenOrderClient(cb.value, currentUser.fullName);
@@ -340,11 +359,63 @@
       }
     }
 
+    function getSSTeamMemberNamesClient(ssTeamName) {
+      const target = String(ssTeamName || '').trim().toLowerCase();
+      if (!target || !Array.isArray(window.__allUsersList)) return [];
+      return window.__allUsersList
+        .filter(u => u && u.isActive !== 0 && (u.role === 'SolutionSales' || u.role === 'SolutionSalesLead') && String(u.assignedTeam || '').trim().toLowerCase() === target)
+        .map(u => String(u.fullName || '').trim())
+        .filter(Boolean);
+    }
+    window.getSSTeamMemberNamesClient = getSSTeamMemberNamesClient;
+
+    function isSSTeamDealClient(item, user) {
+      if (!item || !user) return false;
+      const ssOwner = item.ss || item.solutionSales || '';
+      if (!ssOwner) return false;
+      if (user.fullName && namesMatchTokenOrderClient(ssOwner, user.fullName)) return true;
+      const teamMembers = getSSTeamMemberNamesClient(user.assignedTeam);
+      return teamMembers.some(m => namesMatchTokenOrderClient(ssOwner, m));
+    }
+    window.isSSTeamDealClient = isSSTeamDealClient;
+
+    function getSSTeamForSSOwnerClient(ssOwnerName) {
+      const name = String(ssOwnerName || '').trim();
+      if (!name || !Array.isArray(window.__allUsersList)) return 'Unassigned';
+      const match = window.__allUsersList.find(u =>
+        u && u.isActive !== 0 &&
+        ['SolutionSales', 'SolutionSalesLead', 'SolutionSalesManager'].includes(u.role) &&
+        namesMatchTokenOrderClient(u.fullName, name)
+      );
+      return (match && match.assignedTeam && String(match.assignedTeam).trim()) || 'Unassigned';
+    }
+    window.getSSTeamForSSOwnerClient = getSSTeamForSSOwnerClient;
+
+    function refreshSSTeamDatalist(userList) {
+      const dl = document.getElementById('ss-team-datalist');
+      if (!dl) return;
+      const teams = new Set();
+      (Array.isArray(userList) ? userList : (window.__allUsersList || [])).forEach(u => {
+        if (u && ['SolutionSalesLead', 'SolutionSales'].includes(u.role) && u.assignedTeam && String(u.assignedTeam).trim()) {
+          teams.add(String(u.assignedTeam).trim());
+        }
+      });
+      if (typeof systemTargets !== 'undefined' && systemTargets && systemTargets.ssTeamTargets) {
+        Object.keys(systemTargets.ssTeamTargets).forEach(k => { if (k && k.trim()) teams.add(k.trim()); });
+      }
+      dl.innerHTML = Array.from(teams).sort().map(t => `<option value="${String(t).replace(/"/g, '&quot;')}"></option>`).join('');
+    }
+    window.refreshSSTeamDatalist = refreshSSTeamDatalist;
+
     function populatePersonaDropdownFromUsers(userList) {
+      if (Array.isArray(userList)) {
+        window.__allUsersList = userList;
+        refreshSSTeamDatalist(userList);
+      }
       const select = document.getElementById('persona-select');
       if (!select || !Array.isArray(userList)) return;
       select.innerHTML = userList.map(u => `
-        <option value="${u.email}">${u.role === 'SuperAdmin' ? '👑' : (u.role === 'CoAdmin' ? '🛡️' : (u.role === 'Management' ? '👔' : (u.role === 'TeamLeader' ? '👥' : (u.role === 'AccountManager' ? '💼' : '👁️'))))} ${u.fullName} (${u.role}${u.assignedTeam ? ' - ' + u.assignedTeam : ''})</option>
+        <option value="${u.email}">${u.role === 'SuperAdmin' ? '👑' : (u.role === 'CoAdmin' ? '🛡️' : (u.role === 'Management' ? '👔' : (u.role === 'SolutionSalesManager' ? '🧠' : (u.role === 'TeamLeader' ? '👥' : (u.role === 'SolutionSalesLead' || u.role === 'SolutionSales' ? '🔬' : (u.role === 'AccountManager' ? '💼' : '👁️'))))))} ${u.fullName} (${u.role}${u.assignedTeam ? ' - ' + u.assignedTeam : ''})</option>
       `).join('');
       if (currentUser && currentUser.email) {
         select.value = currentUser.email;
@@ -442,7 +513,9 @@
               <option value="SuperAdmin" ${u.role === 'SuperAdmin' || u.role === 'Admin' ? 'selected' : ''}>Super Admin</option>
               <option value="CoAdmin" ${u.role === 'CoAdmin' ? 'selected' : ''}>Co-Admin</option>
               <option value="Management" ${u.role === 'Management' ? 'selected' : ''}>GM / Management</option>
+              <option value="SolutionSalesManager" ${u.role === 'SolutionSalesManager' ? 'selected' : ''}>SS Manager</option>
               <option value="TeamLeader" ${u.role === 'TeamLeader' ? 'selected' : ''}>Sales Leader</option>
+              <option value="SolutionSalesLead" ${u.role === 'SolutionSalesLead' ? 'selected' : ''}>SS Lead</option>
               <option value="AccountManager" ${u.role === 'AccountManager' ? 'selected' : ''}>Account Manager</option>
               <option value="SolutionSales" ${u.role === 'SolutionSales' ? 'selected' : ''}>SS / Presales</option>
               <option value="ProjectManager" ${u.role === 'ProjectManager' ? 'selected' : ''}>Project Manager (PM)</option>
@@ -452,13 +525,15 @@
             </select>
           </td>
           <td>
-            <select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value)" style="font-size:11px;">
-              <option value="" ${!u.assignedTeam ? 'selected' : ''}>None</option>
-              <option value="Eddie" ${u.assignedTeam === 'Eddie' ? 'selected' : ''}>Eddie</option>
-              <option value="Lily" ${u.assignedTeam === 'Lily' ? 'selected' : ''}>Lily</option>
-              <option value="Edwin" ${u.assignedTeam === 'Edwin' ? 'selected' : ''}>Edwin</option>
-              <option value="Others" ${u.assignedTeam === 'Others' ? 'selected' : ''}>Others</option>
-            </select>
+            ${(u.role === 'SolutionSalesLead' || u.role === 'SolutionSales')
+              ? `<input type="text" list="ss-team-datalist" class="select-input" value="${escHtml(u.assignedTeam || '')}" placeholder="e.g. Azure, Security..." onchange="updateUserField('${u.id}', 'assignedTeam', this.value.trim() || null)" style="font-size:11px; min-width:120px;">`
+              : `<select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value)" style="font-size:11px;">
+                  <option value="" ${!u.assignedTeam ? 'selected' : ''}>None</option>
+                  <option value="Eddie" ${u.assignedTeam === 'Eddie' ? 'selected' : ''}>Eddie</option>
+                  <option value="Lily" ${u.assignedTeam === 'Lily' ? 'selected' : ''}>Lily</option>
+                  <option value="Edwin" ${u.assignedTeam === 'Edwin' ? 'selected' : ''}>Edwin</option>
+                  <option value="Others" ${u.assignedTeam === 'Others' ? 'selected' : ''}>Others</option>
+                </select>`}
           </td>
           <td>
             <span class="status-badge ${u.isActive ? 'badge-committed' : 'badge-risk'}">
@@ -475,12 +550,25 @@
       });
     }
 
+    function toggleNewUserTeamInput() {
+      const role = document.getElementById('new-user-role')?.value;
+      const isSSRole = role === 'SolutionSalesLead' || role === 'SolutionSales';
+      const sel = document.getElementById('new-user-team');
+      const inp = document.getElementById('new-user-ss-team');
+      if (sel) sel.style.display = isSSRole ? 'none' : 'block';
+      if (inp) inp.style.display = isSSRole ? 'block' : 'none';
+    }
+    window.toggleNewUserTeamInput = toggleNewUserTeamInput;
+
     async function handleCreateUser(e) {
       e.preventDefault();
       const email = document.getElementById('new-user-email').value;
       const fullName = document.getElementById('new-user-name').value;
       const role = document.getElementById('new-user-role').value;
-      const assignedTeam = document.getElementById('new-user-team').value || null;
+      const isSSRole = role === 'SolutionSalesLead' || role === 'SolutionSales';
+      const assignedTeam = (isSSRole
+        ? document.getElementById('new-user-ss-team')?.value?.trim()
+        : document.getElementById('new-user-team')?.value) || null;
 
       try {
         if (window.location.protocol.startsWith('http')) {
@@ -2390,6 +2478,10 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
                   <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:5px; border:1px solid #cbd5e1;">
+                    <button type="button" id="btn-breakdown-mode-sales" onclick="setBreakdownDimension('sales')" style="font-size:10px; font-weight:700; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:#0f2744; color:#ffffff;">Sales</button>
+                    <button type="button" id="btn-breakdown-mode-ss" onclick="setBreakdownDimension('ss')" style="font-size:10px; font-weight:600; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:transparent; color:#475569;">SS Teams</button>
+                  </div>
+                  <div class="btn-group" style="display:inline-flex; background:#f1f5f9; padding:2px; border-radius:5px; border:1px solid #cbd5e1;">
                     <button type="button" id="btn-summary-metric-rev" onclick="setSummaryTableMetric('rev')" style="font-size:10px; font-weight:700; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:#0f2744; color:#ffffff;">Revenue ($)</button>
                     <button type="button" id="btn-summary-metric-gp" onclick="setSummaryTableMetric('gp')" style="font-size:10px; font-weight:600; padding:2px 7px; border:none; border-radius:3px; cursor:pointer; background:transparent; color:#475569;">GP ($)</button>
                   </div>
@@ -3723,11 +3815,15 @@
             🎯 FY / Quarterly / Monthly Targets
           </button>
           <button type="button" id="btn-targets-tab-teams" onclick="switchTargetsModalTab('teams')"
-            style="flex:1; min-width:160px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
+            style="flex:1; min-width:150px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
             👥 Team &amp; AM Quotas
           </button>
+          <button type="button" id="btn-targets-tab-ss" onclick="switchTargetsModalTab('ss')"
+            style="flex:1; min-width:150px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
+            🔬 SS Quotas &amp; KPIs
+          </button>
           <button type="button" id="btn-targets-tab-actuals" onclick="switchTargetsModalTab('actuals')"
-            style="flex:1; min-width:160px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
+            style="flex:1; min-width:150px; padding:7px 10px; border:none; border-radius:6px; font-size:11.5px; font-weight:600; cursor:pointer; background:transparent; color:#475569;">
             ✅ Actuals &amp; Workbook Upload
           </button>
         </div>
@@ -3920,6 +4016,83 @@
             </div>
           </div>
 
+          <!-- TAB 4: Solution Services (SS) Manager, Team & Individual Quotas -->
+          <div id="targets-panel-ss" style="display:none;">
+            <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <div style="font-size:12px; font-weight:800; color:#0f2744;">Solution Services (SS) KPIs &amp; Quotas</div>
+                <div style="font-size:10.5px; color:#0369a1;">Supports direct upload of <code>SS_KPI</code> workbooks (auto-sums Tier 1+2+3 Services GP, captures Product Revenue/ACR, excludes Cost Allocation &amp; non-pipeline KPIs).</div>
+              </div>
+              <button type="button" class="btn btn-outline" onclick="document.getElementById('file-upload-fy27-targets-excel').click()"
+                style="font-size:11px; padding:5px 10px; font-weight:700; background:#ffffff; border-color:#7dd3fc; color:#0f2744; cursor:pointer;">
+                Upload SS_KPI / FY27 Excel
+              </button>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 8px 0;">SS Manager Quota ($)</h4>
+              <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:10px;">
+                <div>
+                  <label style="font-size:10.5px; font-weight:700; color:#0369a1; display:block; margin-bottom:3px;">Services GP Quota ($)</label>
+                  <input type="number" id="target-input-ss-mgr-gp" step="any" min="0" placeholder="0" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+                </div>
+                <div>
+                  <label style="font-size:10.5px; font-weight:700; color:#0369a1; display:block; margin-bottom:3px;">Product Revenue / ACR ($)</label>
+                  <input type="number" id="target-input-ss-mgr-rev" step="any" min="0" placeholder="0" class="select-input" style="width:100%; font-size:12px; padding:6px 8px; font-weight:600;">
+                </div>
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:4px;">
+                  <div><label style="font-size:10px; font-weight:600; color:#475569; display:block;">Q1</label><input type="number" id="target-input-ss-mgr-q1" step="any" min="0" class="select-input" style="width:100%; font-size:11px; padding:4px;"></div>
+                  <div><label style="font-size:10px; font-weight:600; color:#475569; display:block;">Q2</label><input type="number" id="target-input-ss-mgr-q2" step="any" min="0" class="select-input" style="width:100%; font-size:11px; padding:4px;"></div>
+                  <div><label style="font-size:10px; font-weight:600; color:#475569; display:block;">Q3</label><input type="number" id="target-input-ss-mgr-q3" step="any" min="0" class="select-input" style="width:100%; font-size:11px; padding:4px;"></div>
+                  <div><label style="font-size:10px; font-weight:600; color:#475569; display:block;">Q4</label><input type="number" id="target-input-ss-mgr-q4" step="any" min="0" class="select-input" style="width:100%; font-size:11px; padding:4px;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 4px 0;">SS Team Quotas ($)</h4>
+              <p style="font-size:10.5px; color:var(--text-muted); margin:0 0 10px 0;">Synced dynamically from SS Teams in User Management and uploaded SS_KPI sheets.</p>
+              <div style="overflow-x:auto; max-height:220px; overflow-y:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                  <thead>
+                    <tr style="background:#e2e8f0; color:#0f2744;">
+                      <th style="padding:5px 8px; text-align:left;">SS Team</th>
+                      <th style="padding:5px 6px; text-align:center;">Services GP ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Rev / ACR ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Q1</th>
+                      <th style="padding:5px 6px; text-align:center;">Q2</th>
+                      <th style="padding:5px 6px; text-align:center;">Q3</th>
+                      <th style="padding:5px 6px; text-align:center;">Q4</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ss-team-quota-rows"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:16px;">
+              <h4 style="font-size:13px; font-weight:700; color:var(--nv-navy); margin:0 0 4px 0;">Individual SS / Presales &amp; SS Lead Quotas ($)</h4>
+              <p style="font-size:10.5px; color:var(--text-muted); margin:0 0 10px 0;">Synced dynamically from active SS Leads and SS / Presales users in User Management.</p>
+              <div style="overflow-x:auto; max-height:240px; overflow-y:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                  <thead>
+                    <tr style="background:#e2e8f0; color:#0f2744;">
+                      <th style="padding:5px 8px; text-align:left;">SS Member</th>
+                      <th style="padding:5px 8px; text-align:left;">SS Team</th>
+                      <th style="padding:5px 6px; text-align:center;">Services GP ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Rev / ACR ($)</th>
+                      <th style="padding:5px 6px; text-align:center;">Q1</th>
+                      <th style="padding:5px 6px; text-align:center;">Q2</th>
+                      <th style="padding:5px 6px; text-align:center;">Q3</th>
+                      <th style="padding:5px 6px; text-align:center;">Q4</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ss-member-quota-rows"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <div id="targets-form-footer" style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:12px;">
             <button type="button" class="btn btn-outline" onclick="closeTargetsModal()" style="padding:7px 14px; font-size:12px;">Cancel</button>
             <button type="submit" id="btn-save-targets" class="btn btn-primary" style="padding:7px 16px; font-size:12px; font-weight:700;">
@@ -4059,11 +4232,13 @@
             <div>
               <label
                 style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Role</label>
-              <select id="new-user-role" class="select-input" style="font-size:12px;">
+              <select id="new-user-role" class="select-input" onchange="toggleNewUserTeamInput()" style="font-size:12px;">
                 <option value="SuperAdmin">Super Admin</option>
                 <option value="CoAdmin">Co-Admin</option>
                 <option value="Management">GM / Management</option>
+                <option value="SolutionSalesManager">SS Manager</option>
                 <option value="TeamLeader">Sales Leader</option>
+                <option value="SolutionSalesLead">SS Lead</option>
                 <option value="AccountManager" selected>Account Manager</option>
                 <option value="SolutionSales">SS / Presales</option>
                 <option value="ProjectManager">Project Manager (PM)</option>
@@ -4083,6 +4258,9 @@
                 <option value="Edwin">Edwin</option>
                 <option value="Others">Others</option>
               </select>
+              <input type="text" id="new-user-ss-team" list="ss-team-datalist" placeholder="SS Team (e.g. Azure, Security...)" class="select-input"
+                style="display:none; width:100%; font-size:12px; padding:6px 8px;">
+              <datalist id="ss-team-datalist"></datalist>
             </div>
             <button type="submit" class="btn btn-primary" style="padding:7px 12px; font-size:12px; font-weight:700;">+
               Add User</button>
@@ -6967,6 +7145,8 @@
                 ? namesMatchTokenOrderClient(item.am, currentUser.fullName)
                 : (item.am || '').toLowerCase() === (currentUser.fullName || '').toLowerCase();
               if (!okAM) return false;
+            } else if (currentUser.role === 'SolutionSalesLead') {
+              if (!isSSTeamDealClient(item, currentUser)) return false;
             } else if (currentUser.role === 'SolutionSales') {
               const okSS = typeof namesMatchTokenOrderClient === 'function'
                 ? namesMatchTokenOrderClient(item.ss || item.solutionSales, currentUser.fullName)
@@ -7281,11 +7461,38 @@
 
       const isRestrictedAM = Boolean(currentUser && currentUser.role === 'AccountManager');
       const isRestrictedTL = Boolean(currentUser && currentUser.role === 'TeamLeader');
-      const isRestrictedSS = Boolean(currentUser && (currentUser.role === 'SolutionSales' || currentUser.role === 'ProjectManager' || currentUser.role === 'BDM' || currentUser.role === 'ApacSalesViewer'));
+      const isSSRole = Boolean(currentUser && ['SolutionSalesManager', 'SolutionSalesLead', 'SolutionSales'].includes(currentUser.role));
+      const isRestrictedSS = Boolean(currentUser && (currentUser.role === 'ProjectManager' || currentUser.role === 'BDM' || currentUser.role === 'ApacSalesViewer'));
       const effectiveActiveAM = isRestrictedAM ? (currentUser.fullName || '') : activeAM;
       const effectiveScopeTeam = isRestrictedTL ? (currentUser.assignedTeam || '') : activeScopeTeam;
 
-      if (isRestrictedSS || isNoneFilteredAM) {
+      if (isSSRole) {
+        if (currentUser.role === 'SolutionSalesManager') {
+          const mgrT = systemTargets?.ssManagerTargets || {};
+          targetGP = Number(mgrT.gpTarget) || 0;
+          targetRev = Number(mgrT.revTarget) || 0;
+          quotaScopeText = targetGP > 0 ? `SS Manager Quota (${formatM(targetGP)})` : 'SS Manager Scope';
+          quotaRevSubText = 'All SS Teams';
+        } else if (currentUser.role === 'SolutionSalesLead') {
+          const ssTeam = String(currentUser.assignedTeam || '').trim();
+          const teamEntry = systemTargets?.ssTeamTargets?.[ssTeam]
+            || (Object.entries(systemTargets?.ssTeamTargets || {}).find(([k]) => k.toLowerCase() === ssTeam.toLowerCase()) || [])[1]
+            || {};
+          targetGP = Number(teamEntry.gpTarget) || 0;
+          targetRev = Number(teamEntry.revTarget) || 0;
+          quotaScopeText = ssTeam ? `${ssTeam} SS Team Quota (${formatM(targetGP)})` : 'SS Team Quota';
+          quotaRevSubText = ssTeam ? `${ssTeam} SS Team` : 'SS Lead Scope';
+        } else {
+          const ssName = String(currentUser.fullName || '').trim();
+          const memEntry = systemTargets?.ssMemberTargets?.[ssName]
+            || (Object.entries(systemTargets?.ssMemberTargets || {}).find(([k]) => namesMatchTokenOrderClient(k, ssName)) || [])[1]
+            || {};
+          targetGP = Number(memEntry.gpTarget) || 0;
+          targetRev = Number(memEntry.revTarget) || 0;
+          quotaScopeText = `${ssName || 'SS'} Quota (${formatM(targetGP)})`;
+          quotaRevSubText = 'Individual SS Scope';
+        }
+      } else if (isRestrictedSS || isNoneFilteredAM) {
         targetRev = 0;
         targetGP = 0;
         const roleLabel = isNoneFilteredAM ? 'No AM Selected' : (currentUser.role === 'ProjectManager' ? 'Project Manager' : 'SS / Presales');
@@ -9232,19 +9439,104 @@
         });
       }
 
-      // 7. Auxiliary: Team & AM Summary Breakdown (Screenshot 3 & Request 3)
+      // 7. Auxiliary: Team & AM Summary Breakdown (or SS Team & SS Member Breakdown)
       updateDashboardAsOfToday();
       const thName = document.getElementById('th-team-summary-name');
       const tbody = document.querySelector('#team-summary-table tbody');
       const isSummaryGP = (summaryTableMetric === 'gp');
+      const roleForBreakdown = currentUser && currentUser.role ? String(currentUser.role) : '';
+      if (['SolutionSalesManager', 'SolutionSalesLead', 'SolutionSales'].includes(roleForBreakdown)) {
+        window.__breakdownDimension = 'ss';
+      }
+      const activeDim = window.__breakdownDimension || 'sales';
+      const btnDimSales = document.getElementById('btn-breakdown-mode-sales');
+      const btnDimSS = document.getElementById('btn-breakdown-mode-ss');
+      if (btnDimSales && btnDimSS) {
+        btnDimSales.style.background = activeDim === 'sales' ? '#0f2744' : 'transparent';
+        btnDimSales.style.color = activeDim === 'sales' ? '#ffffff' : '#475569';
+        btnDimSales.style.fontWeight = activeDim === 'sales' ? '700' : '600';
+        btnDimSS.style.background = activeDim === 'ss' ? '#0f2744' : 'transparent';
+        btnDimSS.style.color = activeDim === 'ss' ? '#ffffff' : '#475569';
+        btnDimSS.style.fontWeight = activeDim === 'ss' ? '700' : '600';
+      }
       const teamSummarySub = document.getElementById('lbl-team-am-subtitle');
-      if (teamSummarySub) {
+      if (activeDim === 'ss') {
+        const chosenSSTeam = window.__currentSSTeamDrill || (roleForBreakdown === 'SolutionSalesLead' ? (currentUser.assignedTeam || 'all') : 'all');
+        if (teamSummarySub) {
+          teamSummarySub.innerText = (chosenSSTeam === 'all'
+            ? 'Summary across all Solution Services (SS) teams'
+            : `SS Member breakdown for ${chosenSSTeam}`) + (isSummaryGP ? ' • Metric: Gross Profit ($)' : ' • Metric: Revenue ($)');
+        }
+        if (tbody) {
+          tbody.innerHTML = '';
+          const ssMatrix = {};
+          const dealsByKey = {};
+          filteredPipeline.forEach(i => {
+            const st = String(i.status || '').toLowerCase().trim();
+            if (st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed') return;
+            const ssOwner = String(i.ss || i.solutionSales || '').trim() || 'Unassigned';
+            const ssTeam = typeof getSSTeamForSSOwnerClient === 'function' ? getSSTeamForSSOwnerClient(ssOwner) : 'Unassigned';
+            if (chosenSSTeam !== 'all' && ssTeam.toLowerCase() !== chosenSSTeam.toLowerCase()) return;
+            const rowKey = chosenSSTeam === 'all' ? ssTeam : ssOwner;
+            if (!ssMatrix[rowKey]) ssMatrix[rowKey] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, Count: 0 };
+            if (!dealsByKey[rowKey]) dealsByKey[rowKey] = [];
+            dealsByKey[rowKey].push(i);
+            const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
+            const s = String(i.commitmentLevel || i.stage || '').toLowerCase().trim();
+            if (s.includes('risk')) ssMatrix[rowKey].AtRisk += val;
+            else if (s === 'committed') ssMatrix[rowKey].Committed += val;
+            else if (s.includes('upside')) ssMatrix[rowKey].Upside += val;
+            else ssMatrix[rowKey].Uncommitted += val;
+            ssMatrix[rowKey].Total += val;
+            ssMatrix[rowKey].Count += 1;
+          });
+          if (thName) {
+            thName.innerHTML = chosenSSTeam === 'all'
+              ? 'SS Team'
+              : `SS Member (${escapeHtml(chosenSSTeam)}) ${roleForBreakdown !== 'SolutionSalesLead' ? '<button type="button" onclick="setSSTeamDrill(\'all\')" style="margin-left:6px; font-size:9.5px; padding:1px 5px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; cursor:pointer;">← All SS Teams</button>' : ''}`;
+          }
+          let totC = 0, totR = 0, totU = 0, totN = 0, totT = 0;
+          Object.keys(ssMatrix).sort((a, b) => ssMatrix[b].Total - ssMatrix[a].Total).forEach(k => {
+            const m = ssMatrix[k];
+            totC += m.Committed; totR += m.AtRisk; totU += m.Upside; totN += m.Uncommitted; totT += m.Total;
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+            tr.onclick = () => showDrilldownModal((chosenSSTeam === 'all' ? 'SS Team: ' : 'SS Member: ') + k, dealsByKey[k] || []);
+            tr.innerHTML = `
+              <td>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                  <strong style="color:var(--nv-navy);">${escapeHtml(k)} <span style="font-weight:500; color:#64748b; font-size:10px;">(${m.Count})</span></strong>
+                  ${chosenSSTeam === 'all' ? `<button type="button" onclick="event.stopPropagation(); setSSTeamDrill('${escapeHtml(k).replace(/'/g, "\\'")}');" title="View SS members in ${escapeHtml(k)}" style="background:#e0f2fe; color:#0369a1; border:none; border-radius:3px; padding:1px 5px; font-size:9.5px; font-weight:700; cursor:pointer;">Members &rsaquo;</button>` : ''}
+                </div>
+              </td>
+              <td style="text-align:right; color:var(--nv-blue-dark); font-weight:600;">${formatMoney(m.Committed)}</td>
+              <td style="text-align:right; color:var(--nv-orange); font-weight:600;">${formatMoney(m.AtRisk)}</td>
+              <td style="text-align:right; color:var(--nv-olive); font-weight:600;">${formatMoney(m.Upside)}</td>
+              <td style="text-align:right; color:#64748b; font-weight:600;">${formatMoney(m.Uncommitted)}</td>
+              <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(m.Total)}</td>
+            `;
+            tbody.appendChild(tr);
+          });
+          const trTotal = document.createElement('tr');
+          trTotal.style.background = '#f8fafc';
+          trTotal.style.borderTop = '2px solid #cbd5e1';
+          trTotal.innerHTML = `
+            <td><strong style="color:var(--nv-navy); font-weight:800;">Total SS Pipeline</strong></td>
+            <td style="text-align:right; color:var(--nv-blue-dark); font-weight:700;">${formatMoney(totC)}</td>
+            <td style="text-align:right; color:var(--nv-orange); font-weight:700;">${formatMoney(totR)}</td>
+            <td style="text-align:right; color:var(--nv-olive); font-weight:700;">${formatMoney(totU)}</td>
+            <td style="text-align:right; color:#64748b; font-weight:700;">${formatMoney(totN)}</td>
+            <td style="text-align:right; font-weight:800; color:var(--nv-navy);">${formatMoney(totT)}</td>
+          `;
+          tbody.appendChild(trTotal);
+        }
+      } else if (teamSummarySub) {
         teamSummarySub.innerText = (currentTeamAMView === 'teams'
           ? 'High-level summary across all sales teams'
           : `Account Manager breakdown for Team ${currentTeamAMView}`) + (isSummaryGP ? ' • Metric: Gross Profit ($)' : ' • Metric: Revenue ($)');
       }
 
-      if (tbody) {
+      if (activeDim !== 'ss' && tbody) {
         tbody.innerHTML = '';
         if (currentTeamAMView === 'teams') {
           if (thName) thName.innerText = 'Team';
@@ -10272,7 +10564,7 @@
       });
 
       const tbody = document.querySelector('#opp-team-summary-table tbody');
-      if (tbody) {
+      if (activeDim !== 'ss' && tbody) {
         tbody.innerHTML = '';
         ['Eddie', 'Lily', 'Edwin', 'Others'].forEach(team => {
           const a = teamAgg[team];
@@ -10930,17 +11222,99 @@
     }
 
     /* UNIFIED TARGETS, QUOTAS & ACTUALS HUB (Super Admin & Co-Admin) */
+    function setBreakdownDimension(dim) {
+      window.__breakdownDimension = dim === 'ss' ? 'ss' : 'sales';
+      if (dim === 'ss') window.__currentSSTeamDrill = 'all';
+      if (typeof renderPipelineCharts === 'function') renderPipelineCharts();
+    }
+    window.setBreakdownDimension = setBreakdownDimension;
+
+    function setSSTeamDrill(teamName) {
+      window.__breakdownDimension = 'ss';
+      window.__currentSSTeamDrill = teamName || 'all';
+      if (typeof renderPipelineCharts === 'function') renderPipelineCharts();
+    }
+    window.setSSTeamDrill = setSSTeamDrill;
+
+    function renderSSQuotaEditor() {
+      const mgrT = systemTargets?.ssManagerTargets || {};
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = Number(v) || 0; };
+      setVal('target-input-ss-mgr-gp', mgrT.gpTarget);
+      setVal('target-input-ss-mgr-rev', mgrT.revTarget);
+      setVal('target-input-ss-mgr-q1', mgrT.qTargets?.Q1);
+      setVal('target-input-ss-mgr-q2', mgrT.qTargets?.Q2);
+      setVal('target-input-ss-mgr-q3', mgrT.qTargets?.Q3);
+      setVal('target-input-ss-mgr-q4', mgrT.qTargets?.Q4);
+
+      const dirUsers = Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : (Array.isArray(window.__allUsersList) ? window.__allUsersList : []);
+      const ssTeamSet = new Set(Object.keys(systemTargets?.ssTeamTargets || {}).filter(Boolean));
+      const ssMemberMap = new Map();
+      dirUsers.forEach(u => {
+        if (!u || u.isActive === 0) return;
+        if (u.role === 'SolutionSalesLead' || u.role === 'SolutionSales') {
+          const tm = String(u.assignedTeam || '').trim();
+          if (tm) ssTeamSet.add(tm);
+          if (u.fullName) ssMemberMap.set(String(u.fullName).trim(), tm);
+        }
+      });
+      Object.entries(systemTargets?.ssMemberTargets || {}).forEach(([name, v]) => {
+        if (name && !ssMemberMap.has(name.trim())) ssMemberMap.set(name.trim(), String(v?.team || '').trim());
+      });
+
+      const teamBody = document.getElementById('ss-team-quota-rows');
+      if (teamBody) {
+        const teams = Array.from(ssTeamSet).sort();
+        teamBody.innerHTML = teams.length === 0
+          ? '<tr><td colspan="7" style="padding:10px; text-align:center; color:#64748b;">No SS Teams configured yet. Assign SS Teams in User Management or upload an SS_KPI workbook.</td></tr>'
+          : teams.map(tm => {
+              const st = systemTargets?.ssTeamTargets?.[tm] || {};
+              return `<tr data-ss-team="${escapeHtml(tm)}">
+                <td style="padding:4px 8px; font-weight:700;">${escapeHtml(tm)}</td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(st.gpTarget) || 0}" class="select-input ss-team-gp" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(st.revTarget) || 0}" class="select-input ss-team-rev" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(st.qTargets?.Q1) || 0}" class="select-input ss-team-q1" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(st.qTargets?.Q2) || 0}" class="select-input ss-team-q2" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(st.qTargets?.Q3) || 0}" class="select-input ss-team-q3" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(st.qTargets?.Q4) || 0}" class="select-input ss-team-q4" style="width:100%; font-size:11px; padding:4px;"></td>
+              </tr>`;
+            }).join('');
+      }
+
+      const memBody = document.getElementById('ss-member-quota-rows');
+      if (memBody) {
+        const members = Array.from(ssMemberMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        memBody.innerHTML = members.length === 0
+          ? '<tr><td colspan="8" style="padding:10px; text-align:center; color:#64748b;">No active SS Leads or SS / Presales users in User Management yet.</td></tr>'
+          : members.map(([name, tm]) => {
+              const sm = systemTargets?.ssMemberTargets?.[name] || {};
+              return `<tr data-ss-member="${escapeHtml(name)}" data-ss-member-team="${escapeHtml(tm || sm.team || '')}">
+                <td style="padding:4px 8px; font-weight:700;">${escapeHtml(name)}</td>
+                <td style="padding:4px 8px; color:#475569;">${escapeHtml(tm || sm.team || 'Unassigned')}</td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(sm.gpTarget) || 0}" class="select-input ss-member-gp" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(sm.revTarget) || 0}" class="select-input ss-member-rev" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(sm.qTargets?.Q1) || 0}" class="select-input ss-member-q1" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(sm.qTargets?.Q2) || 0}" class="select-input ss-member-q2" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(sm.qTargets?.Q3) || 0}" class="select-input ss-member-q3" style="width:100%; font-size:11px; padding:4px;"></td>
+                <td style="padding:3px;"><input type="number" step="any" min="0" value="${Number(sm.qTargets?.Q4) || 0}" class="select-input ss-member-q4" style="width:100%; font-size:11px; padding:4px;"></td>
+              </tr>`;
+            }).join('');
+      }
+    }
+    window.renderSSQuotaEditor = renderSSQuotaEditor;
+
     function switchTargetsModalTab(tab) {
-      const tabs = ['quotas', 'teams', 'actuals'];
+      const tabs = ['quotas', 'teams', 'ss', 'actuals'];
       const activeTab = tabs.includes(tab) ? tab : 'quotas';
       const formEl = document.getElementById('targets-form');
       const actualsPanel = document.getElementById('targets-panel-actuals');
       const quotasPanel = document.getElementById('targets-panel-quotas');
       const teamsPanel = document.getElementById('targets-panel-teams');
+      const ssPanel = document.getElementById('targets-panel-ss');
 
       if (formEl) formEl.style.display = activeTab === 'actuals' ? 'none' : 'block';
       if (quotasPanel) quotasPanel.style.display = activeTab === 'quotas' ? 'block' : 'none';
       if (teamsPanel) teamsPanel.style.display = activeTab === 'teams' ? 'block' : 'none';
+      if (ssPanel) ssPanel.style.display = activeTab === 'ss' ? 'block' : 'none';
       if (actualsPanel) actualsPanel.style.display = activeTab === 'actuals' ? 'block' : 'none';
 
       tabs.forEach(t => {
@@ -11190,8 +11564,9 @@
         if (el) el.value = systemTargets?.monthlyGpTargets?.[mk] ?? defMonths[mk];
       });
 
-      // Render Dynamic AMs strictly from User Management
+      // Render Dynamic AMs & SS Quotas strictly from User Management
       renderDynamicAMTargetInputs();
+      renderSSQuotaEditor();
       initScopedQuotaDrafts();
       populateScopedQuotaOwnerDropdown();
 
@@ -11260,6 +11635,53 @@
           }
         });
 
+        const ssManagerTargets = {
+          ...(systemTargets?.ssManagerTargets || {}),
+          gpTarget: parseFloat(document.getElementById('target-input-ss-mgr-gp')?.value) || 0,
+          revTarget: parseFloat(document.getElementById('target-input-ss-mgr-rev')?.value) || 0,
+          qTargets: {
+            Q1: parseFloat(document.getElementById('target-input-ss-mgr-q1')?.value) || 0,
+            Q2: parseFloat(document.getElementById('target-input-ss-mgr-q2')?.value) || 0,
+            Q3: parseFloat(document.getElementById('target-input-ss-mgr-q3')?.value) || 0,
+            Q4: parseFloat(document.getElementById('target-input-ss-mgr-q4')?.value) || 0
+          }
+        };
+
+        const ssTeamTargets = JSON.parse(JSON.stringify(systemTargets?.ssTeamTargets || {}));
+        document.querySelectorAll('#ss-team-quota-rows tr[data-ss-team]').forEach(tr => {
+          const tm = tr.getAttribute('data-ss-team');
+          if (!tm) return;
+          ssTeamTargets[tm] = {
+            ...(ssTeamTargets[tm] || {}),
+            gpTarget: parseFloat(tr.querySelector('.ss-team-gp')?.value) || 0,
+            revTarget: parseFloat(tr.querySelector('.ss-team-rev')?.value) || 0,
+            qTargets: {
+              Q1: parseFloat(tr.querySelector('.ss-team-q1')?.value) || 0,
+              Q2: parseFloat(tr.querySelector('.ss-team-q2')?.value) || 0,
+              Q3: parseFloat(tr.querySelector('.ss-team-q3')?.value) || 0,
+              Q4: parseFloat(tr.querySelector('.ss-team-q4')?.value) || 0
+            }
+          };
+        });
+
+        const ssMemberTargets = JSON.parse(JSON.stringify(systemTargets?.ssMemberTargets || {}));
+        document.querySelectorAll('#ss-member-quota-rows tr[data-ss-member]').forEach(tr => {
+          const member = tr.getAttribute('data-ss-member');
+          if (!member) return;
+          ssMemberTargets[member] = {
+            ...(ssMemberTargets[member] || {}),
+            team: tr.getAttribute('data-ss-member-team') || ssMemberTargets[member]?.team || '',
+            gpTarget: parseFloat(tr.querySelector('.ss-member-gp')?.value) || 0,
+            revTarget: parseFloat(tr.querySelector('.ss-member-rev')?.value) || 0,
+            qTargets: {
+              Q1: parseFloat(tr.querySelector('.ss-member-q1')?.value) || 0,
+              Q2: parseFloat(tr.querySelector('.ss-member-q2')?.value) || 0,
+              Q3: parseFloat(tr.querySelector('.ss-member-q3')?.value) || 0,
+              Q4: parseFloat(tr.querySelector('.ss-member-q4')?.value) || 0
+            }
+          };
+        });
+
         saveCurrentScopedQuotaDraft();
         const payload = {
           ...(systemTargets || {}),
@@ -11275,6 +11697,9 @@
           monthlyGpTargets,
           teamTargets,
           amTargets,
+          ssManagerTargets,
+          ssTeamTargets,
+          ssMemberTargets,
           teamQuotaProfiles: draftTeamQuotaProfiles,
           amQuotaProfiles: draftAMQuotaProfiles
         };
@@ -13077,7 +13502,7 @@
 
       // Populate Table
       const tbody = document.getElementById('pipeline-conversions-tbody');
-      if (tbody) {
+      if (activeDim !== 'ss' && tbody) {
         tbody.innerHTML = '';
         if (convertedDeals.length === 0) {
           tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:32px; color:var(--text-muted);">No confirmed opportunities transferred to Pipeline Tracker yet.</td></tr>';

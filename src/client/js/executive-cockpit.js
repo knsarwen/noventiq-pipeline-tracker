@@ -152,6 +152,12 @@
     if (role === 'TeamLeader') {
       return { role, canSelectTeam: false, canSelectAM: true, fixedTeam: assignedTeam || 'ALL', fixedAM: null };
     }
+    if (role === 'SolutionSales') {
+      return { role, canSelectTeam: false, canSelectAM: false, fixedTeam: assignedTeam || 'ALL', fixedAM: null, fixedSS: fullName || u.email || 'ALL' };
+    }
+    if (role === 'SolutionSalesLead') {
+      return { role, canSelectTeam: false, canSelectAM: true, fixedTeam: assignedTeam || 'ALL', fixedAM: null, fixedSSTeam: assignedTeam || 'ALL' };
+    }
     return { role, canSelectTeam: true, canSelectAM: true, fixedTeam: null, fixedAM: null };
   }
 
@@ -377,8 +383,40 @@
     let monthlyTargets = new Array(12).fill(0);
     let monthlyActuals = new Array(12).fill(0);
 
-    if (uRole === 'SolutionSales' || uRole === 'ProjectManager' || uRole === 'BDM' || uRole === 'ApacSalesViewer' || isNoneAMs) {
-      // SS / Presales, Project Managers, BDM, APAC Sales Viewer, and empty AM selection do not carry Country/Team/AM targets
+    if (uRole === 'ProjectManager' || uRole === 'BDM' || uRole === 'ApacSalesViewer' || isNoneAMs) {
+      // Project Managers, BDM, APAC Sales Viewer, and empty AM selection do not carry Country/Team/AM targets
+    } else if (uRole === 'SolutionSalesManager') {
+      const mgr = t.ssManagerTargets || {};
+      if (metricMode === 'rev') {
+        monthlyTargets = buildMonthlyArrayFromMap(mgr.monthlyRev, mgr.revTarget || 0);
+        monthlyActuals = buildMonthlyArrayFromMap(t.actualRevenueMonthly, 0);
+      } else {
+        const qArr = !mgr.monthly && mgr.qTargets ? buildMonthlyFromQuarterly(mgr.qTargets) : null;
+        monthlyTargets = qArr || buildMonthlyArrayFromMap(mgr.monthly, mgr.gpTarget || 0);
+        monthlyActuals = buildMonthlyArrayFromMap(t.actualMarginMonthly, 0);
+      }
+    } else if (uRole === 'SolutionSalesLead') {
+      const ssTeam = String(u.assignedTeam || '').trim();
+      const st = findCaseInsensitiveEntry(t.ssTeamTargets, ssTeam) || {};
+      if (metricMode === 'rev') {
+        monthlyTargets = buildMonthlyArrayFromMap(st.monthlyRev, st.revTarget || 0);
+        monthlyActuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.ssActualRevenueMonthlyByTeam, ssTeam), 0);
+      } else {
+        const qArr = !st.monthly && st.qTargets ? buildMonthlyFromQuarterly(st.qTargets) : null;
+        monthlyTargets = qArr || buildMonthlyArrayFromMap(st.monthly, st.gpTarget || 0);
+        monthlyActuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.ssActualMarginMonthlyByTeam, ssTeam), 0);
+      }
+    } else if (uRole === 'SolutionSales') {
+      const ssName = String(u.fullName || '').trim();
+      const sm = findCaseInsensitiveEntry(t.ssMemberTargets, ssName) || {};
+      if (metricMode === 'rev') {
+        monthlyTargets = buildMonthlyArrayFromMap(sm.monthlyRev, sm.revTarget || 0);
+        monthlyActuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.ssActualRevenueMonthlyByMember, ssName), 0);
+      } else {
+        const qArr = !sm.monthly && sm.qTargets ? buildMonthlyFromQuarterly(sm.qTargets) : null;
+        monthlyTargets = qArr || buildMonthlyArrayFromMap(sm.monthly, sm.gpTarget || 0);
+        monthlyActuals = buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.ssActualMarginMonthlyByMember, ssName), 0);
+      }
     } else if (uRole === 'AccountManager') {
       const res = resolveSingleAMTargetsAndActuals(t, u.fullName || '', metricMode);
       monthlyTargets = res.targets;

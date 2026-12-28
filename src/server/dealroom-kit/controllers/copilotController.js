@@ -147,6 +147,26 @@ function scopeDealsForUser(allDeals, user, allUsers) {
     };
   }
 
+  if (role === 'SolutionSalesLead') {
+    const ssTeam = String(user.assignedTeam || (dbUser && dbUser.assignedTeam) || '').trim().toLowerCase();
+    const teamUsers = ssTeam
+      ? (allUsers || []).filter(u => {
+          const r = adapter.normalizeRole(u.role);
+          return (r === 'SolutionSales' || r === 'SolutionSalesLead') && String(u.assignedTeam || '').trim().toLowerCase() === ssTeam;
+        })
+      : [];
+    const teamEmails = new Set(teamUsers.map(u => String(u.email || '').toLowerCase().trim()));
+    return {
+      visibleDeals: allDeals.filter(d =>
+        (d.ssEmail && (d.ssEmail.toLowerCase().trim() === userEmail || teamEmails.has(d.ssEmail.toLowerCase().trim()))) ||
+        namesMatchTokens(d.ssName, ownerName) ||
+        teamUsers.some(u => namesMatchTokens(d.ssName, u.fullName))
+      ),
+      scopeDescription: `SS Lead (${user.assignedTeam || ownerName || userEmail} SS Team only)`,
+      isGlobalScope: false
+    };
+  }
+
   if (role === 'SolutionSales') {
     return {
       visibleDeals: allDeals.filter(d =>
@@ -396,6 +416,53 @@ async function buildCopilotContext(user) {
   });
 
   const weightedMarginPct = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+
+  // SS Team & SS Member breakdown (zero hardcoding — resolved from active Users + targets)
+  const bySSTeam = {};
+  const bySS = {};
+  const ssUserTeamMap = {};
+  (allUsers || []).forEach(u => {
+    const ur = adapter.normalizeRole(u.role);
+    if ((ur === 'SolutionSales' || ur === 'SolutionSalesLead' || ur === 'SolutionSalesManager') && u.fullName && u.assignedTeam) {
+      ssUserTeamMap[u.fullName.toLowerCase().trim()] = String(u.assignedTeam).trim();
+    }
+  });
+  const resolveSSTeamForDeal = (ssName) => {
+    const low = String(ssName || '').toLowerCase().trim();
+    if (!low) return 'Unassigned';
+    if (ssUserTeamMap[low]) return ssUserTeamMap[low];
+    const hit = Object.keys(ssUserTeamMap).find(k => namesMatchTokens(k, ssName));
+    return hit ? ssUserTeamMap[hit] : 'Unassigned';
+  };
+  visibleDeals.forEach(d => {
+    if (d.source === 'Opportunity') return;
+    const ssName = String(d.ssName || '').trim() || 'Unassigned';
+    const ssTeam = resolveSSTeamForDeal(ssName);
+    const rev = Number(d.revenue || 0);
+    const prof = Number(d.profit || 0);
+    const st = String(d.status || '').toLowerCase().trim();
+    const isWon = st === 'won';
+    const isDead = st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed';
+    const isCommitted = !isDead && String(d.commitmentLevel || d.stage || '').toLowerCase().trim() === 'committed';
+    if (!bySSTeam[ssTeam]) {
+      const tt = findScopedTarget(targets.ssTeamTargets || {}, ssTeam) || {};
+      bySSTeam[ssTeam] = { deals: 0, committedRev: 0, committedGP: 0, wonRev: 0, totalGP: 0, quotaGP: Number(tt.gpTarget || 0) };
+    }
+    bySSTeam[ssTeam].deals++;
+    if (isCommitted) { bySSTeam[ssTeam].committedRev += rev; bySSTeam[ssTeam].committedGP += prof; }
+    if (isWon) bySSTeam[ssTeam].wonRev += rev;
+    if (!isDead) bySSTeam[ssTeam].totalGP += prof;
+
+    if (!bySS[ssName]) {
+      const mt = findScopedTarget(targets.ssMemberTargets || {}, ssName) || {};
+      bySS[ssName] = { team: ssTeam, deals: 0, committedRev: 0, committedGP: 0, wonRev: 0, totalGP: 0, quotaGP: Number(mt.gpTarget || 0) };
+    }
+    bySS[ssName].deals++;
+    if (isCommitted) { bySS[ssName].committedRev += rev; bySS[ssName].committedGP += prof; }
+    if (isWon) bySS[ssName].wonRev += rev;
+    if (!isDead) bySS[ssName].totalGP += prof;
+  });
+
   const topIds = [...new Set(visibleDeals.slice(0, 30).flatMap(d => [d.oppId, d.id]).filter(Boolean))];
   const recentLogs = await adapter.getAuditLogsForEntities(topIds);
 
@@ -414,7 +481,9 @@ async function buildCopilotContext(user) {
       totalProfit,
       weightedMarginPct,
       byTeam,
-      byAm
+      byAm,
+      bySSTeam,
+      bySS
     },
     responseStats,
     topMovableDealsByAm,

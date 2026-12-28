@@ -84,6 +84,8 @@ function normalizeRole(role) {
   if (r === 'viewer' || r.includes('readonly') || r.includes('executiveviewer')) return 'Viewer';
   if (r === 'gm' || r.includes('countrygm') || r.includes('cfo') || r.includes('management')) return 'GM';
   if (r.includes('finance')) return 'Finance';
+  if (r.includes('solutionsalesmanager') || r === 'ssmanager') return 'SolutionSalesManager';
+  if (r.includes('solutionsaleslead') || r === 'sslead') return 'SolutionSalesLead';
   if (r.includes('teamleader') || r.includes('salesmanager') || r === 'manager' || r === 'leader') return 'SalesManager';
   if (r.includes('solutionsales') || r.includes('presales') || r === 'ss') return 'SolutionSales';
   if (r.includes('projectmanager') || r === 'pm') return 'ProjectManager';
@@ -92,12 +94,12 @@ function normalizeRole(role) {
 
 function isGlobalLeadRole(role) {
   const norm = normalizeRole(role);
-  return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM' || norm === 'Finance' || norm === 'Viewer';
+  return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM' || norm === 'Finance' || norm === 'Viewer' || norm === 'SolutionSalesManager';
 }
 
 function isMentionGlobalRole(role) {
   const norm = normalizeRole(role);
-  return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM';
+  return norm === 'SuperAdmin' || norm === 'CoAdmin' || norm === 'GM' || norm === 'SolutionSalesManager';
 }
 
 function isReadOnlyRole(role) {

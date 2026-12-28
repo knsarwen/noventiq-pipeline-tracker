@@ -123,3 +123,45 @@ test('FY27 All-in-One Excel Template parser ingests Country, Team, AM, and Actua
   assert.equal(payload.actualMarginMonthly['2026-04'], 180000);
   assert.equal(payload.actualMarginMonthlyByTeam.Lily['2026-04'], 95000);
 });
+
+test('SS_KPI KPIs_SS parser sums Tier 1+2+3 Services GP, captures Product Revenue/ACR, and excludes Cost Allocation & Copilot Seats', () => {
+  const XLSX = require('xlsx');
+  const targetsJs = fs.readFileSync(path.join(__dirname, '../../src/client/js/targets-excel.js'), 'utf8');
+  const ctx = {
+    window: { XLSX },
+    XLSX,
+    systemTargets: {},
+    activeDirectoryUsers: [
+      { fullName: 'Jeremy Lim', role: 'SolutionSalesManager', assignedTeam: '', isActive: 1 },
+      { fullName: 'Dany Mochtar', role: 'SolutionSalesLead', assignedTeam: 'Azure', isActive: 1 }
+    ],
+    pipelineData: []
+  };
+  ctx.global = ctx;
+  ctx.window.activeDirectoryUsers = ctx.activeDirectoryUsers;
+  vm.runInNewContext(targetsJs, ctx);
+
+  const wb = XLSX.utils.book_new();
+  const kpiRows = [
+    ['', 'KPI', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March', 'Q1', 'Total'],
+    ['', 'Jeremy Lim', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+    ['', 'Tier 1 Services Gross Profit', 10000, 10000, 10000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30000, 30000],
+    ['', 'Tier 2 Services Gross Profit', 5000, 5000, 5000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15000, 15000],
+    ['', 'Tier 3 Services Gross Profit', 2000, 2000, 2000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6000, 6000],
+    ['', 'Product Revenue', 100000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 100000, 100000],
+    ['', 'Services Cost Allocation', -4000, -4000, -4000, 0, 0, 0, 0, 0, 0, 0, 0, 0, -12000, -12000],
+    ['', 'Copilot Seats', 500, 500, 500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1500, 1500],
+    ['', 'Contract Renewal Rate > 95%', 0.96, 0.96, 0.96, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.96, 0.96],
+    ['', 'Azure', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+    ['', 'Tier 1 Services Gross Profit', 8000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8000, 8000],
+    ['', 'Tier 2 Services Gross Profit', 4000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4000, 4000],
+    ['', 'ACR', 50000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50000, 50000]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kpiRows), 'KPIs_SS');
+
+  const { payload } = ctx.window.__parseFullTargetsWorkbook(wb);
+  assert.equal(payload.ssManagerTargets.gpTarget, 51000, '30k + 15k + 6k = 51k (excludes Cost Allocation, Copilot Seats, Renewal Rate)');
+  assert.equal(payload.ssManagerTargets.revTarget, 100000);
+  assert.equal(payload.ssTeamTargets.Azure.gpTarget, 12000, '8k + 4k = 12k');
+  assert.equal(payload.ssTeamTargets.Azure.revTarget, 50000);
+});
