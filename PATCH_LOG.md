@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-123] Add Dynamic `SS Team` Global Filter Dropdown & Auto-Refresh Role Edits
+* **Date / Time:** 2026-12-28 17:35:00 +08:00
+* **Category:** UI / Filtering / RBAC Ergonomics
+* **Related Requirements:** One-click SS Team filtering (e.g., `Team Dany`, `Team Andrew`) for SS Manager & Management
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` & `src/client/js/executive-cockpit.js`:**
+    - Added **`SS Team: All SS Teams`** (`#menu-ss-team`) global filter dropdown next to `Solution Sales`, populated dynamically from active `SolutionSalesLead` / `SolutionSales` users' `assignedTeam` and `systemTargets.ssTeamTargets` (zero hardcoding).
+    - Wired `#menu-ss-team` into `filterDataset()`, `updatePipelineKPIs()`, `handlePersonaSwitch()`, and `executive-cockpit.js` (`getActiveTopFilterScope()`, `resolveTargetsAndActuals()`) so selecting an SS Team filters all KPIs, charts, Cockpit, and Pipeline Opportunity Records and loads that SS Team's Services GP quota.
+    - Updated User Management SS Team placeholders to `"e.g. Team Dany, Team Andrew..."` and auto-refreshed `loadUsersTable()` when changing a user's `role`.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-122] 3-Tier Solution Services (SS) Hierarchy, Dynamic SS Teams & `SS_KPI` Quotas Hub
 * **Date / Time:** 2026-12-28 17:18:00 +08:00
 * **Category:** Feature / RBAC Architecture / Targets & Analytics

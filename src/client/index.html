@@ -320,11 +320,16 @@
             ? getSSTeamMemberNamesClient(currentUser.assignedTeam)
             : [];
           const allowed = [currentUser.fullName, ...teamMembers].filter(Boolean);
+          document.querySelectorAll('#menu-ss-team input[type="checkbox"]').forEach(cb => {
+            cb.checked = String(cb.value || '').trim().toLowerCase() === String(currentUser.assignedTeam || '').trim().toLowerCase();
+          });
           document.querySelectorAll('#menu-ss input[type="checkbox"]').forEach(cb => {
             cb.checked = allowed.some(n => namesMatchTokenOrderClient(cb.value, n));
           });
           document.querySelectorAll('#menu-team input[type="checkbox"]').forEach(cb => cb.checked = true);
           document.querySelectorAll('#menu-am input[type="checkbox"]').forEach(cb => cb.checked = true);
+          const lblSsTeam = document.getElementById('lbl-ss-team');
+          if (lblSsTeam && currentUser.assignedTeam) lblSsTeam.innerText = currentUser.assignedTeam;
           const lblSs = document.getElementById('lbl-ss');
           if (lblSs) lblSs.innerText = currentUser.assignedTeam ? `Team: ${currentUser.assignedTeam}` : currentUser.fullName;
         } else if (currentUser.role === 'SolutionSales') {
@@ -526,7 +531,7 @@
           </td>
           <td>
             ${(u.role === 'SolutionSalesLead' || u.role === 'SolutionSales')
-              ? `<input type="text" list="ss-team-datalist" class="select-input" value="${escHtml(u.assignedTeam || '')}" placeholder="e.g. Azure, Security..." onchange="updateUserField('${u.id}', 'assignedTeam', this.value.trim() || null)" style="font-size:11px; min-width:120px;">`
+              ? `<input type="text" list="ss-team-datalist" class="select-input" value="${escHtml(u.assignedTeam || '')}" placeholder="e.g. Team Dany, Team Andrew..." onchange="updateUserField('${u.id}', 'assignedTeam', this.value.trim() || null)" style="font-size:11px; min-width:120px;">`
               : `<select class="select-input" onchange="updateUserField('${u.id}', 'assignedTeam', this.value)" style="font-size:11px;">
                   <option value="" ${!u.assignedTeam ? 'selected' : ''}>None</option>
                   <option value="Eddie" ${u.assignedTeam === 'Eddie' ? 'selected' : ''}>Eddie</option>
@@ -610,7 +615,7 @@
           }
         }
         showToast(`User ${id} updated successfully.`);
-        if (field === 'fullName') {
+        if (field === 'fullName' || field === 'role') {
           await loadUsersTable();
         }
       } catch (err) {
@@ -2185,6 +2190,15 @@
             <i data-lucide="chevron-down" style="width:13px;"></i>
           </button>
           <div class="filter-menu" id="menu-family"></div>
+        </div>
+
+        <!-- SS Team Filter (Dynamic from User Management SS Teams) -->
+        <div class="filter-dropdown" id="filter-dd-ss-team">
+          <button class="filter-btn" onclick="toggleMenu('menu-ss-team')">
+            <span>SS Team: <strong id="lbl-ss-team">All SS Teams</strong></span>
+            <i data-lucide="chevron-down" style="width:13px;"></i>
+          </button>
+          <div class="filter-menu" id="menu-ss-team"></div>
         </div>
 
         <!-- Solution Sales Filter -->
@@ -4258,7 +4272,7 @@
                 <option value="Edwin">Edwin</option>
                 <option value="Others">Others</option>
               </select>
-              <input type="text" id="new-user-ss-team" list="ss-team-datalist" placeholder="SS Team (e.g. Azure, Security...)" class="select-input"
+              <input type="text" id="new-user-ss-team" list="ss-team-datalist" placeholder="SS Team (e.g. Team Dany, Team Andrew...)" class="select-input"
                 style="display:none; width:100%; font-size:12px; padding:6px 8px;">
               <datalist id="ss-team-datalist"></datalist>
             </div>
@@ -6577,13 +6591,32 @@
       // 1. AM Filter (cascaded from selected teams)
       updateAMFilterDropdownForTeams();
 
-      // 2. SS Filter
+      // 2. SS Team & SS Owner Filters
+      const ssTeamSet = new Set();
+      (Array.isArray(window.__allUsersList) ? window.__allUsersList : []).forEach(u => {
+        if (u && u.isActive !== 0 && (u.role === 'SolutionSalesLead' || u.role === 'SolutionSales') && u.assignedTeam && String(u.assignedTeam).trim()) {
+          ssTeamSet.add(String(u.assignedTeam).trim());
+        }
+      });
+      if (typeof systemTargets !== 'undefined' && systemTargets && systemTargets.ssTeamTargets) {
+        Object.keys(systemTargets.ssTeamTargets).forEach(k => { if (k && k.trim()) ssTeamSet.add(k.trim()); });
+      }
       const ssSet = new Set();
       let hasEmptySS = false;
       activeData.forEach(i => {
-        if (i.ss && i.ss.trim()) ssSet.add(i.ss.trim());
-        else hasEmptySS = true;
+        if (i.ss && i.ss.trim()) {
+          const s = i.ss.trim();
+          ssSet.add(s);
+          if (typeof getSSTeamForSSOwnerClient === 'function') {
+            const tm = getSSTeamForSSOwnerClient(s);
+            if (tm && tm !== 'Unassigned') ssTeamSet.add(tm);
+          }
+        } else {
+          hasEmptySS = true;
+        }
       });
+      const ssTeams = Array.from(ssTeamSet).sort();
+      renderFilterDropdownMenu('menu-ss-team', ssTeams.map(t => ({ value: t, label: t })), '(Unassigned SS)');
       const sss = Array.from(ssSet).sort();
       renderFilterDropdownMenu('menu-ss', sss.map(s => ({ value: s, label: s })), hasEmptySS ? '(No SS)' : null);
 
@@ -6973,7 +7006,7 @@
       currentTeamAMView = 'teams';
       updateTeamAMViewTabs();
       updateAMFilterDropdownForTeams();
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss-team', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
       applyGlobalFilters();
     }
 
@@ -7035,6 +7068,7 @@
 
     function applyGlobalFilters() {
       const ams = getCheckedValues('menu-am');
+      const ssTeams = getCheckedValues('menu-ss-team');
       const sss = getCheckedValues('menu-ss');
       const quarters = getCheckedValues('menu-quarter');
       const teams = getCheckedValues('menu-team');
@@ -7048,6 +7082,7 @@
       const search = document.getElementById('filter-search').value.toLowerCase().trim();
 
       const totalAM = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)').length;
+      const totalSSTeam = document.querySelectorAll('#menu-ss-team input[type="checkbox"]:not(.filter-select-all)').length;
       const totalSS = document.querySelectorAll('#menu-ss input[type="checkbox"]:not(.filter-select-all)').length;
       const totalQuarter = document.querySelectorAll('#menu-quarter input[type="checkbox"]:not(.filter-select-all)').length;
       const totalTeam = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)').length;
@@ -7060,6 +7095,7 @@
       const totalFY = document.querySelectorAll('#menu-fy input[type="checkbox"]:not(.filter-select-all)').length;
 
       const isAllAM = totalAM === 0 || ams.length === totalAM;
+      const isAllSSTeams = totalSSTeam === 0 || ssTeams.length === totalSSTeam;
       const isAllSS = totalSS === 0 || sss.length === totalSS;
       const isAllQuarters = totalQuarter === 0 || quarters.length === totalQuarter;
       const isAllTeams = totalTeam === 0 || teams.length === totalTeam;
@@ -7120,6 +7156,7 @@
       if (noQChecked) fqSummaryLabels.push('(No Quarter)');
 
       document.getElementById('lbl-am').innerText = isAllAM ? 'All AMs' : (ams.length === 0 ? 'None' : (ams.length === 1 ? ams[0] : ams.length + ' selected'));
+      if (document.getElementById('lbl-ss-team')) document.getElementById('lbl-ss-team').innerText = isAllSSTeams ? 'All SS Teams' : (ssTeams.length === 0 ? 'None' : (ssTeams.length === 1 ? ssTeams[0] : ssTeams.length + ' selected'));
       document.getElementById('lbl-ss').innerText = isAllSS ? 'All SS Owners' : (sss.length === 0 ? 'None' : (sss.length === 1 ? sss[0] : sss.length + ' selected'));
       if (document.getElementById('lbl-quarter')) document.getElementById('lbl-quarter').innerText = isAllFQs ? 'All Quarters' : (fqSummaryLabels.length === 0 ? 'None' : (fqSummaryLabels.length <= 2 ? fqSummaryLabels.join(', ') : fqSummaryLabels.length + ' selected'));
       document.getElementById('lbl-team').innerText = isAllTeams ? 'All Teams' : (teams.length === 0 ? 'None' : (teams.length <= 2 ? teams.join(', ') : teams.length + ' selected'));
@@ -7132,7 +7169,7 @@
       if (document.getElementById('lbl-fy')) document.getElementById('lbl-fy').innerText = isAllFY ? 'All FY' : (fys.length === 0 ? 'None' : (fys.length <= 2 ? fys.join(', ') : fys.length + ' selected'));
 
       // Keep master (Select All) checkbox states visually synchronized
-      ['menu-am', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
+      ['menu-am', 'menu-ss-team', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
 
       function filterDataset(arr, trackerKey) {
         return arr.filter(item => {
@@ -7191,6 +7228,13 @@
             if (!isAllStatuses && statuses.length > 0 && item.status) {
               const itemSt = String(item.status || '').trim().toLowerCase();
               if (!statuses.some(s => String(s || '').trim().toLowerCase() === itemSt)) return false;
+            }
+            if (!isAllSSTeams) {
+              if (ssTeams.length === 0) return false;
+              const itemSs = String(item.solutionSales || item.ss || '').trim();
+              const itemSsTeam = (typeof getSSTeamForSSOwnerClient === 'function' ? getSSTeamForSSOwnerClient(itemSs) : 'Unassigned');
+              const normTeam = itemSsTeam === 'Unassigned' ? '(Unassigned SS)' : itemSsTeam;
+              if (!ssTeams.some(t => String(t || '').trim().toLowerCase() === normTeam.toLowerCase())) return false;
             }
             if (!isAllSS && sss.length > 0) {
               const itemSs = String(item.solutionSales || item.ss || '').trim();
@@ -7468,11 +7512,25 @@
 
       if (isSSRole) {
         if (currentUser.role === 'SolutionSalesManager') {
-          const mgrT = systemTargets?.ssManagerTargets || {};
-          targetGP = Number(mgrT.gpTarget) || 0;
-          targetRev = Number(mgrT.revTarget) || 0;
-          quotaScopeText = targetGP > 0 ? `SS Manager Quota (${formatM(targetGP)})` : 'SS Manager Scope';
-          quotaRevSubText = 'All SS Teams';
+          const selSSTeams = typeof getCheckedValues === 'function' ? getCheckedValues('menu-ss-team') : [];
+          const totSSTeams = document.querySelectorAll('#menu-ss-team input[type="checkbox"]:not(.filter-select-all)').length;
+          const isAllSST = totSSTeams === 0 || selSSTeams.length === totSSTeams;
+          if (!isAllSST && selSSTeams.length === 1) {
+            const stName = selSSTeams[0];
+            const teamEntry = systemTargets?.ssTeamTargets?.[stName]
+              || (Object.entries(systemTargets?.ssTeamTargets || {}).find(([k]) => k.toLowerCase() === stName.toLowerCase()) || [])[1]
+              || {};
+            targetGP = Number(teamEntry.gpTarget) || 0;
+            targetRev = Number(teamEntry.revTarget) || 0;
+            quotaScopeText = `${stName} SS Team Quota (${formatM(targetGP)})`;
+            quotaRevSubText = `${stName} SS Team`;
+          } else {
+            const mgrT = systemTargets?.ssManagerTargets || {};
+            targetGP = Number(mgrT.gpTarget) || 0;
+            targetRev = Number(mgrT.revTarget) || 0;
+            quotaScopeText = targetGP > 0 ? `SS Manager Quota (${formatM(targetGP)})` : 'SS Manager Scope';
+            quotaRevSubText = 'All SS Teams';
+          }
         } else if (currentUser.role === 'SolutionSalesLead') {
           const ssTeam = String(currentUser.assignedTeam || '').trim();
           const teamEntry = systemTargets?.ssTeamTargets?.[ssTeam]

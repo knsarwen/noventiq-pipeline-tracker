@@ -183,8 +183,10 @@
 
     let selectedTeams = [];
     let selectedAMs = [];
+    let selectedSSTeams = [];
     let totalTeams = 0;
     let totalAMs = 0;
+    let totalSSTeams = 0;
 
     if (typeof document !== 'undefined') {
       const teamInputs = document.querySelectorAll('#menu-team input[type="checkbox"]:not(.filter-select-all)');
@@ -194,11 +196,17 @@
       const amInputs = document.querySelectorAll('#menu-am input[type="checkbox"]:not(.filter-select-all)');
       totalAMs = amInputs.length;
       amInputs.forEach(cb => { if (cb.checked) selectedAMs.push(String(cb.value || '').trim()); });
+
+      const ssTeamInputs = document.querySelectorAll('#menu-ss-team input[type="checkbox"]:not(.filter-select-all)');
+      totalSSTeams = ssTeamInputs.length;
+      ssTeamInputs.forEach(cb => { if (cb.checked) selectedSSTeams.push(String(cb.value || '').trim()); });
     }
 
     const isAllTeams = totalTeams === 0 || selectedTeams.length === totalTeams;
     const isAllAMs = totalAMs === 0 || selectedAMs.length === totalAMs;
     const isNoneAMs = totalAMs > 0 && selectedAMs.length === 0;
+    const isAllSSTeams = totalSSTeams === 0 || selectedSSTeams.length === totalSSTeams;
+    const ssTeams = !isAllSSTeams ? selectedSSTeams : [];
 
     let team = 'ALL';
     let teams = [];
@@ -223,7 +231,7 @@
     else if (teams.length > 1) parts.push(teams.join(' + '));
     const label = parts.length > 0 ? parts.join(' · ') : 'Country Total (All Teams)';
 
-    return { team, teams, am, ams, isNoneAMs, label };
+    return { team, teams, am, ams, ssTeams, isNoneAMs, label };
   }
 
   function normalizeCommitBucket(deal) {
@@ -376,7 +384,7 @@
 
   function resolveTargetsAndActuals(metricMode = 'gp') {
     const t = getSystemTargetsObj();
-    const { team, teams, am, ams, isNoneAMs } = getActiveTopFilterScope();
+    const { team, teams, am, ams, ssTeams, isNoneAMs } = getActiveTopFilterScope();
     const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : global.currentUser;
     const uRole = u && u.role ? String(u.role) : '';
 
@@ -386,14 +394,31 @@
     if (uRole === 'ProjectManager' || uRole === 'BDM' || uRole === 'ApacSalesViewer' || isNoneAMs) {
       // Project Managers, BDM, APAC Sales Viewer, and empty AM selection do not carry Country/Team/AM targets
     } else if (uRole === 'SolutionSalesManager') {
-      const mgr = t.ssManagerTargets || {};
-      if (metricMode === 'rev') {
-        monthlyTargets = buildMonthlyArrayFromMap(mgr.monthlyRev, mgr.revTarget || 0);
-        monthlyActuals = buildMonthlyArrayFromMap(t.actualRevenueMonthly, 0);
+      if (ssTeams && ssTeams.length > 0) {
+        ssTeams.forEach(ssTeam => {
+          const st = findCaseInsensitiveEntry(t.ssTeamTargets, ssTeam) || {};
+          const qArr = metricMode !== 'rev' && !st.monthly && st.qTargets ? buildMonthlyFromQuarterly(st.qTargets) : null;
+          const tArr = metricMode === 'rev'
+            ? buildMonthlyArrayFromMap(st.monthlyRev, st.revTarget || 0)
+            : (qArr || buildMonthlyArrayFromMap(st.monthly, st.gpTarget || 0));
+          const aArr = metricMode === 'rev'
+            ? buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.ssActualRevenueMonthlyByTeam, ssTeam), 0)
+            : buildMonthlyArrayFromMap(findCaseInsensitiveEntry(t.ssActualMarginMonthlyByTeam, ssTeam), 0);
+          for (let i = 0; i < 12; i++) {
+            monthlyTargets[i] += tArr[i];
+            monthlyActuals[i] += aArr[i];
+          }
+        });
       } else {
-        const qArr = !mgr.monthly && mgr.qTargets ? buildMonthlyFromQuarterly(mgr.qTargets) : null;
-        monthlyTargets = qArr || buildMonthlyArrayFromMap(mgr.monthly, mgr.gpTarget || 0);
-        monthlyActuals = buildMonthlyArrayFromMap(t.actualMarginMonthly, 0);
+        const mgr = t.ssManagerTargets || {};
+        if (metricMode === 'rev') {
+          monthlyTargets = buildMonthlyArrayFromMap(mgr.monthlyRev, mgr.revTarget || 0);
+          monthlyActuals = buildMonthlyArrayFromMap(t.actualRevenueMonthly, 0);
+        } else {
+          const qArr = !mgr.monthly && mgr.qTargets ? buildMonthlyFromQuarterly(mgr.qTargets) : null;
+          monthlyTargets = qArr || buildMonthlyArrayFromMap(mgr.monthly, mgr.gpTarget || 0);
+          monthlyActuals = buildMonthlyArrayFromMap(t.actualMarginMonthly, 0);
+        }
       }
     } else if (uRole === 'SolutionSalesLead') {
       const ssTeam = String(u.assignedTeam || '').trim();
