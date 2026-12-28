@@ -127,6 +127,15 @@
     return Array.isArray(arr) ? arr : [];
   }
 
+  // Overall Number (Sales Cockpit) reads full pipelineData (scoped by RBAC + Team/AM) so table Commit/Quarter/Column filters never zero out future months or risk/upside tiers
+  function getOverallPipelineDeals() {
+    const raw = (typeof pipelineData !== 'undefined' && Array.isArray(pipelineData) && pipelineData.length > 0)
+      ? pipelineData
+      : (Array.isArray(global.pipelineData) && global.pipelineData.length > 0 ? global.pipelineData : null);
+    if (raw) return raw;
+    return getPipelineDeals();
+  }
+
   function getSystemTargetsObj() {
     return (typeof systemTargets !== 'undefined' && systemTargets) ? systemTargets : (global.systemTargets || {});
   }
@@ -568,7 +577,7 @@
     const isRevMode = metricMode === 'rev';
     const metricShort = isRevMode ? 'Rev' : 'GP';
     const { monthlyTargets, monthlyActuals, latestActualIdx } = resolveTargetsAndActuals(metricMode);
-    const deals = getPipelineDeals();
+    const deals = getOverallPipelineDeals();
 
     // Single-pass O(N) aggregation for Table 2 Waterfall & all 6 Customer x Month matrices
     const buckets = {
@@ -725,7 +734,7 @@
       <div id="cockpit-sec-ytd" class="cockpit-card" style="margin-bottom:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
           <span style="font-size:14.5px; font-weight:800; color:#0f2744;">Year : ${FY_LABEL} Cumulative ${isRevMode ? 'Revenue' : 'GP'} Attainment Waterfall ($k)</span>
-          <span style="font-size:11.5px; color:#475569;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline</span>
+          <span style="font-size:11.5px; color:#475569;">Actuals (Apr–${ytdCount > 0 ? ytdMonths[ytdMonths.length - 1].label : 'None'}) + Weighted Future Pipeline · <strong style="color:#0f2744;">Excludes Won, Lost &amp; Cancelled</strong></span>
         </div>
         <div style="overflow-x:auto;">
           <table class="cockpit-table">

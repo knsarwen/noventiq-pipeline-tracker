@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-118] Decouple `Overall Number (Sales Cockpit)` from Table Commit/Quarter Filters & Add Exclusion Note
+* **Date / Time:** 2026-12-28 11:53:00 +08:00
+* **Category:** Executive Sales Cockpit / Data Accuracy / UX Clarity
+* **Related Requirements:** `Overall Number (Sales Cockpit)` Waterfall & Table Reconciliation
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/js/executive-cockpit.js` (`getOverallPipelineDeals`, `renderOverallCockpit`):**
+    - Added `getOverallPipelineDeals()` reading full `pipelineData` (scoped strictly by RBAC + `Sales Team` + `Account Manager` via `dealMatchesScope`) so table `Commit Level`, `Fiscal Quarter`, and table `Column Filters` never wipe out `Jan–Mar` or `At Risk` / `Upside` / `Uncommitted` rows in the Executive Cockpit Waterfall.
+    - Added **`Excludes Won, Lost & Cancelled`** to the Waterfall header subtitle so users clearly see why Cockpit open-pipeline figures exclude closed/won deals compared to `Status: All Statuses` in the Pipeline Table.
+* **Verification Evidence:**
+  - Added regression assertion in `tests/unit/executiveCockpit.test.js`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261223-117] Make `Manufacturer` a Default (Hideable) Column in Pipeline Table
 * **Date / Time:** 2026-12-23 16:40:00 +08:00
 * **Category:** Pipeline Data Table / Columns Picker
