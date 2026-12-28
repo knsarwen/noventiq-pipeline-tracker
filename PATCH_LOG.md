@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261228-120] Auto-Restore Overwritten Pending `Status` Overrides from `creatioDiff` on Startup
+* **Date / Time:** 2026-12-28 15:33:00 +08:00
+* **Category:** Data Recovery / Azure SQL Self-Heal
+* **Related Requirements:** Pending Creatio Sync & Excel Re-Upload Preservation
+* **Capabilities & Fixes Delivered:**
+  - **`src/server/config/db.js` (`syncFromSqlData`):** Added automatic startup self-heal: for any deal with `needsCreatioSync === true` whose `status` was overwritten to `'Open'` while `creatioDiff` still holds a pending non-`'Open'` `status` change (e.g. `Won`, `Slipped`, `Submitted`, `Project`), `syncFromSqlData()` restores `deal.status` to the latest `creatioDiff` status and persists it back to Azure SQL.
+* **Verification Evidence:**
+  - Added self-heal assertion in `tests/unit/managementReportAndCreatioSync.test.js`.
+  - Automated unit test suite (`npm test`): **116/116 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-119] Preserve In-App Manual `Status` Overrides (`Won`, `Slipped`, etc.) Across Excel Re-Uploads
 * **Date / Time:** 2026-12-28 15:28:00 +08:00
 * **Category:** Excel Re-Upload Preservation / Data Integrity

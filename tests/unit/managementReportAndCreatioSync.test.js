@@ -106,6 +106,14 @@ test('Management Report 83-Column Preservation & Creatio Sync Verification', asy
     const afterReupload = db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001');
     assert.equal(afterReupload.status, 'Won', 'In-app Won status must be preserved across Excel re-upload when Excel still says Open');
 
+    // Self-heal: if SQL had status overwritten to 'Open' earlier while creatioDiff has status->Won, syncFromSqlData restores 'Won'
+    afterReupload.status = 'Open';
+    db.syncFromSqlData({
+      pipelineDeals: [{ ...afterReupload, status: 'Open' }]
+    });
+    const healed = db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001');
+    assert.equal(healed.status, 'Won', 'syncFromSqlData must self-heal overwritten Status from creatioDiff');
+
     // Sales rep marks deal as synced to Creatio
     const syncRes = db.markDealCreatioSynced(deal.id, superAdmin);
     assert.ok(syncRes.success);

@@ -2493,6 +2493,25 @@ module.exports = {
       }
     }
 
+    // Self-heal: Restore any un-synced manual Status edits (e.g. Won/Slipped) from creatioDiff if overwritten to 'Open' by prior Excel upload
+    const restoredStatusDeals = [];
+    pipelineDeals.forEach(d => {
+      if (d && d.needsCreatioSync && String(d.status || '').trim().toLowerCase() === 'open' && Array.isArray(d.creatioDiff) && d.creatioDiff.length > 0) {
+        const statusDiffs = d.creatioDiff.filter(diff => diff && diff.field === 'status' && diff.to);
+        const latestStatusDiff = statusDiffs[statusDiffs.length - 1];
+        if (latestStatusDiff && String(latestStatusDiff.to).trim().toLowerCase() !== 'open') {
+          d.status = String(latestStatusDiff.to).trim();
+          restoredStatusDeals.push(d);
+        }
+      }
+    });
+    if (restoredStatusDeals.length > 0) {
+      console.log(`[DB] Self-healed ${restoredStatusDeals.length} pending Creatio status override(s) from creatioDiff.`);
+      if (azureSql.isAzureSqlConfigured()) {
+        azureSql.bulkSavePipelineDealsToSql(restoredStatusDeals).catch(e => console.warn('[DB] Self-heal SQL save note:', e.message));
+      }
+    }
+
     // 2. Process opportunity deals with ID-based smart merge and remarks normalization
     if (Array.isArray(sqlData.opportunityDeals) && sqlData.opportunityDeals.length > 0) {
       if (opportunityDeals.length === 0) {
