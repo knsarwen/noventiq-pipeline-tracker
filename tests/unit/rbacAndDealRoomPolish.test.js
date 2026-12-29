@@ -103,7 +103,7 @@ test('RBAC ?view=all Isolation, Deal Room Mention Scoping, Note->Remark Sync, FY
     const html = fs.readFileSync(path.join(__dirname, '../../src/client/index.html'), 'utf8');
     assert.ok(!html.includes('id="pipeline-upload-zone" class="upload-zone"\n          style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:18px 24px; margin-bottom:16px; display:flex !important;'), 'pipeline-upload-zone defaults to display:none before syncRoleUI');
     assert.ok(html.includes("const isDefaultChecked = hasFY27 ? (fy === 'FY27') : true;"), 'Fiscal Quarter defaults to FY27 only');
-    assert.ok(html.includes('const hasColFilterOnSelf = Boolean(colFilters[tracker] && colFilters[tracker][colKey]);'), 'Column filter popover respects active Universal Filters');
+    assert.ok(html.includes('window.__getScopedDataForExcelCol(tracker, colKey)'), 'Column filter popover respects active Universal Filters and excludes self column');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

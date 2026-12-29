@@ -5,6 +5,19 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-134] Sync Top-Bar Filters and Table Column Header Filters Bidirectionally
+* **Date / Time:** 2026-12-29 16:14:00 +08:00
+* **Category:** UI / Excel-Style Filtering Sync
+* **Related Requirements:** Selecting a top-bar filter (e.g. `Sales Team: Lily`) must scope table column header filter popovers (e.g. `AM`) even when a column filter is already active, and vice versa
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`applyGlobalFilters`, `openExcelFilter`, `cascadeUniversalFilterOptions`):**
+    - Removed the raw `pipelineData` fallback in `openExcelFilter()` when `hasColFilterOnSelf` is true; added `window.__getScopedDataForExcelCol(tracker, colKey)` which applies RBAC + all top-bar filters + all other column filters (`col !== colKey`).
+    - Wired `colFilters.pipeline` into `cascadeUniversalFilterOptions()` (`matchesExcluding`) so bottom table column filters also cascade top-bar dropdowns.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-133] Add RBAC-Scoped Customer & Deal Query Matching to Pipeline AI Copilot
 * **Date / Time:** 2026-12-29 15:56:00 +08:00
 * **Category:** AI Copilot / Bug Fix

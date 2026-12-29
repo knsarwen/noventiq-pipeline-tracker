@@ -6962,6 +6962,21 @@
           const pnVal = String(item.paymentNature || (item.rawAttributes && (item.rawAttributes['Payment nature'] || item.rawAttributes['Payment Nature'])) || '').trim() || '(Blank)';
           if (!ctx.paymentNatures.includes(pnVal)) return false;
         }
+        // Also respect bottom table column filters (excluding self) so top & bottom filters stay 100% synced
+        const topToColMap = { team: 'team', am: 'am', ss: 'solutionSales', status: 'status', family: 'solutionFamily', campaign: 'campaign', commit: 'commitmentLevel', customerType: 'isNewCustomer', paymentNature: 'paymentNature', quarter: 'quarter' };
+        const selfCol = topToColMap[excludeKey] || '';
+        const pipeCf = (colFilters && colFilters.pipeline) ? colFilters.pipeline : {};
+        for (const [col, allowedSet] of Object.entries(pipeCf)) {
+          if (!allowedSet || col === selfCol) continue;
+          if (allowedSet.size === 0) return false;
+          const val = getExcelColVal(item, col);
+          const isBlankItem = (!val || val === '' || val === '-' || (col !== 'isNewCustomer' && col !== 'customerType' && val.toLowerCase() === 'to be assigned') || val.toLowerCase() === 'none');
+          if (isBlankItem) {
+            if (!allowedSet.has('To Be Assigned / (Blanks)') && !allowedSet.has('(Blanks)') && !allowedSet.has('') && !allowedSet.has('(No AM)')) return false;
+          } else if (!allowedSet.has(val)) {
+            return false;
+          }
+        }
         return true;
       };
 
@@ -7450,7 +7465,7 @@
       // Keep master (Select All) checkbox states visually synchronized
       ['menu-am', 'menu-ss-team', 'menu-ss', 'menu-quarter', 'menu-team', 'menu-commit', 'menu-family', 'menu-campaign', 'menu-segment', 'menu-opp-status', 'menu-status', 'menu-customer-type', 'menu-payment-nature', 'menu-fy'].forEach(updateDropdownSelectAllState);
 
-      function filterDataset(arr, trackerKey) {
+      function filterDataset(arr, trackerKey, excludeColKey = null) {
         return arr.filter(item => {
           // Authoritative Row-Level Security (RLS) Scoping
           if (currentUser) {
@@ -7634,7 +7649,7 @@
           // Check column-level filters (with full support for (Blanks), Deselect All, and To Be Assigned)
           const cf = colFilters[trackerKey];
           for (const [col, allowedSet] of Object.entries(cf)) {
-            if (!allowedSet) continue;
+            if (!allowedSet || (excludeColKey && col === excludeColKey)) continue;
             if (allowedSet.size === 0) return false;
             const val = getExcelColVal(item, col);
 
@@ -7651,6 +7666,7 @@
         });
       }
 
+      window.__getScopedDataForExcelCol = (trk, exclCol) => filterDataset(trk === 'pipeline' ? pipelineData : opportunityData, trk, exclCol);
       filteredPipeline = filterDataset(pipelineData, 'pipeline');
       filteredOpportunity = filterDataset(opportunityData, 'opportunity');
 
@@ -12670,10 +12686,9 @@
       pop.style.top = Math.round(top) + 'px';
       pop.style.left = Math.round(left) + 'px';
 
-      const hasColFilterOnSelf = Boolean(colFilters[tracker] && colFilters[tracker][colKey]);
-      const dataArr = !hasColFilterOnSelf
-        ? (tracker === 'pipeline' ? filteredPipeline : filteredOpportunity)
-        : (tracker === 'pipeline' ? pipelineData : opportunityData);
+      const dataArr = typeof window.__getScopedDataForExcelCol === 'function'
+        ? window.__getScopedDataForExcelCol(tracker, colKey)
+        : (tracker === 'pipeline' ? filteredPipeline : filteredOpportunity);
       const valSet = new Set();
       let hasBlanks = false;
 
