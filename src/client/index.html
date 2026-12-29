@@ -2309,9 +2309,21 @@
           <span>🚨 Commit Downgraded (<span id="commit-downgrade-counter">0</span>)</span>
         </button>
 
-        <!-- Reset Button -->
-        <button class="btn btn-outline" onclick="resetFilters()" style="margin-left:auto;"><i data-lucide="rotate-ccw"
-            style="width:13px;"></i> Reset Filters</button>
+        <!-- Lock Filters, Copy Filter Link & Reset Button -->
+        <div style="margin-left:auto; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" id="btn-lock-filters" onclick="toggleFilterLock()"
+            style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#cbd5e1; color:#0f2744;"
+            title="Lock current filters so they stay active even after refreshing the page">
+            🔓 Lock Filters
+          </button>
+          <button type="button" class="btn btn-outline" id="btn-copy-filter-link" onclick="copyFilterLink()"
+            style="font-size:11px; padding:5px 10px; font-weight:700; border-color:#0284c7; color:#0369a1;"
+            title="Copy a shareable URL that reopens with these exact filters applied">
+            🔗 Copy Link
+          </button>
+          <button class="btn btn-outline" onclick="resetFilters()"><i data-lucide="rotate-ccw"
+              style="width:13px;"></i> Reset Filters</button>
+        </div>
       </div>
 
       <!-- Sub-Tabs for Pipeline Tracker -->
@@ -6296,6 +6308,7 @@
           normalizeTeams(pipelineData);
           normalizeTeams(opportunityData);
           populateDynamicFilterDropdowns();
+          restoreLockedOrUrlFilters();
           applyGlobalFilters();
         });
       }
@@ -7072,6 +7085,171 @@
       return vals;
     }
 
+    const FILTER_MENU_IDS_FOR_LOCK = [
+      'menu-team', 'menu-am', 'menu-ss-team', 'menu-ss', 'menu-quarter',
+      'menu-commit', 'menu-family', 'menu-campaign', 'menu-status',
+      'menu-customer-type', 'menu-payment-nature'
+    ];
+
+    function getFilterStorageSuffix() {
+      const em = (currentUser && currentUser.email) ? String(currentUser.email).trim().toLowerCase() : 'default';
+      return em;
+    }
+
+    function isFilterLockEnabled() {
+      try {
+        return localStorage.getItem('noventiq_filter_lock_' + getFilterStorageSuffix()) === '1';
+      } catch (_) { return false; }
+    }
+
+    function updateLockFiltersButtonUI() {
+      const btn = document.getElementById('btn-lock-filters');
+      if (!btn) return;
+      const locked = isFilterLockEnabled();
+      btn.innerHTML = locked ? '🔒 Filters Locked' : '🔓 Lock Filters';
+      btn.style.background = locked ? '#0f2744' : '';
+      btn.style.color = locked ? '#ffffff' : '#0f2744';
+      btn.style.borderColor = locked ? '#0f2744' : '#cbd5e1';
+    }
+
+    function serializeFilterState() {
+      const menus = {};
+      FILTER_MENU_IDS_FOR_LOCK.forEach(mId => {
+        const allInputs = Array.from(document.querySelectorAll(`#${mId} input[type="checkbox"]:not(.filter-select-all)`));
+        if (allInputs.length === 0) return;
+        const checked = allInputs.filter(cb => cb.checked).map(cb => cb.value);
+        if (checked.length !== allInputs.length) {
+          menus[mId] = checked;
+        }
+      });
+      const searchEl = document.getElementById('filter-search');
+      const search = searchEl ? searchEl.value.trim() : '';
+      const activeSection = document.getElementById('pipeline-sub-table')?.classList.contains('active')
+        ? 'table'
+        : (document.getElementById('pipeline-sub-dealroom')?.classList.contains('active') ? 'dealroom' : 'dashboard');
+      const state = { menus };
+      if (search) state.search = search;
+      if (filterOnlyCreatioPending) state.creatio = 1;
+      if (filterOnlyCommitDowngrade) state.downgrade = 1;
+      if (activeSection !== 'dashboard') state.section = activeSection;
+      if (colFilters && colFilters.pipeline && Object.keys(colFilters.pipeline).length > 0) {
+        const cf = {};
+        Object.entries(colFilters.pipeline).forEach(([k, s]) => {
+          if (s instanceof Set) cf[k] = Array.from(s);
+        });
+        if (Object.keys(cf).length > 0) state.colFilters = cf;
+      }
+      return state;
+    }
+
+    function applySerializedFilterState(state) {
+      if (!state || typeof state !== 'object') return;
+      const menus = state.menus || {};
+      FILTER_MENU_IDS_FOR_LOCK.forEach(mId => {
+        if (!Object.prototype.hasOwnProperty.call(menus, mId)) return;
+        const allowed = new Set((menus[mId] || []).map(v => String(v)));
+        document.querySelectorAll(`#${mId} input[type="checkbox"]:not(.filter-select-all)`).forEach(cb => {
+          cb.checked = allowed.has(String(cb.value));
+          cb.indeterminate = false;
+        });
+        updateDropdownSelectAllState(mId);
+      });
+      const searchEl = document.getElementById('filter-search');
+      if (searchEl && state.search !== undefined) searchEl.value = state.search || '';
+      filterOnlyCreatioPending = Boolean(state.creatio);
+      const creatioBtn = document.getElementById('btn-filter-creatio-pending');
+      if (creatioBtn) {
+        creatioBtn.style.background = filterOnlyCreatioPending ? '#f59e0b' : 'transparent';
+        creatioBtn.style.color = filterOnlyCreatioPending ? '#ffffff' : '#b45309';
+      }
+      filterOnlyCommitDowngrade = Boolean(state.downgrade);
+      const commitBtn = document.getElementById('btn-filter-commit-downgrade');
+      if (commitBtn) {
+        commitBtn.style.background = filterOnlyCommitDowngrade ? '#e11d48' : 'transparent';
+        commitBtn.style.color = commitBtn.style.color = filterOnlyCommitDowngrade ? '#ffffff' : '#be123c';
+      }
+      if (state.colFilters && colFilters) {
+        colFilters.pipeline = {};
+        Object.entries(state.colFilters).forEach(([k, arr]) => {
+          if (Array.isArray(arr)) colFilters.pipeline[k] = new Set(arr);
+        });
+      }
+      if (state.section && typeof switchToMainSection === 'function') {
+        switchToMainSection(state.section);
+      }
+    }
+
+    function saveLockedFiltersIfEnabled() {
+      try {
+        if (!isFilterLockEnabled()) return;
+        localStorage.setItem('noventiq_locked_filters_' + getFilterStorageSuffix(), JSON.stringify(serializeFilterState()));
+      } catch (_) {}
+    }
+
+    function toggleFilterLock() {
+      try {
+        const key = 'noventiq_filter_lock_' + getFilterStorageSuffix();
+        const next = !isFilterLockEnabled();
+        localStorage.setItem(key, next ? '1' : '0');
+        if (next) {
+          localStorage.setItem('noventiq_locked_filters_' + getFilterStorageSuffix(), JSON.stringify(serializeFilterState()));
+          showToast('🔒 Filters locked — your current filters will stay active even after refreshing.');
+        } else {
+          localStorage.removeItem('noventiq_locked_filters_' + getFilterStorageSuffix());
+          showToast('🔓 Filters unlocked.');
+        }
+        updateLockFiltersButtonUI();
+      } catch (e) {
+        showToast('Could not save filter lock in browser storage.');
+      }
+    }
+    window.toggleFilterLock = toggleFilterLock;
+
+    function copyFilterLink() {
+      try {
+        const json = JSON.stringify(serializeFilterState());
+        const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const url = new URL(window.location.href);
+        url.searchParams.set('flt', b64);
+        const shareUrl = url.toString();
+        try { window.history.replaceState({}, '', shareUrl); } catch (_) {}
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(
+            () => showToast('🔗 Filter link copied! Reopening this link will restore your exact filters.'),
+            () => window.prompt('Copy this filter link:', shareUrl)
+          );
+        } else {
+          window.prompt('Copy this filter link:', shareUrl);
+        }
+      } catch (e) {
+        showToast('Failed to generate filter link.');
+      }
+    }
+    window.copyFilterLink = copyFilterLink;
+
+    function restoreLockedOrUrlFilters() {
+      updateLockFiltersButtonUI();
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const flt = params.get('flt');
+        if (flt) {
+          const padded = flt.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((flt.length + 3) % 4);
+          const json = decodeURIComponent(escape(atob(padded)));
+          const parsed = JSON.parse(json);
+          applySerializedFilterState(parsed);
+          return;
+        }
+        if (isFilterLockEnabled()) {
+          const raw = localStorage.getItem('noventiq_locked_filters_' + getFilterStorageSuffix());
+          if (raw) {
+            applySerializedFilterState(JSON.parse(raw));
+          }
+        }
+      } catch (e) {
+        console.warn('[Filters] Could not restore saved filter link/lock:', e.message);
+      }
+    }
+
     function resetFilters() {
       userCustomFilters = {};
       filterOnlyCreatioPending = false;
@@ -7488,6 +7666,7 @@
       }
 
       try { updateColumnFilterIndicators(); } catch (err) { console.error('[Filter] updateColumnFilterIndicators error:', err); }
+      try { saveLockedFiltersIfEnabled(); } catch (_) {}
 
       if (activeTracker === 'pipeline') {
         try { updatePipelineKPIs(); } catch (err) { console.error('[Filter] updatePipelineKPIs error:', err); }
@@ -9620,11 +9799,14 @@
       }
       const teamSummarySub = document.getElementById('lbl-team-am-subtitle');
       if (activeDim === 'ss') {
-        const chosenSSTeam = window.__currentSSTeamDrill || (roleForBreakdown === 'SolutionSalesLead' ? (currentUser.assignedTeam || 'all') : 'all');
+        const chosenSSTeam = window.__currentSSTeamDrill || (roleForBreakdown === 'SolutionSalesLead' ? (currentUser.assignedTeam || 'all') : 'all_members');
+        const isFlatAllSS = chosenSSTeam === 'all_members';
         if (teamSummarySub) {
-          teamSummarySub.innerText = (chosenSSTeam === 'all'
-            ? 'Summary across all Solution Services (SS) teams'
-            : `SS Member breakdown for ${chosenSSTeam}`) + (isSummaryGP ? ' • Metric: Gross Profit ($)' : ' • Metric: Revenue ($)');
+          teamSummarySub.innerText = (isFlatAllSS
+            ? 'All Solution Services (SS) owners'
+            : (chosenSSTeam === 'all'
+              ? 'Summary across all Solution Services (SS) teams'
+              : `SS Member breakdown for ${chosenSSTeam}`)) + (isSummaryGP ? ' • Metric: Gross Profit ($)' : ' • Metric: Revenue ($)');
         }
         if (tbody) {
           tbody.innerHTML = '';
@@ -9635,9 +9817,9 @@
             if (st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed') return;
             const ssOwner = String(i.ss || i.solutionSales || '').trim() || 'Unassigned';
             const ssTeam = typeof getSSTeamForSSOwnerClient === 'function' ? getSSTeamForSSOwnerClient(ssOwner) : 'Unassigned';
-            if (chosenSSTeam !== 'all' && ssTeam.toLowerCase() !== chosenSSTeam.toLowerCase()) return;
-            const rowKey = chosenSSTeam === 'all' ? ssTeam : ssOwner;
-            if (!ssMatrix[rowKey]) ssMatrix[rowKey] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, Count: 0 };
+            if (!isFlatAllSS && chosenSSTeam !== 'all' && ssTeam.toLowerCase() !== chosenSSTeam.toLowerCase()) return;
+            const rowKey = (isFlatAllSS || chosenSSTeam !== 'all') ? ssOwner : ssTeam;
+            if (!ssMatrix[rowKey]) ssMatrix[rowKey] = { Committed: 0, AtRisk: 0, Upside: 0, Uncommitted: 0, Total: 0, Count: 0, ssTeam };
             if (!dealsByKey[rowKey]) dealsByKey[rowKey] = [];
             dealsByKey[rowKey].push(i);
             const val = isSummaryGP ? (parseFloat(i.profit) || 0) : (parseFloat(i.revenue) || 0);
@@ -9650,9 +9832,13 @@
             ssMatrix[rowKey].Count += 1;
           });
           if (thName) {
-            thName.innerHTML = chosenSSTeam === 'all'
-              ? 'SS Team'
-              : `SS Member (${escapeHtml(chosenSSTeam)}) ${roleForBreakdown !== 'SolutionSalesLead' ? '<button type="button" onclick="setSSTeamDrill(\'all\')" style="margin-left:6px; font-size:9.5px; padding:1px 5px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; cursor:pointer;">← All SS Teams</button>' : ''}`;
+            if (isFlatAllSS) {
+              thName.innerHTML = `SS Owner (All) <button type="button" onclick="setSSTeamDrill('all')" style="margin-left:6px; font-size:9.5px; padding:1px 5px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; cursor:pointer;">Group by SS Team</button>`;
+            } else if (chosenSSTeam === 'all') {
+              thName.innerHTML = `SS Team <button type="button" onclick="setSSTeamDrill('all_members')" style="margin-left:6px; font-size:9.5px; padding:1px 5px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; cursor:pointer;">Show All SS</button>`;
+            } else {
+              thName.innerHTML = `SS Member (${escapeHtml(chosenSSTeam)}) ${roleForBreakdown !== 'SolutionSalesLead' ? '<button type="button" onclick="setSSTeamDrill(\'all_members\')" style="margin-left:6px; font-size:9.5px; padding:1px 5px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; cursor:pointer;">← All SS</button>' : ''}`;
+            }
           }
           let totC = 0, totR = 0, totU = 0, totN = 0, totT = 0;
           Object.keys(ssMatrix).sort((a, b) => ssMatrix[b].Total - ssMatrix[a].Total).forEach(k => {
@@ -9664,7 +9850,7 @@
             tr.innerHTML = `
               <td>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
-                  <strong style="color:var(--nv-navy);">${escapeHtml(k)} <span style="font-weight:500; color:#64748b; font-size:10px;">(${m.Count})</span></strong>
+                  <strong style="color:var(--nv-navy);">${escapeHtml(k)} <span style="font-weight:500; color:#64748b; font-size:10px;">(${m.Count})</span>${isFlatAllSS && m.ssTeam && m.ssTeam !== 'Unassigned' ? ` <span style="font-size:9.5px; font-weight:600; color:#0369a1; background:#e0f2fe; padding:1px 5px; border-radius:3px;">${escapeHtml(m.ssTeam)}</span>` : ''}</strong>
                   ${chosenSSTeam === 'all' ? `<button type="button" onclick="event.stopPropagation(); setSSTeamDrill('${escapeHtml(k).replace(/'/g, "\\'")}');" title="View SS members in ${escapeHtml(k)}" style="background:#e0f2fe; color:#0369a1; border:none; border-radius:3px; padding:1px 5px; font-size:9.5px; font-weight:700; cursor:pointer;">Members &rsaquo;</button>` : ''}
                 </div>
               </td>
@@ -9774,7 +9960,12 @@
         } else {
           // Account Manager micro breakdown for chosen team (Eddie, Lily, Edwin, Others)
           const chosenTeam = currentTeamAMView;
-          if (thName) thName.innerText = `Account Manager (${chosenTeam})`;
+          if (thName) {
+            const backBtn = !(currentUser && currentUser.role === 'TeamLeader')
+              ? ` <button type="button" onclick="setTeamAMView('teams')" style="margin-left:6px; font-size:9.5px; padding:1px 6px; border:1px solid #cbd5e1; border-radius:3px; background:#fff; color:#0f2744; font-weight:700; cursor:pointer;">&larr; All Teams</button>`
+              : '';
+            thName.innerHTML = `Account Manager (${escapeHtml(chosenTeam)})${backBtn}`;
+          }
 
           const amMatrix = {};
           filteredPipeline.forEach(i => {

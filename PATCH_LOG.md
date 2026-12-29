@@ -5,6 +5,20 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-132] Add `Lock Filters` (Refresh Persistence) + `Copy Link`, `← All Teams` Return Button, and Jeremy's Flat `All SS` View
+* **Date / Time:** 2026-12-29 11:42:00 +08:00
+* **Category:** UX / Filtering / Executive Overview
+* **Related Requirements:** Persist filters across refresh during review meetings, shareable filter URL links, inline return button on `Account Manager (Others)`, and flat individual SS list for Jeremy (`SolutionSalesManager`)
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`toggleFilterLock`, `copyFilterLink`, `restoreLockedOrUrlFilters`, `renderPipelineCharts`):**
+    - Added **`🔓 Lock Filters`** (persists active top-bar filters, search, Creatio/Downgrade pills, column filters, and active tab per user in `localStorage` across `F5` refreshes) and **`🔗 Copy Link`** (serializes active filter state into `?flt=...` URL parameter, strictly bounded by RBAC on restore).
+    - Added inline **`← All Teams`** return button in the `Account Manager (<Team>)` breakdown header (including `Others`).
+    - Defaulted `SolutionSalesManager` (`Jeremy`) breakdown to **`All SS Owners` (`all_members`)** showing every SS person directly (with SS Team badge + optional `Group by SS Team` toggle).
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-131] Fix Bottom Row Cut Off by Horizontal Scrollbar & Expand Table Viewport Height
 * **Date / Time:** 2026-12-29 11:36:00 +08:00
 * **Category:** UI / Table Ergonomics
