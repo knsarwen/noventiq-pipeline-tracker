@@ -273,6 +273,8 @@ function normalizeDealRecord(row) {
     if (meta.deferredFlag !== undefined) d.deferredFlag = Boolean(meta.deferredFlag);
     if (meta.deferredFromQuarter) d.deferredFromQuarter = meta.deferredFromQuarter;
     if (meta.deferredToQuarter) d.deferredToQuarter = meta.deferredToQuarter;
+    if (meta.statusUpdatedAt) d.statusUpdatedAt = meta.statusUpdatedAt;
+    if (meta.statusUpdatedBy) d.statusUpdatedBy = meta.statusUpdatedBy;
     delete d.rawAttributes.__sysMeta;
   }
   if (!d.createdOn && d.rawAttributes) {
@@ -379,7 +381,9 @@ async function bulkSavePipelineDealsToSql(deals) {
               projectManager: d.projectManager || d.pm || (d.details && d.details.projectManager) || '',
               deferredFlag: Boolean(d.deferredFlag),
               deferredFromQuarter: d.deferredFromQuarter || '',
-              deferredToQuarter: d.deferredToQuarter || ''
+              deferredToQuarter: d.deferredToQuarter || '',
+              statusUpdatedAt: d.statusUpdatedAt || '',
+              statusUpdatedBy: d.statusUpdatedBy || ''
             }
           }))
           .query(`

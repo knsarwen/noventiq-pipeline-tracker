@@ -106,6 +106,39 @@ test('Management Report 83-Column Preservation & Creatio Sync Verification', asy
     const afterReupload = db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001');
     assert.equal(afterReupload.status, 'Won', 'In-app Won status must be preserved across Excel re-upload when Excel still says Open');
 
+    // Re-upload when Excel says 'In Progress' or 'Submitted' must also preserve manual 'Won' status
+    db.ingestPipelineRecords([{
+      'Opportunity ID': 'APAC-TEST-001',
+      'Customer (Account)': 'Test Corp',
+      'Opportunity name': 'Cloud Migration Phase 2',
+      'Status': 'In Progress',
+      'Invoice amount, $': 125000,
+      'Profit, $': 25000
+    }], superAdmin);
+    assert.equal(db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001').status, 'Won', 'In-app Won status must be preserved even when Excel says In Progress');
+
+    // Opportunity Tracker re-upload must also preserve manual 'Won' status
+    db.ingestOpportunityRecords([{
+      'Opportunity ID': 'OPP-WON-1',
+      'Customer (Account)': 'Test Corp',
+      'Tenant Name': 'TestTenant',
+      'Main Line Item': 'Azure',
+      'Fiscal Quarter': 'FY27-Q3',
+      'Status': 'Open',
+      'Revenue': 50000
+    }], superAdmin);
+    db.updateOpportunity('OPP-WON-1', { status: 'Won' }, superAdmin);
+    db.ingestOpportunityRecords([{
+      'Opportunity ID': 'OPP-WON-1',
+      'Customer (Account)': 'Test Corp',
+      'Tenant Name': 'TestTenant',
+      'Main Line Item': 'Azure',
+      'Fiscal Quarter': 'FY27-Q3',
+      'Status': 'Qualified',
+      'Revenue': 50000
+    }], superAdmin);
+    assert.equal(db.getAllOpportunities().find(o => o.id === 'OPP-WON-1').status, 'Won', 'Opportunity manual Won status must survive Excel re-upload');
+
     // Self-heal: if SQL had status overwritten to 'Open' earlier while creatioDiff has status->Won, syncFromSqlData restores 'Won'
     afterReupload.status = 'Open';
     db.syncFromSqlData({

@@ -5,6 +5,22 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-129] Harden Manual `Won` Status Preservation Across Non-Open Excel Statuses, Opportunity Re-Uploads & Azure SQL `__sysMeta`
+* **Date / Time:** 2026-12-29 11:24:00 +08:00
+* **Category:** Bug Fix / Data Persistence & Excel Re-Upload Safety
+* **Related Requirements:** Prevent manual `Won` status updates from disappearing after daily Excel re-uploads or server restarts
+* **Capabilities & Fixes Delivered:**
+  - **`src/server/config/db.js` (`ingestPipelineRecords`, `ingestOpportunityRecords`):**
+    - Broadened manual status preservation in `ingestPipelineRecords()` so in-app `Won` / non-`Open` statuses are preserved against **any** non-terminal incoming Excel status (`Open`, `In Progress`, `Submitted`, `Qualified`, etc.) — only terminal statuses (`Won`, `Lost`, `Cancelled`) update it.
+    - Added the same manual status guard to `ingestOpportunityRecords()` when `existing.statusUpdatedAt` is set.
+  - **`src/server/config/azureSql.js` (`syncDealsToSql`, `normalizeSqlDeal`):**
+    - Persisted `statusUpdatedAt` and `statusUpdatedBy` inside `rawAttributes.__sysMeta` so manual status timestamps survive Azure App Service restarts even after `Mark Synced` clears `needsCreatioSync`.
+* **Verification Evidence:**
+  - Added regression assertions for `'In Progress'` pipeline re-upload and Opportunity Tracker `'Won'` re-upload in `tests/unit/managementReportAndCreatioSync.test.js`.
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261228-128] Fix Blank White `<main>` Canvas Viewport Collapse & Guard Boot `lucide` Call
 * **Date / Time:** 2026-12-28 18:18:00 +08:00
 * **Category:** Bug Fix / Layout & Boot Resilience

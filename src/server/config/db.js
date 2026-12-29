@@ -1491,7 +1491,11 @@ module.exports = {
           existing.am = rawAm;
         }
 
-        if (status && status !== existing.status) {
+        const existingStatusLower = String(existing.status || '').trim().toLowerCase();
+        const incomingStatusLower = String(status || '').trim().toLowerCase();
+        const hasManualOppStatus = Boolean(existing.statusUpdatedAt) && existingStatusLower && existingStatusLower !== 'open';
+        const isIncomingTerminalOpp = ['won', 'lost', 'cancelled', 'canceled'].includes(incomingStatusLower);
+        if (status && status !== existing.status && !(hasManualOppStatus && !isIncomingTerminalOpp)) {
           existing.status = status;
         }
 
@@ -1734,11 +1738,12 @@ module.exports = {
 
         const prevInvDate = existing.estInvDate || existing.shipDate;
         const prevQuarter = existing.quarter || calculateNoventiqQuarter(prevInvDate || existing.createdOn);
-        // Preserve in-app manual Status overrides (e.g. Won, Slipped, Submitted, Project) when incoming Excel still says Open
+        // Preserve in-app manual Status overrides (e.g. Won, Slipped, Submitted, Project) when incoming Excel still has non-terminal status (Open, In Progress, Submitted, etc.)
         const incomingStatusLower = String(status || '').trim().toLowerCase();
         const existingStatusLower = String(existing.status || '').trim().toLowerCase();
         const hasManualStatus = Boolean(existing.needsCreatioSync || existing.statusUpdatedAt) && existingStatusLower && existingStatusLower !== 'open';
-        if (!(hasManualStatus && (!incomingStatusLower || incomingStatusLower === 'open'))) {
+        const isIncomingTerminal = ['won', 'lost', 'cancelled', 'canceled'].includes(incomingStatusLower);
+        if (!(hasManualStatus && !isIncomingTerminal)) {
           existing.status = status || existing.status;
         }
         existing.estInvDate = estInvDate || existing.estInvDate;
