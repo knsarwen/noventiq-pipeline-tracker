@@ -104,6 +104,8 @@ test('RBAC ?view=all Isolation, Deal Room Mention Scoping, Note->Remark Sync, FY
     assert.ok(!html.includes('id="pipeline-upload-zone" class="upload-zone"\n          style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:18px 24px; margin-bottom:16px; display:flex !important;'), 'pipeline-upload-zone defaults to display:none before syncRoleUI');
     assert.ok(html.includes("const isDefaultChecked = hasFY27 ? (fy === 'FY27') : true;"), 'Fiscal Quarter defaults to FY27 only');
     assert.ok(html.includes('window.__getScopedDataForExcelCol(tracker, colKey)'), 'Column filter popover respects active Universal Filters and excludes self column');
+    assert.ok(html.includes('const tieBreakNumeric = (a, b) => {'), 'sortDataset uses deterministic numeric tie-breaker for secondary Revenue/GP sorting');
+    assert.ok(html.includes("onchange=\"updateCell('pipeline', '${item.id}', 'solutionSales', this.value)\"") && html.includes("['SolutionSales', 'SolutionSalesLead', 'SolutionSalesManager'].includes(u.role)"), 'Solution Sales column uses directory-backed dropdown selector');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }

@@ -8413,7 +8413,20 @@
 
           <!-- 14. Solution Sales -->
           <td data-col="solutionSales">
-            <input type="text" class="inline-edit-input" ${dis} value="${safeVal(item.solutionSales || item.ss)}" placeholder="-" onchange="updateCell('pipeline', '${item.id}', 'solutionSales', this.value)" style="width:110px; font-size:11px;">
+            ${(() => {
+              const curSs = String(item.solutionSales || item.ss || '').trim();
+              const ssUsers = (Array.isArray(window.activeDirectoryUsers) ? window.activeDirectoryUsers : [])
+                .filter(u => u && u.isActive !== 0 && ['SolutionSales', 'SolutionSalesLead', 'SolutionSalesManager'].includes(u.role))
+                .map(u => String(u.fullName || '').trim())
+                .filter(Boolean);
+              const ssOpts = Array.from(new Set(ssUsers)).sort();
+              const hasCustomSs = curSs && !ssOpts.some(n => n.toLowerCase() === curSs.toLowerCase());
+              return `<select class="select-input" ${dis} onchange="updateCell('pipeline', '${item.id}', 'solutionSales', this.value)" style="width:130px; font-size:11px; font-weight:${curSs ? '700' : '500'};">
+                <option value="" ${!curSs ? 'selected' : ''}>-</option>
+                ${ssOpts.map(n => `<option value="${safeVal(n)}" ${curSs.toLowerCase() === n.toLowerCase() ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                ${hasCustomSs ? `<option value="${safeVal(curSs)}" selected>${escapeHtml(curSs)}</option>` : ''}
+              </select>`;
+            })()}
           </td>
 
           <!-- 14b. Project Manager -->
@@ -9359,7 +9372,7 @@
         let b = 'Others';
         if (v.includes('microsoft') || str.includes('microsoft') || str.includes('m365') || str.includes('o365') || str.includes('azure') || str.includes('fabric')) b = 'Microsoft';
         else if (v.includes('aws') || v.includes('amazon') || str.includes('aws') || str.includes('amazon')) b = 'AWS';
-        else if (v.includes('adobe') || str.includes('adobe')) b = 'Adobe';
+        else if (v.includes('adobe') || v.includes('adobe')) b = 'Adobe';
         brandAgg[b] += ((typeof donutMetric !== 'undefined' && donutMetric === 'rev') ? (i.revenue || 0) : (i.profit || 0));
       });
 
@@ -13033,26 +13046,61 @@
       const mult = dir === 'desc' ? -1 : 1;
       const numCols = ['revenue', 'invoiceAmount', 'profit', 'cost', 'seats', 'marginPct'];
       const dateCols = ['createdOn', 'estInvDate', 'shipDate'];
+      if (['profit', 'revenue', 'invoiceAmount'].includes(col)) {
+        sortDataset._lastNumericSortKey = sortKey;
+      }
+
+      const getRev = (item) => parseFloat(item.invoiceAmount !== undefined && item.invoiceAmount !== null ? item.invoiceAmount : item.revenue) || 0;
+      const getProf = (item) => parseFloat(item.profit) || 0;
+      const tieBreakNumeric = (a, b) => {
+        const [secCol, secDir] = (sortDataset._lastNumericSortKey || 'profit-desc').split('-');
+        const secMult = secDir === 'desc' ? -1 : 1;
+        if (secCol === 'revenue' || secCol === 'invoiceAmount') {
+          const rDiff = (getRev(a) - getRev(b)) * secMult;
+          if (rDiff !== 0) return rDiff;
+          const pDiff = getProf(b) - getProf(a);
+          if (pDiff !== 0) return pDiff;
+        } else {
+          const pDiff = (getProf(a) - getProf(b)) * secMult;
+          if (pDiff !== 0) return pDiff;
+          const rDiff = getRev(b) - getRev(a);
+          if (rDiff !== 0) return rDiff;
+        }
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      };
 
       arr.sort((a, b) => {
+        let cmp = 0;
         if (col === 'pendingCreatio') {
           const valA = (a.needsCreatioSync || a.pendingCreatioSync) ? 1 : 0;
           const valB = (b.needsCreatioSync || b.pendingCreatioSync) ? 1 : 0;
-          if (valA !== valB) return (valA - valB) * mult;
-          return (parseFloat(b.profit) || 0) - (parseFloat(a.profit) || 0);
+          cmp = (valA - valB) * mult;
+          if (cmp !== 0) return cmp;
+          return tieBreakNumeric(a, b);
         }
         if (numCols.includes(col)) {
           const getNumVal = (item) => {
             if (col === 'invoiceAmount' || col === 'revenue') {
-              return parseFloat(item.invoiceAmount !== undefined && item.invoiceAmount !== null ? item.invoiceAmount : item.revenue) || 0;
+              return getRev(item);
             }
             if (col === 'marginPct') {
-              const r = parseFloat(item.invoiceAmount !== undefined && item.invoiceAmount !== null ? item.invoiceAmount : item.revenue) || 0;
-              return r > 0 ? ((parseFloat(item.profit) || 0) / r) * 100 : 0;
+              const r = getRev(item);
+              return r > 0 ? (getProf(item) / r) * 100 : 0;
             }
             return parseFloat(item[col]) || 0;
           };
-          return (getNumVal(a) - getNumVal(b)) * mult;
+          cmp = (getNumVal(a) - getNumVal(b)) * mult;
+          if (cmp !== 0) return cmp;
+          if (col === 'profit') {
+            const rDiff = getRev(b) - getRev(a);
+            if (rDiff !== 0) return rDiff;
+          } else if (col === 'revenue' || col === 'invoiceAmount') {
+            const pDiff = getProf(b) - getProf(a);
+            if (pDiff !== 0) return pDiff;
+          } else {
+            return tieBreakNumeric(a, b);
+          }
+          return String(a.id || '').localeCompare(String(b.id || ''));
         }
         if (dateCols.includes(col)) {
           const getDateStr = (item) => {
@@ -13061,14 +13109,16 @@
           };
           const dA = getDateStr(a);
           const dB = getDateStr(b);
-          if (!dA && !dB) return 0;
-          if (!dA) return 1;
-          if (!dB) return -1;
-          return dA.localeCompare(dB) * mult;
+          if (!dA && !dB) cmp = 0;
+          else if (!dA) cmp = 1;
+          else if (!dB) cmp = -1;
+          else cmp = dA.localeCompare(dB) * mult;
+          return cmp !== 0 ? cmp : tieBreakNumeric(a, b);
         }
         const valA = getExcelColVal(a, col).toLowerCase();
         const valB = getExcelColVal(b, col).toLowerCase();
-        return valA.localeCompare(valB) * mult;
+        cmp = valA.localeCompare(valB) * mult;
+        return cmp !== 0 ? cmp : tieBreakNumeric(a, b);
       });
     }
 

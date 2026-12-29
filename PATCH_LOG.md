@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-135] Deterministic Secondary Revenue/GP Tie-Breaker in Table Sort & Solution Sales Dropdown Selector
+* **Date / Time:** 2026-12-29 16:38:00 +08:00
+* **Category:** UI / Sorting & Inline Editing UX
+* **Related Requirements:**
+  1. Preserve Revenue/GP largest-to-smallest order as a deterministic tie-breaker when sorting by AM/Team/Stage/etc. and after inline row edits.
+  2. Replace manual free-text input in the Pipeline table `Solution Sales` column with a directory-backed dropdown selector populated from active SS users (`SolutionSales`, `SolutionSalesLead`, `SolutionSalesManager`).
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`sortDataset`, `renderPipelineTable`):**
+    - Added `lastNumericSortKey` (defaulting to `'profit-desc'`) and `tieBreakNumeric(a, b)` inside `sortDataset()` so any tied rows (e.g. same AM when sorted A-Z) remain ordered by GP/Revenue descending and `id`, preventing row order from scrambling on inline updates.
+    - Updated `<td data-col="solutionSales">` in `renderPipelineTable()` from `<input type="text">` to `<select class="select-input">` populated from `window.activeDirectoryUsers` (mirroring the `projectManager` dropdown, with fallback option for any legacy/custom value).
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-134] Sync Top-Bar Filters and Table Column Header Filters Bidirectionally
 * **Date / Time:** 2026-12-29 16:14:00 +08:00
 * **Category:** UI / Excel-Style Filtering Sync
