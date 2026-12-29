@@ -271,10 +271,16 @@ app.get('/api/pipeline/deals', async (req, res) => {
   res.json({ count: deals.length, data: deals, refreshMeta: db.getRefreshMeta() });
 });
 
-app.put('/api/pipeline/deals/:id', (req, res) => {
+app.put('/api/pipeline/deals/:id', async (req, res) => {
   const result = db.updatePipelineDeal(req.params.id, req.body, req.currentUser);
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
+  }
+  if (result.sqlSyncPromise) {
+    const sqlRes = await result.sqlSyncPromise;
+    if (sqlRes && sqlRes.ok === false) {
+      return res.status(503).json({ error: 'Failed to persist deal update to Azure SQL. Please try again. (' + (sqlRes.error || 'SQL unavailable') + ')' });
+    }
   }
   const d = result.deal || {};
   dealRoomKit.logDealRoomActivity({
@@ -335,10 +341,16 @@ app.get('/api/opportunities', async (req, res) => {
   res.json({ count: opps.length, data: opps });
 });
 
-app.put('/api/opportunities/:id', (req, res) => {
+app.put('/api/opportunities/:id', async (req, res) => {
   const result = db.updateOpportunity(req.params.id, req.body, req.currentUser);
   if (result.error) {
     return res.status(result.code || 400).json({ error: result.error });
+  }
+  if (result.sqlSyncPromise) {
+    const sqlRes = await result.sqlSyncPromise;
+    if (sqlRes && sqlRes.ok === false) {
+      return res.status(503).json({ error: 'Failed to persist opportunity update to Azure SQL. Please try again. (' + (sqlRes.error || 'SQL unavailable') + ')' });
+    }
   }
   const o = result.opp || {};
   dealRoomKit.logDealRoomActivity({

@@ -1036,16 +1036,28 @@ module.exports = {
       entityId: id,
       action: 'UPDATE',
       oldValues,
-      newValues: deal,
+      newValues: { ...deal },
       changedBy: currentUser.email,
       timestamp: new Date().toISOString()
     });
 
     saveData();
-    if (azureSql.isAzureSqlConfigured()) {
-      azureSql.bulkSavePipelineDealsToSql([deal]).catch(err => console.error('[Azure SQL] Sync error on updatePipelineDeal:', err.message));
-    }
-    return { deal, commitDowngradeEvent };
+    const sqlSyncPromise = azureSql.isAzureSqlConfigured()
+      ? (async () => {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const r = await azureSql.bulkSavePipelineDealsToSql([deal]);
+              if (r && r.ok !== false) return { ok: true };
+              if (attempt === 1) return { ok: false, error: (r && r.error) || 'Azure SQL sync failed' };
+            } catch (err) {
+              if (attempt === 1) return { ok: false, error: err.message };
+            }
+            await new Promise(res => setTimeout(res, 250));
+          }
+          return { ok: false, error: 'Azure SQL sync failed' };
+        })()
+      : Promise.resolve({ ok: true });
+    return { deal, commitDowngradeEvent, sqlSyncPromise };
   },
 
   // --- OPPORTUNITY DEALS ---
@@ -1153,10 +1165,22 @@ module.exports = {
     });
 
     saveData();
-    if (azureSql.isAzureSqlConfigured()) {
-      azureSql.bulkSaveOpportunityDealsToSql([opp]).catch(err => console.error('[Azure SQL] Sync error on updateOpportunity:', err.message));
-    }
-    return { opp };
+    const sqlSyncPromise = azureSql.isAzureSqlConfigured()
+      ? (async () => {
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const r = await azureSql.bulkSaveOpportunityDealsToSql([opp]);
+              if (r && r.ok !== false) return { ok: true };
+              if (attempt === 1) return { ok: false, error: (r && r.error) || 'Azure SQL sync failed' };
+            } catch (err) {
+              if (attempt === 1) return { ok: false, error: err.message };
+            }
+            await new Promise(res => setTimeout(res, 250));
+          }
+          return { ok: false, error: 'Azure SQL sync failed' };
+        })()
+      : Promise.resolve({ ok: true });
+    return { opp, sqlSyncPromise };
   },
 
   // --- DATASTORE PURGE (SUPER ADMIN & CO-ADMIN ONLY) ---
@@ -2599,14 +2623,24 @@ module.exports = {
       }
     }
 
-    // Self-heal: Restore any un-synced manual Status edits (e.g. Won/Slipped) from creatioDiff if overwritten to 'Open' by prior Excel upload
+    // Self-heal: Restore any un-synced manual Status edits (e.g. Won/Slipped) from creatioDiff or auditLogs if overwritten to 'Open'
     const restoredStatusDeals = [];
     pipelineDeals.forEach(d => {
-      if (d && d.needsCreatioSync && String(d.status || '').trim().toLowerCase() === 'open' && Array.isArray(d.creatioDiff) && d.creatioDiff.length > 0) {
-        const statusDiffs = d.creatioDiff.filter(diff => diff && diff.field === 'status' && diff.to);
-        const latestStatusDiff = statusDiffs[statusDiffs.length - 1];
-        if (latestStatusDiff && String(latestStatusDiff.to).trim().toLowerCase() !== 'open') {
-          d.status = String(latestStatusDiff.to).trim();
+      if (d && d.needsCreatioSync && String(d.status || '').trim().toLowerCase() === 'open') {
+        let recoveredStatus = '';
+        if (Array.isArray(d.creatioDiff) && d.creatioDiff.length > 0) {
+          const statusDiffs = d.creatioDiff.filter(diff => diff && diff.field === 'status' && diff.to);
+          const latestStatusDiff = statusDiffs[statusDiffs.length - 1];
+          if (latestStatusDiff && String(latestStatusDiff.to).trim().toLowerCase() !== 'open') {
+            recoveredStatus = String(latestStatusDiff.to).trim();
+          }
+        }
+        if (!recoveredStatus && Array.isArray(auditLogs) && auditLogs.length > 0) {
+          const latestLog = auditLogs.slice().reverse().find(l => l && l.entityType === 'PipelineDeal' && l.entityId === d.id && l.action === 'UPDATE' && l.newValues && l.newValues.status && String(l.newValues.status).trim().toLowerCase() !== 'open');
+          if (latestLog) recoveredStatus = String(latestLog.newValues.status).trim();
+        }
+        if (recoveredStatus) {
+          d.status = recoveredStatus;
           restoredStatusDeals.push(d);
         }
       }

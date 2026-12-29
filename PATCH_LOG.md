@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-130] Await Azure SQL Writes with Retry on Deal/Opportunity Edits & Add `auditLogs` Self-Heal Fallback
+* **Date / Time:** 2026-12-29 11:32:00 +08:00
+* **Category:** Bug Fix / Database Persistence Reliability
+* **Related Requirements:** Prevent inline `Won` status updates from returning HTTP 200 when Azure SQL fails to persist
+* **Capabilities & Fixes Delivered:**
+  - **`src/server/config/db.js` & `src/server/index.js` (`updatePipelineDeal`, `updateOpportunity`, `PUT /api/pipeline/deals/:id`, `PUT /api/opportunities/:id`):**
+    - Returned `sqlSyncPromise` (with 1 automatic retry after 250ms) and `await`ed it in the `PUT` route handlers, returning HTTP `503` if Azure SQL fails instead of silently succeeding in memory only.
+  - **`src/server/config/db.js` (`syncFromSqlData`):**
+    - Added an `auditLogs` fallback for self-healing `Won`/non-`Open` statuses when `needsCreatioSync` is true and `creatioDiff` is empty.
+* **Verification Evidence:**
+  - Added `auditLogs` self-heal regression test in `tests/unit/managementReportAndCreatioSync.test.js`.
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-129] Harden Manual `Won` Status Preservation Across Non-Open Excel Statuses, Opportunity Re-Uploads & Azure SQL `__sysMeta`
 * **Date / Time:** 2026-12-29 11:24:00 +08:00
 * **Category:** Bug Fix / Data Persistence & Excel Re-Upload Safety

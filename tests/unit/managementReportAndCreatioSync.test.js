@@ -147,6 +147,14 @@ test('Management Report 83-Column Preservation & Creatio Sync Verification', asy
     const healed = db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001');
     assert.equal(healed.status, 'Won', 'syncFromSqlData must self-heal overwritten Status from creatioDiff');
 
+    // AuditLogs fallback: if creatioDiff was empty while needsCreatioSync is true, syncFromSqlData still restores Won from auditLogs
+    healed.status = 'Open';
+    healed.creatioDiff = [];
+    db.syncFromSqlData({
+      pipelineDeals: [{ ...healed, status: 'Open', creatioDiff: [] }]
+    });
+    assert.equal(db.getAllPipelineDeals().find(d => d.id === 'APAC-TEST-001').status, 'Won', 'syncFromSqlData must self-heal overwritten Status from auditLogs fallback');
+
     // Sales rep marks deal as synced to Creatio
     const syncRes = db.markDealCreatioSynced(deal.id, superAdmin);
     assert.ok(syncRes.success);
