@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-131] Fix Bottom Row Cut Off by Horizontal Scrollbar & Expand Table Viewport Height
+* **Date / Time:** 2026-12-29 11:36:00 +08:00
+* **Category:** UI / Table Ergonomics
+* **Related Requirements:** Prevent horizontal scrollbar from covering the bottom table row and enlarge table height for screen-sharing reviews
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`.table-container`):**
+    - Increased `max-height` from `calc(100vh - 190px)` to `calc(100vh - 120px)` (`min-height: 520px`), added `padding-bottom: 24px` and `scrollbar-gutter: stable` so the last row always scrolls cleanly above the horizontal scrollbar.
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-130] Await Azure SQL Writes with Retry on Deal/Opportunity Edits & Add `auditLogs` Self-Heal Fallback
 * **Date / Time:** 2026-12-29 11:32:00 +08:00
 * **Category:** Bug Fix / Database Persistence Reliability
