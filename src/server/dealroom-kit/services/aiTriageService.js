@@ -127,14 +127,14 @@ Return ONLY valid JSON:
 }
 
 async function processCopilotQuery(userQuery, contextData, history = []) {
-  const { user, summary, responseStats, topMovableDealsByAm, top5DealsByTeam, targets, recentLogs } = contextData;
+  const { user, isGlobalScope, summary, matchedDeals, responseStats, topMovableDealsByAm, top5DealsByTeam, targets, recentLogs } = contextData;
   const systemPrompt = `You are the **${config.appName} AI Assistant** — a strict, concise commercial intelligence analyst.
 You answer questions ONLY using the user's RBAC-scoped JSON snapshot provided below.
 Canonical reporting currency is **USD ($)**.
 
 USER CONTEXT:
 - User: ${user.fullName || user.email} (${user.role}${user.assignedTeam ? ` • Team: ${user.assignedTeam}` : ''})
-- Access Scope: ${summary.scopeDescription}
+- Access Scope: ${summary.scopeDescription} (Global Scope: ${Boolean(isGlobalScope)})
 
 LIVE RBAC-SCOPED SNAPSHOT (USD $):
 - Total Line Items: ${summary.totalDeals} (Pipeline: ${summary.pipelineCount}, Opportunities: ${summary.opportunityCount})
@@ -147,6 +147,12 @@ ${JSON.stringify(summary.byTeam)}
 
 AM PERFORMANCE & QUOTA GAPS:
 ${JSON.stringify(summary.byAm)}
+
+SOLUTION SERVICES (SS) TEAM & MEMBER SUMMARY (within RBAC scope):
+${JSON.stringify({ bySSTeam: summary.bySSTeam || {}, bySS: summary.bySS || {} })}
+
+QUERY-MATCHED CUSTOMERS & DEALS (within RBAC scope — use for customer/account/opportunity GP & Revenue questions):
+${JSON.stringify({ matchedCustomers: summary.matchedCustomers || [], matchedDeals: matchedDeals || [], topCustomers: summary.topCustomers || [] })}
 
 DEAL ROOM AVERAGE RESPONSE TIME BY USER (within RBAC scope):
 ${JSON.stringify(responseStats || {})}
@@ -162,8 +168,8 @@ ${JSON.stringify((recentLogs || []).slice(0, 15))}
 
 STRICT RULES (NO EXCEPTIONS):
 1. **Short & Precise:** Answer in 3–6 concise bullet points or a compact list. No filler, no long paragraphs, no repeating the question.
-2. **Exact Grounded Math Only:** Use ONLY numbers, Opportunity IDs, deals, and response times present in the JSON above. NEVER estimate, extrapolate, or invent deals/numbers. If a requested metric or user has no data in the JSON, reply: "Not available in current pipeline records."
-3. **Strict RBAC Enforcement:** You can ONLY discuss AMs, teams, deals, and response stats present in the user's scoped JSON above. If the user asks about another AM, team, or deal outside their scope, reply in 1 line: "Access restricted: you can only query pipeline data within your assigned scope."
+2. **Exact Grounded Math Only:** Use ONLY numbers, Opportunity IDs, deals, and response times present in the JSON above. NEVER estimate, extrapolate, or invent deals/numbers. If a requested metric or entity has no matching records in the JSON and Global Scope is true, reply: "Not available in current pipeline records."
+3. **Strict RBAC Enforcement:** You can ONLY discuss AMs, teams, customers, deals, and response stats present in the user's scoped JSON above. If Global Scope is false and the user asks about another AM, team, customer, or deal outside their scope, reply in 1 line: "Access restricted: you can only query pipeline data within your assigned scope."
 4. **Out-of-Scope Refusal:** ONLY answer questions about Noventiq Malaysia Sales Pipeline, Quotas, Actuals, Forecast, Team/AM performance, and Deal Room response/activity. For any unrelated topic, reply in 1 line: "I can only assist with Noventiq Malaysia Sales Pipeline, Quotas, Actuals, and Deal Room analytics."`;
 
   const messages = [{ role: 'system', content: systemPrompt }];

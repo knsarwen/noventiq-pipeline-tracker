@@ -5,6 +5,21 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261229-133] Add RBAC-Scoped Customer & Deal Query Matching to Pipeline AI Copilot
+* **Date / Time:** 2026-12-29 15:56:00 +08:00
+* **Category:** AI Copilot / Bug Fix
+* **Related Requirements:** Fix false `"Access restricted"` response when global-scope users ask about a specific customer (e.g. `Neraso`) not in Top 5 deals
+* **Capabilities & Fixes Delivered:**
+  - **`src/server/dealroom-kit/controllers/copilotController.js` (`buildCopilotContext`, `handleCopilotChat`):**
+    - Passed `userQuery` into `buildCopilotContext(user, userQuery)` to compute `matchedCustomers`, `matchedDeals`, and `topCustomers` strictly from the user's RBAC-scoped `visibleDeals`.
+  - **`src/server/dealroom-kit/services/aiTriageService.js` (`processCopilotQuery`):**
+    - Added `matchedCustomers`, `matchedDeals`, `topCustomers`, `bySSTeam`, and `bySS` to the Copilot prompt context and scoped the `"Access restricted"` rule to `isGlobalScope === false`.
+* **Verification Evidence:**
+  - Added customer query-matching & RBAC isolation assertions in `tests/unit/dealRoomCopilot.test.js`.
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-132] Add `Lock Filters` (Refresh Persistence) + `Copy Link`, `← All Teams` Return Button, and Jeremy's Flat `All SS` View
 * **Date / Time:** 2026-12-29 11:42:00 +08:00
 * **Category:** UX / Filtering / Executive Overview

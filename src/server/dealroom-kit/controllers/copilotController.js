@@ -212,7 +212,7 @@ function scopeDealsForUser(allDeals, user, allUsers) {
   };
 }
 
-async function buildCopilotContext(user) {
+async function buildCopilotContext(user, userQuery = '') {
   const [allDeals, allUsers] = await Promise.all([
     adapter.getAllDeals(),
     adapter.getAllUsers()
@@ -466,6 +466,59 @@ async function buildCopilotContext(user) {
   const topIds = [...new Set(visibleDeals.slice(0, 30).flatMap(d => [d.oppId, d.id]).filter(Boolean))];
   const recentLogs = await adapter.getAuditLogsForEntities(topIds);
 
+  // Query-matched customers & deals (strictly within RBAC-scoped visibleDeals)
+  const stopWords = new Set(['how', 'much', 'what', 'which', 'who', 'when', 'where', 'total', 'gross', 'profit', 'revenue', 'margin', 'pipeline', 'deals', 'deal', 'fy27', 'fy26', 'fy28', 'for', 'the', 'and', 'with', 'from', 'into', 'show', 'give', 'list', 'all', 'top', 'committed', 'upside', 'risk', 'open', 'won', 'team', 'customer']);
+  const qTokens = String(userQuery || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(t => t.length >= 3 && !stopWords.has(t));
+
+  const customerAgg = {};
+  const matchedDeals = [];
+  visibleDeals.forEach(d => {
+    if (d.source === 'Opportunity') return;
+    const st = String(d.status || '').toLowerCase().trim();
+    const isDead = st === 'lost' || st === 'cancelled' || st === 'canceled' || st === 'closed';
+    if (isDead) return;
+    const cust = String(d.accountName || d.customer || 'Unknown').trim();
+    const rev = Number(d.revenue || 0);
+    const prof = Number(d.profit || 0);
+    const isWon = st === 'won';
+    const isCommitted = String(d.commitmentLevel || d.stage || '').toLowerCase().trim() === 'committed';
+    if (!customerAgg[cust]) {
+      customerAgg[cust] = { customer: cust, deals: 0, totalRev: 0, totalGP: 0, committedRev: 0, committedGP: 0, wonRev: 0, wonGP: 0 };
+    }
+    customerAgg[cust].deals++;
+    customerAgg[cust].totalRev += rev;
+    customerAgg[cust].totalGP += prof;
+    if (isCommitted) { customerAgg[cust].committedRev += rev; customerAgg[cust].committedGP += prof; }
+    if (isWon) { customerAgg[cust].wonRev += rev; customerAgg[cust].wonGP += prof; }
+
+    if (qTokens.length > 0) {
+      const hay = `${cust} ${d.oppId || ''} ${d.oppName || ''} ${d.amName || ''} ${d.ssName || ''}`.toLowerCase();
+      if (qTokens.some(t => hay.includes(t))) {
+        matchedDeals.push({
+          oppId: d.oppId || d.id,
+          customer: cust,
+          oppName: d.oppName || '',
+          am: d.amName || '',
+          ss: d.ssName || '',
+          status: d.status || 'Open',
+          stage: d.commitmentLevel || d.stage || 'Uncommitted',
+          revenue: rev,
+          profit: prof,
+          quarter: d.quarter || ''
+        });
+      }
+    }
+  });
+
+  const matchedCustomers = qTokens.length > 0
+    ? Object.values(customerAgg).filter(c => qTokens.some(t => c.customer.toLowerCase().includes(t))).sort((a, b) => b.totalGP - a.totalGP).slice(0, 15)
+    : [];
+  const topCustomers = Object.values(customerAgg).sort((a, b) => b.totalGP - a.totalGP).slice(0, 15);
+
   return {
     user,
     isGlobalScope,
@@ -483,8 +536,11 @@ async function buildCopilotContext(user) {
       byTeam,
       byAm,
       bySSTeam,
-      bySS
+      bySS,
+      topCustomers,
+      matchedCustomers
     },
+    matchedDeals: matchedDeals.sort((a, b) => b.profit - a.profit).slice(0, 25),
     responseStats,
     topMovableDealsByAm,
     top5DealsByTeam,
@@ -508,7 +564,7 @@ async function handleCopilotChat(req, res) {
       return res.status(400).json({ error: 'Message is required.' });
     }
 
-    const contextData = await buildCopilotContext(user);
+    const contextData = await buildCopilotContext(user, String(message));
     const reply = await processCopilotQuery(String(message), contextData, history);
 
     res.json({ success: true, reply });

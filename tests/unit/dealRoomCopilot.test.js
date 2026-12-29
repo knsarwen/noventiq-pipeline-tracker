@@ -211,12 +211,16 @@ test('Opportunity Deal Rooms & AI Copilot Integration Suite', async (t) => {
     const ssMgr = db.getUserByEmail('jeremy.copilot@noventiq.com');
     const ssLead = db.getUserByEmail('raymond.copilot@noventiq.com');
     db.ingestPipelineRecords([
-      { 'Opportunity ID': 'APAC-C4', 'Customer (Account)': 'Cust Az', 'Opportunity Name': 'Azure Fabric', 'AM': 'Yvonne Lee', 'Sales Team': 'Lily', 'Solution Sales': 'Belinda Johan', 'Commitment Level': 'Committed', 'Solution Family': 'Services', 'Invoice amount, $': 60000, 'Profit, $': 15000, 'Est. Inv. Date': '2026-12-15' }
+      { 'Opportunity ID': 'APAC-C4', 'Customer (Account)': 'Neraso Sdn Bhd', 'Opportunity Name': 'Azure Fabric', 'AM': 'Yvonne Lee', 'Sales Team': 'Lily', 'Solution Sales': 'Belinda Johan', 'Commitment Level': 'Committed', 'Solution Family': 'Services', 'Invoice amount, $': 60000, 'Profit, $': 15000, 'Est. Inv. Date': '2026-12-15' }
     ], admin);
 
-    const mgrCtx = await buildCopilotContext(ssMgr);
+    const mgrCtx = await buildCopilotContext(ssMgr, 'how much is the total gross profit for Neraso in FY27');
     assert.equal(mgrCtx.isGlobalScope, true);
     assert.ok(mgrCtx.summary.bySSTeam && mgrCtx.summary.bySSTeam.Azure, 'SS Manager sees bySSTeam breakdown');
+    assert.ok(mgrCtx.summary.matchedCustomers.some(c => c.customer === 'Neraso Sdn Bhd' && c.totalGP === 15000), 'Query-matched customer Neraso Sdn Bhd GP included for global user');
+
+    const deniedCustCtx = await buildCopilotContext(effa, 'how much is the total gross profit for Neraso in FY27');
+    assert.equal(deniedCustCtx.summary.matchedCustomers.length, 0, 'Restricted AM Effa must NOT see out-of-scope customer Neraso in matchedCustomers');
 
     const leadCtx = await buildCopilotContext(ssLead);
     assert.equal(leadCtx.isGlobalScope, false);
