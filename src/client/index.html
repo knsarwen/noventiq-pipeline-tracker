@@ -3063,8 +3063,8 @@
           </div>
           <div
             style="display:flex; align-items:center; gap:10px; flex:0 0 auto; flex-shrink:0; white-space:nowrap; margin-left:auto;">
-            <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:#475569; font-weight:600; cursor:pointer; user-select:none;" title="When checked, deals not present in the uploaded Excel will be removed. Leave unchecked for normal incremental updates.">
-              <input type="checkbox" id="chk-prune-missing-pipeline" style="accent-color:#0f2744; width:14px; height:14px; cursor:pointer;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; color:#475569; font-weight:600; cursor:pointer; user-select:none;" title="Checked by default for full Management Reports (>= 100 rows): removes deleted/stale Creatio lines missing from the file while preserving remarks, customer types, and pending Creatio edits on matching deals. Small uploads (< 100 rows) never prune.">
+              <input type="checkbox" id="chk-prune-missing-pipeline" checked style="accent-color:#0f2744; width:14px; height:14px; cursor:pointer;">
               <span>Remove deals missing from file</span>
             </label>
             <input type="file" id="file-upload-pipeline" accept=".xlsx, .xls, .csv" style="display:none;"

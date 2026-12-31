@@ -5,6 +5,18 @@ All architectural, code, schema, and configuration updates are systematically re
 
 ---
 
+### [PATCH-20261231-136] Default `Remove deals missing from file` to Checked for Full Report Uploads
+* **Date / Time:** 2026-12-31 14:46:00 +08:00
+* **Category:** UI / Excel Ingestion Hygiene
+* **Related Requirements:** Prevent stale/deleted Creatio invoicing lines (e.g. `APAC-37848`) from accumulating as duplicate rows across full Management Report uploads
+* **Capabilities & Fixes Delivered:**
+  - **`src/client/index.html` (`#chk-prune-missing-pipeline`):**
+    - Set `chk-prune-missing-pipeline` to `checked` by default with an updated tooltip explaining that full Management Reports (`>= 100` rows) automatically prune deleted/replaced Creatio lines while preserving remarks, customer types, and pending Creatio edits on matching deals (and uploads `< 100` rows never prune due to the backend guard in `db.js`).
+* **Verification Evidence:**
+  - Automated unit test suite (`npm test`): **118/118 tests passing (100%)**.
+
+---
+
 ### [PATCH-20261229-135] Deterministic Secondary Revenue/GP Tie-Breaker in Table Sort & Solution Sales Dropdown Selector
 * **Date / Time:** 2026-12-29 16:38:00 +08:00
 * **Category:** UI / Sorting & Inline Editing UX

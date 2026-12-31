@@ -106,6 +106,7 @@ test('RBAC ?view=all Isolation, Deal Room Mention Scoping, Note->Remark Sync, FY
     assert.ok(html.includes('window.__getScopedDataForExcelCol(tracker, colKey)'), 'Column filter popover respects active Universal Filters and excludes self column');
     assert.ok(html.includes('const tieBreakNumeric = (a, b) => {'), 'sortDataset uses deterministic numeric tie-breaker for secondary Revenue/GP sorting');
     assert.ok(html.includes("onchange=\"updateCell('pipeline', '${item.id}', 'solutionSales', this.value)\"") && html.includes("['SolutionSales', 'SolutionSalesLead', 'SolutionSalesManager'].includes(u.role)"), 'Solution Sales column uses directory-backed dropdown selector');
+    assert.ok(html.includes('id="chk-prune-missing-pipeline" checked'), 'Remove deals missing from file defaults to checked for full Management Report uploads');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
